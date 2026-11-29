@@ -1,4 +1,5 @@
 {
+  "createcraftedbeginning.schematic.machine_blocked": "Cannot print airtight machine at %s: space or support is blocked.",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics": "A Guide to Otherworldly Logistics",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics.desc": "Use a Gas Unpackager to unpack a balloon containing gas from another dimension",
   "advancement.createcraftedbeginning.a_house_of_gold_in_the_crate": "A House of Gold in the Crate",

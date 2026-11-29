@@ -43,12 +43,15 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
+import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachine;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -57,7 +60,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<TeslaTurbineBlockEntity>, SimpleWaterloggedBlock, SpecialBlockItemRequirement {
+public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<TeslaTurbineBlockEntity>, SimpleWaterloggedBlock, SpecialBlockItemRequirement, SchematicMachine {
     private static final int MAX_ROTORS = 8;
     public static final int MAX_LEVEL = 16;
     public static final int BASE_ROTATION_SPEED = 16;
@@ -86,6 +89,38 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
             stack.shrink(1);
         }
         return ItemInteractionResult.SUCCESS;
+    }
+
+    private static @Nullable BlockPos findStructureConflict(Level level, BlockPos center, Axis axis, boolean allowUnformed) {
+        for (int u = -1; u <= 1; u++) {
+            for (int v = -1; v <= 1; v++) {
+                if (u == 0 && v == 0) {
+                    continue;
+                }
+
+                BlockPos part = TeslaTurbineGeometry.calculateStructurePos(center, axis, u, v);
+                if (!AirtightSchematicPlacement.isAccessible(level, part)) {
+                    return part;
+                }
+
+                BlockState actual = level.getBlockState(part);
+                if ((allowUnformed && actual.canBeReplaced()) || matchesStructure(actual, axis, TeslaTurbineStructuralPosition.fromOffset(u, v))) {
+                    continue;
+                }
+
+                return part;
+            }
+        }
+        return null;
+    }
+
+    private static boolean matchesStructure(BlockState state, Axis axis, TeslaTurbineStructuralPosition position) {
+        return state.getBlock() instanceof TeslaTurbineStructuralBlock && state.getValue(AXIS) == axis && state.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION) == position;
+    }
+
+    @Override
+    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
+        return findStructureConflict(level, pos, state.getValue(AXIS), true);
     }
 
     @Override
@@ -128,7 +163,7 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
 
                 BlockPos structuralPos = TeslaTurbineGeometry.calculateStructurePos(pos, axis, u, v);
                 BlockState structuralState = level.getBlockState(structuralPos);
-                if (!(structuralState.getBlock() instanceof TeslaTurbineStructuralBlock) || structuralState.getValue(TeslaTurbineStructuralBlock.AXIS) != axis || structuralState.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION) != TeslaTurbineStructuralPosition.fromOffset(u, v)) {
+                if (!matchesStructure(structuralState, axis, TeslaTurbineStructuralPosition.fromOffset(u, v))) {
                     continue;
                 }
 
@@ -232,8 +267,7 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
 
                 BlockState existingState = level.getBlockState(structuralPos);
                 if (!existingState.canBeReplaced()) {
-                    boolean matchesStructure = existingState.getBlock() instanceof TeslaTurbineStructuralBlock && existingState.getValue(TeslaTurbineStructuralBlock.AXIS) == axis && existingState.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION) == structuralPosition;
-                    if (!matchesStructure) {
+                    if (!matchesStructure(existingState, axis, structuralPosition)) {
                         level.destroyBlock(pos, false);
                         return;
                     }
@@ -295,6 +329,11 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
 
         requirements.add(new StackRequirement(new ItemStack(CCBItems.TESLA_TURBINE_ROTOR.asItem(), rotorCount), ItemUseType.CONSUME));
         return new ItemRequirement(requirements);
+    }
+
+    @Internal
+    public boolean hasCompleteSchematicStructure(Level level, BlockPos pos, BlockState state) {
+        return findStructureConflict(level, pos, state.getValue(AXIS), false) == null;
     }
 
     public @Nullable Axis getAxisForPlacement(BlockPlaceContext context) {

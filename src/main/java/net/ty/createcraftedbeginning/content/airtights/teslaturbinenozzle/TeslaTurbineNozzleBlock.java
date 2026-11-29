@@ -22,6 +22,8 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -35,12 +37,15 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -59,6 +64,28 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
 
     public static boolean isInvalidPlacement(BlockGetter level, Direction inwardDirection, BlockPos nozzlePos) {
         return findPort(level, inwardDirection, nozzlePos) == null;
+    }
+
+    @Internal
+    public static boolean hasSchematicSupport(Level level, BlockPos nozzle, Direction facing) {
+        Direction inward = facing.getOpposite();
+        BlockPos support = nozzle.relative(inward);
+        if (!AirtightSchematicPlacement.isAccessible(level, support)) {
+            return false;
+        }
+
+        BlockState shell = level.getBlockState(support);
+        if (!portAreaLoaded(level, support, shell)) {
+            return false;
+        }
+
+        BlockPos center = TeslaTurbineStructuralBlock.getMaster(support, shell);
+        if (!AirtightSchematicPlacement.isAccessible(level, center)) {
+            return false;
+        }
+
+        BlockState core = level.getBlockState(center);
+        return core.getBlock() instanceof TeslaTurbineBlock turbine && core.getValue(TeslaTurbineBlock.AXIS) == shell.getValue(TeslaTurbineStructuralBlock.AXIS) && turbine.hasCompleteSchematicStructure(level, center, core) && findPort(level, inward, nozzle) != null;
     }
 
     static @Nullable NozzlePort findPort(BlockGetter level, Direction inwardDirection, BlockPos nozzlePos) {
@@ -82,6 +109,22 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
         return TeslaTurbineGeometry.findNozzlePort(masterPos, structureAxis, nozzlePos);
     }
 
+    static boolean portAreaLoaded(Level level, BlockPos structurePos, BlockState state) {
+        if (!(state.getBlock() instanceof TeslaTurbineStructuralBlock)) {
+            return false;
+        }
+
+        Axis axis = state.getValue(TeslaTurbineStructuralBlock.AXIS);
+        TeslaTurbineStructuralPosition position = state.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION);
+        for (Direction face : TeslaTurbineStructuralPosition.getPossiblePosition(position, axis)) {
+            if (!level.isLoaded(structurePos.relative(face))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private static boolean hasOtherNozzle(BlockGetter level, BlockPos structurePos, BlockPos nozzlePos, Axis structureAxis, TeslaTurbineStructuralPosition structurePosition) {
         for (Direction candidateDirection : TeslaTurbineStructuralPosition.getPossiblePosition(structurePosition, structureAxis)) {
             BlockPos candidatePos = structurePos.relative(candidateDirection);
@@ -100,6 +143,16 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
     @Override
     protected MapCodec<? extends DirectionalBlock> codec() {
         return simpleCodec(TeslaTurbineNozzleBlock::new);
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(FACING, rotation.rotate(state.getValue(FACING)));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(FACING, mirror.mirror(state.getValue(FACING)));
     }
 
     @Override

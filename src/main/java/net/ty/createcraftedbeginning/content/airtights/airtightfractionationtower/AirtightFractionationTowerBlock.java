@@ -1,6 +1,9 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower;
 
+import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -10,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -18,13 +22,16 @@ import net.minecraft.world.level.material.PushReaction;
 import net.minecraft.world.phys.HitResult;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightFractionationTowerBlock extends Block implements IBE<AirtightFractionationTowerBlockEntity>, IWrenchable, GasConnectable {
+public final class AirtightFractionationTowerBlock extends Block implements IBE<AirtightFractionationTowerBlockEntity>, IWrenchable, GasConnectable, SpecialBlockItemRequirement {
     static final BooleanProperty TOP = BooleanProperty.create("top");
     static final BooleanProperty BOTTOM = BooleanProperty.create("bottom");
 
@@ -55,6 +62,25 @@ public final class AirtightFractionationTowerBlock extends Block implements IBE<
     @Override
     public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
         return new ItemStack(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL.asItem());
+    }
+
+    @Override
+    public ItemRequirement getRequiredItems(BlockState state, @Nullable BlockEntity blockEntity) {
+        if (!(blockEntity instanceof AirtightFractionationTowerBlockEntity tower)) {
+            return ItemRequirement.INVALID;
+        }
+
+        int assemblyHeight = tower.getSchematicAssemblyHeight();
+        if (assemblyHeight == AirtightFractionationTowerSchematic.UNPLANNED) {
+            return ItemRequirement.INVALID;
+        }
+
+        ItemStack tank = new ItemStack(CCBBlocks.AIRTIGHT_TANK_BLOCK.asItem());
+        if (assemblyHeight == AirtightFractionationTowerSchematic.SHELL) {
+            return new ItemRequirement(ItemUseType.CONSUME, tank);
+        }
+
+        return new ItemRequirement(ItemUseType.CONSUME, List.of(tank, new ItemStack(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL.asItem())));
     }
 
     @Override

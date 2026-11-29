@@ -24,6 +24,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
+import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachine;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -33,7 +35,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightForgingPressBlock extends Block implements IBE<AirtightForgingPressBlockEntity>, IWrenchable {
+public class AirtightForgingPressBlock extends Block implements IBE<AirtightForgingPressBlockEntity>, IWrenchable, SchematicMachine {
     public AirtightForgingPressBlock(Properties properties) {
         super(properties);
     }
@@ -94,6 +96,24 @@ public class AirtightForgingPressBlock extends Block implements IBE<AirtightForg
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState blockState, Level level, BlockPos blockPos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         return onBlockEntityUseItemOn(level, blockPos, press -> AirtightForgingPressInteraction.getUseItemOnResult(press, level, player, blockPos, hand, stack));
+    }
+
+    @Override
+    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
+        for (AirtightForgingPressStructuralPosition position : AirtightForgingPressStructuralPosition.all()) {
+            BlockPos part = pos.offset(position.getStructureOffset());
+            if (!AirtightSchematicPlacement.isAccessible(level, part)) {
+                return part;
+            }
+
+            BlockState occupied = level.getBlockState(part);
+            if (occupied.canBeReplaced() || isExpectedStructure(occupied, position)) {
+                continue;
+            }
+
+            return part;
+        }
+        return null;
     }
 
     @Override

@@ -26,6 +26,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SimpleWaterloggedBlock;
@@ -34,6 +35,7 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.material.PushReaction;
@@ -78,14 +80,22 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
         return pos.subtract(structureOffset);
     }
 
-    @Override
-    public BlockState rotate(BlockState state, Rotation rotation) {
-        BlockPos offset = getMaster(BlockPos.ZERO, state).multiply(-1).rotate(rotation);
-        BlockState rotated = super.rotate(state, rotation);
-        Axis axis = rotated.getValue(AXIS);
+    private static BlockState transformPosition(BlockState state, BlockState transformed, Mirror mirror, Rotation rotation) {
+        BlockPos offset = StructureTemplate.transform(getMaster(BlockPos.ZERO, state).multiply(-1), mirror, rotation, BlockPos.ZERO);
+        Axis axis = transformed.getValue(AXIS);
         int u = axis == Axis.X ? offset.getZ() : offset.getX();
         int v = axis == Axis.Y ? offset.getZ() : offset.getY();
-        return rotated.setValue(STRUCTURAL_POSITION, TeslaTurbineStructuralPosition.fromOffset(u, v));
+        return transformed.setValue(STRUCTURAL_POSITION, TeslaTurbineStructuralPosition.fromOffset(u, v));
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        return transformPosition(state, super.rotate(state, rotation), Mirror.NONE, rotation);
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return transformPosition(state, state, mirror, Rotation.NONE);
     }
 
     @Override

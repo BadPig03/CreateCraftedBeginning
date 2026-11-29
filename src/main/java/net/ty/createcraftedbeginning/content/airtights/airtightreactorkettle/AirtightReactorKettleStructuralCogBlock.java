@@ -22,6 +22,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,7 +51,12 @@ public class AirtightReactorKettleStructuralCogBlock extends KineticBlock implem
 
     @Override
     public BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(STRUCTURAL_POSITION, state.getValue(STRUCTURAL_POSITION).rotate(rotation));
+        return state.setValue(STRUCTURAL_POSITION, state.getValue(STRUCTURAL_POSITION).transform(Mirror.NONE, rotation));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(STRUCTURAL_POSITION, state.getValue(STRUCTURAL_POSITION).transform(mirror, Rotation.NONE));
     }
 
     @Override

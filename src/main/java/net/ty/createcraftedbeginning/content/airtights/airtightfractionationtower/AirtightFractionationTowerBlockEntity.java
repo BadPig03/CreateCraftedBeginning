@@ -46,6 +46,7 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
     private int height;
     private AirtightFractionationTowerInventory inventory;
     private boolean clearingAssemblyInventory;
+    private int schematicAssemblyHeight = AirtightFractionationTowerSchematic.UNPLANNED;
 
     public AirtightFractionationTowerBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -142,6 +143,12 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
     }
 
     @Override
+    public void writeSafe(CompoundTag compoundTag, Provider provider) {
+        super.writeSafe(compoundTag, provider);
+        serialization.writeSafe(compoundTag);
+    }
+
+    @Override
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         serialization.write(compoundTag, provider, clientPacket);
@@ -149,6 +156,10 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        if (!clientPacket && serialization.readSchematicPlacement(compoundTag)) {
+            return;
+        }
+
         serialization.read(compoundTag, provider, clientPacket);
         super.read(compoundTag, provider, clientPacket);
     }
@@ -225,6 +236,14 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
 
     int getHeight() {
         return height;
+    }
+
+    int getSchematicAssemblyHeight() {
+        return schematicAssemblyHeight;
+    }
+
+    void setSchematicAssemblyHeight(int height) {
+        schematicAssemblyHeight = height;
     }
 
     void assemble(BlockPos origin, int height) {

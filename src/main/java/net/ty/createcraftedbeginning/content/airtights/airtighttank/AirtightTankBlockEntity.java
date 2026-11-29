@@ -157,21 +157,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     @Override
     protected void updateMultiBlockState() {
-        if (level == null) {
-            return;
-        }
-
-        BlockState tankState = getBlockState();
-        if (!(tankState.getBlock() instanceof AirtightTankBlock)) {
-            return;
-        }
-
-        Axis connectionAxis = getMainConnectionAxis();
-        int controllerCoordinate = calculateCoords(getController(), connectionAxis);
-        int blockCoordinate = calculateCoords(getBlockPos(), connectionAxis);
-        tankState = tankState.setValue(AirtightTankBlock.BOTTOM, controllerCoordinate == blockCoordinate);
-        tankState = tankState.setValue(AirtightTankBlock.TOP, controllerCoordinate + getHeight() - 1 == blockCoordinate);
-        level.setBlock(worldPosition, tankState, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE);
+        updateEndCaps(getController(), getHeight());
     }
 
     @Override
@@ -413,6 +399,28 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         updateTankGaugeOcclusion();
     }
 
+    void applySchematicAppearance(boolean installed) {
+        if (level == null || level.isClientSide) {
+            setLocalTankGaugeInstalled(installed);
+            return;
+        }
+
+        AirtightTankBlockEntity controller = getControllerBE();
+        if (controller != null) {
+            updateEndCaps(controller.getBlockPos(), controller.getHeight());
+            if (installed && controller.installTankGauge()) {
+                return;
+            }
+        }
+
+        if (tankGaugeInstalled == installed || !installed && (!isController() || getTotalTankSize() > 1)) {
+            return;
+        }
+
+        setLocalTankGaugeInstalled(installed);
+        notifyUpdate();
+    }
+
     void releaseContentsOnRemoval() {
         if (level == null || level.isClientSide) {
             return;
@@ -455,6 +463,24 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         }
 
         PressureRuptureService.rupture(level, worldPosition, getTankInventory());
+    }
+
+    private void updateEndCaps(BlockPos controller, int height) {
+        if (level == null) {
+            return;
+        }
+
+        BlockState tankState = getBlockState();
+        if (!(tankState.getBlock() instanceof AirtightTankBlock)) {
+            return;
+        }
+
+        Axis axis = getMainConnectionAxis();
+        int controllerCoordinate = calculateCoords(controller, axis);
+        int blockCoordinate = calculateCoords(worldPosition, axis);
+        tankState = tankState.setValue(AirtightTankBlock.BOTTOM, controllerCoordinate == blockCoordinate);
+        tankState = tankState.setValue(AirtightTankBlock.TOP, controllerCoordinate + height - 1 == blockCoordinate);
+        level.setBlock(worldPosition, tankState, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE);
     }
 
     private void updateTankGaugeOcclusion() {

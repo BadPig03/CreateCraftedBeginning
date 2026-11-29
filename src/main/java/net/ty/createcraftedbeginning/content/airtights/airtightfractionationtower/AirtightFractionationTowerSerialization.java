@@ -29,6 +29,7 @@ public final class AirtightFractionationTowerSerialization {
     public static final String COMPOUND_KEY_CRAFTING = "Crafting";
     @Internal
     public static final String COMPOUND_KEY_OVERPRESSURE = "Overpressure";
+    private static final String COMPOUND_KEY_SCHEMATIC_ASSEMBLY_HEIGHT = "SchematicAssemblyHeight";
 
     private final AirtightFractionationTowerBlockEntity owner;
 
@@ -65,6 +66,27 @@ public final class AirtightFractionationTowerSerialization {
         }
 
         compoundTag.put(COMPOUND_KEY_OVERPRESSURE, overpressure.write(clientPacket));
+    }
+
+    void writeSafe(CompoundTag compoundTag) {
+        int height = owner.getSchematicAssemblyHeight();
+        if (height == AirtightFractionationTowerSchematic.UNPLANNED) {
+            return;
+        }
+
+        compoundTag.putInt(COMPOUND_KEY_SCHEMATIC_ASSEMBLY_HEIGHT, height);
+    }
+
+    boolean readSchematicPlacement(CompoundTag compoundTag) {
+        if (!compoundTag.contains(COMPOUND_KEY_SCHEMATIC_ASSEMBLY_HEIGHT, Tag.TAG_INT)) {
+            return false;
+        }
+
+        int height = compoundTag.getInt(COMPOUND_KEY_SCHEMATIC_ASSEMBLY_HEIGHT);
+        if (owner.getLevel() == null && (height == AirtightFractionationTowerSchematic.SHELL || AirtightFractionationTowerSchematic.isAssemblyHeight(height))) {
+            owner.setSchematicAssemblyHeight(height);
+        }
+        return true;
     }
 
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {

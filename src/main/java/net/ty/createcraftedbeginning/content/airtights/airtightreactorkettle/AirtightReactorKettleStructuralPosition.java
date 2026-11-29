@@ -6,7 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import org.jetbrains.annotations.Contract;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -101,8 +103,8 @@ public enum AirtightReactorKettleStructuralPosition implements StringRepresentab
         return isCog;
     }
 
-    AirtightReactorKettleStructuralPosition rotate(Rotation rotation) {
-        BlockPos offset = BlockPos.ZERO.offset(getPosition()).multiply(-1).rotate(rotation);
+    AirtightReactorKettleStructuralPosition transform(Mirror mirror, Rotation rotation) {
+        BlockPos offset = StructureTemplate.transform(new BlockPos(-x, -y, -z), mirror, rotation, BlockPos.ZERO);
         return fromOffset(offset.getX(), offset.getY(), offset.getZ());
     }
 

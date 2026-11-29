@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
+import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachine;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -29,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightReactorKettleBlock extends Block implements IBE<AirtightReactorKettleBlockEntity>, IWrenchable {
+public class AirtightReactorKettleBlock extends Block implements IBE<AirtightReactorKettleBlockEntity>, IWrenchable, SchematicMachine {
     public AirtightReactorKettleBlock(Properties properties) {
         super(properties);
     }
@@ -105,6 +107,28 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
                 }
             }
         }
+    }
+
+    @Override
+    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
+        for (BlockPos part : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            if (part.equals(pos)) {
+                continue;
+            }
+
+            if (!AirtightSchematicPlacement.isAccessible(level, part)) {
+                return part.immutable();
+            }
+
+            BlockState occupied = level.getBlockState(part);
+            AirtightReactorKettleStructuralPosition position = AirtightReactorKettleStructuralPosition.fromOffset(part.getX() - pos.getX(), part.getY() - pos.getY(), part.getZ() - pos.getZ());
+            if (occupied.canBeReplaced() || isMatchingStructure(occupied, position)) {
+                continue;
+            }
+
+            return part.immutable();
+        }
+        return null;
     }
 
     @Override

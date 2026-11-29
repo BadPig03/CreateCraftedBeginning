@@ -23,6 +23,7 @@ import java.util.List;
 final class AirtightTankSerialization {
     static final String COMPOUND_KEY_CORE = "Core";
     static final String COMPOUND_KEY_PENDING_OVERFLOW = "PendingOverflowReleases";
+    private static final String COMPOUND_KEY_SCHEMATIC_PLACEMENT = "SchematicPlacement";
     private static final String COMPOUND_KEY_TANK_GAUGE = "TankGauge";
     private static final String COMPOUND_KEY_GAS = "Gas";
     private static final String COMPOUND_KEY_SOURCE_PRESSURE = "SourcePressurePa";
@@ -60,11 +61,16 @@ final class AirtightTankSerialization {
     }
 
     void writeSafe(CompoundTag compoundTag) {
-        AirtightTankSerializationSupport.writeSafeMultiblock(owner, compoundTag);
+        compoundTag.putBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT, true);
         compoundTag.putBoolean(COMPOUND_KEY_TANK_GAUGE, owner.isLocalTankGaugeInstalled());
     }
 
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        if (!clientPacket && compoundTag.getBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT)) {
+            owner.applySchematicAppearance(compoundTag.getBoolean(COMPOUND_KEY_TANK_GAUGE));
+            return;
+        }
+
         boolean clientStructureChanged = AirtightTankSerializationSupport.readMultiblock(owner, compoundTag, clientPacket);
         owner.setLocalTankGaugeInstalled(compoundTag.getBoolean(COMPOUND_KEY_TANK_GAUGE));
         Level level = owner.getLevel();

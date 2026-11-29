@@ -2,12 +2,16 @@ package net.ty.createcraftedbeginning.content.airtights.airtighttank;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -25,6 +29,27 @@ public class HorizontalAirtightTankBlock extends AirtightTankBlock {
     public HorizontalAirtightTankBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(HORIZONTAL_AXIS, Axis.X));
+    }
+
+    private static BlockState orient(BlockState state, Direction positiveEnd) {
+        BlockState oriented = state.setValue(HORIZONTAL_AXIS, positiveEnd.getAxis());
+        if (positiveEnd.getAxisDirection() == AxisDirection.POSITIVE) {
+            return oriented;
+        }
+
+        return oriented.setValue(TOP, state.getValue(BOTTOM)).setValue(BOTTOM, state.getValue(TOP));
+    }
+
+    @Override
+    public BlockState rotate(BlockState state, Rotation rotation) {
+        Direction positiveEnd = Direction.get(AxisDirection.POSITIVE, state.getValue(HORIZONTAL_AXIS));
+        return orient(state, rotation.rotate(positiveEnd));
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirror) {
+        Direction positiveEnd = Direction.get(AxisDirection.POSITIVE, state.getValue(HORIZONTAL_AXIS));
+        return orient(state, mirror.mirror(positiveEnd));
     }
 
     @Override

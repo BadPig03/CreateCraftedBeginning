@@ -1,4 +1,5 @@
 {
+  "createcraftedbeginning.schematic.machine_blocked": "无法打印气密机器：%s 处被占用或缺少支撑。",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics": "异世界物流指南",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics.desc": "通过气体解包机从气球中取出不属于所在维度的气体",
   "advancement.createcraftedbeginning.a_house_of_gold_in_the_crate": "箱中自有黄金屋",
