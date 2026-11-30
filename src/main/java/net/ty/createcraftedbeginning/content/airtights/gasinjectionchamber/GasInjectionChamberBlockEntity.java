@@ -35,7 +35,7 @@ import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierPro
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
-import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -65,7 +65,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     static final int INJECTION_EXECUTION_TICK = PROCESSING_TIME - NOZZLE_TIME - NOZZLE_PART_TIME - NOZZLE_IDLE_TIME;
 
     private final GasInjectionChamberOperationState operation;
-    private final FilterMeshState filter;
+    private final FilterMeshSlot filter;
     private final GasInjectionChamberDisplay display;
     private final GasInjectionChamberController controller;
     private final GasInjectionChamberSerialization serialization;
@@ -74,12 +74,13 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     private SmartGasTankBehaviour tankBehaviour;
     private GasHandler exposedGasHandler;
     private boolean basinCheckScheduled = true;
+    private boolean clientFilterLocked;
 
     public GasInjectionChamberBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
         super(type, pos, blockState);
         GasInjectionChamberVisualState visualState = new GasInjectionChamberVisualState();
         operation = new GasInjectionChamberOperationState();
-        filter = new FilterMeshState();
+        filter = new FilterMeshSlot();
         display = new GasInjectionChamberDisplay(this, operation);
         GasInjectionChamberOperationPlanner operationPlanner = new GasInjectionChamberOperationPlanner(this, filter);
         GasInjectionChamberBeltProcessor beltProcessor = new GasInjectionChamberBeltProcessor(this, operation, filter, visualState, operationPlanner);
@@ -243,7 +244,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
             return operation.type == FAN_PROCESSING;
         }
 
-        return filter.isClientLocked();
+        return clientFilterLocked;
     }
 
     @Override
@@ -298,9 +299,13 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return overpressureBehaviour;
     }
 
+    void setClientFilterLocked(boolean locked) {
+        clientFilterLocked = locked;
+    }
+
     void clearOperationState() {
         operation.clearTransientOperation();
-        filter.setClientLocked(false);
+        clientFilterLocked = false;
     }
 
     private boolean ruptureIfOverstressed() {

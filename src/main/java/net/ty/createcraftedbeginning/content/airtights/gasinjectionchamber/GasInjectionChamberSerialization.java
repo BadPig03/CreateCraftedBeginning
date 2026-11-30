@@ -4,7 +4,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState.OperationType;
-import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -16,11 +16,11 @@ final class GasInjectionChamberSerialization {
 
     private final GasInjectionChamberBlockEntity chamber;
     private final GasInjectionChamberOperationState operation;
-    private final FilterMeshState filter;
+    private final FilterMeshSlot filter;
     private final GasInjectionChamberVisualState visual;
     private final GasInjectionChamberDisplay display;
 
-    GasInjectionChamberSerialization(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, FilterMeshState filter, GasInjectionChamberVisualState visual, GasInjectionChamberDisplay display) {
+    GasInjectionChamberSerialization(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, FilterMeshSlot filter, GasInjectionChamberVisualState visual, GasInjectionChamberDisplay display) {
         this.chamber = chamber;
         this.operation = operation;
         this.filter = filter;
@@ -50,7 +50,7 @@ final class GasInjectionChamberSerialization {
 
         filter.readInstalledFilter(compoundTag, provider);
         if (clientPacket) {
-            filter.setClientLocked(compoundTag.getBoolean(COMPOUND_KEY_FILTER_LOCKED));
+            chamber.setClientFilterLocked(compoundTag.getBoolean(COMPOUND_KEY_FILTER_LOCKED));
         }
         else if (!virtual) {
             operation.clearTransientOperation();

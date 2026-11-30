@@ -11,6 +11,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.particles.AmethystSoundSuppressorRippleParticleType;
+import net.ty.createcraftedbeginning.content.particles.BellowsAirParticleType;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
@@ -24,7 +25,8 @@ public enum CCBParticleTypes {
     BREEZE_CLOUD(() -> new SimpleParticleType(false)),
     COLORED_BREEZE_CLOUD(() -> new ColoredBreezeCloudParticleType(false)),
     BUBBLE_WITHOUT_WATER(() -> new SimpleParticleType(false)),
-    AMETHYST_SOUND_SUPPRESSOR_RIPPLE(() -> new AmethystSoundSuppressorRippleParticleType(false));
+    AMETHYST_SOUND_SUPPRESSOR_RIPPLE(() -> new AmethystSoundSuppressorRippleParticleType(false)),
+    BELLOWS_AIR(BellowsAirParticleType::new);
 
     private final ParticleEntry<?> entry;
 

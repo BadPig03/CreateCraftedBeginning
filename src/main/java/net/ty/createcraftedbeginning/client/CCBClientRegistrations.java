@@ -62,6 +62,8 @@ import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbine
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralClientExtensions;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineVisual;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.projectile.WeatherFlareProjectileRenderer;
+import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsRenderer;
+import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsVisual;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberRenderer;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberVisual;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerRenderer;
@@ -138,6 +140,7 @@ public final class CCBClientRegistrations {
     }
 
     public static void registerRenderers(RegisterRenderers event) {
+        event.registerBlockEntityRenderer(CCBBlockEntities.BELLOWS.get(), BellowsRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.SMART_AIRTIGHT_PIPE.get(), SmartAirtightPipeRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_FLOWMETER.get(), AirtightMeterRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_MANOMETER.get(), AirtightMeterRenderer::new);
@@ -179,6 +182,7 @@ public final class CCBClientRegistrations {
     }
 
     public static void registerVisualizers(FMLClientSetupEvent ignoredEvent) {
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BELLOWS.get()).factory(BellowsVisual::new).skipVanillaRender(bellows -> false).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.CHUNK_STABILIZER.get()).factory(ChunkStabilizerVisual::new).skipVanillaRender(loader -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIR_VENT.get()).factory(AirVentVisual::new).skipVanillaRender(vent -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_ENGINE.get()).factory(AirtightEngineVisual::new).skipVanillaRender(engine -> true).apply();

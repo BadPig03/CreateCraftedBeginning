@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "createcraftedbeginning:block/bellows/block",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createcraftedbeginning:block/bellows/block"
+    },
+    "facing=south": {
+      "model": "createcraftedbeginning:block/bellows/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createcraftedbeginning:block/bellows/block",
+      "y": 270
+    }
+  }
+}

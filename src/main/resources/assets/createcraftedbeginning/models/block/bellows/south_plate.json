@@ -1,0 +1,56 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"texture_size": [32, 32],
+	"textures": {
+		"bellows": "createcraftedbeginning:block/bellows/bellows"
+	},
+	"elements": [
+		{
+			"from": [0, 0, 14],
+			"to": [2, 16, 16],
+			"faces": {
+				"north": {"uv": [15, 0, 16, 8], "texture": "#bellows"},
+				"east": {"uv": [8, 0, 9, 8], "texture": "#bellows"},
+				"south": {"uv": [8, 0, 9, 8], "texture": "#bellows"},
+				"west": {"uv": [15, 0, 16, 8], "texture": "#bellows"},
+				"up": {"uv": [8, 7, 9, 8], "texture": "#bellows"},
+				"down": {"uv": [8, 0, 9, 1], "texture": "#bellows"}
+			}
+		},
+		{
+			"from": [2, 0, 14],
+			"to": [14, 2, 16],
+			"faces": {
+				"north": {"uv": [9, 7, 15, 8], "texture": "#bellows"},
+				"south": {"uv": [9, 7, 15, 8], "texture": "#bellows"},
+				"up": {"uv": [9, 7, 15, 8], "texture": "#bellows"},
+				"down": {"uv": [9, 0, 15, 1], "texture": "#bellows"}
+			}
+		},
+		{
+			"from": [2, 14, 14],
+			"to": [14, 16, 16],
+			"faces": {
+				"north": {"uv": [9, 0, 15, 1], "texture": "#bellows"},
+				"south": {"uv": [9, 0, 15, 1], "texture": "#bellows"},
+				"up": {"uv": [9, 7, 15, 8], "texture": "#bellows"},
+				"down": {"uv": [9, 0, 15, 1], "texture": "#bellows"}
+			}
+		},
+		{
+			"from": [14, 0, 14],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [8, 0, 9, 8], "texture": "#bellows"},
+				"east": {"uv": [8, 0, 9, 8], "texture": "#bellows"},
+				"south": {"uv": [15, 0, 16, 8], "texture": "#bellows"},
+				"west": {"uv": [15, 0, 16, 8], "texture": "#bellows"},
+				"up": {"uv": [15, 7, 16, 8], "texture": "#bellows"},
+				"down": {"uv": [15, 0, 16, 1], "texture": "#bellows"}
+			}
+		}
+	]
+}

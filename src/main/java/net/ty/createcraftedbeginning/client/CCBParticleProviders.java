@@ -8,6 +8,8 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.ty.createcraftedbeginning.content.particles.AirtightJetpackParticle;
 import net.ty.createcraftedbeginning.content.particles.AmethystSoundSuppressorRippleParticle;
 import net.ty.createcraftedbeginning.content.particles.AmethystSoundSuppressorRippleParticleType;
+import net.ty.createcraftedbeginning.content.particles.BellowsAirParticle;
+import net.ty.createcraftedbeginning.content.particles.BellowsAirParticleType;
 import net.ty.createcraftedbeginning.content.particles.BreezeCloudParticle;
 import net.ty.createcraftedbeginning.content.particles.BreezeCloudParticle.ColoredProvider;
 import net.ty.createcraftedbeginning.content.particles.BubbleWithoutWaterParticle.Provider;
@@ -29,5 +31,6 @@ public final class CCBParticleProviders {
         event.registerSpriteSet((ColoredBreezeCloudParticleType) CCBParticleTypes.COLORED_BREEZE_CLOUD.get(), ColoredProvider::new);
         event.registerSpriteSet((SimpleParticleType) CCBParticleTypes.BUBBLE_WITHOUT_WATER.get(), Provider::new);
         event.registerSpriteSet((AmethystSoundSuppressorRippleParticleType) CCBParticleTypes.AMETHYST_SOUND_SUPPRESSOR_RIPPLE.get(), AmethystSoundSuppressorRippleParticle.Provider::new);
+        event.registerSpriteSet((BellowsAirParticleType) CCBParticleTypes.BELLOWS_AIR.get(), BellowsAirParticle.Provider::new);
     }
 }

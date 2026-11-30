@@ -53,6 +53,7 @@ import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAi
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlock;
+import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.EmptyBreezeCoolerBlock;
@@ -78,6 +79,7 @@ import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTa
 import net.ty.createcraftedbeginning.registry.registrate.AerogelRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.AirtightBlockProperties;
 import net.ty.createcraftedbeginning.registry.registrate.AirtightMachineRegistration;
+import net.ty.createcraftedbeginning.registry.registrate.AndesiteRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.BreezeRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSectionTracker;
 import net.ty.createcraftedbeginning.registry.registrate.CCBRegistrateProvider;
@@ -188,6 +190,8 @@ public class CCBBlocks {
     static {
         CCBCreativeSectionTracker.set(CCB_REGISTRATE, CCBCreativeTabSection.DECORATIONS);
     }
+
+    public static final BlockEntry<BellowsBlock> BELLOWS_BLOCK = CCB_REGISTRATE.block("bellows", BellowsBlock::new).transform(AndesiteRegistration.bellows()).register();
 
     public static final BlockEntry<AndesiteCrateBlock> ANDESITE_CRATE_BLOCK = CCB_REGISTRATE.block("andesite_crate", AndesiteCrateBlock::new).transform(CrateRegistration.crate("andesite")).transform(CrateRegistration.andesiteCrateProperties()).register();
     public static final BlockEntry<BrassCrateBlock> BRASS_CRATE_BLOCK = CCB_REGISTRATE.block("brass_crate", BrassCrateBlock::new).transform(CrateRegistration.crate("brass")).transform(CrateRegistration.brassCrateProperties()).register();

@@ -77,6 +77,15 @@
     ],
     "subtitle": "createcraftedbeginning.subtitle.airtight_jetpack_launch"
   },
+  "bellows_exhale": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "create:steam"
+      }
+    ],
+    "subtitle": "createcraftedbeginning.subtitle.bellows_exhale"
+  },
   "canister_added": {
     "sounds": [
       {

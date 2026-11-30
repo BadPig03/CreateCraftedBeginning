@@ -7,6 +7,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.ponder.scenes.andesite.FilterMeshScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.breezes.BreezeChamberScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.breezes.BreezeCoolerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.breezes.EmptyBreezeCoolerScenes;
@@ -97,6 +98,7 @@ public class CCBPonderScenes {
         entryHelper.forComponents(CCBBlocks.PORTABLE_GAS_INTERFACE_BLOCK).addStoryBoard("portable_gas_interface_story_board", PortableGasInterfaceScenes::scene, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
         entryHelper.forComponents(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK).addStoryBoard("gas_injection_chamber_processing_story_board", GasInjectionChamberScenes::processing, CCBPonderTags.GAS_MANIPULATORS_TAG_ID).addStoryBoard("gas_injection_chamber_filter_story_board", GasInjectionChamberScenes::filtering, CCBPonderTags.GAS_MANIPULATORS_TAG_ID).addStoryBoard("gas_injection_chamber_basin_story_board", GasInjectionChamberScenes::basin, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
         entryHelper.forComponents(CCBItems.FILTER_MESH).addStoryBoard("gas_injection_chamber_filter_story_board", GasInjectionChamberScenes::filtering, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
+        entryHelper.forComponents(CCBBlocks.BELLOWS_BLOCK, CCBItems.FILTER_MESH).addStoryBoard("gas_injection_chamber_filter_story_board", FilterMeshScenes::bellows, AllCreatePonderTags.KINETIC_APPLIANCES);
         entryHelper.forComponents(CCBBlocks.AIRTIGHT_HATCH_BLOCK).addStoryBoard("airtight_hatch_exchange_story_board", AirtightHatchScenes::exchange, CCBPonderTags.GAS_MANIPULATORS_TAG_ID).addStoryBoard("airtight_hatch_handling_story_board", AirtightHatchScenes::handling, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
         entryHelper.forComponents(CCBBlocks.GAS_PACKAGER_BLOCK).addStoryBoard("gas_packager_story_board", GasPackagerScenes::scene, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.HIGH_LOGISTICS);
         entryHelper.forComponents(CCBBlocks.GAS_UNPACKAGER_BLOCK).addStoryBoard("gas_packager_story_board", GasPackagerScenes::scene, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.HIGH_LOGISTICS);

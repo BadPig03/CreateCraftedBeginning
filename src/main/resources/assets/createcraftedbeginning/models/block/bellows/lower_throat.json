@@ -1,0 +1,32 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"texture_size": [32, 32],
+	"textures": {
+		"nozzle": "createcraftedbeginning:block/bellows/nozzle"
+	},
+	"elements": [
+		{
+			"from": [4, -4, 4],
+			"to": [12, -2, 12],
+			"faces": {
+				"north": {"uv": [2, 3, 6, 4], "texture": "#nozzle"},
+				"east": {"uv": [2, 3, 6, 4], "texture": "#nozzle"},
+				"south": {"uv": [2, 3, 6, 4], "texture": "#nozzle"},
+				"west": {"uv": [2, 3, 6, 4], "texture": "#nozzle"}
+			}
+		},
+		{
+			"from": [4, -2, 4],
+			"to": [12, -1.5, 12],
+			"faces": {
+				"north": {"uv": [2, 3, 6, 3.25], "texture": "#nozzle"},
+				"east": {"uv": [2, 3, 6, 3.25], "texture": "#nozzle"},
+				"south": {"uv": [2, 3, 6, 3.25], "texture": "#nozzle"},
+				"west": {"uv": [2, 3, 6, 3.25], "texture": "#nozzle"}
+			}
+		}
+	]
+}

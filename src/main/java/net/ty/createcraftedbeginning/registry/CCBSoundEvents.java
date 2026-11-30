@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.registry;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.simibubi.create.AllSoundEvents;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Vec3i;
@@ -44,6 +45,7 @@ public class CCBSoundEvents {
 
     public static final SoundEntry DENY = create("deny").playExisting(SoundEvents.NOTE_BLOCK_BASS::value, 1, 0.5F).subtitle("Declining boop").category(SoundSource.PLAYERS).build();
     public static final SoundEntry INJECTING = create("injecting").playExisting(SoundEvents.BREEZE_CHARGE, 0.75F, 1).subtitle("Gas injects").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry BELLOWS_EXHALE = create("bellows_exhale").playExisting(AllSoundEvents.STEAM::getMainEvent, 1, 1).subtitle("Bellows exhales").category(SoundSource.BLOCKS).build();
     public static final SoundEntry SHEET_ADDED = create("sheet_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).subtitle("Airtight Sheet added").category(SoundSource.BLOCKS).build();
     public static final SoundEntry SHEET_REMOVED = create("sheet_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75F, 1).subtitle("Airtight Sheet removed").category(SoundSource.BLOCKS).build();
     public static final SoundEntry ROTOR_ADDED = create("rotor_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).playExisting(SoundEvents.HEAVY_CORE_PLACE, 0.75F, 1).subtitle("Rotor added").category(SoundSource.BLOCKS).build();

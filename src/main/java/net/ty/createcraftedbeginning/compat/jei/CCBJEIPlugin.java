@@ -195,6 +195,7 @@ public class CCBJEIPlugin implements IModPlugin {
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         allCategories.forEach(category -> category.registerCatalysts(registration));
+        FilterMeshRecipes.registerFanProcessingCatalyst(registration, CCBBlocks.BELLOWS_BLOCK.asStack());
     }
 
     @Override

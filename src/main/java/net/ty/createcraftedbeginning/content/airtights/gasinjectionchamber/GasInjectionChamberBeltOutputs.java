@@ -7,7 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
-import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -22,10 +22,10 @@ import java.util.Optional;
 @MethodsReturnNonnullByDefault
 public final class GasInjectionChamberBeltOutputs {
     private final GasInjectionChamberBlockEntity chamber;
-    private final FilterMeshState filter;
+    private final FilterMeshSlot filter;
 
     @Internal
-    public GasInjectionChamberBeltOutputs(GasInjectionChamberBlockEntity chamber, FilterMeshState filter) {
+    public GasInjectionChamberBeltOutputs(GasInjectionChamberBlockEntity chamber, FilterMeshSlot filter) {
         this.chamber = chamber;
         this.filter = filter;
     }

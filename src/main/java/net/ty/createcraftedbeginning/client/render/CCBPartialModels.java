@@ -17,6 +17,12 @@ import java.util.Map;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CCBPartialModels {
+    public static final PartialModel BELLOWS_NORTH_PLATE = block("bellows/north_plate");
+    public static final PartialModel BELLOWS_SOUTH_PLATE = block("bellows/south_plate");
+    public static final PartialModel BELLOWS_FOLDS = block("bellows/folds");
+    public static final PartialModel BELLOWS_UPPER_THROAT = block("bellows/upper_throat");
+    public static final PartialModel BELLOWS_LOWER_THROAT = block("bellows/lower_throat");
+    public static final PartialModel BELLOWS_NOZZLE = block("bellows/nozzle");
     public static final PartialModel CHUNK_STABILIZER_CORE = block("chunk_stabilizer/core");
     public static final PartialModel AMETHYST_MIRROR_PANEL = block("amethyst_mirror/panel");
     public static final PartialModel PHOTOTHERMAL_CHAMBER_HORIZONTAL_PORT = block("photothermal_chamber/ports/horizontal");

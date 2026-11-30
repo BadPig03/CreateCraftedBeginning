@@ -12,7 +12,7 @@ import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState.OperationType;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
-import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
@@ -34,10 +34,10 @@ import static net.ty.createcraftedbeginning.content.airtights.gasinjectionchambe
 @MethodsReturnNonnullByDefault
 public final class GasInjectionChamberOperationPlanner {
     private final GasInjectionChamberBlockEntity chamber;
-    private final FilterMeshState filter;
+    private final FilterMeshSlot filter;
 
     @Internal
-    public GasInjectionChamberOperationPlanner(GasInjectionChamberBlockEntity chamber, FilterMeshState filter) {
+    public GasInjectionChamberOperationPlanner(GasInjectionChamberBlockEntity chamber, FilterMeshSlot filter) {
         this.chamber = chamber;
         this.filter = filter;
     }

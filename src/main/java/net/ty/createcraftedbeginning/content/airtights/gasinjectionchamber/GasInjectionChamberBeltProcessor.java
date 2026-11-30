@@ -15,7 +15,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState.OperationType;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
-import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
@@ -40,11 +40,11 @@ import static net.ty.createcraftedbeginning.content.airtights.gasinjectionchambe
 public final class GasInjectionChamberBeltProcessor {
     private final GasInjectionChamberBlockEntity chamber;
     private final GasInjectionChamberOperationState operation;
-    private final FilterMeshState filter;
+    private final FilterMeshSlot filter;
     private final GasInjectionChamberVisualState visual;
     private final GasInjectionChamberOperationPlanner planner;
 
-    GasInjectionChamberBeltProcessor(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, FilterMeshState filter, GasInjectionChamberVisualState visual, GasInjectionChamberOperationPlanner planner) {
+    GasInjectionChamberBeltProcessor(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, FilterMeshSlot filter, GasInjectionChamberVisualState visual, GasInjectionChamberOperationPlanner planner) {
         this.chamber = chamber;
         this.operation = operation;
         this.filter = filter;
@@ -53,7 +53,7 @@ public final class GasInjectionChamberBeltProcessor {
     }
 
     @Internal
-    public static boolean executeItemPlan(GasInjectionChamberBlockEntity chamber, FilterMeshState filter, BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
+    public static boolean executeItemPlan(GasInjectionChamberBlockEntity chamber, FilterMeshSlot filter, BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         if (chamber.getLevel() == null || !matchesPlanInput(plan, transported.stack)) {
             return false;
         }

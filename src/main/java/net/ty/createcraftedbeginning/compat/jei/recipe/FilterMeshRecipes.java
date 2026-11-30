@@ -7,6 +7,7 @@ import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe.Builder;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe.Factory;
 import mezz.jei.api.recipe.RecipeType;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
@@ -41,6 +42,10 @@ public final class FilterMeshRecipes {
     private static final RecipeType<RecipeHolder<ChillingRecipe>> FAN_CHILLING = RecipeType.createRecipeHolderType(CCBAPI.asResource("chilling"));
 
     private FilterMeshRecipes() {
+    }
+
+    public static void registerFanProcessingCatalyst(IRecipeCatalystRegistration registration, ItemStack machine) {
+        registration.addRecipeCatalyst(machine, FAN_WASHING, FAN_SMOKING, FAN_BLASTING, FAN_HAUNTING, FAN_CHILLING);
     }
 
     public static void registerRecipes(IRecipeRegistration registration) {

@@ -36,6 +36,7 @@ import net.ty.createcraftedbeginning.content.airtights.residueoutlet.ResidueOutl
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlockEntity;
+import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.andesitecrate.AndesiteCrateBlockEntity;
@@ -58,6 +59,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public class CCBBlockEntities {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
+
+    public static final BlockEntityEntry<BellowsBlockEntity> BELLOWS = CCB_REGISTRATE.blockEntity("bellows", BellowsBlockEntity::new).validBlock(CCBBlocks.BELLOWS_BLOCK).register();
 
     public static final BlockEntityEntry<AirtightPipeBlockEntity> AIRTIGHT_PIPE = CCB_REGISTRATE.blockEntity("airtight_pipe", AirtightPipeBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_PIPE_BLOCK).register();
     public static final BlockEntityEntry<AirtightFlowmeterBlockEntity> AIRTIGHT_FLOWMETER = CCB_REGISTRATE.blockEntity("airtight_flowmeter", AirtightFlowmeterBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_FLOWMETER_BLOCK).register();
