@@ -9,7 +9,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
@@ -22,7 +22,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
 import net.ty.createcraftedbeginning.gas.network.segment.PressureSinkConnection.SinkCapabilityWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
-import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.RegulatorPumpRelief;
+import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.OutletPressureRelief;
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.PortReceipts;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDeviceRoutes.EndpointAssembly;
@@ -296,18 +296,18 @@ final class GasRouteConnections implements EndpointAssembly {
         List<GasRouteDevice> outlet = new ArrayList<>();
         for (GasRouteDevice device : ordered) {
             outlet.add(device);
-            Direction out = device.pumpOutputFace();
+            Direction out = device.pressureStageOutput();
             if (out == null) {
                 continue;
             }
 
-            if (out != side || !(device.entity() instanceof AirtightRegulatorPumpBlockEntity pump)) {
+            if (out != side || !(device.entity() instanceof RegulatedOutlet regulator)) {
                 return;
             }
 
             boolean availableAtBind = path.areContactsAvailable(outlet);
             for (Endpoint port : endpoints) {
-                RegulatorPumpRelief relief = new RegulatorPumpRelief(level, pump, out);
+                OutletPressureRelief relief = new OutletPressureRelief(level, regulator, out);
                 GasBoundaryEdge edge = exchange.connectBoundary(port.node, ignored -> relief.sampleChanged(), (now, access, current, quota) -> relief.relieve(now, access, port.pos, Long.MAX_VALUE, gas -> path.accepts(outlet, side.getOpposite(), gas) && current.getAsBoolean(), (gas, confirmedGu) -> runBoth(() -> quota.record(FlowDirection.OUT, gas, confirmedGu), () -> runBoth(port.commit, () -> path.recordConfirmedFlow(outlet, now, gas, confirmedGu))), quota::retryNextTick), () -> availableAtBind && routeLive.getAsBoolean() && port.available.getAsBoolean() && routeLive.getAsBoolean(), true);
                 edge.observePipeEnd(port.pipeEnd);
                 bound.track(edge, null);

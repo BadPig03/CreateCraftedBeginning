@@ -45,7 +45,7 @@ final class AirtightPipeAttachments {
 
                 return AirtightPipeAttachmentTypes.NONE;
             }
-            case Block ignored when block instanceof AirtightRegulatorPumpBlock || block instanceof ShaftDrivenAirtightPumpBlock -> {
+            case Block ignored when hasDirectionalRims(block) -> {
                 Direction output = state.getValue(BlockStateProperties.FACING);
                 if (face.getAxis() != output.getAxis()) {
                     return AirtightPipeAttachmentTypes.NONE;
@@ -80,7 +80,7 @@ final class AirtightPipeAttachments {
 
                         return AirtightPipeAttachmentTypes.NONE;
                     }
-                    case AxisGasPipe ignored1 when connected && !(neighborBlock instanceof AirtightRegulatorPumpBlock) && !(neighborBlock instanceof ShaftDrivenAirtightPumpBlock) -> {
+                    case AxisGasPipe ignored1 when connected && !hasDirectionalRims(neighborBlock) -> {
                         if (state.getValue(AirtightPipeBlock.CASED) || neighborBlock instanceof AbstractAirtightMeterBlock) {
                             return AirtightPipeAttachmentTypes.RIM;
                         }
@@ -102,7 +102,7 @@ final class AirtightPipeAttachments {
                     return AirtightPipeAttachmentTypes.NONE;
                 }
 
-                boolean alignedPipe = neighborBlock instanceof AxisGasPipe neighborPipe && !(neighborBlock instanceof AirtightRegulatorPumpBlock) && !(neighborBlock instanceof ShaftDrivenAirtightPumpBlock) && neighborPipe.getAxis(neighborState) == axis || neighborBlock instanceof AirtightPipeBlock && AirtightPipeConnections.isOpen(neighborState, neighborFace);
+                boolean alignedPipe = neighborBlock instanceof AxisGasPipe neighborPipe && !hasDirectionalRims(neighborBlock) && neighborPipe.getAxis(neighborState) == axis || neighborBlock instanceof AirtightPipeBlock && AirtightPipeConnections.isOpen(neighborState, neighborFace);
                 if (alignedPipe) {
                     return AirtightPipeAttachmentTypes.NONE;
                 }
@@ -130,5 +130,9 @@ final class AirtightPipeAttachments {
         }
 
         return AirtightPipeAttachmentTypes.RIM;
+    }
+
+    private static boolean hasDirectionalRims(Block block) {
+        return block instanceof AirtightRegulatorPumpBlock || block instanceof ShaftDrivenAirtightPumpBlock;
     }
 }

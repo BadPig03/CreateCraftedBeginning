@@ -1,17 +1,20 @@
 package net.ty.createcraftedbeginning.gas.visual;
 
+import com.simibubi.create.content.contraptions.StructureTransform;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -48,6 +51,26 @@ public final class GasPipeOrientation {
         }
 
         return Direction.UP;
+    }
+
+    public static BlockState wrenchOutlet(BlockState state, Direction clickedFace) {
+        Direction outlet = state.getValue(BlockStateProperties.FACING);
+        Axis axis = outlet.getAxis();
+        if (clickedFace.getAxis() != axis) {
+            return state.setValue(BlockStateProperties.FACING, outlet.getOpposite());
+        }
+
+        return state.setValue(PANEL_FACING, panel(state, axis).getClockWise(axis));
+    }
+
+    public static BlockState transformOutlet(BlockState state, UnaryOperator<Direction> transform) {
+        Direction outlet = state.getValue(BlockStateProperties.FACING);
+        Direction panel = panel(state, outlet.getAxis());
+        return state.setValue(BlockStateProperties.FACING, transform.apply(outlet)).setValue(PANEL_FACING, transform.apply(panel));
+    }
+
+    public static BlockState transformOutlet(BlockState state, StructureTransform transform) {
+        return transformOutlet(state, direction -> transform.rotateFacing(transform.mirrorFacing(direction)));
     }
 
     public static Axis shaft(Axis axis, Direction panel) {

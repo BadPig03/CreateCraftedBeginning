@@ -125,14 +125,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
 
     @Override
     public BlockState getRotatedBlockState(BlockState originalState, Direction targetedFace) {
-        Direction output = getOutputDirection(originalState);
-        Axis gasAxis = output.getAxis();
-        if (targetedFace.getAxis() == gasAxis) {
-            Direction panel = GasPipeOrientation.panel(originalState, gasAxis);
-            return originalState.setValue(GasPipeOrientation.PANEL_FACING, panel.getClockWise(gasAxis));
-        }
-
-        return originalState.setValue(FACING, output.getOpposite());
+        return GasPipeOrientation.wrenchOutlet(originalState, targetedFace);
     }
 
     @Override
@@ -192,23 +185,17 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        return state.setValue(FACING, rotation.rotate(state.getValue(FACING))).setValue(GasPipeOrientation.PANEL_FACING, rotation.rotate(GasPipeOrientation.panel(state, getOutputDirection(state).getAxis())));
+        return GasPipeOrientation.transformOutlet(state, rotation::rotate);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        return state.setValue(FACING, mirror.mirror(state.getValue(FACING))).setValue(GasPipeOrientation.PANEL_FACING, mirror.mirror(GasPipeOrientation.panel(state, getOutputDirection(state).getAxis())));
+        return GasPipeOrientation.transformOutlet(state, mirror::mirror);
     }
 
     @Override
     public BlockState transform(BlockState state, StructureTransform transform) {
-        if (transform.mirror != null) {
-            state = mirror(state, transform.mirror);
-        }
-        Axis axis = getOutputDirection(state).getAxis();
-        Direction direction = state.getValue(FACING);
-        Direction panel = GasPipeOrientation.panel(state, axis);
-        return state.setValue(FACING, transform.rotateFacing(direction)).setValue(GasPipeOrientation.PANEL_FACING, transform.rotateFacing(panel));
+        return GasPipeOrientation.transformOutlet(state, transform);
     }
 
     @Override

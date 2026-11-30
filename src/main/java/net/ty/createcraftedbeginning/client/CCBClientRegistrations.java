@@ -106,6 +106,7 @@ public final class CCBClientRegistrations {
         models.register(CCBAPI.asResource("airtight_pump"), AirtightPipeAttachmentModel::withAO);
         models.register(CCBAPI.asResource("shaft_driven_airtight_pump"), AirtightPipeAttachmentModel::withAO);
         models.register(CCBAPI.asResource("airtight_regulator_pump"), AirtightPipeAttachmentModel::withAO);
+        models.register(CCBAPI.asResource("airtight_pressure_reducing_valve"), AirtightPipeAttachmentModel::withAO);
         models.register(CCBAPI.asResource("airtight_valve"), AirtightPipeAttachmentModel::withAO);
         models.register(CCBAPI.asResource("gas_factory_gauge"), GasFactoryGaugeModel::new);
         models.register(CCBAPI.asResource("amethyst_collector_panel"), AmethystCollectorPanelModel::new);

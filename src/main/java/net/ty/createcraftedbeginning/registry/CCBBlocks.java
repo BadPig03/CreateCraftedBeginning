@@ -28,6 +28,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHat
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightFlowmeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightManometerBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.ShaftDrivenAirtightPumpBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleBlock;
@@ -110,6 +111,7 @@ public class CCBBlocks {
 
     public static final BlockEntry<AirtightPipeBlock> AIRTIGHT_PIPE_BLOCK = CCB_REGISTRATE.block("airtight_pipe", AirtightPipeBlock::new).transform(GasPipeRegistration.airtightPipe()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<AirtightCheckValveBlock> AIRTIGHT_CHECK_VALVE_BLOCK = CCB_REGISTRATE.block("airtight_check_valve", AirtightCheckValveBlock::new).transform(GasPipeRegistration.airtightCheckValve()).transform(AirtightBlockProperties.airtightComponent()).register();
+    public static final BlockEntry<AirtightPressureReducingValveBlock> AIRTIGHT_PRESSURE_REDUCING_VALVE_BLOCK = CCB_REGISTRATE.block("airtight_pressure_reducing_valve", AirtightPressureReducingValveBlock::new).transform(GasPipeRegistration.airtightPressureReducingValve()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<AirtightValveBlock> AIRTIGHT_VALVE_BLOCK = CCB_REGISTRATE.block("airtight_valve", AirtightValveBlock::new).transform(GasPipeRegistration.airtightValve()).transform(AirtightBlockProperties.airtightComponentWithImpact(4)).register();
     public static final BlockEntry<SmartAirtightPipeBlock> SMART_AIRTIGHT_PIPE_BLOCK = CCB_REGISTRATE.block("smart_airtight_pipe", SmartAirtightPipeBlock::new).transform(GasPipeRegistration.smartAirtightPipe()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<AirtightPumpBlock> AIRTIGHT_PUMP_BLOCK = CCB_REGISTRATE.block("airtight_pump", AirtightPumpBlock::new).transform(GasPipeRegistration.airtightPump()).transform(AirtightBlockProperties.airtightComponentWithImpact(8)).register();

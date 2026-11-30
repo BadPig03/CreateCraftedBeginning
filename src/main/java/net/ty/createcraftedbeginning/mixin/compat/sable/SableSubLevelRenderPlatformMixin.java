@@ -33,7 +33,7 @@ public abstract class SableSubLevelRenderPlatformMixin {
     }
 
     private static ModelData ccb$preparePipeModelData(ModelData original, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos) {
-        if (!state.is(CCBBlocks.AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_CHECK_VALVE_BLOCK.get()) && !state.is(CCBBlocks.SMART_AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.SHAFT_DRIVEN_AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_REGULATOR_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_VALVE_BLOCK.get())) {
+        if (!state.is(CCBBlocks.AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_CHECK_VALVE_BLOCK.get()) && !state.is(CCBBlocks.SMART_AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.SHAFT_DRIVEN_AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_REGULATOR_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_PRESSURE_REDUCING_VALVE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_VALVE_BLOCK.get())) {
             return original;
         }
 

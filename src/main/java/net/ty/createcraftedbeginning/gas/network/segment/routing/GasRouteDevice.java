@@ -13,6 +13,8 @@ import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.Airtig
 import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightFlowmeterBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
@@ -37,7 +39,7 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
     private static final Direction[] POSITIVE_FACES = {Direction.EAST, Direction.UP, Direction.SOUTH};
 
     public static boolean isInlineDevice(Block block) {
-        return block instanceof AirtightValveBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightRegulatorPumpBlock || block instanceof AirtightCheckValveBlock || block instanceof SmartAirtightPipeBlock || block instanceof AbstractAirtightMeterBlock<?>;
+        return block instanceof AirtightValveBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightRegulatorPumpBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightCheckValveBlock || block instanceof SmartAirtightPipeBlock || block instanceof AbstractAirtightMeterBlock<?>;
     }
 
     static @Nullable GasRouteDevice findAt(ServerLevel level, BlockPos pos) {
@@ -98,6 +100,14 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
         }
 
         return null;
+    }
+
+    public @Nullable Direction pressureStageOutput() {
+        if (entity instanceof AirtightPressureReducingValveBlockEntity) {
+            return AirtightPressureReducingValveBlock.getOutputDirection(entity.getBlockState());
+        }
+
+        return pumpOutputFace();
     }
 
     boolean isFlowBlockedByCheckValve(Direction flow) {

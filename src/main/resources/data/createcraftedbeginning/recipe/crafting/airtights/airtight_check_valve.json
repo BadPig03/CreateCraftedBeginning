@@ -6,7 +6,7 @@
       "item": "createcraftedbeginning:airtight_pipe"
     },
     {
-      "item": "createcraftedbeginning:airtight_sheet"
+      "tag": "c:plates/iron"
     }
   ],
   "result": {

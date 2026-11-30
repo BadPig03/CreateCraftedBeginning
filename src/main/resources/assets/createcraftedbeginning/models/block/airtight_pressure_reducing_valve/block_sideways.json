@@ -1,0 +1,11 @@
+{
+  "parent": "createcraftedbeginning:block/airtight_pressure_reducing_valve/block",
+  "transform": {
+    "rotation": [
+      0,
+      0,
+      -90
+    ],
+    "origin": "center"
+  }
+}

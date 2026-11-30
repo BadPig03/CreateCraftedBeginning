@@ -42,6 +42,9 @@ public sealed interface GasPipeReadout {
     record RegulatorConfiguration(long maxPressureRisePa, long outletSetPressurePa) implements GasPipeReadout {
     }
 
+    record OutletLimit(long outletSetPressurePa) implements GasPipeReadout {
+    }
+
     record ValveState(boolean open) implements GasPipeReadout {
     }
 }

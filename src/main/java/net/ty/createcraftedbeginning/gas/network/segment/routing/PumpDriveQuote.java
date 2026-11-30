@@ -12,7 +12,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-record PumpDriveQuote(GasRouteDevice device, float speedRpm, long driveLimitGuPerTick, long budgetSampleGu, long pressureRisePa, long outletCeilingPa, BudgetRecheck budgetRecheck) {
+record PumpDriveQuote(GasRouteDevice device, float speedRpm, long driveLimitGuPerTick, long budgetSampleGu, long pressureRisePa, long outletCeilingPa, BudgetRecheck budgetRecheck) implements PressureStageQuote {
     static @Nullable PumpDriveQuote capture(GasRouteDevice device, long now, BudgetRecheck budgetRecheck) {
         BlockEntity entity = device.entity();
         if (entity instanceof AirtightPumpBlockEntity pump) {
@@ -45,7 +45,13 @@ record PumpDriveQuote(GasRouteDevice device, float speedRpm, long driveLimitGuPe
         return Math.max(0, driveLimitGuPerTick - deliveredGu);
     }
 
-    long remainingDriveGu() {
+    @Override
+    public boolean isStationaryPump() {
+        return speedRpm == 0;
+    }
+
+    @Override
+    public long remainingDriveGu() {
         if (budgetRecheck == BudgetRecheck.RAW_DELIVERY) {
             return remainingAfterDelivery(driveLimitGuPerTick, budgetSampleGu);
         }
@@ -53,7 +59,8 @@ record PumpDriveQuote(GasRouteDevice device, float speedRpm, long driveLimitGuPe
         return budgetSampleGu;
     }
 
-    boolean isStale(long now, Direction flow) {
+    @Override
+    public boolean isStale(long now, Direction flow) {
         if (device.pumpOutputFace() != flow) {
             return true;
         }
@@ -65,7 +72,8 @@ record PumpDriveQuote(GasRouteDevice device, float speedRpm, long driveLimitGuPe
         return !equals(capture(device, now, budgetRecheck));
     }
 
-    void recordDelivery(long now, long deliveredGu) {
+    @Override
+    public void recordDelivery(long now, long deliveredGu) {
         BlockEntity entity = device.entity();
         switch (entity) {
             case AirtightPumpBlockEntity pump -> pump.recordDelivery(now, deliveredGu);

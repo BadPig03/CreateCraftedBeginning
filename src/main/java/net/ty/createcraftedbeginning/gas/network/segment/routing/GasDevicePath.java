@@ -33,7 +33,7 @@ import java.util.function.Predicate;
 public final class GasDevicePath {
     private final ServerLevel level;
     private final List<GasRouteDevice> devices;
-    private final List<GasRouteDevice> drives = new ArrayList<>();
+    private final List<GasRouteDevice> stages = new ArrayList<>();
     private final @Nullable Direction driveOutput;
     private final boolean compatibleDriveDirections;
     private final BudgetRecheck budgetRecheck;
@@ -45,19 +45,19 @@ public final class GasDevicePath {
         Direction direction = null;
         boolean compatible = true;
         for (GasRouteDevice device : this.devices) {
-            Direction output = device.pumpOutputFace();
+            Direction output = device.pressureStageOutput();
             if (output == null) {
                 continue;
             }
 
-            drives.add(device);
+            stages.add(device);
             compatible &= direction == null || direction == output;
             direction = output;
         }
 
         driveOutput = direction;
         compatibleDriveDirections = compatible;
-        budgetRecheck = drives.size() == 1 && drives.getFirst().entity() instanceof AirtightPumpBlockEntity ? BudgetRecheck.RAW_DELIVERY : BudgetRecheck.REMAINING_DRIVE;
+        budgetRecheck = stages.size() == 1 && stages.getFirst().entity() instanceof AirtightPumpBlockEntity ? BudgetRecheck.RAW_DELIVERY : BudgetRecheck.REMAINING_DRIVE;
         availableAtBind = areContactsAvailable(this.devices);
     }
 
@@ -95,8 +95,8 @@ public final class GasDevicePath {
         }
     }
 
-    private static boolean matchesQuotes(List<PumpDriveQuote> quotes, long now, Direction flow) {
-        for (PumpDriveQuote quote : quotes) {
+    private static boolean matchesQuotes(List<PressureStageQuote> quotes, long now, Direction flow) {
+        for (PressureStageQuote quote : quotes) {
             if (quote.isStale(now, flow)) {
                 return false;
             }
@@ -160,7 +160,7 @@ public final class GasDevicePath {
     }
 
     public boolean hasSingleDrive(GasRouteDevice terminal) {
-        return drives.size() == 1 && drives.getFirst() == terminal;
+        return stages.size() == 1 && stages.getFirst() == terminal;
     }
 
     public long refillPressure(long now, Direction flow, GasPressureTransferEndpoint source, @Nullable GasStack requested) {
@@ -171,9 +171,9 @@ public final class GasDevicePath {
 
         long rise = 0;
         long ceiling = GasPressureLimits.HARD_PRESSURE_PA;
-        for (GasRouteDevice device : flow == devices.getFirst().positiveFace() ? drives : drives.reversed()) {
-            PumpDriveQuote quote = PumpDriveQuote.capture(device, now, budgetRecheck);
-            if (quote == null || quote.speedRpm() == 0 || device.pumpOutputFace() != flow || quote.remainingDriveGu() <= 0) {
+        for (GasRouteDevice device : flow == devices.getFirst().positiveFace() ? stages : stages.reversed()) {
+            PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
+            if (quote == null || quote.isStationaryPump() || device.pressureStageOutput() != flow || quote.remainingDriveGu() <= 0) {
                 return -1;
             }
 
@@ -189,13 +189,13 @@ public final class GasDevicePath {
             return false;
         }
 
-        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? drives : drives.reversed();
+        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? stages : stages.reversed();
         long pressurePa = atmosphere.pressurePa();
         long outletCeilingPa = GasPressureLimits.HARD_PRESSURE_PA;
         boolean allowsPassiveFlow = true;
         for (GasRouteDevice device : ordered) {
-            PumpDriveQuote quote = PumpDriveQuote.capture(device, now, budgetRecheck);
-            if (quote == null || device.pumpOutputFace() != flow) {
+            PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
+            if (quote == null || device.pressureStageOutput() != flow) {
                 return false;
             }
 
@@ -252,14 +252,14 @@ public final class GasDevicePath {
             return 0;
         }
 
-        List<PumpDriveQuote> quotes = new ArrayList<>(drives.size());
-        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? drives : drives.reversed();
+        List<PressureStageQuote> quotes = new ArrayList<>(stages.size());
+        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? stages : stages.reversed();
         long assistLimitGu = limitGu;
         long pressureRisePa = 0;
         long outletCeilingPa = GasPressureLimits.HARD_PRESSURE_PA;
         boolean allowNaturalFlow = true;
         for (GasRouteDevice device : ordered) {
-            PumpDriveQuote quote = PumpDriveQuote.capture(device, now, budgetRecheck);
+            PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
             if (quote == null) {
                 return 0;
             }

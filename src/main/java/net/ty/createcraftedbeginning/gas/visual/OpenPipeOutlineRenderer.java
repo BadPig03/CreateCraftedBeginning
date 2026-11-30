@@ -27,7 +27,7 @@ import net.neoforged.neoforge.event.level.LevelEvent.Unload;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseArea;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.flow.GasIntakeArea;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
@@ -114,7 +114,7 @@ final class OpenPipeOutlineRenderer {
         GasTransportBehaviour transport = GasConnectionResolver.getTransportBehaviour(level, pos);
         Direction direction = packet.face();
         Optional<Integer> releaseColor = packet.releaseColor();
-        if (transport == null || direction == null && (releaseColor.isEmpty() || !(level.getBlockEntity(pos) instanceof AirtightRegulatorPumpBlockEntity))) {
+        if (transport == null || direction == null && (releaseColor.isEmpty() || !(level.getBlockEntity(pos) instanceof RegulatedOutlet))) {
             return;
         }
 

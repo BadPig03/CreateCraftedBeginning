@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump;
+package net.ty.createcraftedbeginning.content.airtights.pressureregulation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform.Sided;
@@ -10,6 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeOrientation;
 
@@ -17,7 +18,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class AirtightRegulatorPumpPressureValueBox extends Sided {
+final class OutletPressureValueBox extends Sided {
     @Override
     protected Vec3 getSouthLocation() {
         return VecHelper.voxelSpace(8, 8, 14.5);
@@ -25,7 +26,7 @@ final class AirtightRegulatorPumpPressureValueBox extends Sided {
 
     @Override
     protected boolean isSideActive(BlockState state, Direction side) {
-        return side == GasPipeOrientation.panel(state, AirtightRegulatorPumpBlock.getOutputDirection(state).getAxis());
+        return side == GasPipeOrientation.panel(state, state.getValue(BlockStateProperties.FACING).getAxis());
     }
 
     @Override

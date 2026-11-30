@@ -5,6 +5,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -42,6 +44,12 @@ public final class GasPipeTooltips {
             amount = GasUnitFormat.amount(amountGu);
         }
         amount.style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+    }
+
+    public static void addOutletSetPressure(List<Component> tooltip, long pressurePa) {
+        CCBLang.translate("gui.airtight_regulator_pump.outlet_set_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        ChatFormatting color = GasPressureLimits.isOverpressure(pressurePa) ? ChatFormatting.RED : ChatFormatting.GOLD;
+        CCBLang.text(GasPressure.formatAtm(pressurePa)).style(color).forGoggles(tooltip, 2);
     }
 
     private static void addHeading(List<Component> tooltip) {

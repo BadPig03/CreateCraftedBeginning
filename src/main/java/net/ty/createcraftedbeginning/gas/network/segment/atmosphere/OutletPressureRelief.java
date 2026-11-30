@@ -5,11 +5,11 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
@@ -25,17 +25,17 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Internal
-public final class RegulatorPumpRelief {
+public final class OutletPressureRelief {
     private static final long UNAVAILABLE_RELIEF_FLOOR_PA = -1;
 
     private final ServerLevel level;
-    private final AirtightRegulatorPumpBlockEntity pump;
+    private final RegulatedOutlet regulator;
     private final Direction output;
     private long previousReliefFloorPa = UNAVAILABLE_RELIEF_FLOOR_PA;
 
-    public RegulatorPumpRelief(ServerLevel level, AirtightRegulatorPumpBlockEntity pump, Direction output) {
+    public OutletPressureRelief(ServerLevel level, RegulatedOutlet regulator, Direction output) {
         this.level = level;
-        this.pump = pump;
+        this.regulator = regulator;
         this.output = output;
     }
 
@@ -47,7 +47,7 @@ public final class RegulatorPumpRelief {
     }
 
     public void relieve(long now, GasPressureTransferEndpoint inventory, BlockPos inventoryPos, long boundaryLimitGu, Predicate<GasStack> availableForGas, ObjLongConsumer<GasStack> receipt, Runnable retryNextTick) {
-        long ratedFlowGuPerTick = pump.getFlowRateLimit();
+        long ratedFlowGuPerTick = regulator.getFlowRateLimit();
         if (boundaryLimitGu <= 0 || ratedFlowGuPerTick <= 0) {
             return;
         }
@@ -67,19 +67,19 @@ public final class RegulatorPumpRelief {
             return;
         }
 
-        BooleanSupplier quoteCurrent = () -> readReliefFloorPa() == reliefFloorPa && availableForGas.test(gas) && pump.getFlowRateLimit() == ratedFlowGuPerTick;
+        BooleanSupplier quoteCurrent = () -> readReliefFloorPa() == reliefFloorPa && availableForGas.test(gas) && regulator.getFlowRateLimit() == ratedFlowGuPerTick;
         GasPressureTransferEndpoint sink = AtmosphericSink.at(reliefFloorPa);
-        long transferLimitGu = Math.min(boundaryLimitGu, pump.remainingFlow(now));
+        long transferLimitGu = Math.min(boundaryLimitGu, regulator.remainingFlow(now));
         if (transferLimitGu > 0) {
             long releasePressurePa = GasPressure.floor(sourcePressurePa);
-            BlockPos pumpPos = pump.getBlockPos();
-            long emittedGu = GasPressureTransferService.transferPassiveAtomically(inventory, sink, transferLimitGu, () -> quoteCurrent.getAsBoolean() && pump.remainingFlow(now) >= transferLimitGu, custody -> custody.settleAndRetain(amount -> settleRelief(now, gas, releasePressurePa, amount, receipt), entry -> UnresolvedGasCustody.retainTransfer(level, inventoryPos, pumpPos, entry)));
+            BlockPos regulatorPos = regulator.getBlockPos();
+            long emittedGu = GasPressureTransferService.transferPassiveAtomically(inventory, sink, transferLimitGu, () -> quoteCurrent.getAsBoolean() && regulator.remainingFlow(now) >= transferLimitGu, custody -> custody.settleAndRetain(amount -> settleRelief(now, gas, releasePressurePa, amount, receipt), entry -> UnresolvedGasCustody.retainTransfer(level, inventoryPos, regulatorPos, entry)));
             if (emittedGu > 0) {
                 settleRelief(now, gas, releasePressurePa, emittedGu, receipt);
                 return;
             }
 
-            if (pump.remainingFlow(now) >= transferLimitGu) {
+            if (regulator.remainingFlow(now) >= transferLimitGu) {
                 return;
             }
         }
@@ -92,20 +92,20 @@ public final class RegulatorPumpRelief {
     }
 
     private void settleRelief(long now, GasStack gas, long releasePressurePa, long emittedGu, ObjLongConsumer<GasStack> receipt) {
-        GasPressureTransferService.settleConfirmedDelivery(emittedGu, amount -> GasPressureTransferService.settleConfirmedDelivery(amount, confirmed -> pump.recordFlow(now, confirmed), confirmed -> receipt.accept(gas, confirmed)), amount -> pump.releaseExhaust(level, gas.copyWithAmount(amount), releasePressurePa));
+        GasPressureTransferService.settleConfirmedDelivery(emittedGu, amount -> GasPressureTransferService.settleConfirmedDelivery(amount, confirmed -> regulator.recordFlow(now, confirmed), confirmed -> receipt.accept(gas, confirmed)), amount -> regulator.releaseExhaust(level, gas.copyWithAmount(amount), releasePressurePa));
     }
 
     private long readReliefFloorPa() {
-        BlockPos pumpPos = pump.getBlockPos();
-        if (!GasNetworkChunks.isLoaded(level, pumpPos) || level.getBlockEntity(pumpPos) != pump) {
+        BlockPos regulatorPos = regulator.getBlockPos();
+        if (!GasNetworkChunks.isLoaded(level, regulatorPos) || level.getBlockEntity(regulatorPos) != regulator) {
             return UNAVAILABLE_RELIEF_FLOOR_PA;
         }
 
-        BlockState state = pump.getBlockState();
-        if (!(state.getBlock() instanceof AirtightRegulatorPumpBlock) || AirtightRegulatorPumpBlock.getOutputDirection(state) != output || !GasNetworkChunks.isLoaded(level, SubLevelBridge.resolve(level, pumpPos).blockPos())) {
+        BlockState state = regulator.getBlockState();
+        if (!state.hasProperty(BlockStateProperties.FACING) || state.getValue(BlockStateProperties.FACING) != output || !GasNetworkChunks.isLoaded(level, SubLevelBridge.resolve(level, regulatorPos).blockPos())) {
             return UNAVAILABLE_RELIEF_FLOOR_PA;
         }
 
-        return pump.getReliefPressurePa();
+        return regulator.getReliefPressurePa();
     }
 }

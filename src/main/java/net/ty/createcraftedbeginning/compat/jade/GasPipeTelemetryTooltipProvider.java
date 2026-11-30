@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Flow;
+import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.OutletLimit;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Pressure;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.PumpConfiguration;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.RegulatorConfiguration;
@@ -71,9 +72,23 @@ public enum GasPipeTelemetryTooltipProvider implements IServerDataProvider<Block
                 telemetryData.putLong(COMPOUND_KEY_MAX_PRESSURE_RISE, regulator.maxPressureRisePa());
                 telemetryData.putLong(COMPOUND_KEY_OUTLET_SET_PRESSURE, regulator.outletSetPressurePa());
             }
+            case OutletLimit limit -> telemetryData.putLong(COMPOUND_KEY_OUTLET_SET_PRESSURE, limit.outletSetPressurePa());
             case ValveState valve -> telemetryData.putBoolean(COMPOUND_KEY_VALVE_OPEN, valve.open());
         }
         return telemetryData;
+    }
+
+    private static void addOutletSetPressure(ITooltip tooltip, CompoundTag data) {
+        if (!data.contains(COMPOUND_KEY_OUTLET_SET_PRESSURE)) {
+            return;
+        }
+
+        long outletSetPressure = NbtValues.getLongOrDefault(data, COMPOUND_KEY_OUTLET_SET_PRESSURE, GasPressure.VACUUM_PA);
+        Component outletSetPressureValue = Component.literal(GasPressure.formatAtm(outletSetPressure));
+        if (GasPressureLimits.isOverpressure(outletSetPressure)) {
+            outletSetPressureValue = outletSetPressureValue.copy().withStyle(ChatFormatting.RED);
+        }
+        tooltip.add(Component.translatable("jade.gas.outlet_set_pressure", outletSetPressureValue));
     }
 
     @Override
@@ -118,15 +133,9 @@ public enum GasPipeTelemetryTooltipProvider implements IServerDataProvider<Block
                     long maxPressureRise = NbtValues.getLongOrDefault(data, COMPOUND_KEY_MAX_PRESSURE_RISE, GasPressure.VACUUM_PA);
                     tooltip.add(Component.translatable("jade.gas.max_pressure_rise", GasPressure.formatAtm(maxPressureRise)));
                 }
-                if (data.contains(COMPOUND_KEY_OUTLET_SET_PRESSURE)) {
-                    long outletSetPressure = NbtValues.getLongOrDefault(data, COMPOUND_KEY_OUTLET_SET_PRESSURE, GasPressure.VACUUM_PA);
-                    Component outletSetPressureValue = Component.literal(GasPressure.formatAtm(outletSetPressure));
-                    if (GasPressureLimits.isOverpressure(outletSetPressure)) {
-                        outletSetPressureValue = outletSetPressureValue.copy().withStyle(ChatFormatting.RED);
-                    }
-                    tooltip.add(Component.translatable("jade.gas.outlet_set_pressure", outletSetPressureValue));
-                }
+                addOutletSetPressure(tooltip, data);
             }
+            case OutletLimit ignored -> addOutletSetPressure(tooltip, data);
             case ValveState ignored -> {
                 if (data.contains(COMPOUND_KEY_VALVE_OPEN)) {
                     boolean valveOpen = NbtValues.getBooleanOrDefault(data, COMPOUND_KEY_VALVE_OPEN, false);

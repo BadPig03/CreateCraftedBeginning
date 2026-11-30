@@ -142,6 +142,28 @@ public final class GasPipeRegistration {
     }
 
     @Contract(pure = true)
+    public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightPressureReducingValve() {
+        return builder -> builder.blockstate((context, provider) -> {
+            ModelFile upright = provider.models().getExistingFile(provider.modLoc("block/airtight_pressure_reducing_valve/block"));
+            ModelFile sideways = provider.models().getExistingFile(provider.modLoc("block/airtight_pressure_reducing_valve/block_sideways"));
+            provider.getVariantBuilder(context.getEntry()).forAllStatesExcept(state -> {
+                Direction outlet = state.getValue(BlockStateProperties.FACING);
+                Direction panel = GasPipeOrientation.panel(state, outlet.getAxis());
+                if (outlet.getAxis().isVertical()) {
+                    int rotationX = outlet == Direction.DOWN ? 90 : 270;
+                    int rotationY = ((int) panel.toYRot() + (outlet == Direction.DOWN ? 180 : 0)) % 360;
+                    return ConfiguredModel.builder().modelFile(upright).rotationX(rotationX).rotationY(rotationY).build();
+                }
+
+                boolean sidePanel = panel.getAxis().isHorizontal();
+                boolean rollOver = sidePanel ? panel == outlet.getCounterClockWise() : panel == Direction.DOWN;
+                int rotationY = ((int) outlet.toYRot() + (rollOver ? 0 : 180)) % 360;
+                return ConfiguredModel.builder().modelFile(sidePanel ? sideways : upright).rotationX(rollOver ? 180 : 0).rotationY(rotationY).build();
+            }, BlockStateProperties.WATERLOGGED);
+        }).item().properties(Properties::fireResistant).transform(itemBuilder -> itemBuilder.model(AssetLookup::customItemModel)).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).build();
+    }
+
+    @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightValve() {
         return builder -> builder.blockstate((context, provider) -> provider.getVariantBuilder(context.getEntry()).forAllStatesExcept(state -> {
             Axis axis = state.getValue(AirtightValveBlock.AXIS);

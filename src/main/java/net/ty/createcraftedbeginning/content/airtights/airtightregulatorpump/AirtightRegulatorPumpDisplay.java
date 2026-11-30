@@ -4,9 +4,9 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.RegulatorConfiguration;
+import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
 
@@ -28,11 +28,7 @@ final class AirtightRegulatorPumpDisplay {
         }
 
         RegulatorConfiguration readout = regulatorPump.getGasPipeReadout();
-        CCBLang.translate("gui.airtight_regulator_pump.outlet_set_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        long outletSetPressurePa = readout.outletSetPressurePa();
-        ChatFormatting outletPressureColor = GasPressureLimits.isOverpressure(outletSetPressurePa) ? ChatFormatting.RED : ChatFormatting.GOLD;
-        CCBLang.text(GasPressure.formatAtm(outletSetPressurePa)).style(outletPressureColor).forGoggles(tooltip, 2);
-
+        GasPipeTooltips.addOutletSetPressure(tooltip, readout.outletSetPressurePa());
         CCBLang.translate("gui.airtight_regulator_pump.max_pressure_rise").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         CCBLang.text(GasPressure.formatAtm(readout.maxPressureRisePa())).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
     }

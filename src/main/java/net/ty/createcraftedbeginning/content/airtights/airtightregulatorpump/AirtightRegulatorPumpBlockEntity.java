@@ -5,8 +5,6 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -15,8 +13,10 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.OutletPressureSetting;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedGasTransport;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.RegulatorConfiguration;
@@ -29,15 +29,10 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource {
-    private static final String COMPOUND_KEY_OUTLET_SET_PRESSURE = "OutletSetPressure";
-
+public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource, RegulatedOutlet {
     private final AirtightRegulatorPumpDisplay display;
-    private AirtightRegulatorPumpTransportBehaviour transport;
-    private long flowTick = Long.MIN_VALUE;
-    private long usedFlow;
-    private AirtightRegulatorPumpPressureBehaviour pressureBehaviour;
-    private long outletSetPressurePa = AirtightRegulatorPumpPressureBehaviour.defaultOutletSetPressurePa();
+    private RegulatedGasTransport transport;
+    private OutletPressureSetting pressureBehaviour;
 
     public AirtightRegulatorPumpBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -46,33 +41,7 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
 
     @Override
     public RegulatorConfiguration getGasPipeReadout() {
-        return new RegulatorConfiguration(getMaxPressureRisePa(), outletSetPressurePa);
-    }
-
-    @Override
-    public void writeSafe(CompoundTag compoundTag, Provider provider) {
-        super.writeSafe(compoundTag, provider);
-        compoundTag.putLong(COMPOUND_KEY_OUTLET_SET_PRESSURE, outletSetPressurePa);
-    }
-
-    @Override
-    protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
-        super.write(compoundTag, provider, clientPacket);
-        compoundTag.putLong(COMPOUND_KEY_OUTLET_SET_PRESSURE, outletSetPressurePa);
-    }
-
-    @Override
-    protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
-        super.read(compoundTag, provider, clientPacket);
-        if (compoundTag.contains(COMPOUND_KEY_OUTLET_SET_PRESSURE)) {
-            outletSetPressurePa = AirtightRegulatorPumpPressureBehaviour.normalizePressurePa(compoundTag.getLong(COMPOUND_KEY_OUTLET_SET_PRESSURE));
-        }
-
-        if (pressureBehaviour == null) {
-            return;
-        }
-
-        pressureBehaviour.syncFromOwner();
+        return new RegulatorConfiguration(getMaxPressureRisePa(), getOutletSetPressurePa());
     }
 
     @Override
@@ -80,10 +49,10 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
         super.addBehaviours(behaviours);
 
         behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.TAKE_A_DEEP_BREATH, CCBAdvancements.GASEOUS_VARIATIONS));
-        transport = new AirtightRegulatorPumpTransportBehaviour(this);
+        transport = new RegulatedGasTransport(this);
         behaviours.add(transport);
 
-        pressureBehaviour = new AirtightRegulatorPumpPressureBehaviour(this);
+        pressureBehaviour = new OutletPressureSetting(this);
         behaviours.add(pressureBehaviour);
     }
 
@@ -101,30 +70,12 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
         wakeGasPorts();
     }
 
-    public void setOutletSetPressurePa(long outletSetPressurePa) {
-        long normalizedPressurePa = AirtightRegulatorPumpPressureBehaviour.normalizePressurePa(outletSetPressurePa);
-        if (this.outletSetPressurePa == normalizedPressurePa) {
-            return;
-        }
-
-        this.outletSetPressurePa = normalizedPressurePa;
-        if (pressureBehaviour != null) {
-            pressureBehaviour.syncFromOwner();
-        }
-
-        onOutletSetPressureChanged();
+    @Override
+    public RegulatedGasTransport getRegulatedTransport() {
+        return transport;
     }
 
-    public long remainingFlow(long now) {
-        long used = flowTick == now ? usedFlow : 0;
-        return Math.max(0, getFlowRateLimit() - used);
-    }
-
-    public void recordFlow(long now, long amount) {
-        usedFlow = (flowTick == now ? usedFlow : 0) + amount;
-        flowTick = now;
-    }
-
+    @Override
     public long getReliefPressurePa() {
         Level level = getLevel();
         if (level == null) {
@@ -135,10 +86,7 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
         return Math.max(getOutletSetPressurePa(), Math.max(GasPressure.VACUUM_PA, atmospherePressurePa - getMaxPressureRisePa()));
     }
 
-    public void releaseExhaust(ServerLevel server, GasStack gas, long sourcePressurePa) {
-        transport.exhaust.release(server, gas, sourcePressurePa);
-    }
-
+    @Override
     public long getFlowRateLimit() {
         if (!isRunning()) {
             return 0;
@@ -153,7 +101,7 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
     }
 
     public long getOutletSetPressurePa() {
-        return outletSetPressurePa;
+        return pressureBehaviour.pressurePa();
     }
 
     public long getMaxPressureRisePa() {
@@ -161,24 +109,8 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
         return GasPressure.pascals(configuredMaximumAtm);
     }
 
-    void applyOutletSetPressureFromBehaviour(long outletSetPressurePa) {
-        long normalizedPressurePa = AirtightRegulatorPumpPressureBehaviour.normalizePressurePa(outletSetPressurePa);
-        if (this.outletSetPressurePa == normalizedPressurePa) {
-            return;
-        }
-
-        this.outletSetPressurePa = normalizedPressurePa;
-        onOutletSetPressureChanged();
-    }
-
-    private void onOutletSetPressureChanged() {
-        setChanged();
-        if (level == null) {
-            return;
-        }
-
-        wakeGasPorts();
-        notifyUpdate();
+    public void setOutletSetPressurePa(long pressurePa) {
+        pressureBehaviour.setPressurePa(pressurePa);
     }
 
     private void wakeGasPorts() {

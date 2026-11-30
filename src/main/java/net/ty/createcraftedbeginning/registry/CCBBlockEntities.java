@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHat
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightFlowmeterBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightManometerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleStructuralBlockEntity;
@@ -70,6 +71,7 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<AirtightPumpBlockEntity> AIRTIGHT_PUMP = CCB_REGISTRATE.blockEntity("airtight_pump", AirtightPumpBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_PUMP_BLOCK).register();
     public static final BlockEntityEntry<AirtightPumpBlockEntity> SHAFT_DRIVEN_AIRTIGHT_PUMP = CCB_REGISTRATE.blockEntity("shaft_driven_airtight_pump", AirtightPumpBlockEntity::new).validBlock(CCBBlocks.SHAFT_DRIVEN_AIRTIGHT_PUMP_BLOCK).register();
     public static final BlockEntityEntry<AirtightRegulatorPumpBlockEntity> AIRTIGHT_REGULATOR_PUMP = CCB_REGISTRATE.blockEntity("airtight_regulator_pump", AirtightRegulatorPumpBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_REGULATOR_PUMP_BLOCK).register();
+    public static final BlockEntityEntry<AirtightPressureReducingValveBlockEntity> AIRTIGHT_PRESSURE_REDUCING_VALVE = CCB_REGISTRATE.blockEntity("airtight_pressure_reducing_valve", AirtightPressureReducingValveBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_PRESSURE_REDUCING_VALVE_BLOCK).register();
     public static final BlockEntityEntry<AirtightValveBlockEntity> AIRTIGHT_VALVE = CCB_REGISTRATE.blockEntity("airtight_valve", AirtightValveBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_VALVE_BLOCK).register();
 
     public static final BlockEntityEntry<AirtightTankBlockEntity> AIRTIGHT_TANK = CCB_REGISTRATE.blockEntity("airtight_tank", AirtightTankBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_TANK_BLOCK).register();
