@@ -1,14 +1,11 @@
 {
   "type": "minecraft:crafting_shaped",
   "pattern": [
-    "ABA",
+    " B ",
     "BCB",
     "DBD"
   ],
   "key": {
-    "A": {
-      "tag": "c:dyes/red"
-    },
     "B": {
       "item": "createcraftedbeginning:airtight_sheet"
     },

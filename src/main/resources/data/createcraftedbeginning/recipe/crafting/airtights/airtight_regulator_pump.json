@@ -1,23 +1,22 @@
 {
-  "type": "minecraft:crafting_shapeless",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
-  "ingredients": [
-    {
+  "pattern": [
+    "A",
+    "B",
+    "C"
+  ],
+  "key": {
+    "A": {
       "tag": "c:plates/amethyst_crystal"
     },
-    {
-      "item": "create:shaft"
+    "B": {
+      "item": "createcraftedbeginning:shaft_driven_airtight_pump"
     },
-    {
-      "item": "createcraftedbeginning:airtight_pump"
-    },
-    {
+    "C": {
       "item": "create:precision_mechanism"
-    },
-    {
-      "item": "create:electron_tube"
     }
-  ],
+  },
   "result": {
     "count": 1,
     "id": "createcraftedbeginning:airtight_regulator_pump"
