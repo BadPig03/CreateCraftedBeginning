@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 
 import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -10,7 +11,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedGasInjectionChamber;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
@@ -33,8 +33,8 @@ public class GasInjectionCategory extends CCBRecipeCategory<GasInjectionRecipe> 
 
     @Override
     public void draw(GasInjectionRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        CCBJEITextures.JEI_SHADOW.render(graphics, 62, 57);
-        CCBJEITextures.JEI_DOWN_ARROW.render(graphics, 126, 29);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 62, 57);
+        AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 126, 29);
         if (!recipe.canProcessOnBelt()) {
             basinChamber.draw(graphics, background.getWidth() / 2 - 13, 22);
             return;

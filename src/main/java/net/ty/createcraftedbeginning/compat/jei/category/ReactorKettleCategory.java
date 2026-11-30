@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -118,9 +119,9 @@ public class ReactorKettleCategory extends CCBRecipeCategory<ReactorKettleRecipe
     protected void draw(ReactorKettleRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
         int outputCount = recipe.getFluidResults().size() + recipe.getGasResults().size() + recipe.getRollableResults().size();
         if (outputCount <= 3) {
-            CCBJEITextures.JEI_DOWN_ARROW.render(graphics, 136, -19 * ((1 + outputCount) / 2 - 1) + 32);
+            AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 136, -19 * ((1 + outputCount) / 2 - 1) + 32);
         }
-        CCBJEITextures.JEI_SHADOW.render(graphics, 76, 66);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 76, 66);
 
         TemperatureRecipeData temperature = recipe.getTemperatureRecipeData();
         TemperatureCondition condition = temperature.condition();

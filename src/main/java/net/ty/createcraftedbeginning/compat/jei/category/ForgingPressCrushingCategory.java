@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 
 import com.simibubi.create.content.kinetics.crusher.CrushingRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -33,8 +34,8 @@ public final class ForgingPressCrushingCategory extends CCBRecipeCategory<Crushi
     @Override
     protected void draw(CrushingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
         CCBJEITextures.JEI_PRESS_HEAD_TOOL.render(graphics, 24, 43);
-        CCBJEITextures.JEI_SHADOW.render(graphics, 66, 66);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, background.getWidth() / 2 - 35, 86);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 66, 66);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, background.getWidth() / 2 - 35, 86);
         forgingPress.draw(graphics, background.getWidth() / 2 - 8, 58);
     }
 

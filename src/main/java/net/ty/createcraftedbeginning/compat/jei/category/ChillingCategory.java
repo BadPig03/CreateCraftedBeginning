@@ -7,6 +7,7 @@ import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -16,7 +17,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
-import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.recipe.ChillingRecipe;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -43,10 +43,11 @@ public class ChillingCategory extends CCBRecipeCategory<ChillingRecipe> {
     @SuppressWarnings("ConstantExpression")
     @Override
     protected void draw(ChillingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        CCBJEITextures.JEI_SHADOW.render(graphics, 46, 29);
-        CCBJEITextures.JEI_SHADOW.render(graphics, 65, 39);
+        AllGuiTextures shadow = AllGuiTextures.JEI_SHADOW;
+        shadow.render(graphics, 46, 29);
+        shadow.render(graphics, 65, 39);
         int resultCount = recipe.getRollableResultsAsItemStacks().size();
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, 7 * (1 - Math.min(3, resultCount)) + 54, 51);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 7 * (1 - Math.min(3, resultCount)) + 54, 51);
 
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();

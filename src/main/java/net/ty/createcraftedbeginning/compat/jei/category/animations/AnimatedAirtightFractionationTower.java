@@ -3,13 +3,13 @@ package net.ty.createcraftedbeginning.compat.jei.category.animations;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
-import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -34,7 +34,8 @@ public final class AnimatedAirtightFractionationTower extends AnimatedKinetics {
         try {
             poseStack.translate(xOffset, yOffset, 0);
             poseStack.scale(scale, scale, 1);
-            CCBJEITextures.JEI_SHADOW.render(graphics, -CCBJEITextures.JEI_SHADOW.getWidth() / 2, -CCBJEITextures.JEI_SHADOW.getHeight() / 2);
+            AllGuiTextures shadow = AllGuiTextures.JEI_SHADOW;
+            shadow.render(graphics, -shadow.getWidth() / 2, -shadow.getHeight() / 2);
         }
         finally {
             poseStack.popPose();

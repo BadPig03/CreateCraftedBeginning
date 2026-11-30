@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.jei.category;
 
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
@@ -15,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedAirtightEngine;
 import net.ty.createcraftedbeginning.recipe.ResidueGenerationRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
@@ -36,8 +36,8 @@ public class ResidueGenerationCategory extends CCBRecipeCategory<ResidueGenerati
 
     @Override
     protected void draw(ResidueGenerationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        CCBJEITextures.JEI_SHADOW.render(graphics, 61, 54);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, 52, 77);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 61, 54);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 52, 77);
         engine.draw(graphics, background.getWidth() / 2 - 13, 39);
         if (recipe.hasResidueOutput()) {
             return;

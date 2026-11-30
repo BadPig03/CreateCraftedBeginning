@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.jei.category;
 
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -38,8 +39,8 @@ public class WindChargingCategory extends CCBRecipeCategory<WindChargingRecipe> 
     public void draw(WindChargingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
         int chamberX = background.getWidth() / 2 + 44;
-        CCBJEITextures.JEI_SHADOW.render(graphics, 122, 37);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, 42, 30);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 122, 37);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 42, 30);
         CCBJEITextures.JEI_WIND_CHARGING_BACKGROUND.render(graphics, 16, 8);
         if (recipe.getAction() == WindChargingAction.CYCLE_CREATIVE) {
             MutableComponent text = Component.translatable("createcraftedbeginning.generic.infinity_mark");

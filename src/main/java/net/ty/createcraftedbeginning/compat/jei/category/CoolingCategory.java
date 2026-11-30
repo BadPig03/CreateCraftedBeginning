@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.jei.category;
 
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.neoforge.NeoForgeTypes;
@@ -40,8 +41,8 @@ public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
     @Override
     public void draw(CoolingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
         Font font = Minecraft.getInstance().font;
-        CCBJEITextures.JEI_SHADOW.render(graphics, 122, 37);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, 42, 30);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 122, 37);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 42, 30);
         CCBJEITextures.JEI_COOLING_BACKGROUND.render(graphics, 16, 8);
 
         MutableComponent time = getProcessingTime(recipe);

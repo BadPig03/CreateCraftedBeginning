@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.compat.jei.category;
 
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
@@ -173,10 +174,10 @@ public class ForgingPressCategory extends CCBRecipeCategory<ForgingPressRecipe> 
             CCBJEITextures.JEI_PRESS_HEAD_TOOL.render(graphics, 24, 43);
         }
         if (inputCount > 2) {
-            CCBJEITextures.JEI_DOWN_ARROW.render(graphics, 73, 10);
+            AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 73, 10);
         }
-        CCBJEITextures.JEI_SHADOW.render(graphics, 66, 66);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, background.getWidth() / 2 - 35, 86);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 66, 66);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, background.getWidth() / 2 - 35, 86);
         forgingPress.draw(graphics, background.getWidth() / 2 - 8, 58);
     }
 

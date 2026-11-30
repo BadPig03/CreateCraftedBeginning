@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.jei.category;
 
+import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -9,7 +10,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedBreezeChamberWithTank;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.recipe.DissipationRecipe;
@@ -30,8 +30,8 @@ public class DissipationCategory extends CCBRecipeCategory<DissipationRecipe> {
 
     @Override
     public void draw(DissipationRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        CCBJEITextures.JEI_SHADOW.render(graphics, 61, 41);
-        CCBJEITextures.JEI_LONG_ARROW.render(graphics, 52, 54);
+        AllGuiTextures.JEI_SHADOW.render(graphics, 61, 41);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 52, 54);
         chamber.draw(graphics, background.getWidth() / 2 - 17, 24);
     }
 
