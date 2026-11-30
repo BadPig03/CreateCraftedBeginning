@@ -105,6 +105,30 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             return InteractionResult.SUCCESS;
         }
 
+        Direction face = context.getClickedFace();
+        boolean wasOpen = AirtightPipeConnections.isOpen(state, face);
+        level.setBlockAndUpdate(pos, state.setValue(PROPERTY_BY_DIRECTION.get(face), !wasOpen));
+        if (wasOpen) {
+            CCBSoundEvents.SHEET_ADDED.playOnServer(level, pos, 1, 1);
+        }
+        else {
+            CCBSoundEvents.SHEET_REMOVED.playOnServer(level, pos, 1, 1);
+        }
+        return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        if (!state.getValue(CASED)) {
+            return IWrenchableWithBracket.super.onSneakWrenched(state, context);
+        }
+
+        Level level = context.getLevel();
+        if (level.isClientSide) {
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos pos = context.getClickedPos();
         Axis preferredAxis = Axis.Y;
         for (Direction face : Iterate.directions) {
             if (!AirtightPipeConnections.isOpen(state, face)) {
@@ -144,25 +168,12 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (!stack.is(CCBItems.AIRTIGHT_SHEET)) {
+        if (!stack.is(CCBItems.AIRTIGHT_SHEET) || state.getValue(CASED)) {
             return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
         }
 
         if (level.isClientSide) {
             return ItemInteractionResult.sidedSuccess(true);
-        }
-
-        if (state.getValue(CASED)) {
-            Direction face = hitResult.getDirection();
-            boolean wasOpen = AirtightPipeConnections.isOpen(state, face);
-            level.setBlockAndUpdate(pos, state.setValue(PROPERTY_BY_DIRECTION.get(face), !wasOpen));
-            if (wasOpen) {
-                CCBSoundEvents.SHEET_ADDED.playOnServer(level, pos, 1, 1);
-            }
-            else {
-                CCBSoundEvents.SHEET_REMOVED.playOnServer(level, pos, 1, 1);
-            }
-            return ItemInteractionResult.sidedSuccess(false);
         }
 
         removeBracket(level, pos, false).ifPresent(bracket -> popResource(level, pos, bracket));
