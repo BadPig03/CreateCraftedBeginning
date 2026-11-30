@@ -1,9 +1,10 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform.Sided;
 import dev.engine_room.flywheel.lib.transform.PoseTransformStack;
 import dev.engine_room.flywheel.lib.transform.TransformStack;
+import net.createmod.catnip.math.VecHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,16 +17,20 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class AirtightRegulatorPumpPressureValueBox extends ValueBoxTransform {
+final class AirtightRegulatorPumpPressureValueBox extends Sided {
     @Override
-    public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
-        Direction panel = GasPipeOrientation.panel(state, AirtightRegulatorPumpBlock.getOutputDirection(state).getAxis());
-        return new Vec3(0.5, 0.5, 0.5).relative(panel, 6.5 / 16.0);
+    protected Vec3 getSouthLocation() {
+        return VecHelper.voxelSpace(8, 8, 14.5);
+    }
+
+    @Override
+    protected boolean isSideActive(BlockState state, Direction side) {
+        return side == GasPipeOrientation.panel(state, AirtightRegulatorPumpBlock.getOutputDirection(state).getAxis());
     }
 
     @Override
     public void rotate(LevelAccessor level, BlockPos pos, BlockState state, PoseStack poseStack) {
-        Direction panel = GasPipeOrientation.panel(state, AirtightRegulatorPumpBlock.getOutputDirection(state).getAxis());
+        Direction panel = getSide();
         TransformStack<PoseTransformStack> transform = TransformStack.of(poseStack);
         if (panel == Direction.UP) {
             transform.rotateXDegrees(90);

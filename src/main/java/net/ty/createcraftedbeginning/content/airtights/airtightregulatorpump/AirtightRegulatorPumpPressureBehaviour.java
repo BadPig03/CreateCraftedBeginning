@@ -8,9 +8,9 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.Tags.Items;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -76,8 +76,8 @@ final class AirtightRegulatorPumpPressureBehaviour extends ScrollValueBehaviour 
     }
 
     @Override
-    public boolean bypassesInput(ItemStack stack) {
-        return stack.is(Items.TOOLS_WRENCH);
+    public boolean mayInteract(Player player) {
+        return !(player instanceof FakePlayer) || !player.getMainHandItem().is(Items.TOOLS_WRENCH);
     }
 
     @Override
