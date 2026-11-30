@@ -7,6 +7,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Drive;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.DriveOutputPressure;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowObservation;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Recovery;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
@@ -15,6 +16,8 @@ import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Serv
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
+import net.ty.createcraftedbeginning.gas.storage.CreativeGasReservoir;
+import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.PassiveAdmission;
@@ -43,6 +46,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     private final @Nullable StraightPipeSpans seamSpans;
     private boolean joined;
     private boolean transparent;
+    private @Nullable DriveOutputPressure driveOutputPressure;
     private @Nullable PipePumpStage pumpStage;
     private @Nullable FlowObservation observation;
     private @Nullable PipeEnd leftPipeEnd;
@@ -148,6 +152,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
 
     @Override
     void disconnect() {
+        workQueue().settlement.retire(this);
         super.disconnect();
         removeFromNeighbors(left);
         removeFromNeighbors(right);
@@ -204,6 +209,13 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
             if (!isFairConnectionAvailable()) {
                 return;
             }
+        }
+
+        if (left.owner != null && right.inventory instanceof CreativeGasReservoir tank && drive == null) {
+            offerSettlement(left, tank);
+        }
+        else if (right.owner != null && left.inventory instanceof CreativeGasReservoir tank && drive == null) {
+            offerSettlement(right, tank);
         }
 
         double leftPressure = left.pressure();
@@ -266,6 +278,33 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
     }
 
+    @Override
+    long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
+        LocalGasNode peer = other(pipe);
+        if (peer == null) {
+            return -1;
+        }
+
+        if (driveOutputPressure != null) {
+            if (direction != GasBoundaryFlow.FILL || pipe != right || !isFairConnectionAvailable()) {
+                return -1;
+            }
+
+            return driveOutputPressure.quote(now, gas);
+        }
+
+        boolean filling = direction == GasBoundaryFlow.FILL;
+        if (!(peer.inventory instanceof CreativeGasReservoir tank) || !isFairConnectionAvailable() || gas != null && gate != null && !gate.test(filling ? peer : pipe, gas)) {
+            return -1;
+        }
+
+        if (filling && (tank.getFixedPressurePa() == 0 || tank.getGasStack().isEmpty() || gas != null && peer.access().simulateDrainAmount(gas, 1) != 1)) {
+            return -1;
+        }
+
+        return tank.getFixedPressurePa();
+    }
+
     void setPumpStage(PipePumpStage stage) {
         pumpStage = stage;
     }
@@ -321,6 +360,36 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
 
         return peer;
+    }
+
+    void bindDriveOutputPressure(DriveOutputPressure pressure) {
+        driveOutputPressure = pressure;
+    }
+
+    boolean admitsRelay(LocalGasNode from, @Nullable GasStack gas) {
+        long version = version();
+        return drive == null && seamSpans == null && current(version) && available.getAsBoolean() && (gas == null || gate == null || gate.test(from, gas)) && current(version);
+    }
+
+    boolean relayBoundaryUnit(long now, LocalGasNode source, LocalGasNode target, GasStack gas, GasBoundaryFlow direction, long pressure, BooleanSupplier boundaryOpen) {
+        Recovery retainTransfer = Objects.requireNonNull(recovery, "A boundary relay must have a local recovery handler.");
+        long version = version();
+        BooleanSupplier connected = () -> boundaryOpen.getAsBoolean() && current(version) && admitsRelay(source, gas) && current(version) && boundaryOpen.getAsBoolean();
+        ExchangeAttempt attempt = new ExchangeAttempt();
+        Throwable exchangeFailure = null;
+        try {
+            attempt.holdPages(source, target);
+            ObjLongConsumer<GasStack> receipt = (sent, amount) -> recordDelivery(now, target, sent, amount);
+            Consumer<TransferCustody> retain = custody -> custody.settleAndRetain(amount -> receipt.accept(custody.gas(), amount), entry -> retainTransfer.retain(source, target, entry));
+            return GasPressureTransferService.relayBoundaryUnitAtomically(source.access(), target.access(), gas, direction, pressure, connected, retain, receipt) == 1;
+        }
+        catch (RuntimeException | Error failure) {
+            exchangeFailure = failure;
+            throw failure;
+        }
+        finally {
+            attempt.finish(exchangeFailure);
+        }
     }
 
     void recordDelivery(long now, LocalGasNode target, GasStack gas, long filled) {
@@ -379,6 +448,16 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
 
         return null;
+    }
+
+    private void offerSettlement(LocalGasNode pipe, CreativeGasReservoir tank) {
+        PipeBoundarySettlement settlement = workQueue().settlement;
+        long pressure = tank.getFixedPressurePa();
+        if (pressure > 0 && tank.getStoredAmount() > 0) {
+            settlement.offer(this, pipe, GasBoundaryFlow.FILL, pressure);
+        }
+
+        settlement.offer(this, pipe, GasBoundaryFlow.DRAIN, pressure);
     }
 
     private boolean isFairConnectionAvailable() {
@@ -479,6 +558,15 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         @Override
         public boolean getAsBoolean() {
             return isCurrent() && available.getAsBoolean() && isCurrent();
+        }
+
+        @Override
+        public void offerDrivePressure(long pressure) {
+            if (right.owner == null || driveOutputPressure == null || !isCurrent()) {
+                return;
+            }
+
+            workQueue().settlement.offer(GasTransferEdge.this, right, GasBoundaryFlow.FILL, pressure);
         }
 
         @Override

@@ -18,8 +18,8 @@ import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
-import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
@@ -60,6 +60,16 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
     }
 
     @Override
+    public long exhaustPressure(@Nullable GasStack gas) {
+        AtmosphereState atmosphere = resolveAtmosphere();
+        if (atmosphere == null) {
+            return -1;
+        }
+
+        return atmosphere.pressurePa();
+    }
+
+    @Override
     public @Nullable AtmosphereState sampleIntake() {
         AtmosphereState atmosphere = resolveAtmosphere();
         if (atmosphere == null || atmosphere.gas().isEmpty()) {
@@ -97,6 +107,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         GasStack stored = inventory.getGasStack();
         double inventoryPressurePa = stored.isEmpty() ? GasPressure.VACUUM_PA : inventory.getDrainPressurePa(stored);
         long ambientPressurePa = atmosphere.pressurePa();
+        quota.offerExhaustPressure(ambientPressurePa);
         boolean exhaust = inventoryPressurePa > ambientPressurePa;
         Gas ambientGas = atmosphere.gas();
         if (!exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere) || inventoryPressurePa >= ambientPressurePa)) {

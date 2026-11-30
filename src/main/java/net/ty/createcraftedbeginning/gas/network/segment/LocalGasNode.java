@@ -25,6 +25,7 @@ class LocalGasNode {
     final GasPressureCompartment inventory;
     final GasPressureTransferEndpoint endpoint;
     final int maxPorts;
+    boolean ordinaryTank;
     @Nullable Region fairnessRegion;
     @Nullable PipePageRuntime owner;
     @Nullable StraightPipeSpans spans;

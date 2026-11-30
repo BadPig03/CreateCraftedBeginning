@@ -5,8 +5,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.PumpDriveQuote.BudgetRecheck;
@@ -57,6 +59,11 @@ public final class GasDevicePath {
         compatibleDriveDirections = compatible;
         budgetRecheck = drives.size() == 1 && drives.getFirst().entity() instanceof AirtightPumpBlockEntity ? BudgetRecheck.RAW_DELIVERY : BudgetRecheck.REMAINING_DRIVE;
         availableAtBind = areContactsAvailable(this.devices);
+    }
+
+    private static long refillCeiling(GasPressureTransferEndpoint source, long rise, long ceiling) {
+        long pressure = GasPressure.floor(source.getPressureModel() == PressureModel.FIXED ? source.getDrainPressurePa(source.getGasStack()) : GasPressure.pressureExact(source.getStoredAmount() - 1, source.getVolume()));
+        return Math.min(ceiling, GasPressureLimits.clampToHardLimit(pressure + rise));
     }
 
     private static <T> void settleInOrder(List<T> stages, Consumer<T> settle) {
@@ -156,6 +163,27 @@ public final class GasDevicePath {
         return drives.size() == 1 && drives.getFirst() == terminal;
     }
 
+    public long refillPressure(long now, Direction flow, GasPressureTransferEndpoint source, @Nullable GasStack requested) {
+        GasStack gas = source.getGasStack();
+        if (gas.isEmpty() || requested != null && !GasStack.isSameGasSameComponents(requested, gas) || !compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, flow, gas) || source.simulateDrainAmount(gas, 1) != 1) {
+            return -1;
+        }
+
+        long rise = 0;
+        long ceiling = GasPressureLimits.HARD_PRESSURE_PA;
+        for (GasRouteDevice device : flow == devices.getFirst().positiveFace() ? drives : drives.reversed()) {
+            PumpDriveQuote quote = PumpDriveQuote.capture(device, now, budgetRecheck);
+            if (quote == null || quote.speedRpm() == 0 || device.pumpOutputFace() != flow || quote.remainingDriveGu() <= 0) {
+                return -1;
+            }
+
+            rise = GasPressureLimits.clampToHardLimit(rise + quote.pressureRisePa());
+            ceiling = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(ceiling + quote.pressureRisePa()));
+        }
+
+        return refillCeiling(source, rise, ceiling);
+    }
+
     public boolean drawsAtmosphere(long now, Direction flow, AtmosphereState atmosphere, GasStack gas, GasPressureTransferEndpoint receiver) {
         if (!compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
             return false;
@@ -187,15 +215,19 @@ public final class GasDevicePath {
     }
 
     public long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
-        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null, null, null);
+        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null);
+    }
+
+    public long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable LongConsumer offerPressure) {
+        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null, null, null, offerPressure);
     }
 
     public void transferToInventory(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, InventoryConnection connection, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> confirmDelivery) {
-        transfer(now, source, target, limit, flow, connection, retain, confirmDelivery, null, null, connection);
+        transfer(now, source, target, limit, flow, connection, retain, confirmDelivery, null, null, connection, connection::offerDrivePressure);
     }
 
     public void transferToSink(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, LongConsumer receipt, SinkQuote sinkQuote, Runnable retryNextTick) {
-        transfer(now, source, target, limitGu, flow, connected, retain, (gas, amount) -> receipt.accept(amount), sinkQuote, retryNextTick, null);
+        transfer(now, source, target, limitGu, flow, connected, retain, (gas, amount) -> receipt.accept(amount), sinkQuote, retryNextTick, null, null);
     }
 
     private boolean allowsCheckDirection(Direction direction) {
@@ -208,7 +240,7 @@ public final class GasDevicePath {
         return true;
     }
 
-    private long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable SinkQuote sinkQuote, @Nullable Runnable retryNextTick, @Nullable InventoryConnection inventoryConnection) {
+    private long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable SinkQuote sinkQuote, @Nullable Runnable retryNextTick, @Nullable InventoryConnection inventoryConnection, @Nullable LongConsumer offerPressure) {
         long passiveLimitGu = sinkQuote == null ? limitGu : sinkQuote.passiveLimit(limitGu);
         Predicate<GasStack> accepted = gas -> (sinkQuote == null || sinkQuote.matchesSink(gas)) && accepts(devices, flow, gas) && (inventoryConnection == null || inventoryConnection.isCurrent());
         if (driveOutput == null) {
@@ -238,6 +270,10 @@ public final class GasDevicePath {
             pressureRisePa = GasPressureLimits.clampToHardLimit(pressureRisePa + stageRisePa);
             outletCeilingPa = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(outletCeilingPa + stageRisePa));
             allowNaturalFlow &= device.entity() instanceof AirtightPumpBlockEntity;
+        }
+
+        if (offerPressure != null && assistLimitGu > 0) {
+            offerPressure.accept(refillCeiling(source, pressureRisePa, outletCeilingPa));
         }
 
         boolean spentDriveBudget = false;
@@ -276,6 +312,9 @@ public final class GasDevicePath {
     }
 
     public interface InventoryConnection extends BooleanSupplier {
+        default void offerDrivePressure(long pressurePa) {
+        }
+
         boolean isCurrent();
     }
 

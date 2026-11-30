@@ -15,6 +15,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.I
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.TopologyNode;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
+import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.Nullable;
@@ -231,6 +232,11 @@ final class LocalGasExchange {
     }
 
     @FunctionalInterface
+    interface DriveOutputPressure {
+        long quote(long now, @Nullable GasStack gas);
+    }
+
+    @FunctionalInterface
     interface FlowObservation {
         void record(long now, LocalGasNode target, GasStack gas, long confirmedGu);
     }
@@ -390,6 +396,10 @@ final class LocalGasExchange {
             return false;
         }
 
+        long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
+            return -1;
+        }
+
         abstract void validateRetryBindings();
 
         abstract void exchange(long now);
@@ -495,6 +505,12 @@ final class LocalGasExchange {
     }
 
     interface BoundaryQuota {
+        default void offerDrivePressure(long pressurePa) {
+        }
+
+        default void offerExhaustPressure(long pressurePa) {
+        }
+
         boolean allowsAtmosphericIntake(AtmosphereState sample);
 
         void record(FlowDirection direction, GasStack gas, long amount);

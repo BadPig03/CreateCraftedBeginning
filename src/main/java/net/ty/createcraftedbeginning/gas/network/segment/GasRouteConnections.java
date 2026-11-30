@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Drive;
@@ -183,6 +184,7 @@ final class GasRouteConnections implements EndpointAssembly {
             LocalGasNode node = exchange.bindRoutePort(inventory, port.access());
             BlockPos storagePos = port.storageOwner().getBlockPos();
             node.storagePosition = storagePos;
+            node.ordinaryTank = port.storageOwner() instanceof AirtightTankBlockEntity;
             BooleanSupplier available = () -> port.matchesBinding(LocalStoragePorts.findPort(level, pos, contact, tank));
             Endpoint endpoint = new Endpoint(node, pos, storagePos, null, available, () -> LocalStoragePorts.recordTransfer(port, portReceipts), port.handler() instanceof NetworkStorageSlots);
             endpoints.add(endpoint);
@@ -207,6 +209,10 @@ final class GasRouteConnections implements EndpointAssembly {
         Recovery retain = (source, target, custody) -> UnresolvedGasCustody.retainTransfer(level, source == left.node ? left.pos : right.pos, target == left.node ? left.pos : right.pos, custody);
         List<GasRouteDevice> devices = path.devices();
         GasTransferEdge edge = exchange.connectRoute(left.node, right.node, available, () -> runBoth(left.commit, right.commit), drive, (source, gas) -> path.accepts(devices, source == left.node ? flow : reverseFlow, gas), retain, routeLive);
+        if (drive != null) {
+            edge.bindDriveOutputPressure((now, gas) -> path.refillPressure(now, flow, left.node.access(), gas));
+        }
+
         if (devices.size() == 1 && devices.getFirst().entity() instanceof AirtightPumpBlockEntity pump) {
             edge.setPumpStage(new PipePumpStage(level, edge, pump, flow, left.node, right.node, left.pos, right.pos, path));
         }

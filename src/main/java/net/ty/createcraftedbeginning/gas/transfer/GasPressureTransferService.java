@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.transfer;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
@@ -79,6 +80,36 @@ public final class GasPressureTransferService {
 
         BooleanSupplier canCommit = accepted == null ? connected : () -> connected.getAsBoolean() && accepted.test(gas);
         return commit(source, target, plan, NO_DRIVE_PRESSURE, canCommit, retain, confirmDelivery);
+    }
+
+    @Internal
+    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long referencePressure, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
+        if (!connected.getAsBoolean() || source.getPressureModel() != PressureModel.VARIABLE || target.getPressureModel() != PressureModel.VARIABLE || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
+            return 0;
+        }
+
+        GasPressureTransferEndpoint near = flow == GasBoundaryFlow.FILL ? source : target;
+        GasPressureTransferEndpoint far = flow == GasBoundaryFlow.FILL ? target : source;
+        long nearVolume = near.getVolume();
+        long farVolume = far.getVolume();
+        if (referencePressure < 0 || nearVolume <= 0 || farVolume <= 0 || !flow.canRelay(near.getStoredAmount(), nearVolume, referencePressure) || !flow.hasTail(far.getStoredAmount(), farVolume, nearVolume, referencePressure)) {
+            return 0;
+        }
+
+        long volume = target.getVolume();
+        long amount = source.getStoredAmount();
+        if (amount <= 0 || target.getStoredAmount() >= target.getMaxAmount() || source.simulateDrainAmount(gas, 1) != 1) {
+            return 0;
+        }
+
+        long pressure = GasPressure.floor(source.getDrainPressurePa(gas));
+        if (target.simulateFillAmount(gas, 1, pressure) != 1) {
+            return 0;
+        }
+
+        long before = target.getStoredAmount();
+        PassiveGasTransferPlan unit = new PassiveGasTransferPlan(gas, 1, pressure, GasPressure.pressureExact(before + 1, volume));
+        return commit(source, target, unit, NO_DRIVE_PRESSURE, () -> connected.getAsBoolean() && target.getStoredAmount() == before, retain, receipt);
     }
 
     @Internal

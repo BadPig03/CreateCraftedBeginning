@@ -70,6 +70,10 @@ public final class AtmosphericPumpIntake {
     }
 
     public void transferTo(long now, AtmosphereState atmosphere, GasPressureTransferEndpoint target, long limitGu, BooleanSupplier connected, BlockPos destination, LongConsumer settleBoundary) {
+        transferTo(now, atmosphere, target, limitGu, connected, destination, settleBoundary, null);
+    }
+
+    public void transferTo(long now, AtmosphereState atmosphere, GasPressureTransferEndpoint target, long limitGu, BooleanSupplier connected, BlockPos destination, LongConsumer settleBoundary, @Nullable LongConsumer offerPressure) {
         refreshDriveSample();
         long rateGuPerTick = sampledRateGuPerTick;
         if (rateGuPerTick <= 0) {
@@ -88,6 +92,10 @@ public final class AtmosphericPumpIntake {
         GasPressureTransferEndpoint source = AtmosphericSource.at(atmosphere, GasPressureLimits.clampToHardLimit(boostedPressurePa));
         long quotedDeliveryGu = pump.getDeliveredThisTick(now);
         long assistRoomGu = Math.max(0, rateGuPerTick - quotedDeliveryGu);
+        if (offerPressure != null && assistRoomGu > 0) {
+            offerPressure.accept(GasPressureLimits.clampToHardLimit(boostedPressurePa));
+        }
+
         long naturalFlowGu = 0;
         if (assistRoomGu < limitGu && target.getFillPressurePa(source.getGasStack()) < ambientPressurePa) {
             GasPressureTransferEndpoint natural = AtmosphericSource.at(atmosphere, boundedAmbientPressurePa);

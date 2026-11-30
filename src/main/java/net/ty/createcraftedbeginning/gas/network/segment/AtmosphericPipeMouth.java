@@ -16,5 +16,7 @@ import java.util.function.ObjLongConsumer;
 interface AtmosphericPipeMouth {
     @Nullable AtmosphereState sampleIntake();
 
+    long exhaustPressure(@Nullable GasStack gas);
+
     long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt);
 }

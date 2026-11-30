@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AbstractAirtightTankBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
@@ -391,6 +392,7 @@ final class PipePageRuntime {
         BlockPos pipeCell = pos.relative(side);
         BlockPos storagePos = port.storageOwner().getBlockPos();
         node.storagePosition = storagePos;
+        node.ordinaryTank = port.storageOwner() instanceof AirtightTankBlockEntity;
         Recovery retain = (source, target, custody) -> UnresolvedGasCustody.retainTransfer(level, source == segment ? pipeCell : storagePos, target == segment ? pipeCell : storagePos, custody);
         GasTransferEdge edge = current.connectStorage(node, segment, () -> accessible() && port.matchesBinding(LocalStoragePorts.findPort(level, pos, side, slot)), () -> LocalStoragePorts.recordTransfer(port, portReceipts), sharedPipePort, retain);
         edge.observe(GasInflowContact.forEndpoints(level, segment, pipeCell, null));

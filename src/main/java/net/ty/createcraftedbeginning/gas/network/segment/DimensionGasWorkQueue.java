@@ -20,6 +20,7 @@ final class DimensionGasWorkQueue {
     private final Seeds seeds = new Seeds();
     private final ActiveGasNetworks networks = new ActiveGasNetworks();
     private final PipeAtmosphericDemand atmosphere = new PipeAtmosphericDemand(edge -> networks.offer(edge, false));
+    final PipeBoundarySettlement settlement = new PipeBoundarySettlement();
     private long lastTick = Long.MIN_VALUE;
 
     ServiceUsage tick(long now) {
@@ -29,12 +30,12 @@ final class DimensionGasWorkQueue {
 
         lastTick = now;
         ServiceUsage usage = networks.advance(now, () -> frontier.tick(FRONTIER_CHECKS) + seeds.tick(ENROLLMENT_CHECKS, now));
-        int atmosphericChecks = atmosphere.tick(now);
-        if (atmosphericChecks == 0) {
+        int settlementChecks = atmosphere.tick(now) + settlement.tick(now);
+        if (settlementChecks == 0) {
             return usage;
         }
 
-        return new ServiceUsage(usage.attempts(), usage.checks() + atmosphericChecks);
+        return new ServiceUsage(usage.attempts(), usage.checks() + settlementChecks);
     }
 
     @Nullable Service service(LocalGasNode pipe, @Nullable LocalGasNode peer, GasStack gas, long now) {
@@ -58,17 +59,21 @@ final class DimensionGasWorkQueue {
 
     void withdrawOutlet(LocalGasNode pipe, Object identity, GasStack gas) {
         Region region = frontier.currentRegion(pipe);
-        if (region != null && region.fairness != null) {
-            region.fairness.withdraw(identity, gas);
+        if (region == null || region.fairness == null) {
+            return;
         }
+
+        region.fairness.withdraw(identity, gas);
     }
 
     void topologyChanged(LocalGasNode node) {
+        settlement.changed(node, true);
         atmosphere.topologyChanged(node);
         frontier.invalidate(node);
     }
 
     void inventoryChanged(LocalGasNode node) {
+        settlement.changed(node, false);
         atmosphere.inventoryChanged(node, lastTick);
     }
 
@@ -113,7 +118,7 @@ final class DimensionGasWorkQueue {
     }
 
     boolean hasWork() {
-        return networks.hasWork() || atmosphere.hasWork();
+        return networks.hasWork() || atmosphere.hasWork() || settlement.hasWork();
     }
 
     record ServiceUsage(int attempts, int checks) {
