@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.jade.gas.GasStorageDataProvider;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
+import net.ty.createcraftedbeginning.gas.storage.GasStorageOwner;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -82,7 +83,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
             return;
         }
 
-        BlockEntity storageOwner = GasStorageObservationSource.owner(accessor.getBlockEntity());
+        BlockEntity storageOwner = GasStorageOwner.find(accessor.getBlockEntity());
         if (storageOwner == null) {
             return;
         }
@@ -106,7 +107,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
             return;
         }
 
-        BlockEntity storageOwner = GasStorageObservationSource.owner(blockEntity);
+        BlockEntity storageOwner = GasStorageOwner.find(blockEntity);
         if (storageOwner == null) {
             return;
         }

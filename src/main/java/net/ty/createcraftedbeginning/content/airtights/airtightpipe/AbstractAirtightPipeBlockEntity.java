@@ -8,7 +8,6 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
-import net.ty.createcraftedbeginning.gas.network.GasTransportNode;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -16,7 +15,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity implements GasTransportNode {
+public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity {
     private CCBAdvancementBehaviour advancementBehaviour;
 
     protected AbstractAirtightPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -32,7 +31,6 @@ public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity i
         behaviours.add(createTransportBehaviour());
     }
 
-    @Override
     public CCBAdvancementBehaviour getAdvancementBehaviour() {
         return advancementBehaviour;
     }

@@ -12,8 +12,10 @@ import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -44,6 +46,7 @@ public final class GasReleaseService {
         if (releaseHandler.shouldShowOutline()) {
             GasFlowForces.outline(context, false);
         }
+
         GasReleaseFeedback feedback = GasReleaseFeedback.of(context);
         boolean effectDue = gas.getAmount() >= releaseHandler.getEffectInterval(gas);
         applyFeedback(context, feedback, false);
@@ -55,6 +58,18 @@ public final class GasReleaseService {
     }
 
     public static GasReleaseResult release(Level level, GasReleaseRequest request, GasReleaseState state) {
+        return release(level, request, state, true);
+    }
+
+    public static GasReleaseResult release(Level level, GasReleaseRequest request, GasReleaseState state, boolean showAreaOutline) {
+        if (!showAreaOutline) {
+            return release(level, request, state, null);
+        }
+
+        return release(level, request, state, context -> GasFlowForces.outline(context, true));
+    }
+
+    public static GasReleaseResult release(Level level, GasReleaseRequest request, GasReleaseState state, @Nullable Consumer<GasReleaseContext> outline) {
         GasStack gas = request.gas();
         GasReleaseContext context = createContext(level, request, gas);
         if (gas.isEmpty()) {
@@ -67,9 +82,10 @@ public final class GasReleaseService {
         long sourcePressurePa = context.sourcePressurePa().orElse(GasPressure.REFERENCE_PRESSURE_PA);
         boolean feedbackDue = state.recordFeedback(gameTime);
         GasReleaseHandler releaseHandler = GasReleaseHandlers.resolve(gas, sourcePressurePa);
-        if (releaseHandler.shouldShowOutline()) {
-            GasFlowForces.outline(context, true);
+        if (outline != null && releaseHandler.shouldShowOutline()) {
+            outline.accept(context);
         }
+
         boolean effectDue = state.recordEffect(gas, sourcePressurePa, gas.getAmount(), gameTime, releaseHandler.getEffectInterval(gas), releaseHandler.getEffectCooldown(gas));
         GasReleaseFeedback feedback = GasReleaseFeedback.of(context);
         if (feedbackDue) {

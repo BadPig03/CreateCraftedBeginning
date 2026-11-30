@@ -7,13 +7,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record GasTankMutationResult(Status status, long excessAmount) {
-    public enum Status {
-        APPLIED,
-        UNCHANGED,
-        INVALID_GAS,
-        EXCEEDS_PRESSURE_LIMIT
-    }
-
     public GasTankMutationResult {
         if (excessAmount < 0) {
             throw new IllegalArgumentException("Gas tank excess amount must be non-negative; got " + excessAmount + " GU.");
@@ -54,5 +47,12 @@ public record GasTankMutationResult(Status status, long excessAmount) {
         }
 
         return this;
+    }
+
+    public enum Status {
+        APPLIED,
+        UNCHANGED,
+        INVALID_GAS,
+        EXCEEDS_PRESSURE_LIMIT
     }
 }

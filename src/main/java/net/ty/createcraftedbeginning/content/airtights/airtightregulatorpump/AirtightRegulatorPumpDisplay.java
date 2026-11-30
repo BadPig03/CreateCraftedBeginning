@@ -22,19 +22,18 @@ final class AirtightRegulatorPumpDisplay {
         this.regulatorPump = regulatorPump;
     }
 
-    void appendGoggleTooltip(List<Component> tooltip) {
+    void appendReadings(List<Component> tooltip) {
         if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
             return;
         }
 
         RegulatorConfiguration readout = regulatorPump.getGasPipeReadout();
-        CCBLang.translate("gui.airtight_regulator_pump").forGoggles(tooltip);
-        CCBLang.translate("gui.airtight_regulator_pump.outlet_set_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.translate("gui.airtight_regulator_pump.outlet_set_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         long outletSetPressurePa = readout.outletSetPressurePa();
         ChatFormatting outletPressureColor = GasPressureLimits.isOverpressure(outletSetPressurePa) ? ChatFormatting.RED : ChatFormatting.GOLD;
-        CCBLang.text(GasPressure.formatAtm(outletSetPressurePa)).style(outletPressureColor).forGoggles(tooltip, 1);
+        CCBLang.text(GasPressure.formatAtm(outletSetPressurePa)).style(outletPressureColor).forGoggles(tooltip, 2);
 
-        CCBLang.translate("gui.airtight_regulator_pump.max_pressure_rise").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.text(GasPressure.formatAtm(readout.maxPressureRisePa())).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        CCBLang.translate("gui.airtight_regulator_pump.max_pressure_rise").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CCBLang.text(GasPressure.formatAtm(readout.maxPressureRisePa())).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
     }
 }

@@ -52,6 +52,7 @@ import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
+import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
 import net.ty.createcraftedbeginning.gas.storage.handler.CombinedGasStorageHandler;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -73,7 +74,7 @@ import java.util.function.LongSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ReactorKettleRecipeContext, GasStorageReadoutSource, OverpressureReadoutSource {
+public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ReactorKettleRecipeContext, GasStorageReadoutSource, OverpressureReadoutSource {
     private static final int LAZY_TICK_RATE = 4;
     private static final int MAX_ITEM_SLOT = 27;
 
@@ -92,7 +93,7 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
     private IFluidHandler recipeFluidCapability;
     private IFluidHandler fluidPortCapability;
     private GasStorageHandler recipeGasCapability;
-    private GasHandler gasPortCapability;
+    private GasStorageHandler gasPortCapability;
     private SmartFluidTankBehaviour inputFluidTank;
     private SmartFluidTankBehaviour outputFluidTank;
     private SmartGasTankBehaviour inputGasTank;
@@ -327,8 +328,9 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
         return outputInventory;
     }
 
+    @Override
     @Internal
-    public GasHandler getGasPortCapability() {
+    public GasStorageHandler findGasPortHandler() {
         return gasPortCapability;
     }
 

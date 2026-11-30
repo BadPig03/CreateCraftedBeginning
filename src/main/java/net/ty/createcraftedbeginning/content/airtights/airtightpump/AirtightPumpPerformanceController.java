@@ -5,7 +5,6 @@ import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.config.CCBConfig;
@@ -22,28 +21,11 @@ final class AirtightPumpPerformanceController {
     }
 
     static boolean isSideAccessible(BlockState state, Direction direction) {
-        return isPumpBlock(state) && state.getValue(AirtightPumpBlock.FACING).getAxis() == direction.getAxis();
-    }
-
-    static Direction getPumpInletDirection(BlockState state) {
-        return getPumpOutletDirection(state).getOpposite();
-    }
-
-    static Direction getPumpOutletDirection(BlockState state) {
-        return state.getValue(AirtightPumpBlock.FACING);
-    }
-
-    private static boolean isPumpBlock(BlockState state) {
-        Block block = state.getBlock();
-        return block instanceof AirtightPumpBlock || block instanceof ShaftDrivenAirtightPumpBlock;
-    }
-
-    boolean allowsGasTransport(BlockState state, Direction direction) {
-        return isPumpRunning() && isSideAccessible(state, direction) && direction == getPumpInletDirection(state);
+        return AirtightPumpBlock.isMechanicalPump(state) && state.getValue(AirtightPumpBlock.FACING).getAxis() == direction.getAxis();
     }
 
     long getPumpMaxPressureBoostPa() {
-        if (!isPumpRunning()) {
+        if (isPumpInactive()) {
             return GasPressure.VACUUM_PA;
         }
 
@@ -52,7 +34,7 @@ final class AirtightPumpPerformanceController {
     }
 
     long getPumpFlowRateLimit() {
-        if (!isPumpRunning()) {
+        if (isPumpInactive()) {
             return 0;
         }
 
@@ -64,15 +46,15 @@ final class AirtightPumpPerformanceController {
         return Math.max(1, Math.round(configuredMaximum * getSpeedProgress()));
     }
 
-    private boolean isPumpRunning() {
+    private boolean isPumpInactive() {
         BlockState state = pump.getBlockState();
-        if (pump.getLevel() == null || pump.isRemoved() || !isPumpBlock(state)) {
-            return false;
+        if (pump.getLevel() == null || pump.isRemoved() || !AirtightPumpBlock.isMechanicalPump(state)) {
+            return true;
         }
 
         KineticBlock block = (KineticBlock) state.getBlock();
         float absoluteSpeed = Mth.abs(pump.getSpeed());
-        return absoluteSpeed > 0 && absoluteSpeed >= block.getMinimumRequiredSpeedLevel().getSpeedValue();
+        return !(absoluteSpeed > 0 && absoluteSpeed >= block.getMinimumRequiredSpeedLevel().getSpeedValue());
     }
 
     private double getSpeedProgress() {

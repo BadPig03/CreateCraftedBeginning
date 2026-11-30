@@ -18,6 +18,8 @@ import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtowe
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillGhostItemSubmitPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillParametersPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillSingleBlockPacket;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsRequest;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeMaterialsSyncPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeMenuSyncPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePacket;
@@ -50,6 +52,7 @@ import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageSyncPacket;
 import net.ty.createcraftedbeginning.gas.release.GasReleasePushPacket;
 import net.ty.createcraftedbeginning.gas.visual.GasAreaOutlinePacket;
 import net.ty.createcraftedbeginning.gas.visual.GasIntakeOutlinePacket;
+import net.ty.createcraftedbeginning.gas.visual.OpenPipeOutlinePacket;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
@@ -63,6 +66,9 @@ public enum CCBPackets implements PacketTypeProvider {
     AIRTIGHT_HANDHELD_DRILL_PARAMETERS(AirtightHandheldDrillParametersPacket.class, AirtightHandheldDrillParametersPacket.STREAM_CODEC),
     AIRTIGHT_HANDHELD_DRILL_SINGLE_BLOCK(AirtightHandheldDrillSingleBlockPacket.class, AirtightHandheldDrillSingleBlockPacket.STREAM_CODEC),
     AIRTIGHT_HANDHELD_DRILL_GHOST_ITEM_SUBMIT(AirtightHandheldDrillGhostItemSubmitPacket.class, AirtightHandheldDrillGhostItemSubmitPacket.STREAM_CODEC),
+
+    AIRTIGHT_PIPE_CONTENTS_REQUEST(AirtightPipeContentsRequest.class, AirtightPipeContentsRequest.STREAM_CODEC),
+    AIRTIGHT_PIPE_CONTENTS(AirtightPipeContentsPacket.class, AirtightPipeContentsPacket.STREAM_CODEC),
 
     AIRTIGHT_BOOST_ELYTRA(AirtightChestplateElytraBoostPacket.class, AirtightChestplateElytraBoostPacket.STREAM_CODEC),
 
@@ -78,6 +84,7 @@ public enum CCBPackets implements PacketTypeProvider {
     GAS_CANISTER_PACK_MENU_SYNC(GasCanisterPackMenuSyncPacket.class, GasCanisterPackMenuSyncPacket.STREAM_CODEC),
     GAS_AREA_OUTLINE(GasAreaOutlinePacket.class, GasAreaOutlinePacket.STREAM_CODEC),
     GAS_INTAKE_OUTLINE(GasIntakeOutlinePacket.class, GasIntakeOutlinePacket.STREAM_CODEC),
+    OPEN_PIPE_OUTLINE(OpenPipeOutlinePacket.class, OpenPipeOutlinePacket.STREAM_CODEC),
     GAS_RELEASE_PUSH(GasReleasePushPacket.class, GasReleasePushPacket.STREAM_CODEC),
     CANISTER_CONTAINER_CLIENT(CanisterContainerClientPacket.class, CanisterContainerClientPacket.STREAM_CODEC),
 
@@ -115,7 +122,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 51);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 59);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

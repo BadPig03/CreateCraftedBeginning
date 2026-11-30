@@ -72,7 +72,8 @@ public final class GasTankMultiblockConnectivity {
     private static void formMultiblock(BlockEntityType<?> type, BlockGetter level, PartLookupCache cache, Deque<GasTankMultiblockPart> frontier) {
         PriorityQueue<Pair<Integer, GasTankMultiblockPart>> creationQueue = new PriorityQueue<>((firstEntry, secondEntry) -> secondEntry.getKey() - firstEntry.getKey());
         Set<BlockPos> visited = new HashSet<>();
-        Axis mainAxis = frontier.getFirst().getMainConnectionAxis();
+        GasTankMultiblockPart firstPart = frontier.getFirst();
+        Axis mainAxis = firstPart.getMainConnectionAxis();
         int minX = mainAxis == Axis.X ? Integer.MIN_VALUE : Integer.MAX_VALUE;
         int minY = mainAxis == Axis.Y ? Integer.MIN_VALUE : Integer.MAX_VALUE;
         int minZ = mainAxis == Axis.Z ? Integer.MIN_VALUE : Integer.MAX_VALUE;
@@ -83,7 +84,7 @@ public final class GasTankMultiblockConnectivity {
             minZ = Math.min(partPos.getZ(), minZ);
         }
 
-        int maxWidth = frontier.getFirst().getMaxWidth();
+        int maxWidth = firstPart.getMaxWidth();
         if (mainAxis != Axis.X) {
             minX -= maxWidth;
         }
@@ -97,11 +98,10 @@ public final class GasTankMultiblockConnectivity {
         while (!frontier.isEmpty()) {
             GasTankMultiblockPart part = frontier.removeFirst();
             BlockPos partPos = asBlockEntity(part).getBlockPos();
-            if (visited.contains(partPos)) {
+            if (!visited.add(partPos)) {
                 continue;
             }
 
-            visited.add(partPos);
             int partCount = tryFormMultiblock(part, cache, true);
             if (partCount > 1) {
                 creationQueue.add(Pair.of(partCount, part));
@@ -131,11 +131,10 @@ public final class GasTankMultiblockConnectivity {
         while (!creationQueue.isEmpty()) {
             Pair<Integer, GasTankMultiblockPart> candidate = creationQueue.poll();
             GasTankMultiblockPart controller = candidate.getValue();
-            if (visited.contains(asBlockEntity(controller).getBlockPos())) {
+            if (!visited.add(asBlockEntity(controller).getBlockPos())) {
                 continue;
             }
 
-            visited.add(asBlockEntity(controller).getBlockPos());
             tryFormMultiblock(controller, cache, false);
         }
     }
@@ -181,15 +180,16 @@ public final class GasTankMultiblockConnectivity {
     }
 
     private static int tryFormMultiblockOfWidth(GasTankMultiblockPart tankPart, int width, PartLookupCache cache, boolean simulate) {
-        Level level = asBlockEntity(tankPart).getLevel();
+        BlockEntity tankEntity = asBlockEntity(tankPart);
+        Level level = tankEntity.getLevel();
         if (level == null) {
             return 0;
         }
 
         int partCount = 0;
         int height = 0;
-        BlockEntityType<?> type = asBlockEntity(tankPart).getType();
-        BlockPos origin = asBlockEntity(tankPart).getBlockPos();
+        BlockEntityType<?> type = tankEntity.getType();
+        BlockPos origin = tankEntity.getBlockPos();
         GasStack formationGas = GasStack.EMPTY;
         if (tankPart.hasTank()) {
             formationGas = tankPart.getGas(0);
@@ -284,28 +284,40 @@ public final class GasTankMultiblockConnectivity {
 
     private static boolean isOutsideFormationBounds(Axis axis, BlockPos origin, BlockPos controllerPos, int controllerWidth, int width) {
         if (axis == Axis.Y) {
-            return controllerPos.getX() < origin.getX() || controllerPos.getZ() < origin.getZ() || controllerPos.getX() + controllerWidth > origin.getX() + width || controllerPos.getZ() + controllerWidth > origin.getZ() + width;
+            int originX = origin.getX();
+            int originZ = origin.getZ();
+            int controllerX = controllerPos.getX();
+            int controllerZ = controllerPos.getZ();
+            return controllerX < originX || controllerZ < originZ || controllerX + controllerWidth > originX + width || controllerZ + controllerWidth > originZ + width;
         }
 
-        if (controllerPos.getY() < origin.getY() || controllerPos.getY() + controllerWidth > origin.getY() + width) {
+        int originY = origin.getY();
+        int controllerY = controllerPos.getY();
+        if (controllerY < originY || controllerY + controllerWidth > originY + width) {
             return true;
         }
 
         if (axis == Axis.Z) {
-            return controllerPos.getX() < origin.getX() || controllerPos.getX() + controllerWidth > origin.getX() + width;
+            int originX = origin.getX();
+            int controllerX = controllerPos.getX();
+            return controllerX < originX || controllerX + controllerWidth > originX + width;
         }
 
-        return controllerPos.getZ() < origin.getZ() || controllerPos.getZ() + controllerWidth > origin.getZ() + width;
+        int originZ = origin.getZ();
+        int controllerZ = controllerPos.getZ();
+        return controllerZ < originZ || controllerZ + controllerWidth > originZ + width;
     }
 
     private static void splitMultiblock(GasTankMultiblockPart tankPart, @Nullable PartLookupCache cache, @Nullable BlockPos removedPos, boolean releaseRemovedTankGas) {
-        Level level = asBlockEntity(tankPart).getLevel();
+        BlockEntity tankEntity = asBlockEntity(tankPart);
+        Level level = tankEntity.getLevel();
         if (level == null) {
             return;
         }
 
-        boolean tankPhysicallyRemoved = releaseRemovedTankGas && removedPos != null && removedPos.equals(asBlockEntity(tankPart).getBlockPos()) && tankPart.hasTank();
-        tankPart = resolvePart(asBlockEntity(tankPart).getType(), level, tankPart.getController());
+        boolean tankPhysicallyRemoved = releaseRemovedTankGas && removedPos != null && removedPos.equals(tankEntity.getBlockPos()) && tankPart.hasTank();
+        BlockEntityType<?> type = tankEntity.getType();
+        tankPart = resolvePart(type, level, tankPart.getController());
         if (tankPart == null) {
             return;
         }
@@ -321,15 +333,10 @@ public final class GasTankMultiblockConnectivity {
         Axis axis = tankPart.getMainConnectionAxis();
         boolean controllerRemoved = origin.equals(removedPos);
         List<GasTankMultiblockPart> remainingParts = new ArrayList<>(Mth.square(width) * height);
-        for (int yOffset = 0; yOffset < height; yOffset++) {
+        for (int lengthOffset = 0; lengthOffset < height; lengthOffset++) {
             for (int xOffset = 0; xOffset < width; xOffset++) {
                 for (int zOffset = 0; zOffset < width; zOffset++) {
-                    BlockPos partPos = switch (axis) {
-                        case X -> origin.offset(yOffset, xOffset, zOffset);
-                        case Y -> origin.offset(xOffset, yOffset, zOffset);
-                        case Z -> origin.offset(xOffset, zOffset, yOffset);
-                    };
-
+                    BlockPos partPos = getPartPos(origin, axis, lengthOffset, xOffset, zOffset);
                     if (partPos.equals(removedPos)) {
                         if (cache != null) {
                             cache.putEmpty(partPos);
@@ -337,7 +344,7 @@ public final class GasTankMultiblockConnectivity {
                         continue;
                     }
 
-                    GasTankMultiblockPart part = resolvePart(asBlockEntity(tankPart).getType(), level, partPos);
+                    GasTankMultiblockPart part = resolvePart(type, level, partPos);
                     if (part == null || !part.getController().equals(origin)) {
                         continue;
                     }
@@ -371,8 +378,9 @@ public final class GasTankMultiblockConnectivity {
         }
 
         for (GasTankMultiblockPart part : remainingParts) {
-            BlockPos partPos = asBlockEntity(part).getBlockPos();
-            GasTankMultiblockPart partController = resolvePart(asBlockEntity(part).getType(), level, part.getController());
+            BlockEntity partEntity = asBlockEntity(part);
+            BlockPos partPos = partEntity.getBlockPos();
+            GasTankMultiblockPart partController = resolvePart(partEntity.getType(), level, part.getController());
             part.setExtraData(partController == null ? null : partController.getExtraData());
             part.removeController(true);
             if (part.hasTank()) {
@@ -394,13 +402,13 @@ public final class GasTankMultiblockConnectivity {
         }
 
         if (tankPart instanceof Inventory inv && inv.hasInventory()) {
-            level.invalidateCapabilities(asBlockEntity(tankPart).getBlockPos());
+            level.invalidateCapabilities(origin);
         }
         if (!tankPart.hasTank()) {
             return;
         }
 
-        level.invalidateCapabilities(asBlockEntity(tankPart).getBlockPos());
+        level.invalidateCapabilities(origin);
     }
 
     private static void mergeOverpressureStress(GasTankMultiblockPart target, GasTankMultiblockPart source) {
@@ -485,16 +493,13 @@ public final class GasTankMultiblockConnectivity {
         return blockEntity;
     }
 
-    private static class PartLookupCache {
-        private final Map<BlockPos, Optional<@NotNull GasTankMultiblockPart>> controllersByPosition;
-
-        private PartLookupCache() {
-            controllersByPosition = new HashMap<>();
-        }
+    private static final class PartLookupCache {
+        private final Map<BlockPos, Optional<@NotNull GasTankMultiblockPart>> controllersByPosition = new HashMap<>();
 
         private Optional<@NotNull GasTankMultiblockPart> getController(BlockEntityType<?> type, BlockGetter level, BlockPos pos) {
-            if (contains(pos)) {
-                return controllersByPosition.get(pos);
+            Optional<@NotNull GasTankMultiblockPart> cached = controllersByPosition.get(pos);
+            if (cached != null) {
+                return cached;
             }
 
             GasTankMultiblockPart part = resolvePart(type, level, pos);
@@ -519,10 +524,6 @@ public final class GasTankMultiblockConnectivity {
 
         private void putEmpty(BlockPos pos) {
             controllersByPosition.put(pos, Optional.empty());
-        }
-
-        private boolean contains(BlockPos pos) {
-            return controllersByPosition.containsKey(pos);
         }
     }
 }

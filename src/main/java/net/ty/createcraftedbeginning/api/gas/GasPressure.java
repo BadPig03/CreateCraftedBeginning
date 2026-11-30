@@ -13,23 +13,27 @@ public final class GasPressure {
     public static final long REFERENCE_PRESSURE_PA = 100000;
     public static final long VACUUM_PA = 0;
 
+    private static final long PA_PER_KPA = 1000;
+    private static final long PA_PER_MPA = 1000000;
+    private static final long PA_PER_GPA = 1000000000;
+
     private GasPressure() {
     }
 
     public static String format(long pressurePa) {
-        if (pressurePa < 1000) {
+        if (pressurePa < PA_PER_KPA) {
             return pressurePa + " Pa";
         }
 
-        if (pressurePa < 1000000) {
-            return String.format(Locale.ROOT, "%.2f kPa", pressurePa / 1000.0);
+        if (pressurePa < PA_PER_MPA) {
+            return String.format(Locale.ROOT, "%.2f kPa", pressurePa / (double) PA_PER_KPA);
         }
 
-        if (pressurePa < 1000000000) {
-            return String.format(Locale.ROOT, "%.2f MPa", pressurePa / 1000000.0);
+        if (pressurePa < PA_PER_GPA) {
+            return String.format(Locale.ROOT, "%.2f MPa", pressurePa / (double) PA_PER_MPA);
         }
 
-        return String.format(Locale.ROOT, "%.2f GPa", pressurePa / 1000000000.0);
+        return String.format(Locale.ROOT, "%.2f GPa", pressurePa / (double) PA_PER_GPA);
     }
 
     public static String formatAtm(long pressurePa) {

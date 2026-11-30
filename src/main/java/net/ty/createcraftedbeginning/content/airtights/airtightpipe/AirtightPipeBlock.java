@@ -51,7 +51,6 @@ import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
-import net.ty.createcraftedbeginning.gas.network.solver.GasNetworkTopology;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
@@ -251,10 +250,6 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             return;
         }
 
-        GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-        if (transport != null) {
-            transport.markConnectionsDirty();
-        }
         level.scheduleTick(pos, this, 1, TickPriority.HIGH);
     }
 
@@ -264,10 +259,6 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             return;
         }
 
-        GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-        if (transport != null) {
-            transport.markConnectionsDirty();
-        }
         level.scheduleTick(pos, this, 1, TickPriority.HIGH);
         if (!(level instanceof ServerLevel serverLevel) || serverLevel.restoringBlockSnapshots || !(serverLevel.getChunkAt(pos).getBlockEntity(pos) instanceof AirtightPipeBlockEntity pipe)) {
             return;
@@ -282,21 +273,15 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
         if (updated != state) {
             level.setBlockAndUpdate(pos, updated);
         }
-        GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-        if (transport != null) {
-            transport.markConnectionsDirty();
-        }
-        GasNetworkTopology.invalidate(level, pos);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+        if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
                 transport.finalizePendingTransfersBeforeBlockRemoval();
             }
-            GasNetworkTopology.invalidate(level, pos);
         }
         if (!state.is(newState.getBlock()) && !isMoving) {
             removeBracket(level, pos, true).ifPresent(stack -> popResource(level, pos, stack));

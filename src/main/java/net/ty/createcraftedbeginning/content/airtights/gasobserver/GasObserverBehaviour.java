@@ -4,19 +4,17 @@ import com.simibubi.create.content.redstone.DirectedDirectionalBlock;
 import com.simibubi.create.content.redstone.smartObserver.SmartObserverBlock;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.filtering.FilteringBehaviour;
-import net.createmod.catnip.data.Iterate;
 import net.createmod.catnip.math.BlockFace;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters;
 import net.ty.createcraftedbeginning.gas.behaviour.GasManipulationBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
-import net.ty.createcraftedbeginning.gas.network.GasPipeConnection.FlowDirection;
-import net.ty.createcraftedbeginning.gas.network.GasPipeConnection.FlowState;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Predicate;
@@ -35,7 +33,7 @@ public final class GasObserverBehaviour extends GasManipulationBehaviour {
     public boolean hasMatchingGas(FilteringBehaviour filtering) {
         Level level = getWorld();
         BlockPos target = getPos().relative(SmartObserverBlock.getTargetDirection(blockEntity.getBlockState()));
-        if (level == null || !level.isLoaded(target)) {
+        if (level == null || level.isClientSide || !level.isLoaded(target)) {
             return false;
         }
 
@@ -49,15 +47,11 @@ public final class GasObserverBehaviour extends GasManipulationBehaviour {
             compiledStack = GasFilters.normalizeStack(current);
             compiledFilter = GasFilters.compile(compiledStack);
         }
-        for (Direction side : Iterate.directions) {
-            FlowState flow = transport.getFlowState(side);
-            if (flow == null || flow.direction() != FlowDirection.INBOUND || !compiledFilter.test(flow.gas())) {
-                continue;
-            }
 
+        if (transport.watchIncoming(level.getGameTime(), compiledFilter)) {
             return true;
         }
 
-        return false;
+        return level instanceof ServerLevel server && SegmentGasNetworkRuntime.hasStraightPipeInflow(server, target, compiledFilter);
     }
 }

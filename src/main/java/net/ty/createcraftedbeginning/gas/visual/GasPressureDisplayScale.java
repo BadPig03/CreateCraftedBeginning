@@ -30,7 +30,7 @@ public final class GasPressureDisplayScale {
             return 0;
         }
 
-        for (int upperIndex = 1; upperIndex < BREAKPOINTS_PA.length; upperIndex++) {
+        for (int upperIndex = 1; upperIndex <= INTERVALS; upperIndex++) {
             long upperPressurePa = BREAKPOINTS_PA[upperIndex];
             if (normalizedPressurePa > upperPressurePa) {
                 continue;
@@ -41,6 +41,7 @@ public final class GasPressureDisplayScale {
             double scalePosition = upperIndex - 1 + intervalFraction;
             return Mth.clamp((float) (scalePosition / INTERVALS), 0, 1);
         }
+
         return 1;
     }
 }

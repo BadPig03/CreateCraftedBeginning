@@ -8,8 +8,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.platform.SubLevelBridge.EntityArea;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge.EntityArea;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -24,15 +24,14 @@ public record GasReleaseContext(Level level, GasStack gas, BlockPos sourcePos, B
         gas = gas.copy();
         sourcePos = sourcePos.immutable();
         effectPos = effectPos.immutable();
+
         if (atmosphericPressurePa < GasPressure.VACUUM_PA) {
             throw new IllegalArgumentException("Atmospheric pressure must be non-negative; got " + atmosphericPressurePa + " Pa.");
         }
 
-        if (sourcePressurePa.isPresent()) {
-            long pressurePa = sourcePressurePa.getAsLong();
-            if (pressurePa < GasPressure.VACUUM_PA) {
-                throw new IllegalArgumentException("Gas release source pressure must be non-negative; got " + pressurePa + " Pa.");
-            }
+        long pressurePa = sourcePressurePa.orElse(GasPressure.VACUUM_PA);
+        if (pressurePa < GasPressure.VACUUM_PA) {
+            throw new IllegalArgumentException("Gas release source pressure must be non-negative; got " + pressurePa + " Pa.");
         }
     }
 
@@ -58,8 +57,8 @@ public record GasReleaseContext(Level level, GasStack gas, BlockPos sourcePos, B
     }
 
     /**
-     * Returns the release bounds in the source coordinate frame. Entity queries should use
-     * {@link #findEntities(Class)} to preserve these bounds when a physical structure rotates.
+     * Returns the release bounds in the source coordinate frame.
+     * Entity queries should use {@link #findEntities(Class)} to preserve these bounds when a physical structure rotates.
      */
     public AABB effectBounds() {
         return releaseArea().bounds(sourcePos, direction);

@@ -1,5 +1,4 @@
 {
-  "createcraftedbeginning.schematic.machine_blocked": "无法打印气密机器：%s 处被占用或缺少支撑。",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics": "异世界物流指南",
   "advancement.createcraftedbeginning.a_guide_to_otherworldly_logistics.desc": "通过气体解包机从气球中取出不属于所在维度的气体",
   "advancement.createcraftedbeginning.a_house_of_gold_in_the_crate": "箱中自有黄金屋",
@@ -503,6 +502,7 @@
   "createcraftedbeginning.gui.airtight_manometer": "气密压力计信息：",
   "createcraftedbeginning.gui.airtight_manometer.max_pressure": "最大压力：",
   "createcraftedbeginning.gui.airtight_pipe": "包壳气密管道",
+  "createcraftedbeginning.gui.airtight_pipe.contents": "气体管网信息：",
   "createcraftedbeginning.gui.airtight_pipe.warning.closed_ports": "以下方向有可连接设备，但接口已关闭：",
   "createcraftedbeginning.gui.airtight_pump": "气密泵信息：",
   "createcraftedbeginning.gui.shaft_driven_airtight_pump": "轴驱气密泵信息：",
@@ -1342,6 +1342,7 @@
   "createcraftedbeginning.schedule.condition.threshold.status": "货物：%1$s/%2$s %3$s",
   "createcraftedbeginning.schedule.condition.threshold.train_holds": "列车持有 %1$s",
   "createcraftedbeginning.schedule.condition.threshold.x_units_of_item": "%1$s%2$s%3$s",
+  "createcraftedbeginning.schematic.machine_blocked": "无法打印气密机器：%s 处被占用或缺少支撑。",
   "createcraftedbeginning.subtitle.air_vent_outlet_closed": "通风管道口：关闭",
   "createcraftedbeginning.subtitle.air_vent_outlet_opened": "通风管道口：打开",
   "createcraftedbeginning.subtitle.air_vent_outlet_placed": "通风管道口：放置",

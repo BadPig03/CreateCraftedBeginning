@@ -30,6 +30,7 @@ public final class GasTransferRollback {
                 failure.addSuppressed(rollbackFailure);
             }
         }
+
         return restored;
     }
 }

@@ -22,14 +22,6 @@ public final class GameplayPressureHandlerRegistry<H> {
         return new GameplayPressureHandlerRegistry<>();
     }
 
-    private static void requireKnownProfile(GameplayPressureProfile profile) {
-        if (GameplayPressureProfiles.orderedProfiles().contains(profile)) {
-            return;
-        }
-
-        throw new IllegalArgumentException("Gameplay pressure profile '" + profile.id() + "' with minimum pressure " + profile.minimumPressurePa() + " Pa is not registered.");
-    }
-
     @Nullable
     public H get(Gas gasType, long sourcePressurePa) {
         return get(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
@@ -40,7 +32,7 @@ public final class GameplayPressureHandlerRegistry<H> {
         List<GameplayPressureProfile> orderedProfiles = GameplayPressureProfiles.orderedProfiles();
         int requestedIndex = orderedProfiles.indexOf(profile);
         if (requestedIndex < 0) {
-            throw new IllegalArgumentException("Gameplay pressure profile '" + profile.id() + "' with minimum pressure " + profile.minimumPressurePa() + " Pa is not registered.");
+            throw GameplayPressureProfiles.unregisteredProfile(profile);
         }
 
         for (int i = requestedIndex; i >= 0; i--) {
@@ -51,16 +43,17 @@ public final class GameplayPressureHandlerRegistry<H> {
 
             return handler;
         }
+
         return null;
     }
 
     public boolean containsExact(Gas gasType, GameplayPressureProfile profile) {
-        requireKnownProfile(profile);
+        GameplayPressureProfiles.requireListedProfile(profile);
         return findExact(gasType, profile) != null;
     }
 
     public void register(Gas gasType, GameplayPressureProfile profile, H handler) {
-        requireKnownProfile(profile);
+        GameplayPressureProfiles.requireListedProfile(profile);
         if (containsExact(gasType, profile)) {
             throw new IllegalStateException("A gameplay pressure handler is already registered for gas '" + gasType + "' and profile '" + profile.id() + "'.");
         }
@@ -70,7 +63,7 @@ public final class GameplayPressureHandlerRegistry<H> {
 
     /** Replaces only an exact registration; a lower-profile fallback is not a target. */
     public void replaceExact(Gas gasType, GameplayPressureProfile profile, H handler) {
-        requireKnownProfile(profile);
+        GameplayPressureProfiles.requireListedProfile(profile);
         Map<Gas, H> profileHandlers = handlers.get(profile);
         if (profileHandlers == null || !profileHandlers.containsKey(gasType)) {
             throw new IllegalStateException("No gameplay pressure handler is registered for gas '" + gasType + "' and profile '" + profile.id() + "'.");
@@ -82,7 +75,7 @@ public final class GameplayPressureHandlerRegistry<H> {
     /** Finds only the requested registration, without applying pressure fallback. */
     @Nullable
     public H findExact(Gas gasType, GameplayPressureProfile profile) {
-        requireKnownProfile(profile);
+        GameplayPressureProfiles.requireListedProfile(profile);
         Map<Gas, H> profileHandlers = handlers.get(profile);
         if (profileHandlers == null) {
             return null;

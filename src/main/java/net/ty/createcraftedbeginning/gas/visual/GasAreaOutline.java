@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.visual;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.content.equipment.goggles.GogglesItem;
+import net.createmod.catnip.animation.LerpedFloat;
 import net.createmod.catnip.outliner.AABBOutline;
 import net.createmod.catnip.outliner.Outliner;
 import net.createmod.catnip.outliner.Outliner.OutlineEntry;
@@ -28,6 +29,7 @@ import net.neoforged.neoforge.event.level.LevelEvent.Unload;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.CoordinateTransform;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -47,6 +49,7 @@ public final class GasAreaOutline extends AABBOutline {
     private final Vec3 sourceCenter;
     private final boolean anchored;
     private BooleanSupplier visible;
+    private @Nullable LerpedFloat fadeBase;
     private boolean disableCull;
     private int ticksWithoutRefresh;
 
@@ -63,20 +66,7 @@ public final class GasAreaOutline extends AABBOutline {
     }
 
     public static void show(Level level, BlockPos sourcePos, Optional<Direction> direction, AABB localBounds, int color, BindableTexture faceTexture, boolean disableCull, BooleanSupplier visible) {
-        Slot slot = new Slot(level, sourcePos.immutable(), direction);
-        Outliner outliner = Outliner.getInstance();
-        OutlineEntry entry = outliner.getOutlines().get(slot);
-        GasAreaOutline outline;
-        if (entry != null && entry.getOutline() instanceof GasAreaOutline existing) {
-            outline = existing;
-        }
-        else {
-            outline = new GasAreaOutline(slot, localBounds, faceTexture, disableCull, visible);
-            outliner.showOutline(slot, outline);
-        }
-
-        outline.refresh(localBounds, color, faceTexture, disableCull, visible);
-        outliner.keep(slot);
+        show(new Slot(level, sourcePos.immutable(), direction, false), localBounds, color, faceTexture, disableCull, visible, null);
     }
 
     @SubscribeEvent
@@ -91,6 +81,23 @@ public final class GasAreaOutline extends AABBOutline {
         }
     }
 
+    static void show(Slot slot, AABB localBounds, int color, BindableTexture faceTexture, boolean disableCull, BooleanSupplier visible, @Nullable LerpedFloat fadeBase) {
+        Outliner outliner = Outliner.getInstance();
+        OutlineEntry entry = outliner.getOutlines().get(slot);
+        GasAreaOutline outline;
+        if (entry != null && entry.getOutline() instanceof GasAreaOutline existing) {
+            outline = existing;
+        }
+        else {
+            outline = new GasAreaOutline(slot, localBounds, faceTexture, disableCull, visible);
+            outliner.showOutline(slot, outline);
+        }
+
+        outline.fadeBase = fadeBase;
+        outline.refresh(localBounds, color, faceTexture, disableCull, visible);
+        outliner.keep(slot);
+    }
+
     @Override
     public void tick() {
         Minecraft minecraft = Minecraft.getInstance();
@@ -99,9 +106,11 @@ public final class GasAreaOutline extends AABBOutline {
             return;
         }
 
-        if (++ticksWithoutRefresh <= FLOW_HOLD_TICKS) {
-            Outliner.getInstance().keep(slot);
+        if (++ticksWithoutRefresh > FLOW_HOLD_TICKS) {
+            return;
         }
+
+        Outliner.getInstance().keep(slot);
     }
 
     @Override
@@ -126,15 +135,24 @@ public final class GasAreaOutline extends AABBOutline {
         try {
             poseStack.mulPose(basis);
             params.loadColor(colorTemp);
+            float lineWidth = LINE_WIDTH;
+            if (fadeBase != null) {
+                float base = fadeBase.getValue(partialTicks);
+                float scale = base * base * base;
+                colorTemp.w *= scale;
+                lineWidth *= scale;
+            }
+
             AABB bounds = getBounds();
-            double inflate = bounds.contains(localCamera) ? -0.0078125 : 0.0078125;
+            boolean cameraInside = bounds.contains(localCamera);
+            double inflate = cameraInside ? -0.0078125 : 0.0078125;
             AABB relativeBounds = bounds.move(localCamera.scale(-1));
             minPosTemp1.set((float) (relativeBounds.minX - inflate), (float) (relativeBounds.minY - inflate), (float) (relativeBounds.minZ - inflate));
             maxPosTemp1.set((float) (relativeBounds.maxX + inflate), (float) (relativeBounds.maxY + inflate), (float) (relativeBounds.maxZ + inflate));
-            boolean cull = !bounds.contains(localCamera) && !disableCull;
+            boolean cull = !cameraInside && !disableCull;
             renderBoxFaces(poseStack, buffer, cull, null, minPosTemp1, maxPosTemp1, colorTemp, LightTexture.FULL_BRIGHT);
             VertexConsumer consumer = buffer.getLateBuffer(PonderRenderTypes.outlineTranslucent(PonderSpecialTextures.BLANK.getLocation(), true));
-            renderBoxEdges(poseStack, consumer, minPosTemp1, maxPosTemp1, LINE_WIDTH, colorTemp, LightTexture.FULL_BRIGHT, true);
+            renderBoxEdges(poseStack, consumer, minPosTemp1, maxPosTemp1, lineWidth, colorTemp, LightTexture.FULL_BRIGHT, true);
         }
         finally {
             poseStack.popPose();
@@ -150,5 +168,5 @@ public final class GasAreaOutline extends AABBOutline {
         ticksWithoutRefresh = 0;
     }
 
-    private record Slot(Level level, BlockPos sourcePos, Optional<Direction> direction) {}
+    record Slot(Level level, BlockPos sourcePos, Optional<Direction> direction, boolean openPipe) {}
 }

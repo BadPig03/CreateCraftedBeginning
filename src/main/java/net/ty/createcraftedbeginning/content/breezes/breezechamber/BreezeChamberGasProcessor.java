@@ -89,6 +89,19 @@ final class BreezeChamberGasProcessor {
         });
     }
 
+    enum PortState {
+        UNAVAILABLE, OPEN, ACTIVE
+    }
+
+    PortState portState() {
+        ChamberGasTank tank = getTank();
+        if (tank == null) {
+            return PortState.UNAVAILABLE;
+        }
+
+        return isControllerActive(tank) ? PortState.ACTIVE : PortState.OPEN;
+    }
+
     boolean isControllerActive() {
         ChamberGasTank chamberTank = getTank();
         return chamberTank != null && isControllerActive(chamberTank);

@@ -9,12 +9,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket.Readout;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
+import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -33,6 +36,16 @@ final class AirtightPipeTooltip {
         for (Direction direction : invalidDirections) {
             CCBLang.translate("gui.airtight_handheld_drill.direction." + direction.getName()).style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
         }
+        return true;
+    }
+
+    static boolean addGasNetworkInfo(List<Component> tooltip, Optional<Readout> inspection) {
+        if (inspection.isEmpty()) {
+            return false;
+        }
+
+        Readout readout = inspection.get();
+        GasPipeTooltips.addContents(tooltip, readout.gasName(), readout.amountGu(), readout.belowOneGu());
         return true;
     }
 

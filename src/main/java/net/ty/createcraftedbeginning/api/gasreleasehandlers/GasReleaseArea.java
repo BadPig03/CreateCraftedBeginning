@@ -15,19 +15,23 @@ import java.util.OptionalLong;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record GasReleaseArea(double sideLength) {
+    private static final int MIN_SIDE_LENGTH = 1;
+    private static final int REFERENCE_SIDE_LENGTH = 3;
+    private static final int MAX_SIDE_LENGTH = 5;
+
     public GasReleaseArea {
-        if (!Double.isFinite(sideLength) || sideLength < 1 || sideLength > 5) {
-            throw new IllegalArgumentException("Gas release side length must be between 1 and 5 blocks; got " + sideLength + '.');
+        if (!Double.isFinite(sideLength) || sideLength < MIN_SIDE_LENGTH || sideLength > MAX_SIDE_LENGTH) {
+            throw new IllegalArgumentException("Gas release side length must be between " + MIN_SIDE_LENGTH + " and " + MAX_SIDE_LENGTH + " blocks; got " + sideLength + '.');
         }
     }
 
     public static GasReleaseArea fromPressure(OptionalLong sourcePressurePa) {
-        double pressure = (double) GasPressureLimits.clampToHardLimit(sourcePressurePa.orElse(GasPressure.REFERENCE_PRESSURE_PA)) / GasPressure.REFERENCE_PRESSURE_PA;
-        if (pressure <= 1) {
-            return new GasReleaseArea(1 + 2 * pressure);
+        double pressureAtm = GasPressure.atmospheres(GasPressureLimits.clampToHardLimit(sourcePressurePa.orElse(GasPressure.REFERENCE_PRESSURE_PA)));
+        if (pressureAtm <= 1) {
+            return new GasReleaseArea(MIN_SIDE_LENGTH + (REFERENCE_SIDE_LENGTH - MIN_SIDE_LENGTH) * pressureAtm);
         }
 
-        return new GasReleaseArea(3 + 2 * (pressure - 1) / (GasPressureLimits.HARD_PRESSURE_ATM - 1));
+        return new GasReleaseArea(REFERENCE_SIDE_LENGTH + (MAX_SIDE_LENGTH - REFERENCE_SIDE_LENGTH) * (pressureAtm - 1) / (GasPressureLimits.HARD_PRESSURE_ATM - 1));
     }
 
     public AABB bounds(BlockPos sourcePos, Optional<Direction> direction) {

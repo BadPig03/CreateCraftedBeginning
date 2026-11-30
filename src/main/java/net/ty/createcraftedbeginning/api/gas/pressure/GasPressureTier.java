@@ -32,15 +32,7 @@ public enum GasPressureTier {
     }
 
     public static GasPressureTier resolve(long pressurePa) {
-        long normalizedPressurePa = normalizePressurePa(pressurePa);
-        for (GasPressureTier tier : VALUES) {
-            if (normalizedPressurePa > tier.maximumPressurePa) {
-                continue;
-            }
-
-            return tier;
-        }
-        return EXTREME;
+        return resolveNormalized(normalizePressurePa(pressurePa));
     }
 
     public static GasPressureTier highestSatisfied(long pressurePa) {
@@ -89,17 +81,29 @@ public enum GasPressureTier {
 
     @SuppressWarnings("unused")
     public static long pressureNeededForNextTier(long pressurePa) {
-        Optional<GasPressureTier> nextTier = nearestUnsatisfied(pressurePa);
+        long normalizedPressurePa = normalizePressurePa(pressurePa);
+        Optional<GasPressureTier> nextTier = nextTier(resolveNormalized(normalizedPressurePa));
         if (nextTier.isEmpty()) {
             return 0;
         }
 
-        long normalizedPressurePa = normalizePressurePa(pressurePa);
         return Math.max(0, minimumPressureFor(nextTier.get()) - normalizedPressurePa);
     }
 
     public static long normalizePressurePa(long pressurePa) {
         return Mth.clamp(pressurePa, GasPressure.VACUUM_PA, MAX_DEFINED_PRESSURE_PA);
+    }
+
+    private static GasPressureTier resolveNormalized(long normalizedPressurePa) {
+        for (GasPressureTier tier : VALUES) {
+            if (normalizedPressurePa > tier.maximumPressurePa) {
+                continue;
+            }
+
+            return tier;
+        }
+
+        return EXTREME;
     }
 
     public long minimumPressurePa() {

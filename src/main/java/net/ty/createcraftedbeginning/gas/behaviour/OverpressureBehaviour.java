@@ -45,13 +45,14 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
 
     public OverpressureBehaviour(SmartBlockEntity blockEntity, BooleanSupplier active, LongSupplier... currentPressurePa) {
         super(blockEntity);
-        if (currentPressurePa.length == 0) {
-            throw new IllegalArgumentException("Overpressure behaviour requires at least one pressure channel; got " + currentPressurePa.length + '.');
+        int channelCount = currentPressurePa.length;
+        if (channelCount == 0) {
+            throw new IllegalArgumentException("Overpressure behaviour requires at least one pressure channel; got " + channelCount + '.');
         }
 
         this.active = active;
-        this.currentPressurePa = Arrays.copyOf(currentPressurePa, currentPressurePa.length);
-        states = new OverpressureState[currentPressurePa.length];
+        this.currentPressurePa = Arrays.copyOf(currentPressurePa, channelCount);
+        states = new OverpressureState[channelCount];
         Arrays.setAll(states, ignoredIndex -> new OverpressureState());
     }
 
@@ -64,7 +65,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
     public void initialize() {
         super.initialize();
         Level level = blockEntity.getLevel();
-        if (!(level != null && !level.isClientSide)) {
+        if (level == null || level.isClientSide) {
             return;
         }
 
@@ -101,8 +102,9 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
     public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
         ListTag channelTags = compoundTag.getList(COMPOUND_KEY_CHANNELS, Tag.TAG_COMPOUND);
+        int savedChannels = channelTags.size();
         for (int channel = 0; channel < states.length; channel++) {
-            CompoundTag channelTag = channel < channelTags.size() ? channelTags.getCompound(channel) : new CompoundTag();
+            CompoundTag channelTag = channel < savedChannels ? channelTags.getCompound(channel) : new CompoundTag();
             states[channel].readStress(channelTag);
         }
 
@@ -124,6 +126,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
             state.writeStress(channelTag);
             channelTags.add(channelTag);
         }
+
         compoundTag.put(COMPOUND_KEY_CHANNELS, channelTags);
     }
 
@@ -136,7 +139,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
     }
 
     public double getStress(int channel) {
-        return state(channel).getStress();
+        return requireChannelState(channel).getStress();
     }
 
     public float getStressFraction() {
@@ -145,17 +148,17 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
 
     @SuppressWarnings("unused")
     public float getStressFraction(int channel) {
-        return state(channel).getStressFraction();
+        return requireChannelState(channel).getStressFraction();
     }
 
     public void setStress(int channel, double stress) {
-        if (!state(channel).setStress(stress)) {
+        if (!requireChannelState(channel).setStress(stress)) {
             return;
         }
 
         blockEntity.setChanged();
         Level level = blockEntity.getLevel();
-        if (!(level != null && !level.isClientSide && active.getAsBoolean())) {
+        if (level == null || level.isClientSide || !active.getAsBoolean()) {
             return;
         }
 
@@ -163,8 +166,9 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
     }
 
     public void setStress(double stress) {
-        if (states.length != 1) {
-            throw new IllegalStateException("Single-value structural stress transfer requires exactly one pressure channel; got " + states.length + '.');
+        int channelCount = states.length;
+        if (channelCount != 1) {
+            throw new IllegalStateException("Single-value structural stress transfer requires exactly one pressure channel; got " + channelCount + '.');
         }
 
         setStress(0, stress);
@@ -175,6 +179,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
         for (OverpressureState state : states) {
             maxStress = Math.max(maxStress, state.getStress());
         }
+
         return maxStress;
     }
 
@@ -190,6 +195,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
             maxStress = stress;
             mostStressedChannel = channel;
         }
+
         return mostStressedChannel;
     }
 
@@ -199,6 +205,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
         for (OverpressureState state : states) {
             maxTicksRemaining = Math.max(maxTicksRemaining, state.getStabilizationTicksRemaining());
         }
+
         return maxTicksRemaining;
     }
 
@@ -208,6 +215,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
                 return true;
             }
         }
+
         return false;
     }
 
@@ -217,11 +225,12 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
                 return true;
             }
         }
+
         return false;
     }
 
     public boolean isAtFailureThreshold(int channel) {
-        return state(channel).isAtFailureThreshold();
+        return requireChannelState(channel).isAtFailureThreshold();
     }
 
     @SuppressWarnings("unused")
@@ -231,12 +240,13 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
                 return true;
             }
         }
+
         return false;
     }
 
     @SuppressWarnings("unused")
     public boolean isFailureReady(int channel) {
-        return state(channel).isFailureReady();
+        return requireChannelState(channel).isFailureReady();
     }
 
     public int getFailureReadyChannel() {
@@ -245,6 +255,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
                 return channel;
             }
         }
+
         return -1;
     }
 
@@ -256,12 +267,13 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
 
     @SuppressWarnings("unused")
     public void restartStabilizationGrace(int channel) {
-        state(channel).restartStabilizationGrace();
+        requireChannelState(channel).restartStabilizationGrace();
     }
 
-    private OverpressureState state(int channel) {
-        if (channel < 0 || channel >= states.length) {
-            throw new IndexOutOfBoundsException("Overpressure channel index must be in [0, " + states.length + "); got " + channel + '.');
+    private OverpressureState requireChannelState(int channel) {
+        int channelCount = states.length;
+        if (channel < 0 || channel >= channelCount) {
+            throw new IndexOutOfBoundsException("Overpressure channel index must be in [0, " + channelCount + "); got " + channel + '.');
         }
 
         return states[channel];
@@ -269,7 +281,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
 
     private void queueClientSync() {
         syncQueued = true;
-        if (!(syncCooldown <= 0)) {
+        if (syncCooldown > 0) {
             return;
         }
 
@@ -282,7 +294,7 @@ public final class OverpressureBehaviour extends BlockEntityBehaviour {
         }
 
         syncCooldown--;
-        if (!(syncCooldown == 0 && syncQueued)) {
+        if (syncCooldown != 0 || !syncQueued) {
             return;
         }
 

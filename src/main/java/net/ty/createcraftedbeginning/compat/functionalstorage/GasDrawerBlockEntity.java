@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -34,6 +35,7 @@ import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.compat.functionalstorage.client.GasDrawerInfoGuiAddon;
 import net.ty.createcraftedbeginning.compat.functionalstorage.registry.CCBFunctionalStorageBlockEntities;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTankLimits;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -402,6 +404,11 @@ public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawer
         }
 
         level.blockEntityChanged(worldPosition);
+        if (level instanceof ServerLevel server && gasHandler != null) {
+            for (GasDrawerTank tank : gasHandler.getInternalTanks()) {
+                SegmentGasNetworkRuntime.portStorageChanged(server, worldPosition, tank);
+            }
+        }
     }
 
     public record RenderGas(GasStack stack, boolean filterOnly) {

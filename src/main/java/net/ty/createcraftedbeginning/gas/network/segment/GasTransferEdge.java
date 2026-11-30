@@ -1,0 +1,489 @@
+package net.ty.createcraftedbeginning.gas.network.segment;
+
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Drive;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowObservation;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Recovery;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
+import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
+import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
+import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.PassiveAdmission;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Objects;
+import java.util.function.BiPredicate;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.ObjLongConsumer;
+import java.util.function.Predicate;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
+    private final LocalGasNode left;
+    private final LocalGasNode right;
+    private final BooleanSupplier available;
+    private final Runnable receipt;
+    private final @Nullable Recovery recovery;
+    private final @Nullable Drive drive;
+    private final @Nullable BiPredicate<LocalGasNode, GasStack> gate;
+    private final boolean sharedRightPort;
+    private final @Nullable StraightPipeSpans seamSpans;
+    private boolean joined;
+    private boolean transparent;
+    private @Nullable PipePumpStage pumpStage;
+    private @Nullable FlowObservation observation;
+    private @Nullable PipeEnd leftPipeEnd;
+    private @Nullable PipeEnd rightPipeEnd;
+    private @Nullable AtmosphericOutletDemand atmosphericDriveDemand;
+
+    GasTransferEdge(LocalGasExchange owner, LocalGasNode left, LocalGasNode right, BooleanSupplier available, Runnable receipt, @Nullable Drive drive, @Nullable BiPredicate<LocalGasNode, GasStack> gate, @Nullable Recovery recovery, boolean sharedRightPort, @Nullable BooleanSupplier routeLive, @Nullable StraightPipeSpans seamSpans) {
+        super(owner, routeLive);
+        this.seamSpans = seamSpans;
+        transparent = seamSpans != null;
+        this.sharedRightPort = sharedRightPort;
+        this.gate = gate;
+        this.available = available;
+        this.receipt = receipt;
+        this.recovery = recovery;
+        this.drive = drive;
+        this.left = left;
+        this.right = right;
+    }
+
+    @Override
+    boolean holdsPort(LocalGasNode node) {
+        return super.holdsPort(node) && (!sharedRightPort || right != node);
+    }
+
+    @Override
+    void fairnessTopologyChanged() {
+        DimensionGasWorkQueue queue = workQueue();
+        queue.topologyChanged(left);
+        queue.topologyChanged(right);
+    }
+
+    @Override
+    @Nullable LocalGasNode fairPeer(LocalGasNode pipe) {
+        if (!transparent || pipe.owner == null || !isFairConnectionAvailable()) {
+            return null;
+        }
+
+        LocalGasNode peer = other(pipe);
+        if (peer == null || peer.owner == null) {
+            return null;
+        }
+
+        return peer;
+    }
+
+    @Override
+    boolean isFairOutlet(LocalGasNode pipe) {
+        LocalGasNode peer = other(pipe);
+        return peer != null && pipe.owner != null && drive == null && seamSpans == null
+            && (!transparent || peer.owner == null) && isFairConnectionAvailable();
+    }
+
+    @Override
+    @Nullable Object fairDemand(Region region, LocalGasNode pipe, GasStack gas) {
+        LocalGasNode peer = other(pipe);
+        if (peer == null || !isFairOutlet(pipe) || region.includes(peer)) {
+            return null;
+        }
+
+        GasStack localGas = pipe.contents().getGasStack();
+        if (!localGas.isEmpty() && !GasStack.isSameGasSameComponents(gas, localGas)
+            || peer.pressure() > pipe.pressure() && !peer.contents().getGasStack().isEmpty()) {
+            return null;
+        }
+
+        if (!canReceive(pipe, peer, gas, GasPressureLimits.SAFE_PRESSURE_PA)) {
+            return null;
+        }
+
+        return peer.inventory.getCompartmentIdentity();
+    }
+
+    @Override
+    boolean current(long version) {
+        return super.current(version) && isRouteLive();
+    }
+
+    @Override
+    void controlChanged(boolean open) {
+        super.controlChanged(open);
+        if (gate == null && drive == null) {
+            return;
+        }
+
+        fairnessTopologyChanged();
+    }
+
+    @Override
+    boolean drawsAtmosphere(long now, LocalGasNode from, AtmosphereState sample, GasStack gas, GasPressureTransferEndpoint source) {
+        LocalGasNode peer = atmospherePeer(from, gas);
+        if (peer == null) {
+            return false;
+        }
+
+        if (drive != null) {
+            AtmosphericOutletDemand demand = atmosphericDriveDemand;
+            return demand != null && demand.draws(now, sample, gas);
+        }
+
+        return peer.storagePosition != null && PipeAtmosphericDemand.canFill(source, peer.access());
+    }
+
+    @Override
+    void disconnect() {
+        super.disconnect();
+        removeFromNeighbors(left);
+        removeFromNeighbors(right);
+        StraightPipeSpans spans = seamSpans;
+        if (!joined || spans == null) {
+            return;
+        }
+
+        joined = false;
+        StraightPipeInflow.discardAt(left);
+        spans.cutSeam(left, right);
+    }
+
+    @Override
+    void validateRetryBindings() {
+        if (seamSpans != null) {
+            return;
+        }
+
+        left.span();
+        right.span();
+    }
+
+    @Override
+    void exchange(long now) {
+        DimensionGasWorkQueue queue = workQueue();
+        StraightPipeSpans spans = seamSpans;
+        if (spans != null) {
+            long seamVersion = version();
+            try {
+                join(spans);
+            }
+            catch (RuntimeException | Error failure) {
+                if (current(seamVersion)) {
+                    try {
+                        queue.offer(this, false);
+                    }
+                    catch (RuntimeException | Error retryFailure) {
+                        suppressFailure(failure, retryFailure);
+                    }
+                }
+
+                throw failure;
+            }
+
+            if (joined || recovery == null || !available.getAsBoolean()) {
+                return;
+            }
+        }
+
+        PipePumpStage stage = pumpStage;
+        if (stage != null) {
+            stage.exchangeSeries(now);
+            if (!isFairConnectionAvailable()) {
+                return;
+            }
+        }
+
+        double leftPressure = left.pressure();
+        double rightPressure = right.pressure();
+        if (drive == null && leftPressure == rightPressure) {
+            if (leftPressure > GasPressure.VACUUM_PA) {
+                queue.offerRemainder(this, left, right);
+                queue.offerRemainder(this, right, left);
+            }
+
+            return;
+        }
+
+        boolean forward = drive != null || leftPressure > rightPressure;
+        LocalGasNode source = forward ? left : right;
+        LocalGasNode target = forward ? right : left;
+        if (target.owner != null && (!transparent || source.owner == null)) {
+            queue.withdrawOutlet(target, source.inventory.getCompartmentIdentity(), source.contents().getGasStack());
+        }
+
+        EdgeConnection connection = new EdgeConnection(version());
+        Recovery retainTransfer = Objects.requireNonNull(recovery, "A gas exchange edge transferring inventory must have a recovery handler.");
+        ExchangeAttempt attempt = new ExchangeAttempt();
+        Throwable exchangeFailure = null;
+        try {
+            OutletAdmission admission = outletAdmission(source, target, now);
+            ObjLongConsumer<GasStack> confirmDelivery = (gas, amount) -> {
+                if (admission != null) {
+                    admission.confirm(amount);
+                }
+
+                recordDelivery(now, target, gas, amount);
+            };
+            Consumer<TransferCustody> retain = custody -> custody.settleAndRetain(amount -> confirmDelivery.accept(custody.gas(), amount), entry -> retainTransfer.retain(source, target, entry));
+            attempt.holdPages(source, target);
+            if (drive != null) {
+                drive.transfer(now, source, target, connection, retain, confirmDelivery);
+                return;
+            }
+
+            Predicate<GasStack> accepted = gate == null ? null : gas -> gate.test(source, gas) && connection.isCurrent();
+            long confirmed = GasPressureTransferService.transferAtomically(source.access(), target.inletAt(target == left ? leftPipeEnd : rightPipeEnd), Long.MAX_VALUE, connection, accepted, retain, confirmDelivery, admission);
+            if (admission != null && admission.admitted > confirmed) {
+                admission.reject();
+            }
+
+            if (confirmed != 0 || !connection.isCurrent()) {
+                return;
+            }
+
+            queue.offerRemainder(this, source, target);
+            queue.offerRemainder(this, target, source);
+        }
+        catch (RuntimeException | Error failure) {
+            exchangeFailure = failure;
+            throw failure;
+        }
+        finally {
+            attempt.finish(exchangeFailure);
+        }
+    }
+
+    void setPumpStage(PipePumpStage stage) {
+        pumpStage = stage;
+    }
+
+    @Nullable PipePumpStage pumpStage() {
+        return pumpStage;
+    }
+
+    InventoryConnection connection() {
+        return new EdgeConnection(version());
+    }
+
+    void allowFairPipeLink() {
+        transparent = true;
+        fairnessTopologyChanged();
+    }
+
+    void tryJoinSeam() {
+        StraightPipeSpans spans = seamSpans;
+        if (spans == null) {
+            return;
+        }
+
+        join(spans);
+    }
+
+    void observe(FlowObservation observation) {
+        this.observation = observation;
+    }
+
+    void observePipeEnds(@Nullable PipeEnd left, @Nullable PipeEnd right) {
+        if (leftPipeEnd != null || rightPipeEnd != null) {
+            return;
+        }
+
+        leftPipeEnd = left;
+        rightPipeEnd = right;
+    }
+
+    boolean hasDrive() {
+        return drive != null;
+    }
+
+    void admitAtmosphericDrive(AtmosphericOutletDemand demand) {
+        atmosphericDriveDemand = demand;
+    }
+
+    @Nullable LocalGasNode atmospherePeer(LocalGasNode from, GasStack gas) {
+        LocalGasNode peer = other(from);
+        long version = version();
+        if (peer == null || seamSpans != null || drive != null && from != left || !current(version) || !available.getAsBoolean() || gate != null && !gate.test(from, gas) || !current(version)) {
+            return null;
+        }
+
+        return peer;
+    }
+
+    void recordDelivery(long now, LocalGasNode target, GasStack gas, long filled) {
+        if (filled <= 0) {
+            return;
+        }
+
+        boolean intoLeft = target == left;
+        boolean intoRight = target == right;
+        left.recordFlow(leftPipeEnd, now, intoLeft, gas, filled);
+        right.recordFlow(rightPipeEnd, now, intoRight, gas, filled);
+
+        Throwable failure = null;
+        try {
+            receipt.run();
+        }
+        catch (RuntimeException | Error receiptFailure) {
+            failure = receiptFailure;
+        }
+
+        FlowObservation observer = observation;
+        if (observer != null) {
+            try {
+                observer.record(now, target, gas, filled);
+            }
+            catch (RuntimeException | Error observationFailure) {
+                failure = retainFailure(failure, observationFailure);
+            }
+        }
+
+        LocalGasExchange exchange = owner();
+        try {
+            exchange.inventoryChanged(left);
+        }
+        catch (RuntimeException | Error wakeFailure) {
+            failure = retainFailure(failure, wakeFailure);
+        }
+
+        try {
+            exchange.inventoryChanged(right);
+        }
+        catch (RuntimeException | Error wakeFailure) {
+            failure = retainFailure(failure, wakeFailure);
+        }
+
+        throwIfFailed(failure);
+    }
+
+    @Nullable LocalGasNode other(LocalGasNode node) {
+        if (node == left) {
+            return right;
+        }
+
+        if (node == right) {
+            return left;
+        }
+
+        return null;
+    }
+
+    private boolean isFairConnectionAvailable() {
+        return new EdgeConnection(version()).getAsBoolean();
+    }
+
+    private boolean canReceive(LocalGasNode source, LocalGasNode target, GasStack gas, long pressurePa) {
+        return (gate == null || gate.test(source, gas)) && target.access().simulateFillAmount(gas, 1, pressurePa) > 0;
+    }
+
+    private @Nullable OutletAdmission outletAdmission(LocalGasNode source, LocalGasNode target, long now) {
+        if (source.owner == null || drive != null || transparent && target.owner != null) {
+            return null;
+        }
+
+        GasStack gas = source.contents().getGasStack();
+        Service service = workQueue().service(source, target, gas, now);
+        if (service == null) {
+            return null;
+        }
+
+        return new OutletAdmission(service, source, target, gas, now);
+    }
+
+    private void join(StraightPipeSpans spans) {
+        if (joined || !available.getAsBoolean()) {
+            return;
+        }
+
+        if (!spans.join(left, right, this::fairnessTopologyChanged)) {
+            return;
+        }
+
+        joined = true;
+        setEnabled(false);
+        StraightPipeInflow.discardAt(left);
+        StraightPipeInflow.discardAt(right);
+    }
+
+    private final class OutletAdmission implements PassiveAdmission {
+        private final Service service;
+        private final LocalGasNode source;
+        private final LocalGasNode target;
+        private final GasStack gas;
+        private final Object receiver;
+        private final long now;
+        private long receiverCapacity;
+        private long admitted;
+
+        private OutletAdmission(Service service, LocalGasNode source, LocalGasNode target, GasStack gas, long now) {
+            this.service = service;
+            this.source = source;
+            this.target = target;
+            this.gas = gas;
+            this.now = now;
+            receiver = target.inventory.getCompartmentIdentity();
+        }
+
+        @Override
+        public long allow(long possible, boolean receiverLimited) {
+            if (possible <= 0) {
+                if (!canReceive(source, target, gas, GasPressure.floor(source.pressure()))) {
+                    reject();
+                }
+
+                return 0;
+            }
+
+            if (receiverLimited) {
+                receiverCapacity = possible;
+            }
+
+            admitted = service.allowance(receiver, now, possible);
+            if (admitted < possible) {
+                retryAfter(now);
+            }
+
+            return admitted;
+        }
+
+        @Override
+        public void reject() {
+            service.withdraw(receiver);
+        }
+
+        private void confirm(long amount) {
+            service.confirm(receiver, now, amount, receiverCapacity > 0 && amount >= receiverCapacity);
+        }
+    }
+
+    private final class EdgeConnection implements InventoryConnection {
+        private final long version;
+
+        private EdgeConnection(long version) {
+            this.version = version;
+        }
+
+        @Override
+        public boolean getAsBoolean() {
+            return isCurrent() && available.getAsBoolean() && isCurrent();
+        }
+
+        @Override
+        public boolean isCurrent() {
+            return current(version);
+        }
+    }
+}

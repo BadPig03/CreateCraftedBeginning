@@ -45,21 +45,23 @@ final class GasReleaseFlow {
     private GasReleaseArea largestArea = new GasReleaseArea(1);
 
     GasReleaseFlow(GasReleaseContext context, boolean continuous) {
-        frame = GasFlowFrame.capture(context.level(), context.sourcePos());
-        sourcePos = context.sourcePos().immutable();
+        BlockPos pos = context.sourcePos();
+        frame = GasFlowFrame.capture(context.level(), pos);
+        sourcePos = pos.immutable();
         direction = context.direction().map(value -> Vec3.atLowerCornerOf(value.getNormal())).orElse(Vec3.ZERO);
         this.continuous = continuous;
     }
 
     void add(GasReleaseContext context) {
         double released = context.gasAmount();
-        double pressureDelta = context.pressureDeltaPa().orElse(0);
-        double pressure = Mth.clamp(Math.log1p(pressureDelta / GasPressure.REFERENCE_PRESSURE_PA) / Math.log(2) / PRESSURE_STEPS, 0, 1);
+        double pressureDeltaPa = context.pressureDeltaPa().orElse(0);
+        double pressure = Mth.clamp(Math.log1p(pressureDeltaPa / GasPressure.REFERENCE_PRESSURE_PA) / Math.log(2) / PRESSURE_STEPS, 0, 1);
         amount += released;
         GasReleaseArea area = context.releaseArea();
         Emission emission = emissions.computeIfAbsent(area, ignored -> new Emission());
         emission.amount += released;
         emission.weightedPressure += released * pressure;
+
         if (area.sideLength() <= largestArea.sideLength()) {
             return;
         }
@@ -82,11 +84,15 @@ final class GasReleaseFlow {
         for (Entry<GasReleaseArea, Emission> entry : emissions.entrySet()) {
             GasReleaseArea area = entry.getKey();
             Emission emission = entry.getValue();
-            double pressure = emission.weightedPressure / emission.amount;
-            double strength = base * emission.amount / (amount + referenceAmount) * (0.5 + 0.5 * pressure) * multiplier;
+            double emissionAmount = emission.amount;
+            double pressure = emission.weightedPressure / emissionAmount;
+            double strength = base * emissionAmount / (amount + referenceAmount) * (0.5 + 0.5 * pressure) * multiplier;
             EntityArea targetsArea = SubLevelBridge.createEntityArea(level, frame, area.bounds(Vec3.ZERO, halfSize, direction));
             contributions.add(new Contribution(targetsArea, halfSize.scale(area.sideLength()), strength));
         }
+
+        Vec3 directionalRayStart = mouth.add(worldDirection.scale(RAY_EPSILON));
+        Vec3 directionSquared = direction.multiply(direction);
         Set<Entity> processed = new HashSet<>();
         for (Entity candidate : level.getEntitiesOfClass(Entity.class, worldBounds)) {
             Entity entity = candidate.getRootVehicle();
@@ -98,7 +104,7 @@ final class GasReleaseFlow {
             Vec3 point = GasFlowGeometry.closestPoint(entity, transform, directional ? mouth : origin);
             Vec3 offset = point.subtract(origin);
             Vec3 pushDirection = worldDirection;
-            Vec3 rayStart = mouth.add(worldDirection.scale(RAY_EPSILON));
+            Vec3 rayStart = directionalRayStart;
             if (!directional) {
                 double distance = offset.length();
                 if (distance <= RAY_EPSILON) {
@@ -134,6 +140,7 @@ final class GasReleaseFlow {
 
             Vec3 localPoint = frame.inverseTransformPosition(point);
             Vec3 crossPoint = localPoint.subtract(direction.scale(localPoint.dot(direction)));
+            double alongAxis = directional ? localPoint.subtract(face).dot(direction) : 0;
             double strength = 0;
             for (Contribution contribution : contributions) {
                 if (!contribution.area().intersects(entity)) {
@@ -143,13 +150,14 @@ final class GasReleaseFlow {
                 Vec3 extent = contribution.halfSize();
                 double distance = Math.max(Math.abs(localPoint.x) / extent.x, Math.max(Math.abs(localPoint.y) / extent.y, Math.abs(localPoint.z) / extent.z));
                 if (directional) {
-                    double axial = localPoint.subtract(face).dot(direction) / (2 * extent.dot(direction.multiply(direction)));
+                    double axial = alongAxis / (2 * extent.dot(directionSquared));
                     double lateral = Math.max(Math.abs(crossPoint.x) / extent.x, Math.max(Math.abs(crossPoint.y) / extent.y, Math.abs(crossPoint.z) / extent.z));
                     distance = Math.max(axial, lateral);
                 }
 
                 strength += contribution.strength() * (1 - Mth.clamp(distance, 0, 1));
             }
+
             if (strength <= 0) {
                 continue;
             }

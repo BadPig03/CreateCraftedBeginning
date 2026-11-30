@@ -121,6 +121,7 @@ public final class GasInventoryIdentifiers {
                 return false;
             }
         }
+
         return true;
     }
 

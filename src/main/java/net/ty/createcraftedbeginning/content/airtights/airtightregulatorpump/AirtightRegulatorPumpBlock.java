@@ -13,8 +13,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -40,13 +38,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.ticks.TickPriority;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
-import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
-import net.ty.createcraftedbeginning.gas.network.solver.GasNetworkTopology;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeOrientation;
 import net.ty.createcraftedbeginning.gas.visual.GasPlacementHelper;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -66,12 +61,8 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.NORTH).setValue(GasPipeOrientation.PANEL_FACING, Direction.UP).setValue(WATERLOGGED, false));
     }
 
-    static Direction getOutputDirection(BlockState state) {
+    public static Direction getOutputDirection(BlockState state) {
         return state.getValue(FACING);
-    }
-
-    static Direction getInputDirection(BlockState state) {
-        return getOutputDirection(state).getOpposite();
     }
 
     static Axis getShaftAxis(BlockState state) {
@@ -153,8 +144,6 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
         }
 
         KineticBlockEntity.switchToBlockState(level, pos, getRotatedBlockState(state, context.getClickedFace()));
-        GasNetworkTopology.invalidate(level, pos);
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
         IWrenchable.playRotateSound(level, pos);
         return InteractionResult.SUCCESS;
     }
@@ -190,17 +179,6 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
         return state;
-    }
-
-    @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block otherBlock, BlockPos neighborPos, boolean isMoving) {
-        super.neighborChanged(state, level, pos, otherBlock, neighborPos, isMoving);
-        Direction changedDirection = GasConnectionResolver.getChangedNeighborFace(level, pos, neighborPos);
-        if (changedDirection == null || !isGasFace(state, changedDirection)) {
-            return;
-        }
-
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
     }
 
     @Override
@@ -240,29 +218,12 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     }
 
     @Override
-    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        GasNetworkTopology.invalidate(level, pos);
-    }
-
-    @Override
-    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        super.onPlace(state, level, pos, oldState, isMoving);
-        if (level.isClientSide || state == oldState) {
-            return;
-        }
-
-        GasNetworkTopology.invalidate(level, pos);
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
-    }
-
-    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && !level.isClientSide) {
+        if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
                 transport.finalizePendingTransfersBeforeBlockRemoval();
             }
-            GasNetworkTopology.invalidate(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

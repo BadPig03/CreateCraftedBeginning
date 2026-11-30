@@ -11,6 +11,18 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface GasHandler {
+    private static AtomicFillResult fallbackAtomicFillResult(List<GasStack> resources) {
+        for (GasStack resource : resources) {
+            if (resource == null || resource.isEmpty()) {
+                continue;
+            }
+
+            return AtomicFillResult.UNSUPPORTED;
+        }
+
+        return AtomicFillResult.SUCCESS;
+    }
+
     /**
      * Captures a checkpoint before an EXECUTE call. The default keeps existing
      * handlers usable without promising rollback after an exception. Override when
@@ -35,14 +47,7 @@ public interface GasHandler {
     long fill(GasStack resource, GasAction action);
 
     default AtomicFillResult tryFillAtomically(List<GasStack> resources, GasAction action) {
-        for (GasStack resource : resources) {
-            if (resource == null || resource.isEmpty()) {
-                continue;
-            }
-
-            return AtomicFillResult.UNSUPPORTED;
-        }
-        return AtomicFillResult.SUCCESS;
+        return fallbackAtomicFillResult(resources);
     }
 
     /**
@@ -51,14 +56,7 @@ public interface GasHandler {
      * {@link AtomicFillResult#REJECTED}, and {@link AtomicFillResult#UNSUPPORTED}.
      */
     default AtomicFillResult tryFillAtomicallyFromPressure(List<GasStack> resources, long sourcePressurePa, GasAction action) {
-        for (GasStack resource : resources) {
-            if (resource == null || resource.isEmpty()) {
-                continue;
-            }
-
-            return AtomicFillResult.UNSUPPORTED;
-        }
-        return AtomicFillResult.SUCCESS;
+        return fallbackAtomicFillResult(resources);
     }
 
     enum AtomicFillResult {

@@ -11,50 +11,49 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
-import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
-import net.ty.createcraftedbeginning.foundation.BoundedMath;
+import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandlers;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
-import net.ty.createcraftedbeginning.gas.network.GasPipeConnection;
-import net.ty.createcraftedbeginning.gas.network.GasPipeConnection.FlowDirection;
-import net.ty.createcraftedbeginning.gas.network.GasPipeConnection.FlowState;
-import net.ty.createcraftedbeginning.gas.network.GasTransportEdgeProperties;
-import net.ty.createcraftedbeginning.gas.network.solver.GasNetworkSimulator;
-import net.ty.createcraftedbeginning.gas.network.solver.GasNetworkTopology;
+import net.ty.createcraftedbeginning.gas.network.custody.GasPipeConnection;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
-import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
-import net.ty.createcraftedbeginning.gas.telemetry.GasFlowTelemetryTarget;
+import net.ty.createcraftedbeginning.gas.visual.OpenPipeOutlinePacket;
 import net.ty.createcraftedbeginning.registry.CCBTags.CCBBlockTags;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
     public static final BehaviourType<GasTransportBehaviour> TYPE = new BehaviourType<>();
 
-    private static final int CONNECTION_REFRESH_INTERVAL = 20;
-    @Internal
-    public static final String COMPOUND_KEY_RETIRED_CONNECTIONS = "RetiredGasConnections";
+    private static final String COMPOUND_KEY_RETIRED_CONNECTIONS = "RetiredGasConnections";
+    private static final int RETIRED_RECOVERY_INTERVAL = 20;
+    private static final int OUTLINE_INTERVAL = 4;
 
-    private EnumMap<Direction, GasPipeConnection> connections;
-    private @Nullable List<GasPipeConnection> retiredConnections;
-    private boolean connectionsDirty;
-    private int connectionRefreshTicks;
-    private boolean periodicTopologyRefreshPending;
+    private @Nullable EnumMap<Direction, GasPipeConnection> savedConnections;
+    private @Nullable ListTag retiredConnections;
+    private @Nullable Map<Direction, OutlineSample> outlineSamples;
+    private int retiredRecoveryTicks = RETIRED_RECOVERY_INTERVAL;
+    private int pendingFaces;
+    private long watchedUntil = Long.MIN_VALUE;
+    private long inflowTick = Long.MIN_VALUE;
+    private @Nullable List<GasStack> inflows;
 
     protected GasTransportBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
-        connectionsDirty = true;
     }
 
     public static boolean isValidConnectionTarget(@Nullable Level level, BlockPos pos, BlockState state, Direction directionFromPipe) {
@@ -66,19 +65,6 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
         return state.getBlock() instanceof GasConnectable component && component.canConnectOnFace(pos, state, localFace) || state.getDestroySpeed(level, pos) != -1 && (state.canBeReplaced() || CCBBlockTags.GAS_SOURCES.matches(state)) || GasCapabilities.hasBlockHandler(level, pos, localFace);
     }
 
-    private static void finalizePendingTransfer(Level level, BlockPos pos, GasPipeConnection connection) {
-        if (!connection.hasPendingTransfer()) {
-            return;
-        }
-
-        GasStack unrecoveredTransfer = connection.finalizePendingTransferForOwnerRemoval(level, pos);
-        if (unrecoveredTransfer.isEmpty()) {
-            return;
-        }
-
-        GasReleaseService.release(level, GasReleaseRequest.radial(unrecoveredTransfer, pos, GasReleaseCause.RUPTURE));
-    }
-
     @Override
     public BehaviourType<?> getType() {
         return TYPE;
@@ -87,36 +73,39 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
     @Override
     public void initialize() {
         super.initialize();
-        Level level = getWorld();
-        if (level != null) {
-            GasNetworkTopology.invalidate(level, getPos());
+        if (!(getWorld() instanceof ServerLevel level) || blockEntity.isVirtual()) {
+            return;
         }
 
-        refreshConnections();
+        SegmentGasNetworkRuntime.pipeLoaded(level, getPos(), blockEntity.getBlockState());
     }
 
     @Override
     public void tick() {
-        Level level = getWorld();
-        if (level == null) {
-            return;
-        }
-
         super.tick();
-        BlockPos pos = getPos();
-        refreshConnectionsIfNeeded();
-        if (!level.isClientSide && periodicTopologyRefreshPending) {
-            periodicTopologyRefreshPending = false;
-            GasNetworkTopology.invalidate(level, pos);
-            GasNetworkSimulator.simulateTick(level, pos);
+        if (retiredConnections == null && pendingFaces == 0 || !(getWorld() instanceof ServerLevel level) || blockEntity.isVirtual() || --retiredRecoveryTicks > 0) {
             return;
         }
 
-        if (level.isClientSide) {
+        retiredRecoveryTicks = RETIRED_RECOVERY_INTERVAL;
+        recoverActiveConnections(level);
+        if (retiredConnections == null) {
             return;
         }
 
-        GasNetworkSimulator.simulateTick(level, pos);
+        for (int index = retiredConnections.size() - 1; index >= 0; index--) {
+            if (!GasPipeConnection.recoverRetired(level, blockEntity, retiredConnections.getCompound(index))) {
+                continue;
+            }
+
+            retiredConnections.remove(index);
+        }
+
+        if (!retiredConnections.isEmpty()) {
+            return;
+        }
+
+        retiredConnections = null;
     }
 
     @Override
@@ -126,13 +115,34 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
             return;
         }
 
-        refreshConnections();
-        BlockPos pos = blockEntity.getBlockPos();
-        for (GasPipeConnection connection : connections.values()) {
-            connection.read(compoundTag, provider, pos, false);
+        int before = pendingFaces;
+        pendingFaces = 0;
+        savedConnections = null;
+        for (Direction side : Iterate.directions) {
+            GasPipeConnection connection = GasPipeConnection.read(compoundTag, side);
+            if (connection == null) {
+                continue;
+            }
+
+            if (savedConnections == null) {
+                savedConnections = new EnumMap<>(Direction.class);
+            }
+
+            savedConnections.put(side, connection);
+            if (connection.hasNoPendingTransfer()) {
+                continue;
+            }
+
+            pendingFaces |= 1 << side.ordinal();
         }
 
-        readRetiredConnections(compoundTag, provider);
+        if (before != pendingFaces && getWorld() instanceof ServerLevel level && !blockEntity.isVirtual()) {
+            SegmentGasNetworkRuntime.connectionChanged(level, getPos());
+        }
+
+        ListTag retired = compoundTag.getList(COMPOUND_KEY_RETIRED_CONNECTIONS, Tag.TAG_COMPOUND);
+        retiredConnections = retired.isEmpty() ? null : retired.copy();
+        retiredRecoveryTicks = RETIRED_RECOVERY_INTERVAL;
     }
 
     @Override
@@ -142,314 +152,131 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
             return;
         }
 
-        createConnectionData();
-        for (GasPipeConnection connection : connections.values()) {
-            connection.write(compoundTag, provider, false);
-        }
-
-        writeRetiredConnections(compoundTag, provider);
-    }
-
-    @Override
-    public void unload() {
-        Level level = getWorld();
-        if (level != null) {
-            GasNetworkTopology.invalidate(level, getPos());
-        }
-
-        super.unload();
-    }
-
-    public void finalizePendingTransfersBeforeBlockRemoval() {
-        Level level = getWorld();
-        if (level == null || level.isClientSide) {
-            return;
-        }
-
-        createConnectionData();
-        BlockPos pos = getPos();
-        for (GasPipeConnection connection : connections.values()) {
-            finalizePendingTransfer(level, pos, connection);
+        if (savedConnections != null) {
+            for (GasPipeConnection connection : savedConnections.values()) {
+                connection.write(compoundTag);
+            }
         }
 
         if (retiredConnections == null) {
             return;
         }
 
-        for (GasPipeConnection connection : retiredConnections) {
-            finalizePendingTransfer(level, pos, connection);
+        compoundTag.put(COMPOUND_KEY_RETIRED_CONNECTIONS, retiredConnections.copy());
+    }
+
+    public void showMouthOutline(ServerLevel level, Direction face, boolean exhaust, long pressurePa, GasStack moved) {
+        if (moved.isEmpty()) {
+            return;
         }
 
-        retiredConnections = null;
+        if (outlineSamples == null) {
+            outlineSamples = new EnumMap<>(Direction.class);
+        }
+
+        long now = level.getGameTime();
+        OutlineSample previous = outlineSamples.get(face);
+        if (previous != null && previous.exhaust == exhaust && now < previous.nextTick) {
+            return;
+        }
+
+        if (exhaust && !GasReleaseHandlers.resolve(moved, pressurePa).shouldShowOutline()) {
+            return;
+        }
+
+        Optional<Integer> releaseColor = exhaust ? Optional.of(moved.getHint()) : Optional.empty();
+        OpenPipeOutlinePacket.send(level, getPos(), face, releaseColor, pressurePa, moved.getAmount());
+        outlineSamples.put(face, new OutlineSample(now + OUTLINE_INTERVAL, exhaust));
     }
 
-    public boolean isOrdinaryPressurePipe() {
-        return false;
+    public void showExhaustOutline(ServerLevel level, GasReleaseRequest request) {
+        request.direction().ifPresent(face -> showMouthOutline(level, face, true, request.sourcePressurePa().orElse(GasPressure.REFERENCE_PRESSURE_PA), request.gas()));
     }
 
-    public boolean passesNaturalForwardFlow() {
-        return false;
+    public boolean watchIncoming(long now, Predicate<GasStack> filter) {
+        watchedUntil = now + 1;
+        List<GasStack> recordedInflows = inflows;
+        return recordedInflows != null && inflowTick == now - 1 && recordedInflows.stream().anyMatch(filter);
+    }
+
+    public boolean watchesIncoming(long now) {
+        return now <= watchedUntil;
+    }
+
+    public void recordIncoming(long now, GasStack gas) {
+        if (!watchesIncoming(now) || gas.isEmpty()) {
+            return;
+        }
+
+        List<GasStack> recordedInflows = inflows;
+        if (recordedInflows == null) {
+            recordedInflows = new ArrayList<>();
+            inflows = recordedInflows;
+        }
+
+        if (inflowTick != now) {
+            inflowTick = now;
+            recordedInflows.clear();
+        }
+
+        recordedInflows.add(gas);
+    }
+
+    public void finalizePendingTransfersBeforeBlockRemoval() {
+        if (!(getWorld() instanceof ServerLevel level)) {
+            return;
+        }
+
+        if (savedConnections != null) {
+            for (GasPipeConnection connection : savedConnections.values()) {
+                connection.finishRemoval(level, getPos());
+            }
+        }
+
+        if (retiredConnections == null) {
+            return;
+        }
+
+        for (int index = 0; index < retiredConnections.size(); index++) {
+            GasPipeConnection.finishRemoval(level, getPos(), retiredConnections.getCompound(index));
+        }
+    }
+
+    public int getPendingFaces() {
+        return pendingFaces;
     }
 
     public abstract boolean canConnectOnFace(BlockState state, Direction direction);
 
     public abstract boolean isConnectionFaceEnabled(BlockState state, Direction direction);
 
-    public boolean canObservePressureOnFace(BlockState state, Direction direction) {
-        return canConnectOnFace(state, direction);
-    }
-
-    public boolean allowsInboundFlow(BlockState state, Direction direction) {
-        return canConnectOnFace(state, direction);
-    }
-
-    public boolean acceptsInboundGas(BlockState state, Direction direction, GasStack gasStack) {
-        return allowsInboundFlow(state, direction) && acceptsGas(gasStack, state, direction);
-    }
-
-    public boolean allowsOutboundFlow(BlockState state, Direction direction) {
-        return canConnectOnFace(state, direction);
-    }
-
-    public boolean allowsOutboundGas(BlockState state, Direction direction, GasStack gasStack) {
-        return allowsOutboundFlow(state, direction) && acceptsGas(gasStack, state, direction);
-    }
-
-    public GasTransportEdgeProperties getTransportEdgeProperties(BlockState state, Direction entryFace, Direction exitFace, GasStack gasStack) {
-        return GasTransportEdgeProperties.passive(getFlowResistanceUnits(state, entryFace, exitFace));
-    }
-
-    public @Nullable GasPressureBoundary getInternalPressureBoundary(Direction face) {
-        return null;
-    }
-
-    @Nullable
-    public GasPipeConnection getConnection(Direction side) {
-        if (connectionsDirty) {
-            refreshConnections();
-        }
-        else {
-            createConnectionData();
+    private void recoverActiveConnections(ServerLevel level) {
+        if (pendingFaces == 0 || savedConnections == null) {
+            return;
         }
 
-        return connections.get(side);
-    }
-
-    @Nullable
-    public FlowState getFlowState(Direction side) {
-        GasPipeConnection connection = getConnection(side);
-        if (connection == null) {
-            return null;
-        }
-
-        Level level = getWorld();
-        if (level == null || level.isClientSide) {
-            return connection.getFlowState();
-        }
-
-        return GasNetworkTopology.readFlow(level, getPos(), side, connection);
-    }
-
-    public long getThroughputFlowRate() {
-        long inboundFlowRate = 0;
-        long outboundFlowRate = 0;
+        int before = pendingFaces;
+        BlockState state = blockEntity.getBlockState();
         for (Direction side : Iterate.directions) {
-            FlowState flowState = getFlowState(side);
-            if (flowState == null) {
+            int bit = 1 << side.ordinal();
+            if ((pendingFaces & bit) == 0 || !isConnectionFaceEnabled(state, side)) {
                 continue;
             }
 
-            if (flowState.direction() == FlowDirection.INBOUND) {
-                inboundFlowRate = BoundedMath.saturatedAdd(inboundFlowRate, flowState.flowRate());
+            GasPipeConnection connection = savedConnections.get(side);
+            if (connection == null || !connection.recoverActive(level, blockEntity)) {
                 continue;
             }
 
-            outboundFlowRate = BoundedMath.saturatedAdd(outboundFlowRate, flowState.flowRate());
+            pendingFaces &= ~bit;
         }
 
-        return Math.max(inboundFlowRate, outboundFlowRate);
+        if (pendingFaces == before) {
+            return;
+        }
+
+        SegmentGasNetworkRuntime.connectionChanged(level, getPos());
     }
 
-    public void publishFlowTelemetry() {
-        if (!(blockEntity instanceof GasFlowTelemetryTarget telemetryTarget)) {
-            return;
-        }
-
-        telemetryTarget.acceptFlowTelemetry(getThroughputFlowRate());
-    }
-
-    public void markConnectionsDirty() {
-        Level level = getWorld();
-        if (level != null) {
-            GasNetworkTopology.invalidate(level, getPos());
-        }
-
-        connectionsDirty = true;
-    }
-
-    public void refreshConnectionFaces() {
-        if (connections == null) {
-            createConnectionData();
-            return;
-        }
-
-        Level level = getWorld();
-        if (level == null) {
-            return;
-        }
-
-        boolean topologyChanged = false;
-        boolean flowRemoved = false;
-        BlockState state = blockEntity.getBlockState();
-        for (Direction direction : Iterate.directions) {
-            if (canConnectOnFace(state, direction)) {
-                if (!connections.containsKey(direction)) {
-                    connections.put(direction, new GasPipeConnection(direction));
-                    topologyChanged = true;
-                }
-
-                continue;
-            }
-
-            GasPipeConnection connection = connections.remove(direction);
-            if (connection == null) {
-                continue;
-            }
-
-            topologyChanged = true;
-            flowRemoved |= connection.getFlowState() != null;
-            retireConnection(connection);
-        }
-
-        if (topologyChanged && !connectionsDirty) {
-            GasNetworkTopology.invalidate(level, getPos());
-            if (!level.isClientSide) {
-                periodicTopologyRefreshPending = true;
-            }
-        }
-
-        if (!(flowRemoved && !level.isClientSide)) {
-            return;
-        }
-
-        publishFlowTelemetry();
-    }
-
-    protected abstract long getFlowResistanceUnits(BlockState state, Direction entryFace, Direction exitFace);
-
-    protected boolean acceptsGas(GasStack gas, BlockState state, Direction direction) {
-        return true;
-    }
-
-    private void createConnectionData() {
-        if (connections != null) {
-            return;
-        }
-
-        connections = new EnumMap<>(Direction.class);
-        BlockState state = blockEntity.getBlockState();
-        Level level = getWorld();
-        for (Direction direction : Iterate.directions) {
-            boolean canConnect = level == null ? isConnectionFaceEnabled(state, direction) : canConnectOnFace(state, direction);
-            if (!canConnect) {
-                continue;
-            }
-
-            connections.put(direction, new GasPipeConnection(direction));
-        }
-    }
-
-    private void retireConnection(GasPipeConnection connection) {
-        Level level = getWorld();
-        if (level != null && connection.prepareForRemoval(level, getPos())) {
-            return;
-        }
-
-        connection.beginRetiredRecoveryBackoff();
-        if (retiredConnections == null) {
-            retiredConnections = new ArrayList<>();
-        }
-
-        retiredConnections.add(connection);
-        blockEntity.setChanged();
-    }
-
-    private void recoverRetiredConnections() {
-        if (retiredConnections == null) {
-            return;
-        }
-
-        Level level = getWorld();
-        if (level == null) {
-            return;
-        }
-
-        BlockPos pos = getPos();
-        retiredConnections.removeIf(connection -> connection.tryRecoverRetired(level, pos));
-        if (!retiredConnections.isEmpty()) {
-            return;
-        }
-
-        retiredConnections = null;
-    }
-
-    private void refreshConnections() {
-        refreshConnectionFaces();
-        recoverRetiredConnections();
-        connectionsDirty = false;
-        connectionRefreshTicks = CONNECTION_REFRESH_INTERVAL;
-    }
-
-    private void refreshConnectionsIfNeeded() {
-        if (!connectionsDirty && --connectionRefreshTicks > 0) {
-            recoverRetiredConnections();
-            return;
-        }
-
-        refreshConnections();
-    }
-
-    private void readRetiredConnections(CompoundTag compoundTag, Provider provider) {
-        retiredConnections = null;
-        if (!compoundTag.contains(COMPOUND_KEY_RETIRED_CONNECTIONS, Tag.TAG_LIST)) {
-            return;
-        }
-
-        ListTag retiredData = compoundTag.getList(COMPOUND_KEY_RETIRED_CONNECTIONS, Tag.TAG_COMPOUND);
-        for (int connectionIndex = 0; connectionIndex < retiredData.size(); connectionIndex++) {
-            GasPipeConnection connection = GasPipeConnection.readRetiredData(retiredData.getCompound(connectionIndex), provider);
-            if (connection == null) {
-                continue;
-            }
-
-            if (retiredConnections == null) {
-                retiredConnections = new ArrayList<>();
-            }
-
-            retiredConnections.add(connection);
-        }
-    }
-
-    private void writeRetiredConnections(CompoundTag compoundTag, Provider provider) {
-        if (retiredConnections == null || retiredConnections.isEmpty()) {
-            return;
-        }
-
-        ListTag retiredData = new ListTag();
-        for (GasPipeConnection connection : retiredConnections) {
-            CompoundTag connectionData = connection.writeRetiredData(provider);
-            if (connectionData.isEmpty()) {
-                continue;
-            }
-
-            retiredData.add(connectionData);
-        }
-
-        if (retiredData.isEmpty()) {
-            return;
-        }
-
-        compoundTag.put(COMPOUND_KEY_RETIRED_CONNECTIONS, retiredData);
-    }
-
+    private record OutlineSample(long nextTick, boolean exhaust) {}
 }

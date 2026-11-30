@@ -20,14 +20,12 @@ final class AirtightFlowmeterDisplay {
         this.flowmeter = flowmeter;
     }
 
-    boolean addToGoggleTooltip(List<Component> tooltip) {
+    void appendReadings(List<Component> tooltip) {
         if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
-            return false;
+            return;
         }
 
-        CCBLang.translate("gui.airtight_flowmeter").forGoggles(tooltip);
-        CCBLang.translate("gui.gas_pipe.flow_rate").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.text(GasUnitFormat.formatRate(flowmeter.getAverageFlowRate())).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
-        return true;
+        CCBLang.translate("gui.gas_pipe.flow_rate").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CCBLang.text(GasUnitFormat.formatRate(flowmeter.getAverageFlowRate())).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
     }
 }

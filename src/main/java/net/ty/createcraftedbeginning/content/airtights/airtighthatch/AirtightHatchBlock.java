@@ -56,6 +56,7 @@ import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
+import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
@@ -80,9 +81,21 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
     static boolean hasValidAttachment(LevelReader level, BlockPos hatchPos, BlockState hatchState) {
         Direction facing = hatchState.getValue(FACING);
         BlockPos targetPos = hatchPos.relative(facing);
+        if (!attachmentLoaded(level, targetPos)) {
+            return false;
+        }
+
         BlockState targetState = level.getBlockState(targetPos);
         Direction targetFace = facing.getOpposite();
         return canSupportCenter(level, targetPos, targetFace) && targetState.getBlock() instanceof GasConnectable component && component.canConnectOnFace(targetPos, targetState, targetFace);
+    }
+
+    private static boolean attachmentLoaded(LevelReader level, BlockPos target) {
+        if (level instanceof ServerLevel server) {
+            return GasNetworkChunks.isLoaded(server, target);
+        }
+
+        return level.hasChunkAt(target);
     }
 
     @Override
@@ -229,7 +242,7 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
         }
 
         Direction facing = state.getValue(FACING);
-        if (level.getCapability(GasCapabilities.BLOCK, pos.relative(facing), facing.getOpposite()) == null || !hasValidAttachment(level, pos, state)) {
+        if (!hasValidAttachment(level, pos, state) || level.getCapability(GasCapabilities.BLOCK, pos.relative(facing), facing.getOpposite()) == null) {
             GasInteractionFeedback.sendWarningFeedback(player, "gui.warnings.invalid_face");
             return ItemInteractionResult.FAIL;
         }
@@ -267,6 +280,10 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
+        if (!attachmentLoaded(level, pos.relative(state.getValue(FACING)))) {
+            return level.getBlockState(pos).is(this);
+        }
+
         return hasValidAttachment(level, pos, state);
     }
 

@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AbstractAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver.AdjacentConnection;
@@ -46,7 +47,7 @@ public abstract class AbstractAirtightMeterBlockEntity extends AbstractAirtightP
 
     @Override
     protected GasTransportBehaviour createTransportBehaviour() {
-        return new AirtightMeterTransportBehaviour(this);
+        return new AxisGasTransportBehaviour(this);
     }
 
     @Override
@@ -99,11 +100,6 @@ public abstract class AbstractAirtightMeterBlockEntity extends AbstractAirtightP
         }
     }
 
-    @Override
-    public boolean allowsGasTransport(Level level, BlockState state, BlockPos pos, Direction direction) {
-        return AxisGasPipeBlock.isOpenAt(state, direction);
-    }
-
     public abstract int getComparatorOutput();
 
     protected abstract float getNeedleTargetAngle();
@@ -116,7 +112,7 @@ public abstract class AbstractAirtightMeterBlockEntity extends AbstractAirtightP
         telemetryImmediate |= immediate;
     }
 
-    float getNeedleAngle(float partialTicks) {
+    final float getNeedleAngle(float partialTicks) {
         return needleAngle.getValue(partialTicks);
     }
 

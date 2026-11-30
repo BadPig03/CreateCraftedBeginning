@@ -74,6 +74,11 @@ final class BoilerSteamOutletProduction {
         return getMaximumOutputCapacity();
     }
 
+    boolean accountedThisTick() {
+        Level level = outlet.getLevel();
+        return level != null && accountingTick == level.getGameTime();
+    }
+
     boolean ensureCurrentTick() {
         Level level = outlet.getLevel();
         if (level == null || level.isClientSide) {
@@ -177,7 +182,7 @@ final class BoilerSteamOutletProduction {
         }
 
         BlockPos attachedTankPos = BoilerSteamOutletBlock.getAttachedTankPos(outlet.getBlockState(), outlet.getBlockPos());
-        if (!(level.getBlockEntity(attachedTankPos) instanceof FluidTankBlockEntity tank)) {
+        if (!level.isLoaded(attachedTankPos) || !(level.getBlockEntity(attachedTankPos) instanceof FluidTankBlockEntity tank) || !level.isLoaded(tank.getController())) {
             return null;
         }
 

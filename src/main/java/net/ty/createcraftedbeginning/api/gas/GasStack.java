@@ -37,7 +37,7 @@ import java.util.stream.Stream;
 @MethodsReturnNonnullByDefault
 public final class GasStack implements MutableDataComponentHolder {
     public static final GasStack EMPTY = new GasStack(null);
-    public static final Codec<Holder<Gas>> GAS_NON_EMPTY_CODEC = GasRegistries.GAS_REGISTRY.holderByNameCodec().validate(holder -> holder.value().isEmpty() ? DataResult.error(() -> "Gas must not be empty.") : DataResult.success(holder));
+    public static final Codec<Holder<Gas>> GAS_NON_EMPTY_CODEC = GasRegistries.GAS_REGISTRY.holderByNameCodec().validate(GasStack::validateNonEmptyGas);
     public static final StreamCodec<RegistryFriendlyByteBuf, GasStack> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
         @Override
         public GasStack decode(RegistryFriendlyByteBuf buffer) {
@@ -64,7 +64,6 @@ public final class GasStack implements MutableDataComponentHolder {
         }
     };
     public static final StreamCodec<RegistryFriendlyByteBuf, GasStack> STREAM_CODEC = new StreamCodec<>() {
-
         @Override
         public GasStack decode(RegistryFriendlyByteBuf buffer) {
             GasStack stack = OPTIONAL_STREAM_CODEC.decode(buffer);
@@ -85,8 +84,9 @@ public final class GasStack implements MutableDataComponentHolder {
         }
     };
     private static final Codec<Long> POSITIVE_AMOUNT_CODEC = Codec.LONG.validate(amount -> amount > 0 ? DataResult.success(amount) : DataResult.error(() -> "Gas amount must be positive; got " + amount + " GU."));
-    public static final Codec<GasStack> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(Gas.HOLDER_CODEC.validate(gas -> gas.value().isEmpty() ? DataResult.error(() -> "Gas must not be empty.") : DataResult.success(gas)).fieldOf("id").forGetter(GasStack::getGasHolder), POSITIVE_AMOUNT_CODEC.fieldOf("amount").forGetter(GasStack::getAmount), DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(stack -> stack.components.asPatch())).apply(instance, GasStack::new)));
+    public static final Codec<GasStack> CODEC = Codec.lazyInitialized(() -> RecordCodecBuilder.create(instance -> instance.group(Gas.HOLDER_CODEC.validate(GasStack::validateNonEmptyGas).fieldOf("id").forGetter(GasStack::getGasHolder), POSITIVE_AMOUNT_CODEC.fieldOf("amount").forGetter(GasStack::getAmount), DataComponentPatch.CODEC.optionalFieldOf("components", DataComponentPatch.EMPTY).forGetter(stack -> stack.components.asPatch())).apply(instance, GasStack::new)));
     public static final Codec<GasStack> OPTIONAL_CODEC = ExtraCodecs.optionalEmptyMap(CODEC).xmap(optional -> optional.orElse(EMPTY), stack -> stack.isEmpty() ? Optional.empty() : Optional.of(stack));
+
     @Nullable
     private final Holder<Gas> gasHolder;
     private final PatchedDataComponentMap components;
@@ -162,6 +162,14 @@ public final class GasStack implements MutableDataComponentHolder {
     @SuppressWarnings("unused")
     public static boolean isSameGas(GasStack first, GasStack second) {
         return first.is(second.getGasHolder());
+    }
+
+    private static DataResult<Holder<Gas>> validateNonEmptyGas(Holder<Gas> holder) {
+        if (holder.value().isEmpty()) {
+            return DataResult.error(() -> "Gas must not be empty.");
+        }
+
+        return DataResult.success(holder);
     }
 
     @Override

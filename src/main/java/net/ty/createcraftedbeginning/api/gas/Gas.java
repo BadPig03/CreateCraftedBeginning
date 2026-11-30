@@ -105,6 +105,7 @@ public class Gas {
         else {
             translationKey = "gas." + id.getNamespace() + '.' + id.getPath();
         }
+
         return translationKey;
     }
 

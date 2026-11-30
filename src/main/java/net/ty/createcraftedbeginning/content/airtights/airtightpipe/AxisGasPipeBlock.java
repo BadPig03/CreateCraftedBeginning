@@ -8,8 +8,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -33,13 +31,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.ticks.TickPriority;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
-import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
-import net.ty.createcraftedbeginning.gas.network.solver.GasNetworkTopology;
 import net.ty.createcraftedbeginning.gas.visual.GasPlacementHelper;
 import org.jetbrains.annotations.Nullable;
 
@@ -58,15 +53,6 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
 
     public static boolean isOpenAt(BlockState state, Direction direction) {
         return direction.getAxis() == state.getValue(AXIS);
-    }
-
-    private static void markConnectionsDirty(Level level, BlockPos pos) {
-        GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-        if (transport == null) {
-            return;
-        }
-
-        transport.markConnectionsDirty();
     }
 
     @Override
@@ -130,36 +116,13 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block otherBlock, BlockPos neighborPos, boolean isMoving) {
-        super.neighborChanged(state, level, pos, otherBlock, neighborPos, isMoving);
-        Direction changedSide = GasConnectionResolver.getChangedNeighborFace(level, pos, neighborPos);
-        if (changedSide == null || !isOpenAt(state, changedSide)) {
-            return;
-        }
-
-        markConnectionsDirty(level, pos);
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
-    }
-
-    @Override
-    public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
-        if (level.isClientSide || state == oldState) {
-            return;
-        }
-
-        markConnectionsDirty(level, pos);
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
-    }
-
-    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         boolean blockTypeChanged = !state.is(newState.getBlock());
-        if (blockTypeChanged && !level.isClientSide) {
+        if (blockTypeChanged && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
                 transport.finalizePendingTransfersBeforeBlockRemoval();
             }
-            GasNetworkTopology.invalidate(level, pos);
         }
         if (state != newState && !isMoving) {
             removeBracket(level, pos, true).ifPresent(bracketStack -> popResource(level, pos, bracketStack));
@@ -186,8 +149,4 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
         return CCBShapes.AIRTIGHT_PIPE.get(state.getValue(AXIS));
     }
 
-    @Override
-    public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        GasNetworkTopology.invalidate(level, pos);
-    }
 }

@@ -10,20 +10,30 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
+import java.util.function.BiConsumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasPressureTransferEndpoint {
     private final Access access;
+    private final @Nullable BiConsumer<GasStack, GasStack> collision;
 
     private GasPressureTransferEndpoint(Access access) {
+        this(access, null);
+    }
+
+    private GasPressureTransferEndpoint(Access access, @Nullable BiConsumer<GasStack, GasStack> collision) {
         this.access = access;
+        this.collision = collision;
     }
 
     public static GasPressureTransferEndpoint compartment(GasPressureCompartment compartment) {
@@ -64,11 +74,11 @@ public final class GasPressureTransferEndpoint {
 
         return switch (handler) {
             case GasPressureCompartment compartment -> {
-                if (tank == 0) {
-                    yield Optional.of(compartment(compartment));
+                if (tank != 0) {
+                    yield Optional.empty();
                 }
 
-                yield Optional.empty();
+                yield Optional.of(compartment(compartment));
             }
             case GasStorageHandler storage -> Optional.of(storage(storage, tank));
             case GasPressureBoundary boundary when tank == 0 && boundary.getTanks() == 1 -> Optional.of(pressureBoundary(boundary));
@@ -76,8 +86,9 @@ public final class GasPressureTransferEndpoint {
         };
     }
 
-    private static double normalizePressure(double pressurePa) {
-        return GasPressureLimits.clampToHardLimit(pressurePa);
+    @Internal
+    public GasPressureTransferEndpoint atPipeContact(BiConsumer<GasStack, GasStack> onCollision) {
+        return new GasPressureTransferEndpoint(access, onCollision);
     }
 
     public boolean identifiesSameCompartment(GasPressureTransferEndpoint other) {
@@ -108,16 +119,12 @@ public final class GasPressureTransferEndpoint {
         return Math.max(0, access.getMaxAmount());
     }
 
-    public boolean supportsExactDrainRecovery() {
-        return access.supportsExactDrainRecovery();
-    }
-
     public double getDrainPressurePa(GasStack gas) {
-        return normalizePressure(access.getDrainPressurePa(gas));
+        return GasPressureLimits.clampToHardLimit(access.getDrainPressurePa(gas));
     }
 
     public double getFillPressurePa(GasStack gas) {
-        return normalizePressure(access.getFillPressurePa(gas));
+        return GasPressureLimits.clampToHardLimit(access.getFillPressurePa(gas));
     }
 
     public long simulateDrainAmount(GasStack gas, long maxAmount) {
@@ -131,7 +138,7 @@ public final class GasPressureTransferEndpoint {
             return 0;
         }
 
-        return Mth.clamp(drained.getAmount(), 0L, requestedAmount);
+        return Mth.clamp(drained.getAmount(), 0, requestedAmount);
     }
 
     public GasStack executeDrain(GasStack gas, long maxAmount) {
@@ -144,7 +151,7 @@ public final class GasPressureTransferEndpoint {
             return GasStack.EMPTY;
         }
 
-        long drainedAmount = Mth.clamp(drained.getAmount(), 0L, maxAmount);
+        long drainedAmount = Mth.clamp(drained.getAmount(), 0, maxAmount);
         if (drainedAmount <= 0) {
             return GasStack.EMPTY;
         }
@@ -153,21 +160,11 @@ public final class GasPressureTransferEndpoint {
     }
 
     public long simulateFillAmount(GasStack gas, long maxAmount, long sourcePressurePa) {
-        if (gas.isEmpty() || maxAmount <= 0) {
-            return 0;
-        }
-
-        long filled = access.fill(gas.copyWithAmount(maxAmount), GasPressureLimits.clampToHardLimit(sourcePressurePa), GasAction.SIMULATE);
-        return Mth.clamp(filled, 0L, maxAmount);
+        return fillWithinLimit(gas, maxAmount, sourcePressurePa, GasAction.SIMULATE);
     }
 
     public long executeFill(GasStack gas, long maxAmount, long sourcePressurePa) {
-        if (gas.isEmpty() || maxAmount <= 0) {
-            return 0;
-        }
-
-        long filled = access.fill(gas.copyWithAmount(maxAmount), GasPressureLimits.clampToHardLimit(sourcePressurePa), GasAction.EXECUTE);
-        return Mth.clamp(filled, 0L, maxAmount);
+        return fillWithinLimit(gas, maxAmount, sourcePressurePa, GasAction.EXECUTE);
     }
 
     public long restoreDrainedGas(GasStack gas) {
@@ -176,7 +173,68 @@ public final class GasPressureTransferEndpoint {
         }
 
         long restored = access.restore(gas, GasAction.EXECUTE);
-        return Mth.clamp(restored, 0L, gas.getAmount());
+        return Mth.clamp(restored, 0, gas.getAmount());
+    }
+
+    boolean lacksExactDrainRecovery() {
+        return access.lacksExactDrainRecovery();
+    }
+
+    long executeAtomicDrain(GasStack gas, long amount) {
+        GasStack drained = access.drain(gas, amount, GasAction.EXECUTE);
+        if (drained.isEmpty()) {
+            return 0;
+        }
+
+        long drainedAmount = drained.getAmount();
+        if (drainedAmount > amount || !GasStack.isSameGasSameComponents(drained, gas)) {
+            throw new IllegalStateException("The gas source returned a different gas or exceeded the requested " + amount + " GU.");
+        }
+
+        return drainedAmount;
+    }
+
+    long executeAtomicFill(GasStack gas, long amount, long sourcePressurePa) {
+        long filled = access.fill(gas.copyWithAmount(amount), GasPressureLimits.clampToHardLimit(sourcePressurePa), GasAction.EXECUTE);
+        if (filled < 0 || filled > amount) {
+            throw new IllegalStateException("The gas destination reported " + filled + " GU after being offered " + amount + " GU.");
+        }
+
+        return filled;
+    }
+
+    @Nullable GasTransferSnapshot captureTransferSnapshot() {
+        return switch (access) {
+            case CompartmentAccess storage -> storage.compartment.captureTransferSnapshot();
+            case BoundaryAccess boundary -> boundary.boundary.captureTransferSnapshot();
+            default -> null;
+        };
+    }
+
+    boolean isPipeContact() {
+        return collision != null;
+    }
+
+    void resolveCollision(GasStack incoming, long amount) {
+        if (collision == null) {
+            throw new IllegalStateException("A collision requires a physical pipe inlet.");
+        }
+
+        GasStack stored = getGasStack();
+        if (stored.isEmpty() || GasStack.isSameGasSameComponents(stored, incoming)) {
+            return;
+        }
+
+        collision.accept(stored, incoming.copyWithAmount(amount));
+    }
+
+    private long fillWithinLimit(GasStack gas, long maxAmount, long sourcePressurePa, GasAction action) {
+        if (gas.isEmpty() || maxAmount <= 0) {
+            return 0;
+        }
+
+        long filled = access.fill(gas.copyWithAmount(maxAmount), GasPressureLimits.clampToHardLimit(sourcePressurePa), action);
+        return Mth.clamp(filled, 0, maxAmount);
     }
 
     private interface Access {
@@ -196,7 +254,7 @@ public final class GasPressureTransferEndpoint {
 
         long getMaxAmount();
 
-        boolean supportsExactDrainRecovery();
+        boolean lacksExactDrainRecovery();
 
         double getDrainPressurePa(GasStack gas);
 
@@ -259,8 +317,8 @@ public final class GasPressureTransferEndpoint {
         }
 
         @Override
-        public boolean supportsExactDrainRecovery() {
-            return compartment.supportsExactDrainRecovery();
+        public boolean lacksExactDrainRecovery() {
+            return !compartment.supportsExactDrainRecovery();
         }
 
         @Override
@@ -342,8 +400,8 @@ public final class GasPressureTransferEndpoint {
         }
 
         @Override
-        public boolean supportsExactDrainRecovery() {
-            return canister.supportsExactDrainRecovery(tank);
+        public boolean lacksExactDrainRecovery() {
+            return !canister.supportsExactDrainRecovery(tank);
         }
 
         @Override
@@ -422,8 +480,8 @@ public final class GasPressureTransferEndpoint {
         }
 
         @Override
-        public boolean supportsExactDrainRecovery() {
-            return boundary.supportsExactDrainRecovery(0);
+        public boolean lacksExactDrainRecovery() {
+            return !boundary.supportsExactDrainRecovery(0);
         }
 
         @Override

@@ -14,7 +14,7 @@ public final class GameplayPressureProfileCompoundTags {
     }
 
     public static void write(CompoundTag compoundTag, String key, GameplayPressureProfile profile) {
-        requireKnownProfile(profile);
+        GameplayPressureProfiles.requireListedProfile(profile);
         compoundTag.putString(key, profile.id().toString());
     }
 
@@ -30,13 +30,5 @@ public final class GameplayPressureProfileCompoundTags {
         }
 
         return GameplayPressureProfiles.require(id);
-    }
-
-    private static void requireKnownProfile(GameplayPressureProfile profile) {
-        if (GameplayPressureProfiles.orderedProfiles().contains(profile)) {
-            return;
-        }
-
-        throw new IllegalArgumentException("Gameplay pressure profile '" + profile.id() + "' with minimum pressure " + profile.minimumPressurePa() + " Pa is not registered.");
     }
 }

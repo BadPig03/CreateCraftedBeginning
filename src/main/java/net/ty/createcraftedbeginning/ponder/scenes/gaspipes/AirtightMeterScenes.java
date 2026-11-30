@@ -95,7 +95,7 @@ public class AirtightMeterScenes {
         scene.world().hideSection(invalidPipeSelection, Direction.SOUTH);
 
         scene.idle(20);
-        scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, manometer -> manometer.acceptPressureTelemetry(minimumPressurePa, initialMaximumPressurePa));
+        scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, manometer -> manometer.setPreviewPressure(minimumPressurePa, initialMaximumPressurePa));
         scene.overlay().showText(60).text("The Manometer measures pressure without driving the gas flow").pointAt(meterVec).placeNearTarget().attachKeyFrame();
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, westFlowObject, westFlowArea, 3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, eastFlowObject, eastFlowArea, 3);
@@ -108,7 +108,7 @@ public class AirtightMeterScenes {
         scene.overlay().showText(60).text("Its needle follows the highest pressure at the meter").pointAt(meterVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(20);
-        scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, manometer -> manometer.acceptPressureTelemetry(minimumPressurePa, raisedMaximumPressurePa));
+        scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, manometer -> manometer.setPreviewPressure(minimumPressurePa, raisedMaximumPressurePa));
 
         scene.idle(60);
         scene.overlay().showControls(meterTopVec, Pointing.DOWN, 60).withItem(gogglesItem.copy());
@@ -204,7 +204,7 @@ public class AirtightMeterScenes {
         scene.world().hideSection(invalidPipeSelection, Direction.SOUTH);
 
         scene.idle(20);
-        scene.world().modifyBlockEntity(meterPos, AirtightFlowmeterBlockEntity.class, flowmeter -> flowmeter.acceptFlowTelemetry(demonstrationFlowRate));
+        scene.world().modifyBlockEntity(meterPos, AirtightFlowmeterBlockEntity.class, flowmeter -> flowmeter.setPreviewFlowRate(demonstrationFlowRate));
         scene.overlay().showText(60).text("The Flowmeter measures gas passing through it without driving the flow").pointAt(meterVec).placeNearTarget().attachKeyFrame();
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, westFlowObject, westFlowArea, 3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, eastFlowObject, eastFlowArea, 3);
@@ -217,7 +217,7 @@ public class AirtightMeterScenes {
         scene.overlay().showText(60).text("Flow Rate is measured by magnitude, regardless of direction").pointAt(meterVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(20);
-        scene.world().modifyBlockEntity(meterPos, AirtightFlowmeterBlockEntity.class, flowmeter -> flowmeter.acceptFlowTelemetry(demonstrationFlowRate));
+        scene.world().modifyBlockEntity(meterPos, AirtightFlowmeterBlockEntity.class, flowmeter -> flowmeter.setPreviewFlowRate(demonstrationFlowRate));
 
         scene.idle(60);
         scene.overlay().showControls(meterTopVec, Pointing.DOWN, 60).withItem(gogglesItem.copy());

@@ -41,7 +41,7 @@ public record GasFlowMotion(Vec3 continuous, Vec3 burst) {
         return impulse;
     }
 
-    public boolean isUpdraft(Vec3 impulse) {
-        return continuous.y > 0 && impulse.y > 0;
+    public boolean hasNoUpdraft(Vec3 impulse) {
+        return !(continuous.y > 0 && impulse.y > 0);
     }
 }

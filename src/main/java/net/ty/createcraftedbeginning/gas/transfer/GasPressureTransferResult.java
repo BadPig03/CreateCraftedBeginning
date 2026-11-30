@@ -12,10 +12,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public record GasPressureTransferResult(long requestedAmount, long transferableAmount, long drainedAmount, long filledAmount, long restoredAmount, GasStack unrecoveredGas, boolean executed) {
     public GasPressureTransferResult {
         requestedAmount = Math.max(0, requestedAmount);
-        transferableAmount = Mth.clamp(transferableAmount, 0L, requestedAmount);
-        drainedAmount = Mth.clamp(drainedAmount, 0L, transferableAmount);
-        filledAmount = Mth.clamp(filledAmount, 0L, drainedAmount);
-        restoredAmount = Mth.clamp(restoredAmount, 0L, BoundedMath.saturatedSubtract(drainedAmount, filledAmount));
+        transferableAmount = Mth.clamp(transferableAmount, 0, requestedAmount);
+        drainedAmount = Mth.clamp(drainedAmount, 0, transferableAmount);
+        filledAmount = Mth.clamp(filledAmount, 0, drainedAmount);
+        restoredAmount = Mth.clamp(restoredAmount, 0, BoundedMath.saturatedSubtract(drainedAmount, filledAmount));
         unrecoveredGas = unrecoveredGas.copy();
     }
 

@@ -5,6 +5,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 
@@ -32,6 +33,11 @@ final class BoilerSteamOutletExtractionMeter {
     private long gatheredExtraction;
     private long rollingExtraction;
     private double averageExtractionRate;
+
+    GasTransferSnapshot captureExtraction() {
+        long gathered = gatheredExtraction;
+        return () -> gatheredExtraction = gathered;
+    }
 
     TickResult tick() {
         if (!hasSampleState()) {

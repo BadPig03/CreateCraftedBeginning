@@ -26,23 +26,24 @@ public record GasReleaseRequest(GasStack gas, BlockPos sourcePos, BlockPos effec
             }
         }
 
-        if (mode == GasReleaseMode.DIRECTIONAL && direction.isEmpty()) {
-            throw new IllegalArgumentException("Directional gas release requires a direction.");
-        }
-
         if (mode == GasReleaseMode.DIRECTIONAL) {
+            if (direction.isEmpty()) {
+                throw new IllegalArgumentException("Directional gas release requires a direction.");
+            }
+
             Direction releaseDirection = direction.orElseThrow();
             if (!effectPos.equals(sourcePos.relative(releaseDirection))) {
                 throw new IllegalArgumentException("Directional gas release effect position must match its source and direction; got source=" + sourcePos + ", direction=" + releaseDirection + ", effect=" + effectPos + '.');
             }
         }
+        else if (mode == GasReleaseMode.RADIAL) {
+            if (direction.isPresent()) {
+                throw new IllegalArgumentException("Radial gas release cannot have a direction; got " + direction.orElseThrow() + '.');
+            }
 
-        if (mode == GasReleaseMode.RADIAL && direction.isPresent()) {
-            throw new IllegalArgumentException("Radial gas release cannot have a direction; got " + direction.orElseThrow() + '.');
-        }
-
-        if (mode == GasReleaseMode.RADIAL && !effectPos.equals(sourcePos)) {
-            throw new IllegalArgumentException("Radial gas release effect position must match its source; got source=" + sourcePos + ", effect=" + effectPos + '.');
+            if (!effectPos.equals(sourcePos)) {
+                throw new IllegalArgumentException("Radial gas release effect position must match its source; got source=" + sourcePos + ", effect=" + effectPos + '.');
+            }
         }
     }
 

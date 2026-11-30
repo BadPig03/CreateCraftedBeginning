@@ -19,12 +19,12 @@ final class AirtightPipeBracketBehaviour extends BracketedBlockEntityBehaviour {
     }
 
     @Override
-    public void write(CompoundTag tag, Provider registries, boolean clientPacket) {
-        super.write(tag, registries, clientPacket);
+    public void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        super.write(compoundTag, provider, clientPacket);
         if (!clientPacket || isBracketPresent()) {
             return;
         }
 
-        tag.put(COMPOUND_KEY_BRACKET, NbtUtils.writeBlockState(Blocks.AIR.defaultBlockState()));
+        compoundTag.put(COMPOUND_KEY_BRACKET, NbtUtils.writeBlockState(Blocks.AIR.defaultBlockState()));
     }
 }

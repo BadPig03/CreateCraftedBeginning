@@ -28,6 +28,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -36,10 +37,11 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity implements ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, GasStorageObservationSource {
+public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity implements ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, GasStorageObservationSource, GasContactDependencies {
     private FilteringBehaviour filteringBehaviour;
     private boolean syncingFilter;
 
@@ -75,6 +77,16 @@ public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity
         }
 
         return master;
+    }
+
+    @Override
+    public void collectGasContactDependencies(Consumer<BlockPos> watch) {
+        BlockState state = getBlockState();
+        if (!canStore(state)) {
+            return;
+        }
+
+        watch.accept(AirtightReactorKettleStructural.getMaster(getBlockPos(), state));
     }
 
     @Override
@@ -187,7 +199,7 @@ public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity
 
     @Nullable AirtightReactorKettleBlockEntity getMasterBlockEntity() {
         BlockPos masterPos = AirtightReactorKettleStructural.getMaster(getBlockPos(), getBlockState());
-        if (level == null || !(level.getBlockEntity(masterPos) instanceof AirtightReactorKettleBlockEntity masterBlockEntity)) {
+        if (level == null || !level.isLoaded(masterPos) || !(level.getBlockEntity(masterPos) instanceof AirtightReactorKettleBlockEntity masterBlockEntity)) {
             return null;
         }
 
@@ -232,7 +244,7 @@ public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity
             return null;
         }
 
-        return kettle.getGasPortCapability();
+        return kettle.findGasPortHandler();
     }
 
     private void onFilterChanged(ItemStack filterStack) {

@@ -6,6 +6,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseContext;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.OptionalLong;
 
 @Internal
 @ParametersAreNonnullByDefault
@@ -19,7 +20,6 @@ public record GasReleaseFeedback(float pressureScale, float soundVolume, float s
     private static final float SOUND_PITCH_PER_SCALE = 0.2F;
     private static final float MIN_SOUND_PITCH = 0.8F;
 
-    @Internal
     public GasReleaseFeedback {
         if (!Float.isFinite(pressureScale) || pressureScale < 0) {
             throw new IllegalArgumentException("Gas release pressure scale must be finite and non-negative; got " + pressureScale + '.');
@@ -34,13 +34,13 @@ public record GasReleaseFeedback(float pressureScale, float soundVolume, float s
         }
     }
 
-    @Internal
     public static GasReleaseFeedback of(GasReleaseContext context) {
-        if (context.sourcePressurePa().isEmpty()) {
+        OptionalLong pressureDeltaPa = context.pressureDeltaPa();
+        if (pressureDeltaPa.isEmpty()) {
             return new GasReleaseFeedback(1, 1, 1);
         }
 
-        double pressureDeltaAtm = (double) context.pressureDeltaPa().orElse(0) / GasPressure.REFERENCE_PRESSURE_PA;
+        double pressureDeltaAtm = (double) pressureDeltaPa.getAsLong() / GasPressure.REFERENCE_PRESSURE_PA;
         double pressureSteps = Math.min(MAX_PRESSURE_STEPS, Math.log1p(pressureDeltaAtm) / LOG_2);
         float pressureScale = (float) (MIN_PRESSURE_SCALE + PRESSURE_SCALE_PER_STEP * pressureSteps);
         float soundPitch = Math.max(MIN_SOUND_PITCH, BASE_SOUND_PITCH - SOUND_PITCH_PER_SCALE * (pressureScale - MIN_PRESSURE_SCALE));

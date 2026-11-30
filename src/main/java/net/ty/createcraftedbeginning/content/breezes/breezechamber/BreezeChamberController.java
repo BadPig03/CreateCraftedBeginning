@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.breezes.breezechamber;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
@@ -12,9 +13,12 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock.WindLevel;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity.ChargerType;
+import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberGasProcessor.PortState;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.CreativeChamberState;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipeLookup.WindChargingData;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -23,8 +27,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class BreezeChamberController {
     private static final int WIND_STATE_SYNC_INTERVAL = 20;
     private final BreezeChamberBlockEntity chamber;
-    private boolean hasControllerActiveState;
-    private boolean wasControllerActive;
+    private @Nullable PortState lastPortState;
     private int previousWindLevel = -1;
 
     BreezeChamberController(BreezeChamberBlockEntity chamber) {
@@ -153,24 +156,18 @@ final class BreezeChamberController {
     }
 
     private void updateGasCapabilityState() {
-        Level level = chamber.getLevel();
-        if (level == null || level.isClientSide) {
+        if (!(chamber.getLevel() instanceof ServerLevel level)) {
             return;
         }
 
-        boolean isControllerActive = chamber.getGasProcessorInternal().isControllerActive();
-        if (!hasControllerActiveState) {
-            hasControllerActiveState = true;
-            wasControllerActive = isControllerActive;
+        PortState state = chamber.getGasProcessorInternal().portState();
+        PortState previous = lastPortState;
+        lastPortState = state;
+        if (previous == null || previous == state) {
             return;
         }
-
-        if (isControllerActive == wasControllerActive) {
-            return;
-        }
-
-        wasControllerActive = isControllerActive;
         level.invalidateCapabilities(chamber.getBlockPos());
+        SegmentGasNetworkRuntime.connectionChanged(level, chamber.getBlockPos());
     }
 
     private void updateAirtightAssemblyDriver() {

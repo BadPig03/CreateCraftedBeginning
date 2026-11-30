@@ -6,9 +6,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -26,7 +24,6 @@ final class GasIntakeFlow {
     private static final double MAX_ACCELERATION = 0.12;
     private static final double APPROACH_SPEED = 0.25;
     private static final double ARRIVAL_RESPONSE = 0.5;
-    private static final double LIVING_ARRIVAL_DISTANCE = 1;
     private static final double MOUTH_CLEARANCE = 0.03;
     private static final double RAY_EPSILON = 0.0001;
 
@@ -41,60 +38,42 @@ final class GasIntakeFlow {
         this.direction = Vec3.atLowerCornerOf(direction.getNormal());
     }
 
-    long getAmount() {
-        return (long) amount;
-    }
-
     void add(long amount) {
         this.amount += amount;
     }
 
     void collect(ServerLevel level, Map<Entity, GasFlowTarget> targets) {
-        AABB localBounds = GasIntakeArea.bounds(frame.halfSize(), direction);
+        Vec3 sourceHalfSize = frame.halfSize();
+        AABB localBounds = GasIntakeArea.bounds(sourceHalfSize, direction);
         Vec3 halfSize = new Vec3(localBounds.getXsize(), localBounds.getYsize(), localBounds.getZsize()).scale(0.5);
-        Vec3 face = direction.multiply(frame.halfSize());
+        Vec3 face = direction.multiply(sourceHalfSize);
         EntityArea area = SubLevelBridge.createEntityArea(level, frame, localBounds);
         Vec3 axis = frame.transformNormal(direction);
         Vec3 mouth = frame.transformPosition(face);
         Vec3 rayStart = mouth.add(axis.scale(RAY_EPSILON));
-        double strength = MAX_ACCELERATION * amount / (amount + REFERENCE_FLOW_GU_PER_TICK);
-        for (Entity entity : level.getEntitiesOfClass(Entity.class, frame.worldBounds(localBounds))) {
-            if (!(entity instanceof ItemEntity) && !(entity instanceof LivingEntity) || !GasFlowTarget.canAffect(entity) || entity.isPassenger() || !area.intersects(entity)) {
+        double flowAmount = amount;
+        double strength = MAX_ACCELERATION * flowAmount / (flowAmount + REFERENCE_FLOW_GU_PER_TICK);
+        double axialSpan = 2 * halfSize.dot(direction.multiply(direction));
+
+        for (ItemEntity item : level.getEntitiesOfClass(ItemEntity.class, frame.worldBounds(localBounds))) {
+            if (!GasFlowTarget.canAffect(item) || item.isPassenger() || !area.intersects(item)) {
                 continue;
             }
 
-            CoordinateTransform transform = SubLevelBridge.createEntityTransform(entity);
-            AABB bounds = entity.getBoundingBox();
+            CoordinateTransform transform = SubLevelBridge.createEntityTransform(item);
+            AABB bounds = item.getBoundingBox();
             Vec3 center = transform.transformPosition(bounds.getCenter());
-            Vec3 point = GasFlowGeometry.closestPoint(entity, transform, mouth);
+            Vec3 point = GasFlowGeometry.closestPoint(item, transform, mouth);
             double forwardDistance = center.subtract(mouth).dot(axis);
-            if (forwardDistance < 0 || !GasFlowGeometry.canSee(level, entity, sourcePos, rayStart, point)) {
+            if (forwardDistance < 0 || !GasFlowGeometry.canSee(level, item, sourcePos, rayStart, point)) {
                 continue;
             }
 
             Vec3 localPoint = frame.inverseTransformPosition(point);
             Vec3 crossPoint = localPoint.subtract(direction.scale(localPoint.dot(direction)));
-            double axial = localPoint.subtract(face).dot(direction) / (2 * halfSize.dot(direction.multiply(direction)));
+            double axial = localPoint.subtract(face).dot(direction) / axialSpan;
             double lateral = Math.max(Math.abs(crossPoint.x) / halfSize.x, Math.max(Math.abs(crossPoint.y) / halfSize.y, Math.abs(crossPoint.z) / halfSize.z));
             double attenuation = 1 - Mth.clamp(Math.max(axial, lateral), 0, 1);
-            if (!(entity instanceof ItemEntity item)) {
-                Vec3 offset = mouth.subtract(center);
-                double distance = offset.length();
-                if (distance <= RAY_EPSILON || attenuation <= 0) {
-                    continue;
-                }
-
-                double multiplier = 1;
-                if (entity instanceof Player && entity.isShiftKeyDown()) {
-                    multiplier = 0.25;
-                }
-
-                double arrival = Math.min(1, forwardDistance / LIVING_ARRIVAL_DISTANCE);
-                Vec3 impulse = offset.scale(strength * attenuation * multiplier * arrival / distance);
-                targets.computeIfAbsent(entity, ignored -> new GasFlowTarget()).add(impulse, true);
-                continue;
-            }
-
             double radius = GasFlowGeometry.projectedRadius(bounds, transform, axis);
             Vec3 offset = mouth.add(axis.scale(radius + MOUTH_CLEARANCE)).subtract(center);
             double distance = offset.length();

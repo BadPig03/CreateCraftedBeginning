@@ -23,26 +23,11 @@ import java.util.function.Predicate;
 public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHandler, GasManipulationBehaviour> {
     private static final BehaviourType<GasManipulationBehaviour> OBSERVE = new BehaviourType<>();
 
-    private final BehaviourType<GasManipulationBehaviour> behaviourType;
-
     private ItemStack compiledFilterStack = ItemStack.EMPTY;
     private Predicate<GasStack> compiledFilter = GasFilters.compile(ItemStack.EMPTY);
 
     public GasManipulationBehaviour(SmartBlockEntity blockEntity, InterfaceProvider target) {
-        this(OBSERVE, blockEntity, target);
-    }
-
-    private GasManipulationBehaviour(BehaviourType<GasManipulationBehaviour> type, SmartBlockEntity blockEntity, InterfaceProvider target) {
         super(blockEntity, target);
-        behaviourType = type;
-    }
-
-    private static boolean matchesFilter(GasStack gasStack, @Nullable GasFilteringBehaviour gasFilter, @Nullable Predicate<GasStack> itemFilter) {
-        if (gasFilter == null) {
-            return itemFilter == null || itemFilter.test(gasStack);
-        }
-
-        return gasFilter.test(gasStack);
     }
 
     @Override
@@ -52,7 +37,7 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
 
     @Override
     public BehaviourType<?> getType() {
-        return behaviourType;
+        return OBSERVE;
     }
 
     public GasStack extractAny() {
@@ -62,10 +47,11 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
         }
 
         GasFilteringBehaviour gasFilter = blockEntity.getBehaviour(GasFilteringBehaviour.TYPE);
-        Predicate<GasStack> itemFilter = gasFilter == null ? getItemFilterTest() : null;
+        Predicate<GasStack> filter = gasFilter == null ? findItemFilterPredicate() : gasFilter::test;
+
         for (int tankIndex = 0; tankIndex < gasHandler.getTanks(); tankIndex++) {
             GasStack gasInTank = gasHandler.getGasInTank(tankIndex);
-            if (gasInTank.isEmpty() || !matchesFilter(gasInTank, gasFilter, itemFilter)) {
+            if (gasInTank.isEmpty() || filter != null && !filter.test(gasInTank)) {
                 continue;
             }
 
@@ -76,10 +62,11 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
 
             return extractedGas;
         }
+
         return GasStack.EMPTY;
     }
 
-    private @Nullable Predicate<GasStack> getItemFilterTest() {
+    private @Nullable Predicate<GasStack> findItemFilterPredicate() {
         FilteringBehaviour itemFilter = blockEntity.getBehaviour(FilteringBehaviour.TYPE);
         if (itemFilter == null) {
             return null;
@@ -90,10 +77,6 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
             return null;
         }
 
-        return getCompiledFilter(filterStack);
-    }
-
-    private Predicate<GasStack> getCompiledFilter(ItemStack filterStack) {
         if (ItemStack.isSameItemSameComponents(compiledFilterStack, filterStack)) {
             return compiledFilter;
         }

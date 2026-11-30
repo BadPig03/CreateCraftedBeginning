@@ -1,0 +1,316 @@
+package net.ty.createcraftedbeginning.gas.network.segment;
+
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.gas.network.segment.DimensionGasWorkQueue.ServiceUsage;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest;
+import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
+import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.TopologyNode;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.function.IntSupplier;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+final class ActiveGasNetworks {
+    private static final int TOPOLOGY_STEPS = 64;
+    private static final int OWNERSHIP_RETRIES = 64;
+    private final PipeTopologyForest topology = new PipeTopologyForest(true);
+    private final Map<Object, Vertex> vertices = new IdentityHashMap<>();
+    private Map<TopologyNode, ReadyBatch> staged = new LinkedHashMap<>();
+    private final LinkedHashMap<TopologyNode, ReadyBatch> unresolved = new LinkedHashMap<>();
+    private long sequence;
+
+    void attach(ScheduledEdge edge, LocalGasNode first, @Nullable LocalGasNode second) {
+        Vertex from = retain(first);
+        Vertex to = second == null ? null : retain(second);
+        edge.membership = new EdgeMembership(from, to);
+        setConnected(edge, true);
+    }
+
+    void setConnected(ScheduledEdge edge, boolean connected) {
+        EdgeMembership membership = edge.membership;
+        if (membership == null || membership.connected == connected) {
+            return;
+        }
+
+        membership.connected = connected;
+        if (!connected) {
+            withdraw(edge);
+        }
+
+        Vertex to = membership.to;
+        Vertex from = membership.from;
+        if (to == null || from == to) {
+            return;
+        }
+
+        if (!connected) {
+            topology.unregisterEdge(from.node, to.node, membership);
+            return;
+        }
+
+        topology.registerEdge(from.node, to.node, membership);
+    }
+
+    void detach(ScheduledEdge edge) {
+        EdgeMembership membership = edge.membership;
+        if (membership == null) {
+            return;
+        }
+
+        setConnected(edge, false);
+        edge.membership = null;
+        release(membership.from);
+        Vertex to = membership.to;
+        if (to == null) {
+            return;
+        }
+
+        release(to);
+    }
+
+    void offer(ScheduledEdge edge, boolean retry) {
+        EdgeMembership membership = edge.membership;
+        if (membership == null || !membership.connected || !edge.isSchedulable()) {
+            return;
+        }
+
+        ReadyBatch current = edge.readyBatch;
+        if (current != null) {
+            edge.queuedRetry |= retry;
+            return;
+        }
+
+        TopologyNode anchor = membership.from.node;
+        ReadyBatch batch = unresolved.get(anchor);
+        if (batch == null) {
+            batch = staged.computeIfAbsent(anchor, ReadyBatch::new);
+        }
+
+        batch.add(edge);
+        edge.queueSequence = ++sequence;
+        edge.queuedRetry = retry;
+    }
+
+    void withdraw(ScheduledEdge edge) {
+        ReadyBatch batch = edge.readyBatch;
+        if (batch == null) {
+            return;
+        }
+
+        edge.readyBatch = null;
+        batch.edges.remove(edge);
+        if (!batch.edges.isEmpty()) {
+            return;
+        }
+
+        TopologyNode anchor = batch.anchor;
+        staged.remove(anchor, batch);
+        unresolved.remove(anchor, batch);
+    }
+
+    boolean hasWork() {
+        return !staged.isEmpty() || !unresolved.isEmpty();
+    }
+
+    ServiceUsage advance(long now, IntSupplier prepareFairness) {
+        long fence = sequence;
+        int checks = prepareFairness.getAsInt();
+        topology.advance(TOPOLOGY_STEPS);
+        if (!hasWork()) {
+            return new ServiceUsage(0, checks);
+        }
+
+        Map<TopologyNode, ReadyBatch> incoming = staged;
+        staged = new LinkedHashMap<>();
+        Map<TopologyNode, List<ReadyBatch>> networks = new LinkedHashMap<>();
+        int retries = Math.min(unresolved.size(), OWNERSHIP_RETRIES);
+        for (int i = 0; i < retries; i++) {
+            ReadyBatch batch = unresolved.pollFirstEntry().getValue();
+            classify(batch, networks);
+        }
+
+        for (ReadyBatch batch : incoming.values()) {
+            classify(batch, networks);
+        }
+
+        try {
+            return dispatch(now, fence, checks, networks);
+        }
+        catch (RuntimeException | Error failure) {
+            restoreReady(networks);
+            throw failure;
+        }
+    }
+
+    private ServiceUsage dispatch(long now, long fence, int checks, Map<TopologyNode, List<ReadyBatch>> networks) {
+        int attempts = 0;
+        long revision = topology.revision();
+        for (Entry<TopologyNode, List<ReadyBatch>> network : networks.entrySet()) {
+            TopologyNode component = network.getKey();
+            for (ReadyBatch batch : network.getValue()) {
+                TopologyNode anchor = batch.anchor;
+                LinkedHashSet<ScheduledEdge> ready = batch.edges;
+                long verifiedRevision = revision;
+                while (!ready.isEmpty()) {
+                    long currentRevision = topology.revision();
+                    if (currentRevision != verifiedRevision) {
+                        if (topology.resolvedComponent(anchor) != component) {
+                            defer(batch);
+                            break;
+                        }
+
+                        verifiedRevision = currentRevision;
+                    }
+
+                    ScheduledEdge edge = ready.getFirst();
+                    if (edge.queueSequence > fence) {
+                        ready.removeFirst();
+                        staged.computeIfAbsent(anchor, ReadyBatch::new).add(edge);
+                        continue;
+                    }
+
+                    checks++;
+                    boolean valid = edge.isSchedulable() && edge.isRouteLive();
+                    boolean retry = valid && edge.queuedRetry;
+                    if (retry) {
+                        edge.validateRetryBindings();
+                    }
+
+                    boolean waitForAllowance = retry && now <= edge.blockedThrough;
+                    if (edge.readyBatch != batch) {
+                        continue;
+                    }
+
+                    ready.removeFirst();
+                    edge.readyBatch = null;
+                    if (!valid) {
+                        continue;
+                    }
+
+                    if (waitForAllowance) {
+                        offer(edge, true);
+                        continue;
+                    }
+
+                    attempts++;
+                    edge.exchange(now);
+                }
+            }
+        }
+
+        return new ServiceUsage(attempts, checks);
+    }
+
+    private void restoreReady(Map<TopologyNode, List<ReadyBatch>> networks) {
+        Map<TopologyNode, ReadyBatch> restored = new LinkedHashMap<>();
+        for (List<ReadyBatch> network : networks.values()) {
+            for (ReadyBatch batch : network) {
+                TopologyNode anchor = batch.anchor;
+                if (batch.edges.isEmpty() || unresolved.get(anchor) == batch) {
+                    continue;
+                }
+
+                ReadyBatch later = staged.remove(anchor);
+                batch.append(later);
+                restored.put(anchor, batch);
+            }
+        }
+
+        restored.putAll(staged);
+        staged = restored;
+    }
+
+    private Vertex retain(LocalGasNode node) {
+        Object identity = node.inventory.getCompartmentIdentity();
+        Vertex vertex = vertices.computeIfAbsent(identity, Vertex::new);
+        vertex.uses++;
+        return vertex;
+    }
+
+    private void release(Vertex vertex) {
+        if (--vertex.uses != 0) {
+            return;
+        }
+
+        vertices.remove(vertex.identity, vertex);
+    }
+
+    private void classify(ReadyBatch batch, Map<TopologyNode, List<ReadyBatch>> networks) {
+        TopologyNode component = topology.resolvedComponent(batch.anchor);
+        if (component == null) {
+            defer(batch);
+            return;
+        }
+
+        networks.computeIfAbsent(component, ignored -> new ArrayList<>()).add(batch);
+    }
+
+    private void defer(ReadyBatch batch) {
+        TopologyNode anchor = batch.anchor;
+        ReadyBatch fresh = staged.remove(anchor);
+        batch.append(fresh);
+        ReadyBatch previous = unresolved.put(anchor, batch);
+        if (previous != null) {
+            throw new IllegalStateException("Two unresolved gas scheduling batches have the same anchor.");
+        }
+    }
+
+    static final class EdgeMembership implements EdgeRegistration {
+        private final Vertex from;
+        private final @Nullable Vertex to;
+        private boolean connected;
+
+        private EdgeMembership(Vertex from, @Nullable Vertex to) {
+            this.from = from;
+            this.to = to;
+        }
+
+        @Override
+        public void setRegistered(boolean registered) {
+        }
+    }
+
+    static final class ReadyBatch {
+        private final TopologyNode anchor;
+        private final LinkedHashSet<ScheduledEdge> edges = new LinkedHashSet<>();
+
+        private ReadyBatch(TopologyNode anchor) {
+            this.anchor = anchor;
+        }
+
+        private void add(ScheduledEdge edge) {
+            edges.add(edge);
+            edge.readyBatch = this;
+        }
+
+        private void append(@Nullable ReadyBatch later) {
+            if (later == null) {
+                return;
+            }
+
+            for (ScheduledEdge edge : later.edges) {
+                add(edge);
+            }
+        }
+    }
+
+    private static final class Vertex {
+        private final Object identity;
+        private final TopologyNode node = PipeTopologyForest.createNode();
+        private int uses;
+
+        private Vertex(Object identity) {
+            this.identity = identity;
+        }
+    }
+}

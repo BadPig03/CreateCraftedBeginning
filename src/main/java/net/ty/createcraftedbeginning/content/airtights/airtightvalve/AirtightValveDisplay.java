@@ -20,15 +20,14 @@ final class AirtightValveDisplay {
         this.valve = valve;
     }
 
-    void appendGoggleTooltip(List<Component> tooltip) {
+    void appendReadings(List<Component> tooltip) {
         if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
             return;
         }
 
         ValveState readout = valve.getGasPipeReadout();
-        CCBLang.translate("gui.airtight_valve").forGoggles(tooltip);
-        CCBLang.translate("gui.airtight_valve.state").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.translate("gui.airtight_valve.state").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         boolean open = readout.open();
-        CCBLang.translate(open ? "gui.airtight_valve.open" : "gui.airtight_valve.closed").style(open ? ChatFormatting.GREEN : ChatFormatting.RED).forGoggles(tooltip, 1);
+        CCBLang.translate(open ? "gui.airtight_valve.open" : "gui.airtight_valve.closed").style(open ? ChatFormatting.GREEN : ChatFormatting.RED).forGoggles(tooltip, 2);
     }
 }

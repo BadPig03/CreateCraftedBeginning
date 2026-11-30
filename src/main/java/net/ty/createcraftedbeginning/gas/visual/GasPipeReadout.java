@@ -15,7 +15,7 @@ public sealed interface GasPipeReadout {
 
         private static long difference(long minimum, long maximum) {
             if (minimum < GasPressure.VACUUM_PA || maximum < minimum) {
-                return GasPressure.VACUUM_PA;
+                return -1;
             }
 
             return maximum - minimum;

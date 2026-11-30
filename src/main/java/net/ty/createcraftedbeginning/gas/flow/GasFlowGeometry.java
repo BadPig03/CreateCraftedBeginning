@@ -36,12 +36,17 @@ final class GasFlowGeometry {
 
     static boolean canSee(ServerLevel level, Entity entity, BlockPos sourcePos, Vec3 start, Vec3 end) {
         boolean loaded = BlockGetter.traverseBlocks(start, end, level, (world, pos) -> {
-            if (world.isLoaded(pos)) {
-                return null;
+            if (!world.isLoaded(pos)) {
+                return false;
             }
 
-            return false;
+            return null;
         }, world -> world.isLoaded(BlockPos.containing(start)));
-        return loaded && level.clip(new ClipContext(start, end, Block.COLLIDER, Fluid.NONE, new GasFlowCollisionContext(entity, sourcePos))).getType() == Type.MISS;
+
+        if (!loaded) {
+            return false;
+        }
+
+        return level.clip(new ClipContext(start, end, Block.COLLIDER, Fluid.NONE, new GasFlowCollisionContext(entity, sourcePos))).getType() == Type.MISS;
     }
 }

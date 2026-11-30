@@ -2,11 +2,10 @@ package net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AbstractAirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,11 +19,6 @@ public class AirtightCheckValveBlockEntity extends AbstractAirtightPipeBlockEnti
 
     @Override
     protected GasTransportBehaviour createTransportBehaviour() {
-        return new AirtightCheckValveTransportBehaviour(this);
-    }
-
-    @Override
-    public boolean allowsGasTransport(Level level, BlockState state, BlockPos pos, Direction direction) {
-        return AirtightCheckValveBlock.isInputSide(state, direction);
+        return new AxisGasTransportBehaviour(this);
     }
 }

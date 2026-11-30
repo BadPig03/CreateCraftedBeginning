@@ -25,11 +25,20 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class GasFlowTarget {
     private Vec3 continuous = Vec3.ZERO;
     private Vec3 burst = Vec3.ZERO;
+
     private Vec3 weightedIntakeMovement = Vec3.ZERO;
     private double intakeStrength;
 
     static boolean canAffect(Entity entity) {
-        return entity.isAlive() && !entity.isSpectator() && !(entity instanceof ArmorStand) && (!(entity instanceof Player player) || !player.isCreative() || !player.getAbilities().flying) && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof Boat || entity instanceof AbstractMinecart);
+        if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArmorStand) {
+            return false;
+        }
+
+        if (entity instanceof Player player && player.isCreative() && player.getAbilities().flying) {
+            return false;
+        }
+
+        return entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof Boat || entity instanceof AbstractMinecart;
     }
 
     void add(Vec3 impulse, boolean sustained) {
@@ -52,20 +61,22 @@ final class GasFlowTarget {
         }
 
         CoordinateTransform transform = SubLevelBridge.createEntityTransform(entity);
+        ServerPlayer player = entity instanceof ServerPlayer serverPlayer ? serverPlayer : null;
         Vec3 nativeMovement = entity.getDeltaMovement();
-        if (entity instanceof ServerPlayer player) {
+        if (player != null) {
             nativeMovement = player.getKnownMovement();
         }
 
         Vec3 movement = transform.transformNormal(nativeMovement);
         Vec3 combinedContinuous = continuous;
-        if (entity instanceof ItemEntity item && intakeStrength > 0) {
-            Vec3 desired = weightedIntakeMovement.scale(1 / intakeStrength);
+        double totalIntakeStrength = intakeStrength;
+        if (entity instanceof ItemEntity item && totalIntakeStrength > 0) {
+            Vec3 desired = weightedIntakeMovement.scale(1 / totalIntakeStrength);
             Vec3 gravity = transform.transformNormal(new Vec3(0, item.getGravity(), 0));
             Vec3 intake = desired.add(gravity).subtract(movement);
             double length = intake.length();
-            if (length > intakeStrength) {
-                intake = intake.scale(intakeStrength / length);
+            if (length > totalIntakeStrength) {
+                intake = intake.scale(totalIntakeStrength / length);
             }
 
             combinedContinuous = combinedContinuous.add(intake);
@@ -73,13 +84,13 @@ final class GasFlowTarget {
 
         GasFlowMotion motion = new GasFlowMotion(combinedContinuous, burst);
         Vec3 impulse = motion.impulseFor(movement);
-        if (impulse.lengthSqr() <= 0 && !(entity instanceof ServerPlayer)) {
+        if (impulse.lengthSqr() <= 0 && player == null) {
             return;
         }
 
         Vec3 nextMovement = movement.add(impulse);
-        if (entity instanceof ServerPlayer player) {
-            CatnipServices.NETWORK.sendToClient(player, new GasReleasePushPacket(player.level().dimension().location(), combinedContinuous, burst));
+        if (player != null) {
+            CatnipServices.NETWORK.sendToClient(player, new GasReleasePushPacket(player.level().dimension().location(), continuous, burst));
             player.serverLevel().getChunkSource().broadcast(player, new ClientboundSetEntityMotionPacket(player.getId(), transform.inverseTransformNormal(nextMovement)));
         }
         else {
@@ -90,11 +101,12 @@ final class GasFlowTarget {
                 GasFlowForces.synchronizePosition(item);
             }
         }
+
         if (impulse.y > 0 && nextMovement.y > 0) {
             entity.setOnGround(false);
         }
 
-        if (!motion.isUpdraft(impulse)) {
+        if (motion.hasNoUpdraft(impulse)) {
             return;
         }
 
@@ -102,7 +114,7 @@ final class GasFlowTarget {
             entity.fallDistance = 0;
         }
 
-        if (!(entity instanceof ServerPlayer player)) {
+        if (player == null) {
             return;
         }
 

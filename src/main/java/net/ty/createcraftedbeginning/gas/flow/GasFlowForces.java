@@ -7,6 +7,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.Level;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseArea;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseContext;
@@ -14,7 +16,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandlers;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.config.CCBGas.EntityPush;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
-import net.ty.createcraftedbeginning.gas.visual.GasIntakeOutlinePacket;
+import net.ty.createcraftedbeginning.gas.visual.OpenPipeOutlinePacket;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
@@ -44,12 +46,12 @@ public final class GasFlowForces {
         pending.releases.computeIfAbsent(outlet, ignored -> new GasReleaseFlow(context, continuous)).add(context);
     }
 
-    public static void intake(Level level, BlockPos pos, Direction direction, long amount) {
-        if (!(level instanceof ServerLevel serverLevel) || amount <= 0 || !CCBConfig.server().gas.intakeSuction.enableIntakeSuction.get()) {
+    public static void intake(ServerLevel level, BlockPos pos, Direction direction, long amount) {
+        if (amount <= 0 || !CCBConfig.server().gas.intakeSuction.enableIntakeSuction.get()) {
             return;
         }
 
-        Pending pending = PENDING.computeIfAbsent(serverLevel, ignored -> new Pending());
+        Pending pending = PENDING.computeIfAbsent(level, ignored -> new Pending());
         Inlet inlet = new Inlet(pos.immutable(), direction);
         pending.intakes.computeIfAbsent(inlet, ignored -> new GasIntakeFlow(level, pos, direction)).add(amount);
     }
@@ -78,13 +80,25 @@ public final class GasFlowForces {
         if (previous != null) {
             amount = BoundedMath.saturatedAdd(previous.amount(), amount);
             continuous &= previous.continuous();
-            if (previous.area().sideLength() > area.sideLength()) {
-                area = previous.area();
+            GasReleaseArea previousArea = previous.area();
+            if (previousArea.sideLength() > area.sideLength()) {
+                area = previousArea;
                 color = previous.color();
             }
         }
 
         pending.outlines.put(outlet, new Outline(area, color, amount, continuous));
+    }
+
+    public static void reliefOutline(GasReleaseContext context) {
+        if (!(context.level() instanceof ServerLevel level)) {
+            return;
+        }
+
+        Pending pending = PENDING.computeIfAbsent(level, ignored -> new Pending());
+        long pressurePa = GasPressureLimits.clampToHardLimit(context.sourcePressurePa().orElse(GasPressure.REFERENCE_PRESSURE_PA));
+        GasStack gas = context.gas();
+        pending.reliefOutlines.merge(context.sourcePos(), new ReliefOutline(pressurePa, gas.getHint(), gas.getAmount()), ReliefOutline::merge);
     }
 
     static void synchronizePosition(ItemEntity item) {
@@ -106,21 +120,25 @@ public final class GasFlowForces {
                 source.collect(level, multiplier, targets);
             }
         }
+
         if (CCBConfig.server().gas.intakeSuction.enableIntakeSuction.get()) {
-            for (Entry<Inlet, GasIntakeFlow> entry : pending.intakes.entrySet()) {
-                GasIntakeFlow flow = entry.getValue();
+            for (GasIntakeFlow flow : pending.intakes.values()) {
                 flow.collect(level, targets);
-                Inlet inlet = entry.getKey();
-                GasIntakeOutlinePacket.send(level, inlet.pos(), inlet.direction(), flow.getAmount());
             }
         }
+
         for (Entry<Entity, GasFlowTarget> entry : targets.entrySet()) {
             entry.getValue().apply(entry.getKey());
         }
+
         for (Entry<Outlet, Outline> entry : pending.outlines.entrySet()) {
             Outlet outlet = entry.getKey();
             Outline outline = entry.getValue();
             GasReleaseHandlers.showOutline(level, outlet.pos(), outlet.direction(), outline.area(), outline.color(), outline.amount(), outline.continuous());
+        }
+        for (Entry<BlockPos, ReliefOutline> entry : pending.reliefOutlines.entrySet()) {
+            ReliefOutline relief = entry.getValue();
+            OpenPipeOutlinePacket.send(level, entry.getKey(), null, Optional.of(relief.color), relief.pressurePa, relief.amount);
         }
     }
 
@@ -140,9 +158,17 @@ public final class GasFlowForces {
 
     private record Outline(GasReleaseArea area, int color, long amount, boolean continuous) {}
 
+    private record ReliefOutline(long pressurePa, int color, long amount) {
+        private ReliefOutline merge(ReliefOutline next) {
+            ReliefOutline largest = pressurePa > next.pressurePa ? this : next;
+            return new ReliefOutline(largest.pressurePa, largest.color, BoundedMath.saturatedAdd(amount, next.amount));
+        }
+    }
+
     private static final class Pending {
         private final Map<Outlet, GasReleaseFlow> releases = new LinkedHashMap<>();
         private final Map<Inlet, GasIntakeFlow> intakes = new LinkedHashMap<>();
         private final Map<Outlet, Outline> outlines = new LinkedHashMap<>();
+        private final Map<BlockPos, ReliefOutline> reliefOutlines = new LinkedHashMap<>();
     }
 }

@@ -21,27 +21,25 @@ final class AirtightManometerDisplay {
         this.manometer = manometer;
     }
 
-    boolean addToGoggleTooltip(List<Component> tooltip) {
+    void appendReadings(List<Component> tooltip) {
         if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
-            return false;
+            return;
         }
 
         boolean overpressure = GasPressureLimits.isOverpressure(manometer.getMaxPressurePa());
-        CCBLang.translate("gui.airtight_manometer").forGoggles(tooltip);
-        CCBLang.translate("gui.airtight_manometer.max_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.translate("gui.airtight_manometer.max_pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         long maximum = manometer.getAverageMaxPressurePa();
         long difference = manometer.getAverageDifferencePa();
         if (maximum < 0 || difference < 0) {
-            CCBLang.text("--").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
-            CCBLang.translate("gui.gas_pipe.pressure_difference").style(ChatFormatting.GRAY).forGoggles(tooltip);
-            CCBLang.text("--").style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
-            return true;
+            CCBLang.text("--").style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+            CCBLang.translate("gui.gas_pipe.pressure_difference").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+            CCBLang.text("--").style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+            return;
         }
 
         ChatFormatting pressureColor = overpressure ? ChatFormatting.RED : ChatFormatting.GOLD;
-        CCBLang.text(GasPressure.formatAtm(maximum)).style(pressureColor).forGoggles(tooltip, 1);
-        CCBLang.translate("gui.gas_pipe.pressure_difference").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.text(GasPressure.formatAtm(difference)).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
-        return true;
+        CCBLang.text(GasPressure.formatAtm(maximum)).style(pressureColor).forGoggles(tooltip, 2);
+        CCBLang.translate("gui.gas_pipe.pressure_difference").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CCBLang.text(GasPressure.formatAtm(difference)).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
     }
 }

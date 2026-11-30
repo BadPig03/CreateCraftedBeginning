@@ -24,6 +24,6 @@ public final class GasCapabilities {
     }
 
     public static boolean hasBlockHandler(BlockGetter level, BlockPos pos, Direction side) {
-        return level instanceof Level serverLevel && serverLevel.getCapability(BLOCK, pos, side) != null;
+        return level instanceof Level world && world.getCapability(BLOCK, pos, side) != null;
     }
 }

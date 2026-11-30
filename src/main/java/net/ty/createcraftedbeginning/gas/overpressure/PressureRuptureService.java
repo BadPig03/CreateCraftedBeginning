@@ -9,6 +9,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.config.CCBGas.PressureRupture;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
 
@@ -31,12 +32,13 @@ public final class PressureRuptureService {
     }
 
     private static void createMechanicalBlast(Level level, BlockPos rupturePos) {
-        float explosionStrength = Math.max(0, CCBConfig.server().gas.pressureRupture.explosionStrength.getF());
+        PressureRupture ruptureConfig = CCBConfig.server().gas.pressureRupture;
+        float explosionStrength = Math.max(0, ruptureConfig.explosionStrength.getF());
         if (explosionStrength <= 0) {
             return;
         }
 
-        ExplosionInteraction interaction = CCBConfig.server().gas.pressureRupture.explosionDamagesSurroundingBlocks.get() ? ExplosionInteraction.BLOCK : ExplosionInteraction.NONE;
+        ExplosionInteraction interaction = ruptureConfig.explosionDamagesSurroundingBlocks.get() ? ExplosionInteraction.BLOCK : ExplosionInteraction.NONE;
         level.explode(null, rupturePos.getX() + 0.5, rupturePos.getY() + 0.5, rupturePos.getZ() + 0.5, explosionStrength, false, interaction);
     }
 

@@ -5,9 +5,11 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -24,6 +26,15 @@ final class TeslaTurbineGasHandler implements GasPressureBoundary {
         this.turbine = turbine;
         this.flowMeter = flowMeter;
         this.clockwise = clockwise;
+    }
+
+    @Override
+    public @Nullable GasTransferSnapshot captureTransferSnapshot() {
+        if (turbine.getLevel() == null || turbine.getLevel().isClientSide || turbine.isRemoved()) {
+            return null;
+        }
+
+        return flowMeter.beforeFill();
     }
 
     @Override

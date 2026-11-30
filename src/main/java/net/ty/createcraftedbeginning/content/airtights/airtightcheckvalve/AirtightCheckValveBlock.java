@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraft.world.ticks.TickPriority;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.network.DirectionalGasPipe;
@@ -41,20 +40,7 @@ public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<Air
         registerDefaultState(defaultBlockState().setValue(INVERTED, false).setValue(DIRECTIONAL_FACING, DirectionalFacing.NULL));
     }
 
-    static boolean isInputSide(BlockState state, Direction direction) {
-        if (state.getValue(AXIS) != direction.getAxis()) {
-            return false;
-        }
-
-        boolean isPositiveDirection = direction.getAxisDirection() == AxisDirection.POSITIVE;
-        return isPositiveDirection != state.getValue(INVERTED);
-    }
-
-    static boolean isOutputSide(BlockState state, Direction direction) {
-        return state.getValue(AXIS) == direction.getAxis() && !isInputSide(state, direction);
-    }
-
-    private static Direction getOutputDirection(BlockState state) {
+    public static Direction getOutputDirection(BlockState state) {
         AxisDirection axisDirection = state.getValue(INVERTED) ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE;
         return Direction.fromAxisAndDirection(state.getValue(AXIS), axisDirection);
     }
@@ -100,7 +86,6 @@ public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<Air
 
         BlockPos pos = context.getClickedPos();
         level.setBlockAndUpdate(pos, state.setValue(INVERTED, !state.getValue(INVERTED)));
-        level.scheduleTick(pos, this, 1, TickPriority.HIGH);
         IWrenchable.playRotateSound(level, pos);
         return InteractionResult.SUCCESS;
     }

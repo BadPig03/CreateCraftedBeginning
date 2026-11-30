@@ -26,6 +26,7 @@ public record GasInventorySummary(long amount, long capacity) {
             totalAmount = BoundedMath.saturatedAdd(totalAmount, tankAmount);
             totalCapacity = BoundedMath.saturatedAdd(totalCapacity, tankCapacity);
         }
+
         return new GasInventorySummary(totalAmount, totalCapacity);
     }
 }

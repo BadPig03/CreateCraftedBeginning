@@ -59,7 +59,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         return GasStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_GAS));
     }
 
-    private static long getExcessAmount(GasTankLimits candidateLimits, GasStack contents) {
+    private static long calculateExcessAmount(GasTankLimits candidateLimits, GasStack contents) {
         return Math.max(0, contents.getAmount() - candidateLimits.maxAmount());
     }
 
@@ -227,13 +227,15 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
 
             combinedResource.grow(resource.getAmount());
         }
+
         if (combinedResource.isEmpty()) {
             return AtomicFillResult.SUCCESS;
         }
 
+        long requestedAmount = combinedResource.getAmount();
         GasPressureTransferEndpoint target = GasPressureTransferEndpoint.compartment(this);
-        long transferableAmount = GasPressureFillService.getTransferableAmount(target, combinedResource, combinedResource.getAmount(), sourcePressurePa);
-        if (transferableAmount != combinedResource.getAmount()) {
+        long transferableAmount = GasPressureFillService.getTransferableAmount(target, combinedResource, requestedAmount, sourcePressurePa);
+        if (transferableAmount != requestedAmount) {
             return AtomicFillResult.REJECTED;
         }
 
@@ -242,8 +244,8 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         }
 
         GasTankState stateSnapshot = snapshot();
-        long filledAmount = target.executeFill(combinedResource, combinedResource.getAmount(), sourcePressurePa);
-        if (filledAmount == combinedResource.getAmount()) {
+        long filledAmount = target.executeFill(combinedResource, requestedAmount, sourcePressurePa);
+        if (filledAmount == requestedAmount) {
             return AtomicFillResult.SUCCESS;
         }
 
@@ -260,7 +262,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
     }
 
     public boolean canContain(GasTankLimits candidateLimits, GasStack contents) {
-        return isCandidateGasValid(contents) && getExcessAmount(candidateLimits, contents) == 0;
+        return isCandidateGasValid(contents) && calculateExcessAmount(candidateLimits, contents) == 0;
     }
 
     public GasTankMutationResult tryReplaceContents(GasStack contents) {
@@ -289,6 +291,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         long retainedAmount = Math.min(loadedGas.getAmount(), getMaxAmount());
         GasStack retainedGas = retainedAmount <= 0 ? GasStack.EMPTY : loadedGas.copyWithAmount(retainedAmount);
         applyCandidate(limits, retainedGas, false).requireAccepted();
+
         long excessAmount = loadedGas.getAmount() - retainedAmount;
         if (excessAmount <= 0) {
             return GasStack.EMPTY;
@@ -319,7 +322,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
             return GasTankMutationResult.invalidGas();
         }
 
-        long excessAmount = getExcessAmount(candidateLimits, candidateGas);
+        long excessAmount = calculateExcessAmount(candidateLimits, candidateGas);
         if (excessAmount > 0) {
             return GasTankMutationResult.exceedsPressureLimit(excessAmount);
         }
@@ -333,6 +336,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         if (notifyChange) {
             onStateChanged();
         }
+
         return GasTankMutationResult.applied();
     }
 
@@ -341,15 +345,13 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
     }
 
     private long getFillableAmount(GasStack resource) {
-        if (gas.isEmpty()) {
-            return Math.min(getMaxAmount(), resource.getAmount());
-        }
-
-        if (!GasStack.isSameGasSameComponents(gas, resource)) {
+        boolean empty = gas.isEmpty();
+        if (!empty && !GasStack.isSameGasSameComponents(gas, resource)) {
             return 0;
         }
 
-        return Math.min(getRemainingAmount(), resource.getAmount());
+        long space = empty ? getMaxAmount() : getRemainingAmount();
+        return Math.min(space, resource.getAmount());
     }
 
     private long fillEmptyTank(GasStack resource) {

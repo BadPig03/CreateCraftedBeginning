@@ -7,16 +7,16 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class AxisGasTransportBehaviour extends GasTransportBehaviour {
-    protected AxisGasTransportBehaviour(SmartBlockEntity blockEntity) {
+public final class AxisGasTransportBehaviour extends PassivePipeTransportBehaviour {
+    public AxisGasTransportBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
     }
+
 
     @Override
     public boolean canConnectOnFace(BlockState state, Direction direction) {

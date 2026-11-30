@@ -8,19 +8,21 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Vec3i;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
-
-import java.util.EnumSet;
-import java.util.Set;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.EnumSet;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -34,21 +36,25 @@ public final class GasPlacementHelper {
             BlockPos adjacentPos = pos.relative(direction);
             BlockState adjacentState = level.getBlockState(adjacentPos);
             Direction oppositeDirection = direction.getOpposite();
-            if (adjacentState.getBlock() instanceof AirtightPipeBlock) {
+            Block adjacentBlock = adjacentState.getBlock();
+            if (adjacentBlock instanceof AirtightPipeBlock) {
                 BracketedBlockEntityBehaviour bracket = BlockEntityBehaviour.get(level, adjacentPos, BracketedBlockEntityBehaviour.TYPE);
                 boolean fixed = adjacentState.getValue(AirtightPipeBlock.CASED) || bracket != null && bracket.isBracketPresent();
-                if (!fixed || AirtightPipeConnections.isOpen(adjacentState, oppositeDirection)) {
-                    directions.add(direction);
+                if (fixed && !AirtightPipeConnections.isOpen(adjacentState, oppositeDirection)) {
+                    continue;
                 }
+
+                directions.add(direction);
                 continue;
             }
 
-            if (!(adjacentState.getBlock() instanceof GasConnectable connectable && connectable.canConnectOnFace(adjacentPos, adjacentState, oppositeDirection)) && !GasCapabilities.hasBlockHandler(level, adjacentPos, oppositeDirection)) {
+            if (!(adjacentBlock instanceof GasConnectable connectable && connectable.canConnectOnFace(adjacentPos, adjacentState, oppositeDirection)) && !GasCapabilities.hasBlockHandler(level, adjacentPos, oppositeDirection)) {
                 continue;
             }
 
             directions.add(direction);
         }
+
         return directions;
     }
 
@@ -57,6 +63,7 @@ public final class GasPlacementHelper {
         for (Direction direction : directions) {
             axes.add(direction.getAxis());
         }
+
         return axes;
     }
 
@@ -87,6 +94,7 @@ public final class GasPlacementHelper {
 
             preferred = side;
         }
+
         return preferred;
     }
 
@@ -95,7 +103,8 @@ public final class GasPlacementHelper {
     }
 
     public static Direction choosePumpFacing(BlockPlaceContext context, boolean alignShaft) {
-        boolean sneaking = context.getPlayer() != null && context.getPlayer().isShiftKeyDown();
+        Player player = context.getPlayer();
+        boolean sneaking = player != null && player.isShiftKeyDown();
         Direction looking = context.getNearestLookingDirection();
         if (sneaking) {
             return looking;
@@ -105,18 +114,16 @@ public final class GasPlacementHelper {
         Direction facing = target;
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
-        Direction shaft = null;
-        if (alignShaft) {
-            shaft = getPreferredShaft(level, pos);
-        }
-        if (alignShaft && shaft != null) {
+        Direction shaft = alignShaft ? getPreferredShaft(level, pos) : null;
+        if (shaft != null) {
             facing = shaft.getOpposite();
         }
 
         Direction best = null;
         int bestDistance = Integer.MAX_VALUE;
+        Vec3i targetNormal = target.getNormal();
         for (Direction side : getConnectableDirections(level, pos)) {
-            int distance = side.getNormal().distManhattan(target.getNormal());
+            int distance = side.getNormal().distManhattan(targetNormal);
             if (distance > bestDistance) {
                 continue;
             }
@@ -124,6 +131,7 @@ public final class GasPlacementHelper {
             bestDistance = distance;
             best = side;
         }
+
         if (best != null && best.getAxis() != target.getAxis()) {
             return best;
         }

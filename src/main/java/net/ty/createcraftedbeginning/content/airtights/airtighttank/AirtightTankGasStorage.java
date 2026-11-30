@@ -1,16 +1,19 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighttank;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -41,10 +44,20 @@ final class AirtightTankGasStorage {
 
     void refreshCapability() {
         owner.invalidateGasCapabilities();
+        if (!(owner.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+
+        SegmentGasNetworkRuntime.connectionChanged(level, owner.getBlockPos());
     }
 
     void invalidate() {
         owner.invalidateGasCapabilities();
+        if (!(owner.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+
+        SegmentGasNetworkRuntime.connectionChanged(level, owner.getBlockPos());
     }
 
     void onTankStateChanged() {
@@ -57,15 +70,14 @@ final class AirtightTankGasStorage {
             return;
         }
 
+        if (level instanceof ServerLevel serverLevel && tankInventory != null && tankInventory.getTanks() == 1) {
+            SegmentGasNetworkRuntime.portStorageChanged(serverLevel, owner.getBlockPos(), tankInventory.getPressureCompartment(0).getCompartmentIdentity());
+        }
+
         owner.notifyUpdate();
     }
 
     private final class ControllerAwareGasHandler implements GasStorageHandler {
-        @Override
-        public boolean usesStandardPipePort() {
-            return true;
-        }
-
         @Override
         public GasPressureCompartment getPressureCompartment(int tank) {
             return resolveHandler().getPressureCompartment(tank);
@@ -142,11 +154,7 @@ final class AirtightTankGasStorage {
             }
 
             if (owner.isController()) {
-                if (tankInventory == null) {
-                    return EMPTY_HANDLER;
-                }
-
-                return tankInventory;
+                return Objects.requireNonNullElse(tankInventory, EMPTY_HANDLER);
             }
 
             AbstractAirtightTankBlockEntity controllerTank = owner.getControllerBE();

@@ -74,6 +74,7 @@ public final class GasUnitsTooltips {
             for (Component line : gasStack.getGasType().getTooltip(gasStack)) {
                 CCBLang.builder().add(line).forGoggles(tooltip, indent);
             }
+
             tooltip.add(CommonComponents.EMPTY);
             CCBLang.translate("gui.gas_container.amount").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
             if (infinite) {
@@ -83,6 +84,7 @@ public final class GasUnitsTooltips {
                 CCBLang.text(GasUnitFormat.format(gasStack.getAmount())).style(ChatFormatting.GOLD).forGoggles(tooltip, indent + 1);
             }
         }
+
         if (includeCapacity) {
             CCBLang.translate("gui.gas_container.capacity").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
             if (infinite) {
@@ -92,6 +94,7 @@ public final class GasUnitsTooltips {
                 CCBLang.text(GasUnitFormat.format(handler.getTankMaxAmount(tank))).style(ChatFormatting.GOLD).forGoggles(tooltip, indent + 1);
             }
         }
+
         if (!includePressure) {
             return;
         }

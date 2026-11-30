@@ -12,6 +12,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.functionalstorage.ControllerGasHandler;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasConnectedDrawersAccess;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasControllerAccess;
+import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -20,11 +21,12 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(value = StorageControllerTile.class, remap = false)
-public abstract class StorageControllerTileMixin implements GasControllerAccess {
+public abstract class StorageControllerTileMixin implements GasControllerAccess, GasContactDependencies {
     @Shadow
     protected ConnectedDrawers connectedDrawers;
 
@@ -34,6 +36,13 @@ public abstract class StorageControllerTileMixin implements GasControllerAccess 
     @Override
     public GasHandler ccb$getGasHandler() {
         return ccb$gasHandler;
+    }
+
+    @Override
+    public void collectGasContactDependencies(Consumer<BlockPos> watch) {
+        for (long packed : connectedDrawers.getConnectedDrawers()) {
+            watch.accept(BlockPos.of(packed));
+        }
     }
 
     @Inject(method = "<init>", at = @At("TAIL"))

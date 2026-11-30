@@ -8,7 +8,6 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
-import net.ty.createcraftedbeginning.gas.network.math.GasPressureTransferMath;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -28,6 +27,7 @@ public final class GasPressureFillService {
 
             return false;
         }
+
         return true;
     }
 
@@ -49,21 +49,23 @@ public final class GasPressureFillService {
                     continue;
                 }
 
-                Optional<GasPressureTransferEndpoint> endpoint = GasPressureTransferEndpoint.tryHandler(target, tankIndex);
-                if (endpoint.isEmpty()) {
+                Optional<GasPressureTransferEndpoint> resolved = GasPressureTransferEndpoint.tryHandler(target, tankIndex);
+                if (resolved.isEmpty()) {
                     continue;
                 }
 
-                long transferableAmount = getTransferableAmount(endpoint.get(), resource, remainingAmount, sourcePressurePa);
+                GasPressureTransferEndpoint endpoint = resolved.get();
+                long transferableAmount = getTransferableAmount(endpoint, resource, remainingAmount, sourcePressurePa);
                 if (transferableAmount <= 0) {
                     continue;
                 }
 
-                long filledAmount = endpoint.get().executeFill(resource, transferableAmount, sourcePressurePa);
-                filledAmount = Mth.clamp(filledAmount, 0L, transferableAmount);
+                long filledAmount = endpoint.executeFill(resource, transferableAmount, sourcePressurePa);
+                filledAmount = Mth.clamp(filledAmount, 0, transferableAmount);
                 remainingAmount -= filledAmount;
             }
         }
+
         return remainingAmount == 0;
     }
 

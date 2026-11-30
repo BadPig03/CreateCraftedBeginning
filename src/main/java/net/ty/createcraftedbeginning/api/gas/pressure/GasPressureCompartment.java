@@ -92,11 +92,11 @@ public interface GasPressureCompartment extends GasHandler {
         return predictTransferLimits(gas, prediction.getGas(this).getAmount());
     }
 
-    record PredictedTransferLimits(long drainLimit, long fillLimit) {}
-
     default PressureModel getPressureModel() {
         return PressureModel.VARIABLE;
     }
+
+    record PredictedTransferLimits(long drainLimit, long fillLimit) {}
 
     enum PressureModel {
         VARIABLE,

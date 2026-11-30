@@ -57,6 +57,7 @@ public class GasBuilder {
         if (tags == null) {
             tags = new HashSet<>();
         }
+
         tags.add(tag);
         return this;
     }

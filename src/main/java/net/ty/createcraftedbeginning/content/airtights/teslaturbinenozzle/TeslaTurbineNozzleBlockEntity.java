@@ -12,16 +12,18 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
+import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageObservationSource {
+public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageObservationSource, GasContactDependencies {
     private final TeslaTurbineNozzleConnection connection;
     private final TeslaTurbineNozzleTooltip tooltip;
 
@@ -38,6 +40,11 @@ public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements I
     @Override
     public TeslaTurbineNozzleBlockEntity getGasStorageOwner() {
         return this;
+    }
+
+    @Override
+    public void collectGasContactDependencies(Consumer<BlockPos> watch) {
+        connection.collectDependencies(watch);
     }
 
     @Override

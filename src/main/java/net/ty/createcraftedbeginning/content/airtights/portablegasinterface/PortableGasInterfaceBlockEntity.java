@@ -7,6 +7,7 @@ import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObser
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,7 +16,9 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -26,7 +29,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlockEntity implements ThresholdSwitchObservable {
     private final PortableGasInterfaceDisplay display;
-    private GasStorageHandler capability;
+    private PortableGasInterfaceGasHandler capability;
 
     public PortableGasInterfaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -44,9 +47,10 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
             return;
         }
 
-        capability = new InterfaceGasHandler(mountedStorage.ccb$getGasStorage());
+        capability = new PortableGasInterfaceGasHandler(this, mountedStorage.ccb$getGasStorage(), contraption);
         invalidateCapability();
         super.startTransferringTo(contraption, distance);
+        connectionChanged();
     }
 
     @Override
@@ -54,6 +58,36 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
         capability = createEmptyHandler();
         invalidateCapability();
         super.stopTransferring();
+        connectionChanged();
+    }
+
+    @Override
+    public void tick() {
+        boolean connected = isConnected();
+        super.tick();
+        if (connectedEntity != null && connected != isConnected()) {
+            connectionChanged();
+        }
+    }
+
+    private void connectionChanged() {
+        if (level instanceof ServerLevel server) {
+            SegmentGasNetworkRuntime.connectionChanged(server, worldPosition);
+        }
+    }
+
+    public @Nullable GasPressureCompartment getDockedCompartment(int slot) {
+        if (slot < 0 || slot >= capability.getTanks()) {
+            return null;
+        }
+
+        return capability.localCompartment(slot);
+    }
+
+    public void transferCommitted(GasStorageHandler session, Object inventory) {
+        if (session instanceof PortableGasInterfaceGasHandler handler) {
+            handler.transferCommitted(inventory);
+        }
     }
 
     @Override
@@ -138,13 +172,7 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
         onContentTransferred();
     }
 
-    private GasStorageHandler createEmptyHandler() {
-        return new InterfaceGasHandler(new GasTank(0));
-    }
-
-    private class InterfaceGasHandler extends PortableGasInterfaceGasHandler {
-        private InterfaceGasHandler(GasStorageHandler wrapped) {
-            super(PortableGasInterfaceBlockEntity.this, wrapped);
-        }
+    private PortableGasInterfaceGasHandler createEmptyHandler() {
+        return new PortableGasInterfaceGasHandler(this, new GasTank(0), null);
     }
 }

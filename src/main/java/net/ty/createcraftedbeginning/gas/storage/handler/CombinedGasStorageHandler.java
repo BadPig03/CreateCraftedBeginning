@@ -8,8 +8,8 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressurePrediction;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import org.jetbrains.annotations.NotNull;
@@ -134,13 +134,14 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 continue;
             }
 
+            long partAmount = part.getAmount();
             if (total.isEmpty()) {
                 total = part.copy();
             }
             else {
-                total.grow(part.getAmount());
+                total.grow(partAmount);
             }
-            remaining -= part.getAmount();
+            remaining -= partAmount;
         }
 
         return total;
@@ -159,31 +160,35 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 break;
             }
 
+            boolean hasTotal = !total.isEmpty();
             GasStack preview;
-            if (total.isEmpty()) {
+            if (!hasTotal) {
                 preview = handler.drain(remaining, GasAction.SIMULATE);
             }
             else {
                 preview = handler.drain(total.copyWithAmount(remaining), GasAction.SIMULATE);
             }
-            if (preview.isEmpty() || !total.isEmpty() && !GasStack.isSameGasSameComponents(preview, total)) {
+
+            if (preview.isEmpty() || hasTotal && !GasStack.isSameGasSameComponents(preview, total)) {
                 continue;
             }
 
             GasStack request = preview.copyWithAmount(Math.min(remaining, preview.getAmount()));
             GasStack part = action.simulate() ? request : handler.drain(request, GasAction.EXECUTE);
-            if (part.isEmpty() || !total.isEmpty() && !GasStack.isSameGasSameComponents(part, total)) {
+            if (part.isEmpty() || hasTotal && !GasStack.isSameGasSameComponents(part, total)) {
                 continue;
             }
 
-            if (total.isEmpty()) {
+            long partAmount = part.getAmount();
+            if (!hasTotal) {
                 total = part.copy();
             }
             else {
-                total.grow(part.getAmount());
+                total.grow(partAmount);
             }
-            remaining -= part.getAmount();
+            remaining -= partAmount;
         }
+
         return total;
     }
 
@@ -224,7 +229,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 }
 
                 long filledIntoCurrent = handler.fill(remaining, action);
-                filledIntoCurrent = Mth.clamp(filledIntoCurrent, 0L, remaining.getAmount());
+                filledIntoCurrent = Mth.clamp(filledIntoCurrent, 0, remaining.getAmount());
                 remaining.shrink(filledIntoCurrent);
                 filled = BoundedMath.saturatedAdd(filled, filledIntoCurrent);
                 if (remaining.isEmpty()) {
@@ -238,6 +243,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 return filled;
             }
         }
+
         return filled;
     }
 
@@ -265,6 +271,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
             return i;
         }
+
         return -1;
     }
 
@@ -328,6 +335,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
             if (enforceVariety && amount == 0 && fill > 0 && fill(gas.copyWithAmount(1), GasAction.SIMULATE) == 0) {
                 fill = 0;
             }
+
             return new PredictedTransferLimits(drain, fill);
         }
 
@@ -356,6 +364,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
                 return new PredictedTransferLimits(drain, 0);
             }
+
             for (int earlierTank = 0; earlierTank < tank; earlierTank++) {
                 PredictedTransferLimits earlier = getPressureCompartment(earlierTank).predictTransferLimits(gas, prediction);
                 if (earlier == null) {
@@ -368,6 +377,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
                 return new PredictedTransferLimits(drain, 0);
             }
+
             return new PredictedTransferLimits(drain, fill);
         }
 
@@ -423,6 +433,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                     return 0;
                 }
             }
+
             return delegate.fill(resource, action);
         }
 

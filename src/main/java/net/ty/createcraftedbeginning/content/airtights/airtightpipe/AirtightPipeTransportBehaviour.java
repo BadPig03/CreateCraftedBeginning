@@ -6,20 +6,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class AirtightPipeTransportBehaviour extends GasTransportBehaviour {
+final class AirtightPipeTransportBehaviour extends PassivePipeTransportBehaviour {
     AirtightPipeTransportBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
-    }
-
-    @Override
-    public boolean isOrdinaryPressurePipe() {
-        return true;
     }
 
     @Override
@@ -42,8 +36,4 @@ final class AirtightPipeTransportBehaviour extends GasTransportBehaviour {
         return AirtightPipeConnections.isOpen(state, direction);
     }
 
-    @Override
-    protected long getFlowResistanceUnits(BlockState state, Direction entryFace, Direction exitFace) {
-        return 0;
-    }
 }

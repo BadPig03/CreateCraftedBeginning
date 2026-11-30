@@ -23,6 +23,9 @@ import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandler;
+import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
+import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureReadoutSource;
@@ -32,11 +35,12 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
+public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, GasStorageObservationSource, GasContactDependencies, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
     private final AirtightFractionationTowerSerialization serialization;
     private final AirtightFractionationTowerStructureManager structureManager;
     private final AirtightFractionationTowerTooltipBuilder tooltipBuilder;
@@ -59,11 +63,41 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(ItemHandler.BLOCK, CCBBlockEntities.AIRTIGHT_FRACTIONATION_TOWER.get(), (be, direction) -> be.getItemCapability());
         event.registerBlockEntity(FluidHandler.BLOCK, CCBBlockEntities.AIRTIGHT_FRACTIONATION_TOWER.get(), (be, direction) -> be.getFluidCapability());
-        event.registerBlockEntity(GasCapabilities.BLOCK, CCBBlockEntities.AIRTIGHT_FRACTIONATION_TOWER.get(), (be, direction) -> be.getGasCapability());
+        event.registerBlockEntity(GasCapabilities.BLOCK, CCBBlockEntities.AIRTIGHT_FRACTIONATION_TOWER.get(), (be, direction) -> be.findGasPortHandler());
     }
 
     public static void transformStructureNbt(CompoundTag tag, UnaryOperator<BlockPos> transform) {
         AirtightFractionationTowerSerialization.transformStructureNbt(tag, transform);
+    }
+
+    @Override
+    public @Nullable GasStorageHandler findGasPortHandler() {
+        AirtightFractionationTowerBlockEntity controller = findLayerController();
+        if (controller == null) {
+            return null;
+        }
+
+        return controller.inventory.getGases();
+    }
+
+    @Override
+    public @Nullable AirtightFractionationTowerBlockEntity getGasStorageOwner() {
+        return findLayerController();
+    }
+
+    @Override
+    public void collectGasContactDependencies(Consumer<BlockPos> watch) {
+        BlockPos towerOrigin = origin;
+        if (towerOrigin == null) {
+            return;
+        }
+
+        BlockPos center = layerCenter(towerOrigin);
+        if (worldPosition.equals(center)) {
+            return;
+        }
+
+        watch.accept(center);
     }
 
     @Override
@@ -125,11 +159,12 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
 
     @Override
     public InventoryIdentifier getGasInventoryIdentifier(Direction direction) {
-        if (origin == null) {
+        BlockPos towerOrigin = origin;
+        if (towerOrigin == null) {
             return new Single(worldPosition);
         }
 
-        return new Single(origin.offset(1, worldPosition.getY() - origin.getY(), 1));
+        return new Single(layerCenter(towerOrigin));
     }
 
     @Override
@@ -337,22 +372,18 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
         return controller.inventory.getFluids();
     }
 
-    @Nullable GasStorageHandler getGasCapability() {
-        AirtightFractionationTowerBlockEntity controller = findLayerController();
-        if (controller == null) {
-            return null;
-        }
-
-        return controller.inventory.getGases();
+    private BlockPos layerCenter(BlockPos towerOrigin) {
+        return towerOrigin.offset(1, worldPosition.getY() - towerOrigin.getY(), 1);
     }
 
     private @Nullable AirtightFractionationTowerBlockEntity findLayerController() {
-        if (origin == null || level == null || isRemoved()) {
+        BlockPos towerOrigin = origin;
+        if (towerOrigin == null || level == null || isRemoved()) {
             return null;
         }
 
-        BlockPos center = origin.offset(1, worldPosition.getY() - origin.getY(), 1);
-        if (!level.isLoaded(center) || !(level.getBlockEntity(center) instanceof AirtightFractionationTowerBlockEntity controller) || controller.isRemoved() || !origin.equals(controller.origin) || height != controller.height) {
+        BlockPos center = layerCenter(towerOrigin);
+        if (!level.isLoaded(center) || !(level.getBlockEntity(center) instanceof AirtightFractionationTowerBlockEntity controller) || controller.isRemoved() || !towerOrigin.equals(controller.origin) || height != controller.height) {
             return null;
         }
 

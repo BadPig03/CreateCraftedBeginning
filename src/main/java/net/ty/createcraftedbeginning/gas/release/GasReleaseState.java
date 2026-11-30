@@ -18,12 +18,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasReleaseState {
-    @Internal
-    public static final String COMPOUND_KEY_EFFECT_PROGRESS = "EffectProgress";
+    private static final String COMPOUND_KEY_EFFECT_PROGRESS = "EffectProgress";
     private static final String COMPOUND_KEY_EFFECT_COOLDOWN_UNTIL = "EffectCooldownUntil";
     private static final String COMPOUND_KEY_EFFECT_GAS = "EffectGas";
-    @Internal
-    public static final String COMPOUND_KEY_EFFECT_PRESSURE_PROFILE = "EffectPressureProfile";
+    private static final String COMPOUND_KEY_EFFECT_PRESSURE_PROFILE = "EffectPressureProfile";
 
     private GasStack effectGas = GasStack.EMPTY;
     private GameplayPressureProfile effectPressureProfile = GameplayPressureProfiles.NORMAL;
@@ -46,23 +44,28 @@ public final class GasReleaseState {
         }
 
         state.effectGas = gas.copyWithAmount(1);
-        state.effectPressureProfile = GameplayPressureProfileCompoundTags.read(tag, COMPOUND_KEY_EFFECT_PRESSURE_PROFILE);
-        long interval = GasReleaseHandlers.resolve(gas, state.effectPressureProfile).getEffectInterval(gas);
+        GameplayPressureProfile pressureProfile = GameplayPressureProfileCompoundTags.read(tag, COMPOUND_KEY_EFFECT_PRESSURE_PROFILE);
+        state.effectPressureProfile = pressureProfile;
+        long interval = GasReleaseHandlers.resolve(gas, pressureProfile).getEffectInterval(gas);
         state.effectProgress = Mth.clamp(progress, 0, interval - 1);
         return state;
     }
 
     public CompoundTag write(Provider provider) {
         CompoundTag tag = new CompoundTag();
-        if (effectCooldownUntil != Long.MIN_VALUE) {
-            tag.putLong(COMPOUND_KEY_EFFECT_COOLDOWN_UNTIL, effectCooldownUntil);
+        long cooldownUntil = effectCooldownUntil;
+        if (cooldownUntil != Long.MIN_VALUE) {
+            tag.putLong(COMPOUND_KEY_EFFECT_COOLDOWN_UNTIL, cooldownUntil);
         }
-        if (effectProgress <= 0 || effectGas.isEmpty()) {
+
+        long progress = effectProgress;
+        GasStack gas = effectGas;
+        if (progress <= 0 || gas.isEmpty()) {
             return tag;
         }
 
-        tag.putLong(COMPOUND_KEY_EFFECT_PROGRESS, effectProgress);
-        tag.put(COMPOUND_KEY_EFFECT_GAS, effectGas.saveOptional(provider));
+        tag.putLong(COMPOUND_KEY_EFFECT_PROGRESS, progress);
+        tag.put(COMPOUND_KEY_EFFECT_GAS, gas.saveOptional(provider));
         GameplayPressureProfileCompoundTags.write(tag, COMPOUND_KEY_EFFECT_PRESSURE_PROFILE, effectPressureProfile);
         return tag;
     }
@@ -106,24 +109,30 @@ public final class GasReleaseState {
         }
 
         GameplayPressureProfile pressureProfile = GameplayPressureProfiles.resolve(sourcePressurePa);
-        if (effectGas.isEmpty() || !GasStack.isSameGasSameComponents(effectGas, gas) || !effectPressureProfile.equals(pressureProfile)) {
+        GasStack previousGas = effectGas;
+        if (previousGas.isEmpty() || !GasStack.isSameGasSameComponents(previousGas, gas) || !effectPressureProfile.equals(pressureProfile)) {
             effectGas = gas.copyWithAmount(1);
             effectPressureProfile = pressureProfile;
             effectProgress = 0;
         }
 
         long remainder = amount % interval;
-        long remaining = interval - effectProgress;
-        boolean reachedEffectInterval = amount >= interval || remainder >= remaining;
-        effectProgress = remainder >= remaining ? remainder - remaining : effectProgress + remainder;
-        if (!reachedEffectInterval || lastEffectTick == gameTime || cooldownTicks > 1 && gameTime < effectCooldownUntil) {
+        long progress = effectProgress;
+        long remaining = interval - progress;
+        boolean wrapsProgress = remainder >= remaining;
+        boolean reachedEffectInterval = amount >= interval || wrapsProgress;
+        effectProgress = wrapsProgress ? remainder - remaining : progress + remainder;
+
+        boolean hasExtendedCooldown = cooldownTicks > 1;
+        if (!reachedEffectInterval || lastEffectTick == gameTime || hasExtendedCooldown && gameTime < effectCooldownUntil) {
             return false;
         }
 
         lastEffectTick = gameTime;
-        if (cooldownTicks > 1) {
+        if (hasExtendedCooldown) {
             effectCooldownUntil = gameTime + cooldownTicks;
         }
+
         return true;
     }
 }

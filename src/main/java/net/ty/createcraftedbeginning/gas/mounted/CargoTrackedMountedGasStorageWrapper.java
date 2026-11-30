@@ -20,6 +20,27 @@ public final class CargoTrackedMountedGasStorageWrapper extends MountedGasStorag
         this.changeListener = changeListener;
     }
 
+    private static void trackDrain(GasStack drained, GasAction action, Runnable changeListener) {
+        if (!action.execute() || drained.isEmpty()) {
+            return;
+        }
+
+        changeListener.run();
+    }
+
+    private static void trackFill(long filled, GasAction action, Runnable changeListener) {
+        if (!action.execute() || filled <= 0) {
+            return;
+        }
+
+        changeListener.run();
+    }
+
+    @Override
+    public void transferCommitted() {
+        changeListener.run();
+    }
+
     @Override
     public GasPressureCompartment getPressureCompartment(int tank) {
         return new CargoTrackedPressureCompartment(super.getPressureCompartment(tank), changeListener);
@@ -28,38 +49,22 @@ public final class CargoTrackedMountedGasStorageWrapper extends MountedGasStorag
     @Override
     public GasStack drain(GasStack resource, GasAction action) {
         GasStack drained = super.drain(resource, action);
-        trackDrain(drained, action);
+        trackDrain(drained, action, changeListener);
         return drained;
     }
 
     @Override
     public GasStack drain(long maxDrain, GasAction action) {
         GasStack drained = super.drain(maxDrain, action);
-        trackDrain(drained, action);
+        trackDrain(drained, action, changeListener);
         return drained;
     }
 
     @Override
     public long fill(GasStack resource, GasAction action) {
         long filled = super.fill(resource, action);
-        trackFill(filled, action);
+        trackFill(filled, action, changeListener);
         return filled;
-    }
-
-    private void trackDrain(GasStack drained, GasAction action) {
-        if (!action.execute() || drained.isEmpty()) {
-            return;
-        }
-
-        changeListener.run();
-    }
-
-    private void trackFill(long filled, GasAction action) {
-        if (!action.execute() || filled <= 0) {
-            return;
-        }
-
-        changeListener.run();
     }
 
     private static final class CargoTrackedPressureCompartment extends GasPressureCompartmentView {
@@ -78,45 +83,29 @@ public final class CargoTrackedMountedGasStorageWrapper extends MountedGasStorag
         @Override
         public GasStack drain(GasStack resource, GasAction action) {
             GasStack drained = super.drain(resource, action);
-            trackDrain(drained, action);
+            trackDrain(drained, action, changeListener);
             return drained;
         }
 
         @Override
         public GasStack drain(long maxDrain, GasAction action) {
             GasStack drained = super.drain(maxDrain, action);
-            trackDrain(drained, action);
+            trackDrain(drained, action, changeListener);
             return drained;
         }
 
         @Override
         public long fill(GasStack resource, GasAction action) {
             long filled = super.fill(resource, action);
-            trackFill(filled, action);
+            trackFill(filled, action, changeListener);
             return filled;
         }
 
         @Override
         public long restoreDrainedGas(GasStack resource, GasAction action) {
             long restored = super.restoreDrainedGas(resource, action);
-            trackFill(restored, action);
+            trackFill(restored, action, changeListener);
             return restored;
-        }
-
-        private void trackDrain(GasStack drained, GasAction action) {
-            if (!action.execute() || drained.isEmpty()) {
-                return;
-            }
-
-            changeListener.run();
-        }
-
-        private void trackFill(long filled, GasAction action) {
-            if (!action.execute() || filled <= 0) {
-                return;
-            }
-
-            changeListener.run();
         }
     }
 }

@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.gas.network;
 import com.simibubi.create.AllTags.AllBlockTags;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.utility.BlockHelper;
-import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -37,27 +36,6 @@ public final class GasConnectionResolver {
         return new AdjacentConnection(level, pos, side);
     }
 
-    public static @Nullable Direction getChangedNeighborFace(Level level, BlockPos pos, BlockPos neighborPos) {
-        if (level.isClientSide || !level.isLoaded(neighborPos)) {
-            return null;
-        }
-
-        BlockState neighborState = level.getBlockState(neighborPos);
-        if (neighborState.getBlock() instanceof GasConnectable connectable && !connectable.propagatesGasNeighborUpdates()) {
-            return null;
-        }
-
-        for (Direction direction : Iterate.directions) {
-            if (!pos.relative(direction).equals(neighborPos)) {
-                continue;
-            }
-
-            return direction;
-        }
-
-        return null;
-    }
-
     public static final class AdjacentConnection {
         private static final byte UNKNOWN = -1;
         private static final byte FALSE = 0;
@@ -82,10 +60,6 @@ public final class GasConnectionResolver {
             connectedFace = side.getOpposite();
         }
 
-        public BlockPos pos() {
-            return pos;
-        }
-
         @Nullable
         public GasTransportBehaviour behaviour() {
             if (!loaded) {
@@ -96,6 +70,7 @@ public final class GasConnectionResolver {
                 transportBehaviour = getTransportBehaviour(level, pos);
                 transportBehaviourResolved = true;
             }
+
             return transportBehaviour;
         }
 
@@ -104,6 +79,7 @@ public final class GasConnectionResolver {
                 GasTransportBehaviour adjacentBehaviour = behaviour();
                 transportConnection = adjacentBehaviour != null && adjacentBehaviour.canConnectOnFace(state, connectedFace) ? TRUE : FALSE;
             }
+
             return transportConnection == TRUE;
         }
 
@@ -115,6 +91,7 @@ public final class GasConnectionResolver {
             if (gasHandler == UNKNOWN) {
                 gasHandler = GasCapabilities.hasBlockHandler(level, pos, connectedFace) ? TRUE : FALSE;
             }
+
             return gasHandler == TRUE;
         }
 

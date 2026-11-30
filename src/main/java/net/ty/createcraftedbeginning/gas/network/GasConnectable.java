@@ -13,10 +13,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public interface GasConnectable {
     boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace);
 
-    default boolean propagatesGasNeighborUpdates() {
-        return true;
-    }
-
     default boolean blocksAtmosphere(BlockPos pos, BlockState state, Direction face) {
         return false;
     }

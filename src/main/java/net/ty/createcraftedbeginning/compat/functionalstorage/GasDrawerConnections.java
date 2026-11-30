@@ -3,11 +3,13 @@ package net.ty.createcraftedbeginning.compat.functionalstorage;
 import com.buuz135.functionalstorage.block.tile.StorageControllerTile;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasControllerAccess;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -64,6 +66,10 @@ public final class GasDrawerConnections {
 
             handlers.add(drawer.getGasHandler());
         }
+        if (this.handlers.equals(handlers)) {
+            return;
+        }
+
         this.handlers = List.copyOf(handlers);
         GasHandler handler = ((GasControllerAccess) controller).ccb$getGasHandler();
         if (!(handler instanceof ControllerGasHandler gasController)) {
@@ -71,5 +77,8 @@ public final class GasDrawerConnections {
         }
 
         gasController.refresh(this.handlers);
+        if (level instanceof ServerLevel server) {
+            SegmentGasNetworkRuntime.connectionChanged(server, controller.getBlockPos());
+        }
     }
 }

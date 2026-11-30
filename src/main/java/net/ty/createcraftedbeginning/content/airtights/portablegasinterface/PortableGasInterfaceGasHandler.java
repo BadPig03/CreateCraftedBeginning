@@ -1,12 +1,18 @@
 package net.ty.createcraftedbeginning.content.airtights.portablegasinterface;
 
+import com.simibubi.create.content.contraptions.Contraption;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.server.level.ServerLevel;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
+import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageWrapper;
+import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasPressureCompartmentView;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,18 +21,45 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-class PortableGasInterfaceGasHandler implements GasStorageHandler {
+final class PortableGasInterfaceGasHandler implements GasStorageHandler {
     private final PortableGasInterfaceBlockEntity gasInterface;
     private final GasStorageHandler wrapped;
+    private final @Nullable Contraption carrier;
 
-    PortableGasInterfaceGasHandler(PortableGasInterfaceBlockEntity gasInterface, GasStorageHandler wrapped) {
+    PortableGasInterfaceGasHandler(PortableGasInterfaceBlockEntity gasInterface, GasStorageHandler wrapped, @Nullable Contraption carrier) {
+        this.carrier = carrier;
         this.gasInterface = gasInterface;
         this.wrapped = wrapped;
     }
 
     @Override
     public GasPressureCompartment getPressureCompartment(int tankIndex) {
-        return new PortablePressureCompartment(wrapped.getPressureCompartment(tankIndex));
+        return new PortablePressureCompartment(wrapped.getPressureCompartment(tankIndex), false);
+    }
+
+    @Nullable GasPressureCompartment localCompartment(int slot) {
+        if (!(wrapped instanceof MountedGasStorageWrapper storage) || !canAccessStorage()) {
+            return null;
+        }
+
+        return new PortablePressureCompartment(storage.getTransferCompartment(slot), true);
+    }
+
+    private boolean ownsCargo() {
+        return carrier != null && carrier.entity != null && carrier.entity.isAlive() && carrier.entity.getContraption() == carrier
+            && carrier.entity.level() instanceof ServerLevel server && GasNetworkChunks.isLoaded(server, carrier.entity.blockPosition())
+            && carrier.getStorage() instanceof MountedGasStorageAccess storage && storage.ccb$getGasStorage() == wrapped;
+    }
+
+    void transferCommitted(Object inventory) {
+        if (wrapped instanceof MountedGasStorageWrapper storage) {
+            storage.transferCommitted();
+        }
+
+        if (canAccessStorage() && gasInterface.getLevel() instanceof ServerLevel server) {
+            gasInterface.onGasContentTransferred();
+            SegmentGasNetworkRuntime.portStorageChanged(server, gasInterface.getBlockPos(), inventory);
+        }
     }
 
     @Override
@@ -119,7 +152,8 @@ class PortableGasInterfaceGasHandler implements GasStorageHandler {
     }
 
     private boolean canAccessStorage() {
-        return gasInterface.canAccessGasStorage(this);
+        return !gasInterface.isRemoved() && gasInterface.getLevel() instanceof ServerLevel server && GasNetworkChunks.isLoaded(server, gasInterface.getBlockPos())
+            && ownsCargo() && gasInterface.canAccessGasStorage(this);
     }
 
     private void keepAliveIfTransferred(boolean didTransfer, GasAction action) {
@@ -128,16 +162,45 @@ class PortableGasInterfaceGasHandler implements GasStorageHandler {
         }
 
         gasInterface.onGasContentTransferred();
+        if (gasInterface.getLevel() instanceof ServerLevel server) {
+            SegmentGasNetworkRuntime.connectionChanged(server, gasInterface.getBlockPos());
+        }
     }
 
     private final class PortablePressureCompartment extends GasPressureCompartmentView {
-        private PortablePressureCompartment(GasPressureCompartment wrapped) {
+        private final boolean local;
+
+        private PortablePressureCompartment(GasPressureCompartment wrapped, boolean local) {
             super(wrapped);
+            this.local = local;
         }
 
         @Override
         public @Nullable GasTransferSnapshot captureTransferSnapshot() {
-            return null;
+            if (!local || !canAccessStorage()) {
+                return null;
+            }
+
+            GasTransferSnapshot snapshot = super.captureTransferSnapshot();
+            if (snapshot == null) {
+                return null;
+            }
+
+            return new GasTransferSnapshot() {
+                @Override
+                public void restore() {
+                    if (!ownsCargo()) {
+                        throw new IllegalStateException("The mounted gas inventory is no longer available for recovery.");
+                    }
+
+                    snapshot.restore();
+                }
+
+                @Override
+                public void afterRestore() {
+                    snapshot.afterRestore();
+                }
+            };
         }
 
         @Override
@@ -147,7 +210,7 @@ class PortableGasInterfaceGasHandler implements GasStorageHandler {
             }
 
             GasStack drainedGas = super.drain(resource, action);
-            keepAliveIfTransferred(!drainedGas.isEmpty(), action);
+            keepAliveIfTransferred(!local && !drainedGas.isEmpty(), action);
             return drainedGas;
         }
 
@@ -158,7 +221,7 @@ class PortableGasInterfaceGasHandler implements GasStorageHandler {
             }
 
             GasStack drainedGas = super.drain(maxDrain, action);
-            keepAliveIfTransferred(!drainedGas.isEmpty(), action);
+            keepAliveIfTransferred(!local && !drainedGas.isEmpty(), action);
             return drainedGas;
         }
 
@@ -169,14 +232,18 @@ class PortableGasInterfaceGasHandler implements GasStorageHandler {
             }
 
             long filledAmount = super.fill(resource, action);
-            keepAliveIfTransferred(filledAmount > 0, action);
+            keepAliveIfTransferred(!local && filledAmount > 0, action);
             return filledAmount;
         }
 
         @Override
         public long restoreDrainedGas(GasStack resource, GasAction action) {
+            if (!ownsCargo()) {
+                return 0;
+            }
+
             long restoredAmount = super.restoreDrainedGas(resource, action);
-            keepAliveIfTransferred(restoredAmount > 0, action);
+            keepAliveIfTransferred(!local && canAccessStorage() && restoredAmount > 0, action);
             return restoredAmount;
         }
     }

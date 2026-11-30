@@ -50,6 +50,7 @@ public final class GameplayPressureProfiles {
 
             resolved = profile;
         }
+
         return resolved;
     }
 
@@ -78,6 +79,16 @@ public final class GameplayPressureProfiles {
     public static boolean isRegistered(GameplayPressureProfile profile) {
         GameplayPressureProfile registered = state.profilesById().get(profile.id());
         return profile.equals(registered);
+    }
+
+    static void requireListedProfile(GameplayPressureProfile profile) {
+        if (!orderedProfiles().contains(profile)) {
+            throw unregisteredProfile(profile);
+        }
+    }
+
+    static IllegalArgumentException unregisteredProfile(GameplayPressureProfile profile) {
+        return new IllegalArgumentException("Gameplay pressure profile '" + profile.id() + "' with minimum pressure " + profile.minimumPressurePa() + " Pa is not registered.");
     }
 
     private static GameplayPressureProfile registerInternal(ResourceLocation id, long minimumPressurePa) {
@@ -120,7 +131,7 @@ public final class GameplayPressureProfiles {
             return;
         }
 
-        throw new IllegalArgumentException("Gameplay pressure profile '" + profile.id() + "' with minimum pressure " + profile.minimumPressurePa() + " Pa is not registered.");
+        throw unregisteredProfile(profile);
     }
 
     private record RegistryState(List<GameplayPressureProfile> orderedProfiles, Map<ResourceLocation, GameplayPressureProfile> profilesById) {}

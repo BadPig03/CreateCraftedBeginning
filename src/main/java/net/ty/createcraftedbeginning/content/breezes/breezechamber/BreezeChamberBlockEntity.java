@@ -24,15 +24,19 @@ import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
+import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.ChamberGasTank;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock.WindLevel;
+import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberGasProcessor.PortState;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.BaseChamberState;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.InactiveChamberState;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
+import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.lang.ref.WeakReference;
@@ -41,7 +45,7 @@ import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BreezeChamberBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider {
+public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider {
     private static final int LAZY_TICK_RATE = 20;
     private static Consumer<BreezeChamberBlockEntity> clientTicker = chamber -> {};
 
@@ -239,6 +243,15 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements IHaveG
 
     boolean hasTrainHat() {
         return trainHat;
+    }
+
+    @Override
+    public @Nullable GasStorageHandler findGasPortHandler() {
+        if (gasProcessor.portState() != PortState.OPEN) {
+            return null;
+        }
+
+        return tankBehaviour.getCapability();
     }
 
     boolean isControllerActive() {

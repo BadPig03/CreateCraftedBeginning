@@ -15,6 +15,7 @@ import org.jetbrains.annotations.Contract;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -41,6 +42,7 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
             tanks[tankIndex] = tankSegment;
             handlers[tankIndex] = tankSegment.tank;
         }
+
         capability = new InternalGasHandler(handlers, enforceVariety);
     }
 
@@ -129,19 +131,22 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
     }
 
     public GasTankState[] snapshotStates() {
-        GasTankState[] states = new GasTankState[tanks.length];
-        for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
+        int tankCount = tanks.length;
+        GasTankState[] states = new GasTankState[tankCount];
+        for (int tankIndex = 0; tankIndex < tankCount; tankIndex++) {
             states[tankIndex] = tanks[tankIndex].tank.snapshot();
         }
+
         return states;
     }
 
     public void validateStates(GasTankState[] replacementStates, int statesOffset) {
-        if (statesOffset < 0 || statesOffset + tanks.length > replacementStates.length) {
-            throw new IllegalArgumentException("Gas tank snapshot must contain " + tanks.length + " states at a non-negative offset; got offset " + statesOffset + " and snapshot length " + replacementStates.length + '.');
+        int tankCount = tanks.length;
+        if (statesOffset < 0 || statesOffset + tankCount > replacementStates.length) {
+            throw new IllegalArgumentException("Gas tank snapshot must contain " + tankCount + " states at a non-negative offset; got offset " + statesOffset + " and snapshot length " + replacementStates.length + '.');
         }
 
-        for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
+        for (int tankIndex = 0; tankIndex < tankCount; tankIndex++) {
             SmartGasTank tank = tanks[tankIndex].tank;
             GasTankState replacementState = replacementStates[statesOffset + tankIndex];
             GasTankLimits limits = replacementState.limits();
@@ -156,13 +161,14 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
 
     public void replaceStates(GasTankState[] replacementStates, int statesOffset) {
         validateStates(replacementStates, statesOffset);
+
         for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
             tanks[tankIndex].tank.tryApplyState(replacementStates[statesOffset + tankIndex]).requireAccepted();
         }
     }
 
     public SmartGasTank getPrimaryHandler() {
-        return getPrimaryTank().tank;
+        return tanks[0].tank;
     }
 
     public TankSegment[] getTanks() {
@@ -173,10 +179,6 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
         return (InternalGasHandler) capability;
     }
 
-    private TankSegment getPrimaryTank() {
-        return tanks[0];
-    }
-
     public class InternalGasHandler extends InternalGasHandlerBase {
         private InternalGasHandler(GasStorageHandler[] handlers, boolean enforceVariety) {
             super(handlers, enforceVariety);
@@ -184,6 +186,15 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
 
         @Override
         public AtomicFillResult tryFillAtomically(List<GasStack> resources, GasAction action) {
+            return fillAtomically(resources, action, () -> fillAll(resources));
+        }
+
+        @Override
+        public AtomicFillResult tryFillAtomicallyFromPressure(List<GasStack> resources, long sourcePressurePa, GasAction action) {
+            return fillAtomically(resources, action, () -> GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa));
+        }
+
+        private AtomicFillResult fillAtomically(List<GasStack> resources, GasAction action, BooleanSupplier fill) {
             boolean hasGasToFill = resources.stream().anyMatch(gasStack -> gasStack != null && !gasStack.isEmpty());
             if (!hasGasToFill) {
                 return AtomicFillResult.SUCCESS;
@@ -195,62 +206,16 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
 
             GasTankState[] stateSnapshot = snapshotStates();
             boolean wasMutationDirty = mutationDirty;
-            boolean fillSucceeded;
             boolean shouldKeepChanges = false;
             beginMutation();
             try {
-                fillSucceeded = fillAll(resources);
+                boolean fillSucceeded = fill.getAsBoolean();
                 shouldKeepChanges = fillSucceeded && action.execute();
                 if (!fillSucceeded) {
                     return AtomicFillResult.REJECTED;
                 }
 
                 return AtomicFillResult.SUCCESS;
-            }
-            finally {
-                boolean stateChanged;
-                try {
-                    if (!shouldKeepChanges) {
-                        replaceStates(stateSnapshot, 0);
-                    }
-                }
-                finally {
-                    stateChanged = endMutation();
-                }
-
-                if (!shouldKeepChanges) {
-                    mutationDirty = wasMutationDirty;
-                }
-                else if (stateChanged) {
-                    sendDataImmediately();
-                }
-            }
-        }
-
-        @Override
-        public AtomicFillResult tryFillAtomicallyFromPressure(List<GasStack> resources, long sourcePressurePa, GasAction action) {
-            boolean hasGasToFill = resources.stream().anyMatch(gasStack -> gasStack != null && !gasStack.isEmpty());
-            if (!hasGasToFill) {
-                return AtomicFillResult.SUCCESS;
-            }
-
-            if (!insertionAllowed) {
-                return AtomicFillResult.REJECTED;
-            }
-
-            GasTankState[] stateSnapshot = snapshotStates();
-            boolean wasMutationDirty = mutationDirty;
-            boolean fillSucceeded;
-            boolean shouldKeepChanges = false;
-            beginMutation();
-            try {
-                fillSucceeded = GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa);
-                shouldKeepChanges = fillSucceeded && action.execute();
-                if (fillSucceeded) {
-                    return AtomicFillResult.SUCCESS;
-                }
-
-                return AtomicFillResult.REJECTED;
             }
             finally {
                 boolean stateChanged;
@@ -279,12 +244,11 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
                 }
 
                 long filledAmount = forceFill(gasStack.copy(), GasAction.EXECUTE);
-                if (filledAmount == gasStack.getAmount()) {
-                    continue;
+                if (filledAmount != gasStack.getAmount()) {
+                    return false;
                 }
-
-                return false;
             }
+
             return true;
         }
     }

@@ -7,8 +7,10 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -108,6 +110,21 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
     }
 
     @Override
+    public @Nullable GasTransferSnapshot captureTransferSnapshot() {
+        GasTransferSnapshot extraction = outlet.captureExtraction();
+        if (extraction == null) {
+            return null;
+        }
+
+        long steam = storedSteam;
+        return () -> {
+            storedSteam = steam;
+            extraction.restore();
+            outlet.setChanged();
+        };
+    }
+
+    @Override
     public boolean supportsExactDrainRecovery() {
         return true;
     }
@@ -178,7 +195,7 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
         }
 
         storedSteam += accepted;
-        outlet.setChanged();
+        outlet.steamChanged();
     }
 
     void clearBufferedSteam() {
@@ -187,7 +204,7 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
         }
 
         storedSteam = 0;
-        outlet.setChanged();
+        outlet.steamChanged();
     }
 
     void write(CompoundTag compoundTag, boolean clientPacket) {

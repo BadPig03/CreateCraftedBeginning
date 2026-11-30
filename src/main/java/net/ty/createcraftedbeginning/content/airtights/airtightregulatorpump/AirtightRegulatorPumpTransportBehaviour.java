@@ -4,15 +4,8 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
-import net.ty.createcraftedbeginning.gas.network.GasTransportEdgeProperties;
-import net.ty.createcraftedbeginning.gas.network.GasTransportPressureDrive;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -21,33 +14,31 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class AirtightRegulatorPumpTransportBehaviour extends GasTransportBehaviour {
     private static final String COMPOUND_KEY_EXHAUST = "RegulatorExhaust";
 
-    private final AirtightRegulatorPumpBlockEntity regulatorPump;
-    private final AirtightRegulatorPumpExhaust exhaust;
+    final AirtightRegulatorPumpExhaust exhaust;
 
     AirtightRegulatorPumpTransportBehaviour(AirtightRegulatorPumpBlockEntity regulatorPump) {
         super(regulatorPump);
-        this.regulatorPump = regulatorPump;
         exhaust = new AirtightRegulatorPumpExhaust(regulatorPump);
     }
 
     @Override
-    public void read(CompoundTag tag, Provider provider, boolean clientPacket) {
-        super.read(tag, provider, clientPacket);
+    public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        super.read(compoundTag, provider, clientPacket);
         if (clientPacket) {
             return;
         }
 
-        exhaust.read(tag.getCompound(COMPOUND_KEY_EXHAUST), provider);
+        exhaust.read(compoundTag.getCompound(COMPOUND_KEY_EXHAUST), provider);
     }
 
     @Override
-    public void write(CompoundTag tag, Provider provider, boolean clientPacket) {
-        super.write(tag, provider, clientPacket);
+    public void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        super.write(compoundTag, provider, clientPacket);
         if (clientPacket) {
             return;
         }
 
-        tag.put(COMPOUND_KEY_EXHAUST, exhaust.write(provider));
+        compoundTag.put(COMPOUND_KEY_EXHAUST, exhaust.write(provider));
     }
 
     @Override
@@ -58,42 +49,5 @@ final class AirtightRegulatorPumpTransportBehaviour extends GasTransportBehaviou
     @Override
     public boolean isConnectionFaceEnabled(BlockState state, Direction direction) {
         return direction.getAxis() == AirtightRegulatorPumpBlock.getOutputDirection(state).getAxis();
-    }
-
-    @Override
-    public boolean allowsInboundFlow(BlockState state, Direction direction) {
-        return isConnectionFaceEnabled(state, direction);
-    }
-
-    @Override
-    public boolean allowsOutboundFlow(BlockState state, Direction direction) {
-        return isConnectionFaceEnabled(state, direction) && direction == AirtightRegulatorPumpBlock.getOutputDirection(state);
-    }
-
-    @Override
-    public @Nullable GasPressureBoundary getInternalPressureBoundary(Direction face) {
-        if (face != AirtightRegulatorPumpBlock.getOutputDirection(regulatorPump.getBlockState())) {
-            return null;
-        }
-
-        return exhaust;
-    }
-
-    @Override
-    public GasTransportEdgeProperties getTransportEdgeProperties(BlockState state, Direction entryFace, Direction exitFace, GasStack gasStack) {
-        long resistanceUnits = getFlowResistanceUnits(state, entryFace, exitFace);
-        if (entryFace != AirtightRegulatorPumpBlock.getInputDirection(state) || exitFace != AirtightRegulatorPumpBlock.getOutputDirection(state)) {
-            return GasTransportEdgeProperties.passive(resistanceUnits);
-        }
-
-        long outletSetPressurePa = Mth.clamp(regulatorPump.getOutletSetPressurePa(), GasPressure.VACUUM_PA, AirtightRegulatorPumpPressureBehaviour.maxOutletSetPressurePa());
-        long maximumPressureRisePa = Math.max(GasPressure.VACUUM_PA, regulatorPump.getMaxPressureRisePa());
-        long flowRateLimit = Math.max(0, regulatorPump.getFlowRateLimit());
-        return new GasTransportEdgeProperties(resistanceUnits, GasTransportPressureDrive.outletPressureTarget(outletSetPressurePa, maximumPressureRisePa), flowRateLimit, GasPressure.VACUUM_PA, Double.NaN, true, true);
-    }
-
-    @Override
-    protected long getFlowResistanceUnits(BlockState state, Direction entryFace, Direction exitFace) {
-        return 0;
     }
 }

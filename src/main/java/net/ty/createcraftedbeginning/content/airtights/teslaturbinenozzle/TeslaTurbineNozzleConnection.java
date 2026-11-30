@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
@@ -11,9 +12,11 @@ import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbine
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -43,7 +46,7 @@ final class TeslaTurbineNozzleConnection {
         }
 
         BlockPos structurePos = nozzlePos.relative(facing.getOpposite());
-        if (!level.isLoaded(structurePos)) {
+        if (!level.isLoaded(structurePos) || !TeslaTurbineNozzleBlock.portAreaLoaded(level, structurePos, level.getBlockState(structurePos))) {
             invalidate();
             return null;
         }
@@ -68,6 +71,28 @@ final class TeslaTurbineNozzleConnection {
             gasCapability = new TeslaTurbineNozzleGasHandler(this, (GasPressureBoundary) master.createGasHandler(port.clockwise()));
         }
         return gasCapability;
+    }
+
+    void collectDependencies(Consumer<BlockPos> watch) {
+        Direction facing = nozzle.getBlockState().getValue(TeslaTurbineNozzleBlock.FACING);
+        BlockPos structurePos = nozzle.getBlockPos().relative(facing.getOpposite());
+        watch.accept(structurePos);
+        Level level = nozzle.getLevel();
+        if (level == null || !level.isLoaded(structurePos)) {
+            return;
+        }
+
+        BlockState state = level.getBlockState(structurePos);
+        if (!(state.getBlock() instanceof TeslaTurbineStructuralBlock)) {
+            return;
+        }
+
+        watch.accept(TeslaTurbineStructuralBlock.getMaster(structurePos, state));
+        Axis axis = state.getValue(TeslaTurbineStructuralBlock.AXIS);
+        TeslaTurbineStructuralPosition position = state.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION);
+        for (Direction face : TeslaTurbineStructuralPosition.getPossiblePosition(position, axis)) {
+            watch.accept(structurePos.relative(face));
+        }
     }
 
     boolean isCurrent(TeslaTurbineNozzleGasHandler handler) {

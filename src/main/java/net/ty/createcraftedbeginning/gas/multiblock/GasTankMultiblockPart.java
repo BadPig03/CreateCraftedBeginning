@@ -50,6 +50,7 @@ public interface GasTankMultiblockPart extends IMultiBlockEntityContainer, GasIn
             if (transferred > 0) {
                 targetTank.drain(transferred, GasAction.EXECUTE);
             }
+
             return;
         }
 

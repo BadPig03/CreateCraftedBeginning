@@ -3,13 +3,13 @@ package net.ty.createcraftedbeginning.compat.functionalstorage;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressurePrediction;
 import net.ty.createcraftedbeginning.gas.storage.GasPressureCompartmentView;
 import net.ty.createcraftedbeginning.gas.storage.GasTankLimits;
 import net.ty.createcraftedbeginning.gas.storage.GasTankState;
+import net.ty.createcraftedbeginning.gas.storage.NetworkStorageSlots;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureFillService;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,18 +19,18 @@ import java.util.function.IntFunction;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasDrawerHandler implements GasStorageHandler {
+public final class GasDrawerHandler implements NetworkStorageSlots {
     private final GasDrawerBlockEntity owner;
     private final GasDrawerTank[] tanks;
-    private final GasPressureCompartment[] pressureCompartments;
+    private final Slot[] networkSlots;
 
     public GasDrawerHandler(GasDrawerBlockEntity owner, int size, IntFunction<GasDrawerTank> tankFactory) {
         this.owner = owner;
         tanks = new GasDrawerTank[size];
-        pressureCompartments = new GasPressureCompartment[size];
+        networkSlots = new Slot[size];
         for (int tankIndex = 0; tankIndex < size; tankIndex++) {
             tanks[tankIndex] = tankFactory.apply(tankIndex);
-            pressureCompartments[tankIndex] = new RoutedPressureCompartment(tankIndex);
+            networkSlots[tankIndex] = new Slot(owner, new RoutedPressureCompartment(tankIndex));
         }
     }
 
@@ -55,12 +55,17 @@ public final class GasDrawerHandler implements GasStorageHandler {
     }
 
     @Override
-    public GasPressureCompartment getPressureCompartment(int tank) {
-        if (!isValidTank(tank)) {
-            throw new IndexOutOfBoundsException("Tank index must be in [0, " + tanks.length + "); got " + tank + '.');
+    public Slot networkSlot(int index) {
+        if (!isValidTank(index)) {
+            throw new IndexOutOfBoundsException("Tank index must be in [0, " + tanks.length + "); got " + index + '.');
         }
 
-        return pressureCompartments[tank];
+        return networkSlots[index];
+    }
+
+    @Override
+    public GasPressureCompartment getPressureCompartment(int tank) {
+        return networkSlot(tank).access();
     }
 
     @Override

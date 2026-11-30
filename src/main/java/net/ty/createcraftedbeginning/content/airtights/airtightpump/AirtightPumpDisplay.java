@@ -21,15 +21,13 @@ final class AirtightPumpDisplay {
         this.pump = pump;
     }
 
-    void appendGoggleTooltip(List<Component> tooltip) {
+    void appendReadings(List<Component> tooltip) {
         if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
             return;
         }
 
         PumpConfiguration readout = pump.getGasPipeReadout();
-        String title = pump.getBlockState().getBlock() instanceof ShaftDrivenAirtightPumpBlock ? "gui.shaft_driven_airtight_pump" : "gui.airtight_pump";
-        CCBLang.translate(title).forGoggles(tooltip);
-        CCBLang.translate("gui.airtight_pump.max_pressure_boost").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.text(GasPressure.formatAtm(readout.maxPressureBoostPa())).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+        CCBLang.translate("gui.airtight_pump.max_pressure_boost").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        CCBLang.text(GasPressure.formatAtm(readout.maxPressureBoostPa())).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
     }
 }

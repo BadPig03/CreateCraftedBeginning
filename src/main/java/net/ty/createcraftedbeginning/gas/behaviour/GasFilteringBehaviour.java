@@ -29,7 +29,6 @@ import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -41,11 +40,9 @@ import java.util.function.Predicate;
 public class GasFilteringBehaviour extends BlockEntityBehaviour implements ValueSettingsBehaviour {
     public static final BehaviourType<GasFilteringBehaviour> TYPE = new BehaviourType<>();
 
-    @Internal
-    public static final String COMPOUND_KEY_FILTER = "Filter";
+    private static final String COMPOUND_KEY_FILTER = "Filter";
     private static final String COMPOUND_KEY_FILTERING = "Filtering";
 
-    private final Predicate<ItemStack> predicate = GasFilters::isFilter;
     private final ValueBoxTransform slotPositioning;
 
     private FilterItemStack filter;
@@ -136,7 +133,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
     @Override
     public boolean writeToClipboard(Provider provider, CompoundTag compoundTag, Direction side) {
         ValueSettingsBehaviour.super.writeToClipboard(provider, compoundTag, side);
-        compoundTag.put(COMPOUND_KEY_FILTER, getFilter(side).saveOptional(provider));
+        compoundTag.put(COMPOUND_KEY_FILTER, getFilter().saveOptional(provider));
         return true;
     }
 
@@ -156,7 +153,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
         }
 
         ItemStack filterItem = ItemStack.parseOptional(registries, compoundTag.getCompound(COMPOUND_KEY_FILTER));
-        return setFilter(side, filterItem);
+        return setFilter(filterItem);
     }
 
     @Override
@@ -171,7 +168,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
             return;
         }
 
-        if (!setFilter(side, heldItem)) {
+        if (!setFilter(heldItem)) {
             GasInteractionFeedback.sendWarningFeedback(player, "gui.warnings.invalid_item", heldItem.getHoverName());
             return;
         }
@@ -214,17 +211,9 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
         compiledFilter = GasFilters.compile(filter.item());
     }
 
-    private ItemStack getFilter(Direction ignoredSide) {
-        return getFilter();
-    }
-
-    private boolean setFilter(Direction ignoredSide, ItemStack filterStack) {
-        return setFilter(filterStack);
-    }
-
     private boolean setFilter(ItemStack filterStack) {
         ItemStack filterItem = GasFilters.normalizeStack(filterStack);
-        if (!filterItem.isEmpty() && !predicate.test(filterItem)) {
+        if (!filterItem.isEmpty() && !GasFilters.isFilter(filterItem)) {
             return false;
         }
 

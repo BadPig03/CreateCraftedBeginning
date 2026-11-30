@@ -4,7 +4,9 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -17,6 +19,11 @@ final class TeslaTurbineNozzleGasHandler implements GasPressureBoundary {
     TeslaTurbineNozzleGasHandler(TeslaTurbineNozzleConnection connection, GasPressureBoundary delegate) {
         this.connection = connection;
         this.delegate = delegate;
+    }
+
+    @Override
+    public @Nullable GasTransferSnapshot captureTransferSnapshot() {
+        return connection.isCurrent(this) ? delegate.captureTransferSnapshot() : null;
     }
 
     @Override

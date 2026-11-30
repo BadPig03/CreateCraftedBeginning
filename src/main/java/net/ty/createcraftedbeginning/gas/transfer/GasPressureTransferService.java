@@ -3,17 +3,25 @@ package net.ty.createcraftedbeginning.gas.transfer;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
-import net.ty.createcraftedbeginning.gas.network.math.GasPressureTransferMath;
+import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.LongConsumer;
+import java.util.function.ObjLongConsumer;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasPressureTransferService {
+    private static final long NO_DRIVE_PRESSURE = -1;
+
     private GasPressureTransferService() {
     }
 
@@ -23,157 +31,313 @@ public final class GasPressureTransferService {
 
     public static GasPressureTransferResult transferPassive(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long maxAmount, EquilibriumPolicy policy, GasAction action) {
         long requestedAmount = Math.max(0, maxAmount);
-        TransferPlan plan = planPassive(source, target, requestedAmount, policy);
-        if (plan.transferableAmount <= 0 || !action.execute()) {
-            return new GasPressureTransferResult(requestedAmount, plan.transferableAmount, 0, 0, 0, GasStack.EMPTY, false);
+        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulate(source, target, requestedAmount, policy, false);
+        long transferableAmount = plan.transferableAmount();
+        if (transferableAmount <= 0 || !action.execute()) {
+            return new GasPressureTransferResult(requestedAmount, transferableAmount, 0, 0, 0, GasStack.EMPTY, false);
         }
 
-        GasStack drainedGas = source.executeDrain(plan.gas, plan.transferableAmount);
-        if (drainedGas.isEmpty() || !GasStack.isSameGasSameComponents(drainedGas, plan.gas)) {
-            return new GasPressureTransferResult(requestedAmount, plan.transferableAmount, 0, 0, 0, GasStack.EMPTY, true);
+        return executePassive(source, target, requestedAmount, plan);
+    }
+
+    public static long transferPassiveAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long maxAmount, BooleanSupplier connected, Consumer<TransferCustody> retain) {
+        return transferAtomically(source, target, maxAmount, connected, null, retain, null);
+    }
+
+    public static long transferFilteredAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, BooleanSupplier connected, Predicate<GasStack> accepted, Consumer<TransferCustody> retain) {
+        return transferAtomically(source, target, limit, connected, accepted, retain, null);
+    }
+
+    @Internal
+    public static long transferAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, BooleanSupplier connected, @Nullable Predicate<GasStack> accepted, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
+        return transferAtomically(source, target, limit, connected, accepted, retain, confirmDelivery, null);
+    }
+
+    @Internal
+    public static long transferAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, BooleanSupplier connected, @Nullable Predicate<GasStack> accepted, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable PassiveAdmission admission) {
+        if (!connected.getAsBoolean()) {
+            return 0;
         }
 
-        long drainedAmount = Mth.clamp(drainedGas.getAmount(), 0L, plan.transferableAmount);
+        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulate(source, target, limit, EquilibriumPolicy.STRICT, true);
+        GasStack gas = plan.gas();
+        if (admission != null) {
+            if (accepted != null && !gas.isEmpty() && (!accepted.test(gas) || !connected.getAsBoolean())) {
+                admission.reject();
+                return 0;
+            }
+
+            long amount = Math.min(plan.transferableAmount(), admission.allow(plan.transferableAmount(), plan.receiverLimited()));
+            if (amount <= 0) {
+                return 0;
+            }
+
+            if (amount < plan.transferableAmount()) {
+                plan = new PassiveGasTransferPlan(gas, amount, plan.sourcePressurePa(), plan.targetPressureCeilingPa(), plan.receiverLimited(), plan.collision());
+            }
+        }
+
+        BooleanSupplier canCommit = accepted == null ? connected : () -> connected.getAsBoolean() && accepted.test(gas);
+        return commit(source, target, plan, NO_DRIVE_PRESSURE, canCommit, retain, confirmDelivery);
+    }
+
+    @Internal
+    public static long transferDrivenWithLimitsAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long passiveLimitGu, long assistedLimitGu, long boost, long ceiling, boolean allowPassive, BooleanSupplier connected, Predicate<GasStack> accepted, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
+        if (!connected.getAsBoolean()) {
+            return 0;
+        }
+
+        PassiveGasTransferPlan natural = allowPassive ? PassiveGasTransferPlan.simulate(source, target, passiveLimitGu, EquilibriumPolicy.STRICT, true) : PassiveGasTransferPlan.EMPTY;
+        long naturalAmount = natural.transferableAmount();
+        if (boost > 0 && naturalAmount < assistedLimitGu) {
+            PassiveGasTransferPlan assisted = PassiveGasTransferPlan.simulateAssisted(source, target, assistedLimitGu, boost, ceiling);
+            if (assisted.transferableAmount() > naturalAmount) {
+                return commit(source, target, assisted, boost, () -> connected.getAsBoolean() && accepted.test(assisted.gas()), retain, confirmDelivery);
+            }
+        }
+
+        return commit(source, target, natural, NO_DRIVE_PRESSURE, () -> connected.getAsBoolean() && accepted.test(natural.gas()), retain, confirmDelivery);
+    }
+
+    @Internal
+    public static long transferRegulatedAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, long pressureRisePa, long outletCeilingPa, BooleanSupplier connected, Predicate<GasStack> accepted, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> confirmDelivery) {
+        if (!connected.getAsBoolean()) {
+            return 0;
+        }
+
+        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulateAssisted(source, target, limitGu, pressureRisePa, outletCeilingPa);
+        return commit(source, target, plan, pressureRisePa, () -> connected.getAsBoolean() && accepted.test(plan.gas()), retain, confirmDelivery);
+    }
+
+    @Internal
+    public static void settleConfirmedDelivery(long amount, LongConsumer recordDrive, LongConsumer recordBoundary) {
+        if (amount <= 0) {
+            return;
+        }
+
+        try {
+            recordDrive.accept(amount);
+        }
+        catch (RuntimeException | Error failure) {
+            try {
+                recordBoundary.accept(amount);
+            }
+            catch (RuntimeException | Error boundaryFailure) {
+                if (boundaryFailure != failure) {
+                    failure.addSuppressed(boundaryFailure);
+                }
+            }
+
+            throw failure;
+        }
+
+        recordBoundary.accept(amount);
+    }
+
+    private static long commit(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long boost, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
+        long transferableAmount = plan.transferableAmount();
+        if (transferableAmount <= 0 || !connected.getAsBoolean()) {
+            return 0;
+        }
+
+        if (plan.collision()) {
+            target.resolveCollision(plan.gas(), transferableAmount);
+            return 0;
+        }
+
+        GasTransferSnapshot sourceSnapshot = source.captureTransferSnapshot();
+        if (sourceSnapshot == null || !connected.getAsBoolean()) {
+            return 0;
+        }
+
+        GasTransferSnapshot targetSnapshot = target.captureTransferSnapshot();
+        if (targetSnapshot == null || !connected.getAsBoolean()) {
+            return 0;
+        }
+
+        GasStack gas = plan.gas();
+        long drained;
+        try {
+            drained = source.executeAtomicDrain(gas, transferableAmount);
+        }
+        catch (RuntimeException | Error failure) {
+            if (!GasTransferRollback.restore(sourceSnapshot, failure)) {
+                retainCustody(retain, failure, new TransferCustody(TransferStage.DRAIN, gas, 0, 0, transferableAmount, 0));
+            }
+
+            throw failure;
+        }
+
+        if (drained == 0) {
+            return 0;
+        }
+
+        long offered = 0;
+        long filled;
+        try {
+            long fillLimit = 0;
+            if (connected.getAsBoolean()) {
+                double ceiling = plan.targetPressureCeilingPa();
+                if (boost != NO_DRIVE_PRESSURE) {
+                    ceiling = Math.min(ceiling, source.getDrainPressurePa(gas) + boost);
+                }
+
+                if (boost == NO_DRIVE_PRESSURE || target.getPressureModel() != PressureModel.FIXED || ceiling >= target.getFillPressurePa(gas)) {
+                    fillLimit = plan.maxFillAmountAfterDrain(target, drained, ceiling);
+                }
+            }
+
+            if (fillLimit > 0 && connected.getAsBoolean()) {
+                offered = fillLimit;
+                filled = target.executeAtomicFill(gas, offered, plan.sourcePressurePa());
+            }
+            else {
+                filled = 0;
+            }
+        }
+        catch (RuntimeException | Error failure) {
+            if (offered > 0 && !GasTransferRollback.restore(targetSnapshot, failure)) {
+                retainCustody(retain, failure, new TransferCustody(TransferStage.FILL, gas, drained, 0, offered, drained - offered));
+            }
+            else if (!GasTransferRollback.restore(sourceSnapshot, failure)) {
+                retainCustody(retain, failure, new TransferCustody(TransferStage.RESTORE_SOURCE, gas, drained, 0, drained, 0));
+            }
+
+            throw failure;
+        }
+
+        long remainder = drained - filled;
+        if (remainder > 0) {
+            restoreAtomicRemainder(source, gas, remainder, drained, filled, sourceSnapshot, retain);
+        }
+
+        if (filled > 0 && confirmDelivery != null) {
+            confirmDelivery.accept(gas, filled);
+        }
+
+        return filled;
+    }
+
+    private static void restoreAtomicRemainder(GasPressureTransferEndpoint source, GasStack gas, long remainder, long drained, long filled, GasTransferSnapshot beforeDrain, Consumer<TransferCustody> retain) {
+        GasTransferSnapshot afterDrain = null;
+        boolean attempted = false;
+        try {
+            if (filled > 0) {
+                afterDrain = source.captureTransferSnapshot();
+                if (afterDrain == null) {
+                    throw new IllegalStateException("The gas source no longer provides a checkpoint for restoring " + remainder + " GU.");
+                }
+            }
+
+            attempted = true;
+            long restored = source.restoreDrainedGas(gas.copyWithAmount(remainder));
+            if (restored != remainder) {
+                throw new IllegalStateException("Failed to restore " + remainder + " GU to the gas source. Restored " + restored + " GU.");
+            }
+        }
+        catch (RuntimeException | Error failure) {
+            if (filled == 0 && GasTransferRollback.restore(beforeDrain, failure)) {
+                throw failure;
+            }
+
+            boolean confirmedHeld = !attempted || filled > 0 && GasTransferRollback.restore(afterDrain, failure);
+            long unknown = confirmedHeld ? 0 : remainder;
+            long held = confirmedHeld ? remainder : 0;
+            retainCustody(retain, failure, new TransferCustody(TransferStage.RESTORE_SOURCE, gas, drained, filled, unknown, held));
+            throw failure;
+        }
+    }
+
+    private static void retainCustody(Consumer<TransferCustody> retain, Throwable failure, TransferCustody custody) {
+        failure.addSuppressed(new IllegalStateException("Gas transfer " + custody.stage + " left " + custody.held + " GU held and up to " + custody.unconfirmed + " GU unconfirmed. Confirmed delivery was " + custody.filled + " GU."));
+        try {
+            retain.accept(custody);
+        }
+        catch (RuntimeException | Error custodyFailure) {
+            if (custodyFailure == failure) {
+                return;
+            }
+
+            failure.addSuppressed(custodyFailure);
+        }
+    }
+
+    private static GasPressureTransferResult executePassive(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long requestedAmount, PassiveGasTransferPlan plan) {
+        GasStack gas = plan.gas();
+        long transferableAmount = plan.transferableAmount();
+        GasStack drainedGas = source.executeDrain(gas, transferableAmount);
+        if (drainedGas.isEmpty() || !GasStack.isSameGasSameComponents(drainedGas, gas)) {
+            return new GasPressureTransferResult(requestedAmount, transferableAmount, 0, 0, 0, GasStack.EMPTY, true);
+        }
+
+        long drainedAmount = Mth.clamp(drainedGas.getAmount(), 0, transferableAmount);
         if (drainedAmount <= 0) {
-            return new GasPressureTransferResult(requestedAmount, plan.transferableAmount, 0, 0, 0, GasStack.EMPTY, true);
+            return new GasPressureTransferResult(requestedAmount, transferableAmount, 0, 0, 0, GasStack.EMPTY, true);
         }
 
-        long fillLimit = Math.min(drainedAmount, maxFillAmountAfterDrain(target, plan, drainedAmount));
-        long filledAmount = target.executeFill(plan.gas, fillLimit, plan.sourcePressurePa);
-        filledAmount = Mth.clamp(filledAmount, 0L, fillLimit);
+        long fillLimit = Math.min(drainedAmount, plan.maxFillAmountAfterDrain(target, drainedAmount));
+        long filledAmount = target.executeFill(gas, fillLimit, plan.sourcePressurePa());
+        filledAmount = Mth.clamp(filledAmount, 0, fillLimit);
 
         long remainderAmount = BoundedMath.saturatedSubtract(drainedAmount, filledAmount);
         long restoredAmount = 0;
         if (remainderAmount > 0) {
-            GasStack remainder = plan.gas.copyWithAmount(remainderAmount);
+            GasStack remainder = gas.copyWithAmount(remainderAmount);
             restoredAmount = source.restoreDrainedGas(remainder);
             if (restoredAmount != remainderAmount) {
                 throw new IllegalStateException("Failed to restore passive gas transfer source after draining: expected " + remainderAmount + " GU, restored " + restoredAmount + " GU.");
             }
         }
-        return new GasPressureTransferResult(requestedAmount, plan.transferableAmount, drainedAmount, filledAmount, restoredAmount, GasStack.EMPTY, true);
+
+        return new GasPressureTransferResult(requestedAmount, transferableAmount, drainedAmount, filledAmount, restoredAmount, GasStack.EMPTY, true);
     }
 
-    private static TransferPlan planPassive(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long requestedAmount, EquilibriumPolicy policy) {
-        if (requestedAmount <= 0 || source.identifiesSameCompartment(target) || !source.supportsExactDrainRecovery()) {
-            return TransferPlan.EMPTY;
-        }
+    @Internal
+    @FunctionalInterface
+    public interface PassiveAdmission {
+        long allow(long possible, boolean receiverLimited);
 
-        GasStack sourceGas = source.getGasStack();
-        if (sourceGas.isEmpty()) {
-            return TransferPlan.EMPTY;
+        default void reject() {
         }
-
-        GasStack gas = sourceGas.copyWithAmount(1);
-        GasStack targetGas = target.getGasStack();
-        if (!targetGas.isEmpty() && !GasStack.isSameGasSameComponents(targetGas, gas)) {
-            return TransferPlan.EMPTY;
-        }
-
-        double sourcePressurePa = source.getDrainPressurePa(gas);
-        double targetPressurePa = target.getFillPressurePa(gas);
-        if (sourcePressurePa <= targetPressurePa) {
-            return TransferPlan.EMPTY;
-        }
-
-        PressureModel sourceModel = source.getPressureModel();
-        PressureModel targetModel = target.getPressureModel();
-        double equilibriumPressurePa = calculateEquilibriumPressure(source, target, sourcePressurePa, targetPressurePa);
-        double sourcePressureFloorPa = targetModel == PressureModel.VARIABLE ? equilibriumPressurePa : targetPressurePa;
-        double targetPressureCeilingPa = sourceModel == PressureModel.VARIABLE ? equilibriumPressurePa : sourcePressurePa;
-        long pressureLimitedAmount = requestedAmount;
-        if (sourceModel == PressureModel.VARIABLE) {
-            long safeDrain = GasPressureTransferMath.maxDrainAmount(source.getStoredAmount(), source.getVolume(), sourcePressurePa, sourcePressureFloorPa);
-            pressureLimitedAmount = Math.min(pressureLimitedAmount, safeDrain);
-        }
-        if (targetModel == PressureModel.VARIABLE) {
-            long safeFill = GasPressureTransferMath.maxFillAmount(target.getStoredAmount(), target.getMaxAmount(), target.getVolume(), targetPressurePa, targetPressureCeilingPa, target.getMaxPressurePa());
-            pressureLimitedAmount = Math.min(pressureLimitedAmount, safeFill);
-        }
-        long simulatedDrain = source.simulateDrainAmount(gas, pressureLimitedAmount);
-        long candidateAmount = Math.min(pressureLimitedAmount, simulatedDrain);
-        long sourcePressureForFill = GasPressure.floor(sourcePressurePa);
-        long simulatedFill = target.simulateFillAmount(gas, candidateAmount, sourcePressureForFill);
-        long transferableAmount = Math.min(candidateAmount, simulatedFill);
-        if (transferableAmount > 0) {
-            return new TransferPlan(gas, transferableAmount, sourcePressureForFill, targetPressureCeilingPa);
-        }
-
-        if (policy != EquilibriumPolicy.BOUNDED_FINAL_UNIT || sourceModel != PressureModel.VARIABLE || targetModel != PressureModel.VARIABLE) {
-            return TransferPlan.EMPTY;
-        }
-
-        long sourceVolume = source.getVolume();
-        long targetVolume = target.getVolume();
-        long sourceAmount = source.getStoredAmount();
-        long targetAmount = target.getStoredAmount();
-        if (sourceVolume <= 0 || targetVolume <= 0 || sourceAmount <= 0 || targetAmount >= target.getMaxAmount()) {
-            return TransferPlan.EMPTY;
-        }
-
-        double sourceAfter = GasPressure.pressureExact(sourceAmount - 1, sourceVolume);
-        double targetAfter = GasPressure.pressureExact(targetAmount + 1, targetVolume);
-        if (targetAfter > sourcePressurePa || targetAfter > target.getMaxPressurePa() || Math.abs(sourceAfter - targetAfter) >= sourcePressurePa - targetPressurePa) {
-            return TransferPlan.EMPTY;
-        }
-
-        if (source.simulateDrainAmount(gas, 1) != 1 || target.simulateFillAmount(gas, 1, sourcePressureForFill) != 1) {
-            return TransferPlan.EMPTY;
-        }
-
-        return new TransferPlan(gas, 1, sourcePressureForFill, sourcePressurePa);
     }
 
-    private static long maxFillAmountAfterDrain(GasPressureTransferEndpoint target, TransferPlan plan, long drainedAmount) {
-        if (drainedAmount <= 0) {
-            return 0;
-        }
-
-        long capped = drainedAmount;
-        if (target.getPressureModel() == PressureModel.VARIABLE) {
-            double currentTargetPressurePa = target.getFillPressurePa(plan.gas);
-            long pressureSafeFill = GasPressureTransferMath.maxFillAmount(target.getStoredAmount(), target.getMaxAmount(), target.getVolume(), currentTargetPressurePa, plan.targetPressureCeilingPa, target.getMaxPressurePa());
-            capped = Math.min(capped, pressureSafeFill);
-        }
-        if (capped <= 0) {
-            return 0;
-        }
-
-        return Math.min(capped, target.simulateFillAmount(plan.gas, capped, plan.sourcePressurePa));
+    public enum TransferStage {
+        DRAIN,
+        FILL,
+        RESTORE_SOURCE
     }
 
-    private static double calculateEquilibriumPressure(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, double sourcePressurePa, double targetPressurePa) {
-        PressureModel sourceModel = source.getPressureModel();
-        PressureModel targetModel = target.getPressureModel();
-        if (sourceModel == PressureModel.FIXED) {
-            return sourcePressurePa;
-        }
+    public record TransferCustody(TransferStage stage, GasStack gas, long drained, long filled, long unconfirmed, long held) {
+        public void settleAndRetain(LongConsumer settleConfirmed, Consumer<TransferCustody> retain) {
+            Throwable primaryFailure = null;
+            try {
+                if (filled > 0) {
+                    settleConfirmed.accept(filled);
+                }
+            }
+            catch (RuntimeException | Error failure) {
+                primaryFailure = failure;
+                throw failure;
+            }
+            finally {
+                try {
+                    retain.accept(this);
+                }
+                catch (RuntimeException | Error failure) {
+                    if (primaryFailure == null) {
+                        throw failure;
+                    }
 
-        if (targetModel == PressureModel.FIXED) {
-            return targetPressurePa;
+                    if (primaryFailure != failure) {
+                        primaryFailure.addSuppressed(failure);
+                    }
+                }
+            }
         }
-
-        long sourceVolume = source.getVolume();
-        long targetVolume = target.getVolume();
-        if (sourceVolume <= 0 || targetVolume <= 0) {
-            return targetPressurePa;
-        }
-
-        double totalAmount = (double) source.getStoredAmount() + target.getStoredAmount();
-        double totalVolume = (double) sourceVolume + targetVolume;
-        if (totalAmount <= 0 || totalVolume <= 0 || !Double.isFinite(totalAmount) || !Double.isFinite(totalVolume)) {
-            return targetPressurePa;
-        }
-
-        return Math.max(GasPressure.VACUUM_PA, totalAmount * GasPressure.REFERENCE_PRESSURE_PA / totalVolume);
     }
 
     public enum EquilibriumPolicy {
         STRICT,
         BOUNDED_FINAL_UNIT
-    }
-
-    private record TransferPlan(GasStack gas, long transferableAmount, long sourcePressurePa, double targetPressureCeilingPa) {
-        private static final TransferPlan EMPTY = new TransferPlan(GasStack.EMPTY, 0, GasPressure.VACUUM_PA, GasPressure.VACUUM_PA);
     }
 }

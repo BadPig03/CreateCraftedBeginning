@@ -1,0 +1,293 @@
+package net.ty.createcraftedbeginning.gas.network.segment;
+
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryTransfer;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
+import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongPredicate;
+import java.util.function.ObjLongConsumer;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+final class GasBoundaryEdge extends ScheduledEdge {
+    private final LocalGasNode target;
+    private final LongPredicate shouldWake;
+    private final BoundaryTransfer transfer;
+    private final BooleanSupplier available;
+    private final boolean auxiliary;
+    private @Nullable PipeEnd pipeEnd;
+    private @Nullable PressureSinkConnection pressureSink;
+    private @Nullable AtmosphericPipeMouth atmosphericMouth;
+    private @Nullable AtmosphericOutletDemand atmosphericOutlet;
+
+    GasBoundaryEdge(LocalGasExchange owner, LocalGasNode target, LongPredicate shouldWake, BoundaryTransfer transfer, BooleanSupplier available, boolean auxiliary, @Nullable BooleanSupplier routeLive) {
+        super(owner, routeLive);
+        this.auxiliary = auxiliary;
+        this.target = target;
+        this.shouldWake = shouldWake;
+        this.transfer = transfer;
+        this.available = available;
+    }
+
+    @Override
+    boolean holdsPort(LocalGasNode node) {
+        return !auxiliary && isRouteLive();
+    }
+
+    @Override
+    void fairnessTopologyChanged() {
+        if (pressureSink == null) {
+            return;
+        }
+
+        workQueue().topologyChanged(target);
+    }
+
+    @Override
+    boolean isFairOutlet(LocalGasNode pipe) {
+        return pipe == target && !auxiliary && pressureSink != null
+            && current(version()) && isRouteLive() && available.getAsBoolean();
+    }
+
+    @Override
+    @Nullable Object fairDemand(Region region, LocalGasNode pipe, GasStack gas) {
+        PressureSinkConnection sink = pressureSink;
+        if (sink == null || !isFairOutlet(pipe)) {
+            return null;
+        }
+
+        return sink.fairDemand(gas);
+    }
+
+    @Override
+    void controlChanged(boolean open) {
+        super.controlChanged(open);
+        if (pressureSink == null && atmosphericMouth == null && atmosphericOutlet == null) {
+            return;
+        }
+
+        workQueue().topologyChanged(target);
+    }
+
+    @Override
+    boolean drawsAtmosphere(long now, LocalGasNode from, AtmosphereState sample, GasStack gas, GasPressureTransferEndpoint source) {
+        long version = version();
+        if (from != target || !current(version) || !available.getAsBoolean() || !current(version)) {
+            return false;
+        }
+
+        PressureSinkConnection sink = pressureSink;
+        if (sink != null) {
+            return sink.drawsAtmosphere(now, sample, gas, source) && current(version);
+        }
+
+        AtmosphericOutletDemand outlet = atmosphericOutlet;
+        return outlet != null && outlet.draws(now, sample, gas) && current(version);
+    }
+
+    @Override
+    void disconnect() {
+        super.disconnect();
+        DimensionGasWorkQueue queue = workQueue();
+        queue.retireAtmosphericIntake(this);
+        queue.topologyChanged(target);
+        removeFromNeighbors(target);
+    }
+
+    @Override
+    void validateRetryBindings() {
+        target.span();
+    }
+
+    @Override
+    void exchange(long now) {
+        DimensionGasWorkQueue queue = workQueue();
+        long version = version();
+        ExchangeAttempt attempt = new ExchangeAttempt();
+        Throwable exchangeFailure = null;
+        try {
+            attempt.holdPages(target, null);
+            transfer.exchange(now, target.inletAt(pipeEnd), () -> current(version) && available.getAsBoolean() && current(version), new BoundaryQuota() {
+                private @Nullable Service service;
+                private @Nullable Object receiver;
+                private long receiverCapacity;
+
+                @Override
+                public boolean allowsAtmosphericIntake(AtmosphereState sample) {
+                    return current(version) && available.getAsBoolean() && current(version) && queue.allowsAtmosphericIntake(GasBoundaryEdge.this, sample, now);
+                }
+
+                @Override
+                public long admitOutput(Object identity, GasStack gas, long possible, boolean receiverLimited) {
+                    if (pressureSink == null || possible <= 0) {
+                        return possible;
+                    }
+
+                    service = queue.service(target, null, gas, now);
+                    if (service == null) {
+                        return possible;
+                    }
+
+                    receiver = identity;
+                    if (receiverLimited) {
+                        receiverCapacity = possible;
+                    }
+
+                    long allowed = service.allowance(identity, now, possible);
+                    if (allowed < possible) {
+                        retryNextTick();
+                    }
+
+                    return allowed;
+                }
+
+                @Override
+                public boolean balancesOutput() {
+                    return pressureSink != null;
+                }
+
+                @Override
+                public void rejectOutput(Object identity, GasStack gas) {
+                    if (pressureSink == null) {
+                        return;
+                    }
+
+                    queue.withdrawOutlet(target, identity, gas);
+                }
+
+                @Override
+                public void record(FlowDirection direction, GasStack gas, long amount) {
+                    if (direction == FlowDirection.OUT && service != null && receiver != null) {
+                        service.confirm(receiver, now, amount, receiverCapacity > 0 && amount >= receiverCapacity);
+                    }
+
+                    recordDelivery(now, direction, gas, amount);
+                }
+
+                @Override
+                public void retryNextTick() {
+                    if (!current(version) || queue.isWaitingForAllowance(GasBoundaryEdge.this)) {
+                        return;
+                    }
+
+                    queue.offer(GasBoundaryEdge.this, false);
+                }
+            });
+        }
+        catch (RuntimeException | Error failure) {
+            exchangeFailure = failure;
+            throw failure;
+        }
+        finally {
+            attempt.finish(exchangeFailure);
+        }
+    }
+
+    LocalGasNode pipe() {
+        return target;
+    }
+
+    void admitFairPressureSink(PressureSinkConnection sink) {
+        pressureSink = sink;
+        fairnessTopologyChanged();
+    }
+
+    void admitAtmosphericMouth(AtmosphericPipeMouth mouth) {
+        atmosphericMouth = mouth;
+    }
+
+    void admitAtmosphericOutlet(AtmosphericOutletDemand outlet) {
+        atmosphericOutlet = outlet;
+    }
+
+    boolean acceptsAtmosphericDemand() {
+        return pressureSink != null || atmosphericOutlet != null;
+    }
+
+    @Nullable AtmosphereState sampleIntake() {
+        AtmosphericPipeMouth mouth = atmosphericMouth;
+        long version = version();
+        if (mouth == null || !current(version) || !available.getAsBoolean()) {
+            return null;
+        }
+
+        AtmosphereState sample = mouth.sampleIntake();
+        if (!current(version)) {
+            return null;
+        }
+
+        return sample;
+    }
+
+    long refillRemainder(long now, LocalGasNode recipient, AtmosphereState sample, BooleanSupplier pathCurrent, ObjLongConsumer<GasStack> receipt) {
+        AtmosphericPipeMouth mouth = atmosphericMouth;
+        long version = version();
+        if (mouth == null || !current(version) || !available.getAsBoolean()) {
+            return 0;
+        }
+
+        PipePageRuntime page = recipient.owner;
+        BlockPos destination = recipient.storagePosition;
+        if (page != null) {
+            destination = recipient.start == null ? page.storage.origin : recipient.start;
+        }
+
+        if (destination == null) {
+            return 0;
+        }
+
+        ExchangeAttempt attempt = new ExchangeAttempt();
+        Throwable exchangeFailure = null;
+        try {
+            attempt.holdPages(target, recipient);
+            return mouth.refillRemainder(now, recipient.access(), destination, sample, () -> current(version) && available.getAsBoolean() && current(version) && pathCurrent.getAsBoolean(), (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> recordDelivery(now, FlowDirection.IN, gas, filled), filled -> receipt.accept(gas, filled)));
+        }
+        catch (RuntimeException | Error failure) {
+            exchangeFailure = failure;
+            throw failure;
+        }
+        finally {
+            attempt.finish(exchangeFailure);
+        }
+    }
+
+    void sampleAndWake(long now) {
+        DimensionGasWorkQueue queue = workQueue();
+        if (pressureSink != null || atmosphericOutlet != null) {
+            queue.sampleAtmosphericReceiver(target, now);
+        }
+
+        if (!shouldWake.test(now) || !current(version()) || queue.isWaitingForAllowance(this)) {
+            return;
+        }
+
+        queue.offer(this, false);
+    }
+
+    void observePipeEnd(@Nullable PipeEnd end) {
+        pipeEnd = end;
+    }
+
+    private void recordDelivery(long now, FlowDirection direction, GasStack gas, long filled) {
+        if (filled <= 0) {
+            return;
+        }
+
+        target.recordFlow(pipeEnd, now, direction == FlowDirection.IN, gas, filled);
+        owner().inventoryChanged(target);
+    }
+}

@@ -17,6 +17,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasControllerAccess;
 import net.ty.createcraftedbeginning.gas.storage.GasTankState;
+import net.ty.createcraftedbeginning.gas.storage.NetworkStorageSlots;
 import net.ty.createcraftedbeginning.gas.storage.handler.CombinedGasStorageHandler;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureFillService;
 import org.jetbrains.annotations.Nullable;
@@ -27,7 +28,8 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class ControllerGasHandler implements GasStorageHandler {
+public final class ControllerGasHandler implements NetworkStorageSlots {
+    private List<Slot> networkSlots = List.of();
     private List<GasStorageHandler> handlers = List.of();
     private GasStorageHandler delegate = new CombinedGasStorageHandler();
 
@@ -242,9 +244,27 @@ public final class ControllerGasHandler implements GasStorageHandler {
         return delegate.getTankPressureModel(tank);
     }
 
+    @Override
+    public @Nullable Slot networkSlot(int index) {
+        return index >= 0 && index < networkSlots.size() ? networkSlots.get(index) : null;
+    }
+
     public void refresh(List<GasHandler> handlers) {
         this.handlers = handlers.stream().filter(GasStorageHandler.class::isInstance).map(GasStorageHandler.class::cast).toList();
         delegate = new CombinedGasStorageHandler(this.handlers.toArray(GasStorageHandler[]::new));
+        List<Slot> slots = new ArrayList<>(delegate.getTanks());
+        for (GasStorageHandler handler : this.handlers) {
+            if (!(handler instanceof GasDrawerHandler drawer)) {
+                networkSlots = List.of();
+                return;
+            }
+
+            for (int slot = 0; slot < drawer.getTanks(); slot++) {
+                slots.add(drawer.networkSlot(slot));
+            }
+        }
+
+        networkSlots = List.copyOf(slots);
     }
 
     private long fillExisting(GasStack resource, GasAction action) {

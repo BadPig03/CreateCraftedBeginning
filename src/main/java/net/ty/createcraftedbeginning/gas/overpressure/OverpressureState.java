@@ -11,22 +11,24 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class OverpressureState {
-    public static final String COMPOUND_KEY_STRESS = "OverpressureStress";
+    private static final String COMPOUND_KEY_STRESS = "OverpressureStress";
 
     private double stress;
     private long lastObservedPressurePa = GasPressure.VACUUM_PA;
     private int stabilizationTicksRemaining = OverpressureStressCalculator.STABILIZATION_GRACE_TICKS;
 
     public boolean tick(long currentPressurePa) {
-        lastObservedPressurePa = GasPressureLimits.clampToHardLimit(currentPressurePa);
+        long observedPressurePa = GasPressureLimits.clampToHardLimit(currentPressurePa);
+        lastObservedPressurePa = observedPressurePa;
         if (stabilizationTicksRemaining > 0) {
             stabilizationTicksRemaining--;
             return false;
         }
 
         double previousStress = stress;
-        stress = OverpressureStressCalculator.advance(stress, lastObservedPressurePa);
-        return Double.compare(previousStress, stress) != 0;
+        double nextStress = OverpressureStressCalculator.advance(previousStress, observedPressurePa);
+        stress = nextStress;
+        return Double.compare(previousStress, nextStress) != 0;
     }
 
     public double getStress() {
@@ -38,12 +40,12 @@ public final class OverpressureState {
     }
 
     public boolean setStress(double stress) {
-        double sanitized = OverpressureStressCalculator.sanitizeStress(stress);
-        if (Double.compare(this.stress, sanitized) == 0) {
+        double sanitizedStress = OverpressureStressCalculator.sanitizeStress(stress);
+        if (Double.compare(this.stress, sanitizedStress) == 0) {
             return false;
         }
 
-        this.stress = sanitized;
+        this.stress = sanitizedStress;
         return true;
     }
 

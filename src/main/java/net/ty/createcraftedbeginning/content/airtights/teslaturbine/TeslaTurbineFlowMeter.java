@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
@@ -127,6 +128,32 @@ public class TeslaTurbineFlowMeter {
         }
 
         return (float) value;
+    }
+
+    GasTransferSnapshot beforeFill() {
+        if (gasType.isEmpty()) {
+            Provider provider = turbine.getLevel().registryAccess();
+            CompoundTag meter = write(provider, false);
+            TeslaTurbineLevelCalculator calculator = core.getLevelCalculator();
+            CompoundTag levels = calculator.write();
+            return () -> {
+                readPersistent(meter, provider);
+                calculator.read(levels, true);
+                core.markForSaveAndClientSync();
+            };
+        }
+
+        boolean mixed = hasMixedGases;
+        long clockwise = gatheredFlow.clockwise;
+        long counterClockwise = gatheredFlow.counterClockwise;
+        double weighted = gatheredFlow.weightedLevels;
+        return () -> {
+            hasMixedGases = mixed;
+            gatheredFlow.clockwise = clockwise;
+            gatheredFlow.counterClockwise = counterClockwise;
+            gatheredFlow.weightedLevels = weighted;
+            core.markForSave();
+        };
     }
 
     long fill(GasStack resource, float typeLevel, GasAction action, boolean isClockwise) {

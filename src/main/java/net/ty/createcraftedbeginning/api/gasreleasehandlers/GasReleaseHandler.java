@@ -2,15 +2,16 @@ package net.ty.createcraftedbeginning.api.gasreleasehandlers;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface GasReleaseHandler {
-    /** Returns the positive gas amount required for one release-effect attempt for this stack. */
+    /** Returns the positive gas amount required for one release-effect attempt for this stack. Defaults to 1000 GU. */
     default long getEffectInterval(GasStack gas) {
-        return 1000;
+        return GasUnits.GU_PER_KGU;
     }
 
     /**

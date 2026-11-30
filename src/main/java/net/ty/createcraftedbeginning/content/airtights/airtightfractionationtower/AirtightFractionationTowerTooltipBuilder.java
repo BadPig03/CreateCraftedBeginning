@@ -204,7 +204,7 @@ final class AirtightFractionationTowerTooltipBuilder {
         }
 
         int gasCount = 0;
-        GasStorageHandler gases = tower.getGasCapability();
+        GasStorageHandler gases = tower.findGasPortHandler();
         if (gases == null) {
             return 0;
         }

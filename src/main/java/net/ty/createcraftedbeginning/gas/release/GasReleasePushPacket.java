@@ -41,7 +41,7 @@ public record GasReleasePushPacket(ResourceLocation dimension, Vec3 continuous, 
             player.setOnGround(false);
         }
 
-        if (!motion.isUpdraft(impulse) || nextMovement.y < 0) {
+        if (motion.hasNoUpdraft(impulse) || nextMovement.y < 0) {
             return;
         }
 

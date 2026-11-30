@@ -6,7 +6,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletExtractionMeter.TickResult;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -21,6 +23,10 @@ final class BoilerSteamOutletController {
         this.outlet = outlet;
         production = new BoilerSteamOutletProduction(outlet);
         extractionMeter = new BoilerSteamOutletExtractionMeter();
+    }
+
+    @Nullable GasTransferSnapshot captureExtraction() {
+        return production.accountedThisTick() ? extractionMeter.captureExtraction() : null;
     }
 
     void tickServer() {

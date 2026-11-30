@@ -76,7 +76,7 @@ public final class OverpressureTooltips {
         }
 
         float stress = overpressure.getStressFraction();
-        if (!overpressureActive && stress <= 0.0F) {
+        if (!overpressureActive && stress <= 0) {
             return null;
         }
 
@@ -90,6 +90,7 @@ public final class OverpressureTooltips {
         else {
             status = Status.RECOVERING;
         }
+
         return new Snapshot(stress, status);
     }
 
@@ -115,15 +116,15 @@ public final class OverpressureTooltips {
 
     public record Snapshot(float stress, Status status) {
         public Snapshot {
-            stress = Mth.clamp(stress, 0.0F, 1.0F);
+            stress = Mth.clamp(stress, 0, 1);
         }
 
         public int stressPercent() {
-            return Mth.clamp(Math.round(stress * 100.0F), 0, 100);
+            return Mth.clamp(Math.round(stress * 100), 0, 100);
         }
 
         public ChatFormatting stressColor() {
-            if (stress >= 1.0F) {
+            if (stress >= 1) {
                 return ChatFormatting.DARK_RED;
             }
 

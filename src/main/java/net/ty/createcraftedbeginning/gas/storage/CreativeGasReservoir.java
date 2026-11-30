@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureFillService;
 
@@ -21,6 +22,7 @@ import java.util.List;
 public final class CreativeGasReservoir implements GasStorageHandler, GasPressureCompartment {
     private static final String COMPOUND_KEY_GAS = "Gas";
     private static final long UNSET_FIXED_PRESSURE_PA = -1;
+    private static final GasTransferSnapshot STATELESS_TRANSFER = () -> {};
 
     public static final Codec<CreativeGasReservoir> CODEC = RecordCodecBuilder.create(instance -> instance.group(GasStack.OPTIONAL_CODEC.fieldOf("gas").forGetter(CreativeGasReservoir::getGasStack), Codec.LONG.fieldOf("volume").forGetter(CreativeGasReservoir::getVolume), Codec.LONG.optionalFieldOf("max_pressure", GasPressure.REFERENCE_PRESSURE_PA).forGetter(CreativeGasReservoir::getMaxPressurePa), Codec.LONG.optionalFieldOf("fixed_pressure", UNSET_FIXED_PRESSURE_PA).forGetter(CreativeGasReservoir::getFixedPressurePa)).apply(instance, (gas, volume, maxPressurePa, fixedPressurePa) -> {
         CreativeGasReservoir reservoir = new CreativeGasReservoir(new GasTankLimits(volume, maxPressurePa), fixedPressurePa < 0 ? maxPressurePa : fixedPressurePa, () -> {});
@@ -74,6 +76,11 @@ public final class CreativeGasReservoir implements GasStorageHandler, GasPressur
     @Override
     public boolean supportsExactDrainRecovery() {
         return true;
+    }
+
+    @Override
+    public GasTransferSnapshot captureTransferSnapshot() {
+        return STATELESS_TRANSFER;
     }
 
     @Override
@@ -137,16 +144,17 @@ public final class CreativeGasReservoir implements GasStorageHandler, GasPressur
 
             return AtomicFillResult.REJECTED;
         }
+
         return AtomicFillResult.SUCCESS;
     }
 
     @Override
     public AtomicFillResult tryFillAtomicallyFromPressure(List<GasStack> resources, long sourcePressurePa, GasAction action) {
-        if (GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa)) {
-            return AtomicFillResult.SUCCESS;
+        if (!GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa)) {
+            return AtomicFillResult.REJECTED;
         }
 
-        return AtomicFillResult.REJECTED;
+        return AtomicFillResult.SUCCESS;
     }
 
     public GasTankLimits getLimits() {

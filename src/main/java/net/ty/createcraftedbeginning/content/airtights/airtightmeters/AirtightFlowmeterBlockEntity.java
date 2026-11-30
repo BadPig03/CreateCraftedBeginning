@@ -10,16 +10,16 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
-import net.ty.createcraftedbeginning.gas.telemetry.GasFlowTelemetryTarget;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Flow;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
+import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEntity implements GasFlowTelemetryTarget, GasPipeReadoutSource {
+public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEntity implements GasPipeReadoutSource {
     private static final long MAX_FLOW_RATE = 16000;
     private static final float NEEDLE_MIN_ANGLE = -85;
     private static final float NEEDLE_MAX_ANGLE = 85;
@@ -27,7 +27,10 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
     private static final String COMPOUND_KEY_AVERAGE_FLOW_RATE = "MeterAverageFlowRate";
 
     private final AirtightFlowmeterDisplay display;
-    private final MeterReadingWindow window = MeterReadingWindow.startingAtZero();
+    private long sampleTick = Long.MIN_VALUE;
+    private MeterReadingWindow window = MeterReadingWindow.startingAtZero();
+    private long receiptTick = Long.MIN_VALUE;
+    private long received;
     private long averageFlowRate;
     private long flowRate;
 
@@ -68,7 +71,7 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     public Flow getGasPipeReadout() {
-        return new Flow(flowRate, averageFlowRate);
+        return new Flow(getFlowRate(), getAverageFlowRate());
     }
 
     @Override
@@ -78,16 +81,31 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     public int getComparatorOutput() {
-        return calculateComparatorSignal(flowProgress(averageFlowRate));
+        return calculateComparatorSignal(flowProgress(getAverageFlowRate()));
     }
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToGoggleTooltip(tooltip);
+        return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
     }
 
-    @Override
-    public void acceptFlowTelemetry(long flowRate) {
+    public void recordThroughput(long tick, long amount) {
+        if (receiptTick != tick) {
+            receiptTick = tick;
+            received = 0;
+        }
+
+        received += amount;
+    }
+
+    public void setPreviewFlowRate(long rate) {
+        if (isVirtual()) {
+            acceptFlowTelemetry(rate);
+            averageFlowRate = flowRate;
+        }
+    }
+
+    private void acceptFlowTelemetry(long flowRate) {
         long previous = this.flowRate;
         this.flowRate = Math.max(0, flowRate);
         syncChangedRate(previous, this.flowRate);
@@ -95,6 +113,18 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     protected void updateDisplayReading() {
+        if (isVirtual() || level == null) {
+            return;
+        }
+
+        long now = level.getGameTime();
+        if (sampleTick != Long.MIN_VALUE && sampleTick != now - 1) {
+            window = MeterReadingWindow.startingAtZero();
+        }
+
+        sampleTick = now;
+        acceptFlowTelemetry(receiptTick == now - 1 ? received : 0);
+
         long oldAverage = averageFlowRate;
         averageFlowRate = window.sample(flowRate);
         syncChangedRate(oldAverage, averageFlowRate);
@@ -103,7 +133,7 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
     @Override
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
-        if (!clientPacket) {
+        if (!clientPacket || sampleExpired()) {
             return;
         }
 
@@ -129,11 +159,15 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
     }
 
     public long getFlowRate() {
-        return flowRate;
+        return sampleExpired() ? 0 : flowRate;
     }
 
     long getAverageFlowRate() {
-        return averageFlowRate;
+        return sampleExpired() ? 0 : averageFlowRate;
+    }
+
+    private boolean sampleExpired() {
+        return level != null && !level.isClientSide && !isVirtual() && sampleTick < level.getGameTime() - 1;
     }
 
     private void syncChangedRate(long previous, long current) {

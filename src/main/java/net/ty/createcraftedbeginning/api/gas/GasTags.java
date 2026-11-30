@@ -23,9 +23,4 @@ public final class GasTags {
     public static boolean isTag(Gas gasType, TagKey<Gas> tag) {
         return gasType.is(tag);
     }
-
-    @SuppressWarnings("unused")
-    private static TagKey<Gas> create(String name) {
-        return TagKey.create(GasRegistries.GAS_REGISTRY_KEY, ResourceLocation.withDefaultNamespace(name));
-    }
 }

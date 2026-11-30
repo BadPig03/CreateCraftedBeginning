@@ -2,18 +2,22 @@ package net.ty.createcraftedbeginning.content.airtights.airtightmeters;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
-import net.ty.createcraftedbeginning.gas.telemetry.GasPressureTelemetryTarget;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Pressure;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
+import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 import net.ty.createcraftedbeginning.gas.visual.GasPressureDisplayScale;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -21,7 +25,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEntity implements GasPressureTelemetryTarget, GasPipeReadoutSource {
+public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEntity implements GasPipeReadoutSource {
     private static final float NEEDLE_MIN_ANGLE = -85;
     private static final float NEEDLE_MAX_ANGLE = 85;
     private static final long NO_PRESSURE_READING = -1;
@@ -87,11 +91,18 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToGoggleTooltip(tooltip);
+        return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
     }
 
-    @Override
-    public void acceptPressureTelemetry(long minPressurePa, long maxPressurePa) {
+    public void setPreviewPressure(long minimumPa, long maximumPa) {
+        if (isVirtual()) {
+            acceptPressureTelemetry(minimumPa, maximumPa);
+            averageMaxPressurePa = maxPressurePa;
+            averageDifferencePa = maxPressurePa - minPressurePa;
+        }
+    }
+
+    private void acceptPressureTelemetry(long minPressurePa, long maxPressurePa) {
         long nextMinPressure = Math.max(GasPressure.VACUUM_PA, minPressurePa);
         long nextMaxPressure = Math.max(nextMinPressure, maxPressurePa);
         if (this.minPressurePa == nextMinPressure && this.maxPressurePa == nextMaxPressure) {
@@ -120,8 +131,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
         markTelemetryDirty(!hadReading);
     }
 
-    @Override
-    public void clearPressureTelemetry() {
+    private void clearPressureTelemetry() {
         if (!hasPressureReading()) {
             return;
         }
@@ -137,6 +147,23 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     protected void updateDisplayReading() {
+        if (isVirtual()) {
+            return;
+        }
+
+        if (level instanceof ServerLevel server) {
+            Direction face = Direction.fromAxisAndDirection(getBlockState().getValue(AxisGasPipeBlock.AXIS), Direction.AxisDirection.POSITIVE);
+            long first = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face), face.getOpposite());
+            long second = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face.getOpposite()), face);
+            if (first < 0 && second < 0) {
+                clearPressureTelemetry();
+                return;
+            }
+
+            long maximum = Math.max(first, second);
+            acceptPressureTelemetry(first < 0 || second < 0 ? maximum : Math.min(first, second), maximum);
+        }
+
         if (!hasPressureReading()) {
             return;
         }
@@ -190,10 +217,6 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
 
     public boolean hasPressureReading() {
         return minPressurePa >= GasPressure.VACUUM_PA && maxPressurePa >= minPressurePa;
-    }
-
-    public long getMinPressurePa() {
-        return minPressurePa;
     }
 
     public long getMaxPressurePa() {

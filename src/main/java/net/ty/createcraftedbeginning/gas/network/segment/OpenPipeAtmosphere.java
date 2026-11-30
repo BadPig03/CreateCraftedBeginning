@@ -1,0 +1,155 @@
+package net.ty.createcraftedbeginning.gas.network.segment;
+
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.Gas;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
+import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
+import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
+import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
+import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
+import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
+import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
+import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
+import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
+import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.ObjLongConsumer;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
+    private final ServerLevel level;
+    private final AirtightPipeBlockEntity pipe;
+    private final PassivePipeTransportBehaviour transport;
+    private final Direction face;
+    private final BlockPos mouthPos;
+    private @Nullable AtmosphereState previousWakeSample;
+
+    private OpenPipeAtmosphere(ServerLevel level, AirtightPipeBlockEntity pipe, PassivePipeTransportBehaviour transport, Direction face) {
+        this.level = level;
+        this.pipe = pipe;
+        this.transport = transport;
+        this.face = face;
+        mouthPos = pipe.getBlockPos().relative(face);
+    }
+
+    static @Nullable OpenPipeAtmosphere find(ServerLevel level, BlockPos pipePos, Direction face) {
+        if (!GasNetworkChunks.isLoaded(level, pipePos) || !(level.getBlockEntity(pipePos) instanceof AirtightPipeBlockEntity pipe) || !(pipe.getBehaviour(GasTransportBehaviour.TYPE) instanceof PassivePipeTransportBehaviour transport) || !transport.isConnectionFaceEnabled(pipe.getBlockState(), face) || !GasConnectionResolver.resolveAdjacentConnection(level, pipePos, face).isAtmospheric()) {
+            return null;
+        }
+
+        return new OpenPipeAtmosphere(level, pipe, transport, face);
+    }
+
+    @Override
+    public @Nullable AtmosphereState sampleIntake() {
+        AtmosphereState atmosphere = resolveAtmosphere();
+        if (atmosphere == null || atmosphere.gas().isEmpty()) {
+            return null;
+        }
+
+        return atmosphere;
+    }
+
+    @Override
+    public long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt) {
+        long pressure = atmosphere.pressurePa();
+        ObjLongConsumer<GasStack> settle = (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> receipt.accept(gas, filled), filled -> {
+            GasStack moved = gas.copyWithAmount(filled);
+            recordIntake(now, moved);
+            transport.showMouthOutline(level, face, false, pressure, moved);
+        });
+        return GasPressureTransferService.transferAtomically(AtmosphericSource.at(atmosphere, pressure), inventory, 1, () -> matchesExchangeAtmosphere(atmosphere, false) && connected.getAsBoolean(), null, custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
+    }
+
+    boolean sampleChanged() {
+        AtmosphereState atmosphere = resolveAtmosphere();
+        boolean changed = !Objects.equals(previousWakeSample, atmosphere);
+        previousWakeSample = atmosphere;
+        return changed;
+    }
+
+    void exchange(long now, GasPressureTransferEndpoint inventory, BooleanSupplier connected, BoundaryQuota quota) {
+        AtmosphereState atmosphere = resolveAtmosphere();
+        previousWakeSample = atmosphere;
+        if (atmosphere == null) {
+            return;
+        }
+
+        GasStack stored = inventory.getGasStack();
+        double inventoryPressurePa = stored.isEmpty() ? GasPressure.VACUUM_PA : inventory.getDrainPressurePa(stored);
+        long ambientPressurePa = atmosphere.pressurePa();
+        boolean exhaust = inventoryPressurePa > ambientPressurePa;
+        Gas ambientGas = atmosphere.gas();
+        if (!exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere) || inventoryPressurePa >= ambientPressurePa)) {
+            return;
+        }
+
+        FlowDirection direction = exhaust ? FlowDirection.OUT : FlowDirection.IN;
+        GasPressureTransferEndpoint boundary = exhaust ? AtmosphericSink.at(ambientPressurePa) : AtmosphericSource.at(atmosphere, ambientPressurePa);
+        BlockPos pipePos = pipe.getBlockPos();
+        long effectPressurePa = GasPressure.floor(inventoryPressurePa);
+        ObjLongConsumer<GasStack> settleConfirmed = (gas, amount) -> {
+            quota.record(direction, gas, amount);
+            GasStack moved = exhaust ? stored.copyWithAmount(amount) : new GasStack(ambientGas, amount);
+            if (exhaust) {
+                transport.releaseToAtmosphere(level, GasReleaseRequest.directional(moved, pipePos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, effectPressurePa));
+            }
+            else {
+                recordIntake(now, moved);
+            }
+
+            transport.showMouthOutline(level, face, exhaust, effectPressurePa, moved);
+        };
+        GasPressureTransferService.transferAtomically(exhaust ? inventory : boundary, exhaust ? boundary : inventory, Long.MAX_VALUE, () -> matchesExchangeAtmosphere(atmosphere, exhaust) && connected.getAsBoolean() && (exhaust || quota.allowsAtmosphericIntake(atmosphere)), null, custody -> custody.settleAndRetain(amount -> settleConfirmed.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, exhaust ? pipePos : mouthPos, exhaust ? mouthPos : pipePos, entry)), settleConfirmed);
+    }
+
+    private void recordIntake(long now, GasStack gas) {
+        GasFlowForces.intake(level, pipe.getBlockPos(), face, gas.getAmount());
+        transport.recordIncoming(now, gas);
+        pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
+    }
+
+    private boolean matchesExchangeAtmosphere(AtmosphereState atmosphere, boolean exhaust) {
+        if (!exhaust) {
+            return atmosphere.equals(resolveAtmosphere());
+        }
+
+        return isOpenMouth() && AtmosphereStateResolver.resolvePressurePa(level, mouthPos) == atmosphere.pressurePa();
+    }
+
+    private @Nullable AtmosphereState resolveAtmosphere() {
+        if (!isOpenMouth()) {
+            return null;
+        }
+
+        if (!CCBConfig.server().gas.atmosphere.allowEnvironmentAirExtraction.get()) {
+            return new AtmosphereState(Gas.EMPTY_GAS_HOLDER.value(), AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
+        }
+
+        return AtmosphereStateResolver.resolve(level, mouthPos);
+    }
+
+    private boolean isOpenMouth() {
+        BlockPos pipePos = pipe.getBlockPos();
+        return GasNetworkChunks.isLoaded(level, pipePos) && level.getBlockEntity(pipePos) == pipe && transport.getPendingFaces() == 0 && transport.isConnectionFaceEnabled(pipe.getBlockState(), face) && GasNetworkChunks.isLoaded(level, mouthPos) && GasNetworkChunks.isLoaded(level, SubLevelBridge.resolve(level, mouthPos).blockPos()) && GasConnectionResolver.resolveAdjacentConnection(level, pipePos, face).isAtmospheric();
+    }
+}

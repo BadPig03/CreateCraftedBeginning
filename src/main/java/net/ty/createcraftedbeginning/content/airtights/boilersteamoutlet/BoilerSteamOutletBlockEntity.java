@@ -8,13 +8,17 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -84,6 +88,17 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         BoilerSteamOutletDisplay.appendGoggleTooltip(tooltip, controller.getSteamGenerationRatio());
         return true;
+    }
+
+    void steamChanged() {
+        setChanged();
+        if (level instanceof ServerLevel server) {
+            SegmentGasNetworkRuntime.portStorageChanged(server, worldPosition, exposedGasHandler);
+        }
+    }
+
+    @Nullable GasTransferSnapshot captureExtraction() {
+        return controller.captureExtraction();
     }
 
     void recordExtraction(GasStack drained, GasAction action) {
