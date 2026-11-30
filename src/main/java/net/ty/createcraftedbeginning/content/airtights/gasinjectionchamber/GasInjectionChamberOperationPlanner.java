@@ -11,6 +11,8 @@ import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState.OperationType;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
@@ -32,10 +34,10 @@ import static net.ty.createcraftedbeginning.content.airtights.gasinjectionchambe
 @MethodsReturnNonnullByDefault
 public final class GasInjectionChamberOperationPlanner {
     private final GasInjectionChamberBlockEntity chamber;
-    private final GasInjectionChamberFilterState filter;
+    private final FilterMeshState filter;
 
     @Internal
-    public GasInjectionChamberOperationPlanner(GasInjectionChamberBlockEntity chamber, GasInjectionChamberFilterState filter) {
+    public GasInjectionChamberOperationPlanner(GasInjectionChamberBlockEntity chamber, FilterMeshState filter) {
         this.chamber = chamber;
         this.filter = filter;
     }
@@ -75,7 +77,7 @@ public final class GasInjectionChamberOperationPlanner {
     }
 
     boolean wasProcessedByInstalledFilter(TransportedItemStack transported) {
-        return transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingType().flatMap(GasInjectionChamberFilterItem::getFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
+        return transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingTypeId().flatMap(FilterMeshItem::getFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
     }
 
     private @Nullable BeltPlan createCanisterPlan(ItemStack itemStack, GasStack tankGas) {
@@ -123,12 +125,12 @@ public final class GasInjectionChamberOperationPlanner {
             return null;
         }
 
-        Optional<ResourceLocation> fanProcessingTypeId = filter.getFanProcessingType();
+        Optional<ResourceLocation> fanProcessingTypeId = filter.getFanProcessingTypeId();
         if (fanProcessingTypeId.isEmpty()) {
             return null;
         }
 
-        Optional<FanProcessingType> processingType = GasInjectionChamberFilterItem.getFanProcessingType(fanProcessingTypeId.get());
+        Optional<FanProcessingType> processingType = FilterMeshItem.getFanProcessingType(fanProcessingTypeId.get());
         if (processingType.isEmpty() || !processingType.get().canProcess(itemStack, level)) {
             return null;
         }

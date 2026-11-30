@@ -8,15 +8,15 @@
   "type": "create_dragons_plus:freezing",
   "ingredients": [
     {
-      "item": "createcraftedbeginning:gas_injection_chamber_filter"
+      "item": "createcraftedbeginning:filter_mesh"
     }
   ],
   "results": [
     {
-      "id": "createcraftedbeginning:gas_injection_chamber_filter",
+      "id": "createcraftedbeginning:filter_mesh",
       "components": {
-        "createcraftedbeginning:gas_injection_chamber_filter_fan_processing_type": "create_dragons_plus:freezing",
-        "createcraftedbeginning:gas_injection_chamber_filter_color": -3871245
+        "createcraftedbeginning:filter_mesh_fan_processing_type": "create_dragons_plus:freezing",
+        "createcraftedbeginning:filter_mesh_color": -3871245
       }
     }
   ]

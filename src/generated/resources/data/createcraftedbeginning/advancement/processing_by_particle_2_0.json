@@ -13,7 +13,7 @@
     },
     "icon": {
       "count": 1,
-      "id": "createcraftedbeginning:gas_injection_chamber_filter"
+      "id": "createcraftedbeginning:filter_mesh"
     },
     "title": {
       "translate": "advancement.createcraftedbeginning.processing_by_particle_2_0"

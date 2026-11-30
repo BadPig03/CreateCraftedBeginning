@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
+package net.ty.createcraftedbeginning.content.andesite.filtermesh;
 
 import com.simibubi.create.api.registry.CreateBuiltInRegistries;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
@@ -21,13 +21,13 @@ import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasInjectionChamberFilterItem extends Item {
-    public GasInjectionChamberFilterItem(Properties properties) {
+public final class FilterMeshItem extends Item {
+    public FilterMeshItem(Properties properties) {
         super(properties);
     }
 
     public static boolean isFilter(ItemStack stack) {
-        return stack.is(CCBItems.GAS_INJECTION_CHAMBER_FILTER.get());
+        return stack.is(CCBItems.FILTER_MESH.get());
     }
 
     public static Optional<ResourceLocation> getFanProcessingTypeId(ItemStack stack) {
@@ -35,7 +35,7 @@ public class GasInjectionChamberFilterItem extends Item {
             return Optional.empty();
         }
 
-        return Optional.ofNullable(stack.get(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_FAN_PROCESSING_TYPE));
+        return Optional.ofNullable(stack.get(CCBDataComponents.FILTER_MESH_FAN_PROCESSING_TYPE));
     }
 
     public static Optional<FanProcessingType> getFanProcessingType(ResourceLocation typeId) {
@@ -46,27 +46,23 @@ public class GasInjectionChamberFilterItem extends Item {
         ItemStack filterStack = input.copy();
         ResourceLocation typeId = CreateBuiltInRegistries.FAN_PROCESSING_TYPE.getKey(type);
         if (typeId == null) {
-            filterStack.remove(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_FAN_PROCESSING_TYPE);
-            filterStack.remove(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR);
+            filterStack.remove(CCBDataComponents.FILTER_MESH_FAN_PROCESSING_TYPE);
+            filterStack.remove(CCBDataComponents.FILTER_MESH_COLOR);
             return filterStack;
         }
 
-        filterStack.set(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_FAN_PROCESSING_TYPE, typeId);
-        int filterColor = GasInjectionFilterColors.getColor(typeId, type);
-        filterStack.set(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR, filterColor);
+        filterStack.set(CCBDataComponents.FILTER_MESH_FAN_PROCESSING_TYPE, typeId);
+        int filterColor = FilterMeshColors.getColor(typeId, type);
+        filterStack.set(CCBDataComponents.FILTER_MESH_COLOR, filterColor);
         return filterStack;
     }
 
-    static int getColor(ItemStack stack) {
+    public static int getColor(ItemStack stack) {
         if (!isFilter(stack)) {
-            return GasInjectionFilterColors.DEFAULT_COLOR;
+            return FilterMeshColors.DEFAULT_COLOR;
         }
 
-        return stack.getOrDefault(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR, GasInjectionFilterColors.DEFAULT_COLOR);
-    }
-
-    static Component getFanProcessingTypeName(ResourceLocation typeId) {
-        return Component.translatableWithFallback("fan_processing_type." + typeId.getNamespace() + '.' + typeId.getPath().replace('/', '.'), typeId.toString());
+        return stack.getOrDefault(CCBDataComponents.FILTER_MESH_COLOR, FilterMeshColors.DEFAULT_COLOR);
     }
 
     @Override
@@ -74,6 +70,7 @@ public class GasInjectionChamberFilterItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltips, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltips, flag);
         Optional<ResourceLocation> fanProcessingTypeId = getFanProcessingTypeId(stack);
-        tooltips.add(CCBLang.translateDirect("gui.gas_injection_chamber_filter.processing_type", fanProcessingTypeId.map(typeId -> getFanProcessingTypeName(typeId).copy().withStyle(ChatFormatting.AQUA)).orElseGet(() -> Component.translatable("fan_processing_type.empty").withStyle(ChatFormatting.GRAY))).withStyle(ChatFormatting.GRAY));
+        Component typeName = fanProcessingTypeId.map(typeId -> Component.translatableWithFallback(typeId.toLanguageKey("fan_processing_type"), typeId.toString()).withStyle(ChatFormatting.AQUA)).orElseGet(() -> Component.translatable("fan_processing_type.empty").withStyle(ChatFormatting.GRAY));
+        tooltips.add(CCBLang.translateDirect("gui.filter_mesh.processing_type", typeName).withStyle(ChatFormatting.GRAY));
     }
 }

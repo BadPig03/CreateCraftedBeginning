@@ -18,6 +18,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -33,6 +34,8 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -41,6 +44,7 @@ import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips.Snapshot;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -53,7 +57,7 @@ import static net.ty.createcraftedbeginning.content.airtights.gasinjectionchambe
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
+public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, IHaveHoveringInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
     static final int NOZZLE_TIME = 15;
     static final int NOZZLE_PART_TIME = 15;
     static final int NOZZLE_IDLE_TIME = 5;
@@ -61,7 +65,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     static final int INJECTION_EXECUTION_TICK = PROCESSING_TIME - NOZZLE_TIME - NOZZLE_PART_TIME - NOZZLE_IDLE_TIME;
 
     private final GasInjectionChamberOperationState operation;
-    private final GasInjectionChamberFilterState filter;
+    private final FilterMeshState filter;
     private final GasInjectionChamberDisplay display;
     private final GasInjectionChamberController controller;
     private final GasInjectionChamberSerialization serialization;
@@ -75,7 +79,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         super(type, pos, blockState);
         GasInjectionChamberVisualState visualState = new GasInjectionChamberVisualState();
         operation = new GasInjectionChamberOperationState();
-        filter = new GasInjectionChamberFilterState();
+        filter = new FilterMeshState();
         display = new GasInjectionChamberDisplay(this, operation);
         GasInjectionChamberOperationPlanner operationPlanner = new GasInjectionChamberOperationPlanner(this, filter);
         GasInjectionChamberBeltProcessor beltProcessor = new GasInjectionChamberBeltProcessor(this, operation, filter, visualState, operationPlanner);
@@ -219,7 +223,13 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return display.getRenderedProcessingTicks(partialTicks);
     }
 
-    boolean hasInstalledFilter() {
+    @Override
+    public void onFilterInstalledBy(Player player) {
+        CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
+    }
+
+    @Override
+    public boolean hasInstalledFilter() {
         return filter.hasInstalledFilter();
     }
 
@@ -227,7 +237,8 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return filter.getInstalledFilter();
     }
 
-    boolean isFilterLocked() {
+    @Override
+    public boolean isFilterLocked() {
         if (level == null || !level.isClientSide) {
             return operation.type == FAN_PROCESSING;
         }
@@ -235,7 +246,8 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return filter.isClientLocked();
     }
 
-    boolean installFilter(ItemStack stack) {
+    @Override
+    public boolean installFilter(ItemStack stack) {
         if (!filter.install(stack)) {
             return false;
         }
@@ -245,7 +257,8 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return true;
     }
 
-    ItemStack removeInstalledFilter() {
+    @Override
+    public ItemStack removeInstalledFilter() {
         if (!filter.hasInstalledFilter() || isFilterLocked()) {
             return ItemStack.EMPTY;
         }

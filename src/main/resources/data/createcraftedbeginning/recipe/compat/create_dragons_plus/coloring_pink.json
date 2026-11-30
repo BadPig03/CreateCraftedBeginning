@@ -9,15 +9,15 @@
   "color": "minecraft:pink",
   "ingredients": [
     {
-      "item": "createcraftedbeginning:gas_injection_chamber_filter"
+      "item": "createcraftedbeginning:filter_mesh"
     }
   ],
   "results": [
     {
-      "id": "createcraftedbeginning:gas_injection_chamber_filter",
+      "id": "createcraftedbeginning:filter_mesh",
       "components": {
-        "createcraftedbeginning:gas_injection_chamber_filter_fan_processing_type": "create_dragons_plus:coloring_pink",
-        "createcraftedbeginning:gas_injection_chamber_filter_color": -2588264
+        "createcraftedbeginning:filter_mesh_fan_processing_type": "create_dragons_plus:coloring_pink",
+        "createcraftedbeginning:filter_mesh_color": -2588264
       }
     }
   ]

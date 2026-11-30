@@ -3,11 +3,11 @@
   "category": "misc",
   "ingredients": [
     {
-      "item": "createcraftedbeginning:gas_injection_chamber_filter"
+      "item": "createcraftedbeginning:filter_mesh"
     }
   ],
   "result": {
     "count": 1,
-    "id": "createcraftedbeginning:gas_injection_chamber_filter"
+    "id": "createcraftedbeginning:filter_mesh"
   }
 }

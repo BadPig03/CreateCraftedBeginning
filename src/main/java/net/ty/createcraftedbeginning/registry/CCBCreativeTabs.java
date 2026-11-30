@@ -81,7 +81,7 @@ public class CCBCreativeTabs {
             orderings.add(ItemOrdering.before(CCBItems.AMETHYST_CRYSTAL_SHEET.asItem(), CCBBlocks.OPTICAL_FIBER_BLOCK.asItem()));
             orderings.add(ItemOrdering.before(CCBItems.END_ALLOY_SHEET.asItem(), CCBBlocks.END_CASING_BLOCK.asItem()));
             orderings.add(ItemOrdering.before(CCBItems.GAS_CANISTER.asItem(), CCBItems.CREATIVE_GAS_CANISTER.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.GAS_INJECTION_CHAMBER_FILTER.asItem(), CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK.asItem()));
+            orderings.add(ItemOrdering.before(CCBItems.FILTER_MESH.asItem(), CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK.asItem()));
             orderings.add(ItemOrdering.before(CCBItems.MIRROR.asItem(), CCBBlocks.AMETHYST_MIRROR_BLOCK.asItem()));
             orderings.add(ItemOrdering.before(CCBItems.TESLA_TURBINE_ROTOR.asItem(), CCBBlocks.TESLA_TURBINE_BLOCK.asItem()));
             return orderings;

@@ -62,7 +62,7 @@ import net.ty.createcraftedbeginning.compat.jei.ghost.AirtightHandheldDrillGhost
 import net.ty.createcraftedbeginning.compat.jei.ghost.GasFactoryGaugeGhostIngredientHandler;
 import net.ty.createcraftedbeginning.compat.jei.ghost.GasFilterGhostIngredientHandler;
 import net.ty.createcraftedbeginning.compat.jei.ghost.RedstoneRequesterGhostIngredientHandler;
-import net.ty.createcraftedbeginning.compat.jei.recipe.FanProcessingFilterRecipes;
+import net.ty.createcraftedbeginning.compat.jei.recipe.FilterMeshRecipes;
 import net.ty.createcraftedbeginning.compat.jei.recipe.PotionFractionationDisplayRecipes;
 import net.ty.createcraftedbeginning.compat.jei.recipe.ReactorKettleRecipeConversion;
 import net.ty.createcraftedbeginning.compat.jei.stockkeeper.StockKeeperRequestGasGuiHandler;
@@ -168,7 +168,7 @@ public class CCBJEIPlugin implements IModPlugin {
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration) {
-        registration.registerSubtypeInterpreter(CCBItems.GAS_INJECTION_CHAMBER_FILTER.get(), FanProcessingFilterSubtypeInterpreter.INSTANCE);
+        registration.registerSubtypeInterpreter(CCBItems.FILTER_MESH.get(), FilterMeshSubtypeInterpreter.INSTANCE);
         CCBCompatMods.FUNCTIONAL_STORAGE.executeIfInstalled(() -> {
             FunctionalStorageHook.registerItemSubtypes(registration);
             return () -> {};
@@ -189,7 +189,7 @@ public class CCBJEIPlugin implements IModPlugin {
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         allCategories.forEach(category -> category.registerRecipes(registration));
-        FanProcessingFilterRecipes.registerRecipes(registration);
+        FilterMeshRecipes.registerRecipes(registration);
     }
 
     @Override
@@ -214,7 +214,7 @@ public class CCBJEIPlugin implements IModPlugin {
     @Override
     public void registerAdvanced(IAdvancedRegistration registration) {
         registration.addRecipeManagerPlugin(new VirtualGasItemRecipeLookupPlugin(registration.getJeiHelpers(), () -> runtime));
-        registration.addRecipeManagerPlugin(new FanProcessingFilterRecipeLookupPlugin(() -> runtime));
+        registration.addRecipeManagerPlugin(new FilterMeshRecipeLookupPlugin(() -> runtime));
     }
 
     @Override

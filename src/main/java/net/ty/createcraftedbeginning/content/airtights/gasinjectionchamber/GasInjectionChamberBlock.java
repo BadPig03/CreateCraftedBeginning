@@ -6,7 +6,6 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,9 +23,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshInteraction;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,44 +36,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class GasInjectionChamberBlock extends HorizontalDirectionalBlock implements IBE<GasInjectionChamberBlockEntity>, IWrenchable, GasConnectable {
     public GasInjectionChamberBlock(Properties properties) {
         super(properties);
-    }
-
-    private static ItemInteractionResult installFilter(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, GasInjectionChamberBlockEntity chamber) {
-        if (chamber.hasInstalledFilter()) {
-            return ItemInteractionResult.FAIL;
-        }
-
-        if (level.isClientSide) {
-            return ItemInteractionResult.SUCCESS;
-        }
-
-        if (!chamber.installFilter(stack)) {
-            return ItemInteractionResult.FAIL;
-        }
-
-        CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
-        stack.shrink(1);
-        level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
-        return ItemInteractionResult.SUCCESS;
-    }
-
-    private static ItemInteractionResult removeFilter(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, GasInjectionChamberBlockEntity chamber) {
-        if (chamber.isFilterLocked()) {
-            return ItemInteractionResult.FAIL;
-        }
-
-        if (level.isClientSide) {
-            return ItemInteractionResult.SUCCESS;
-        }
-
-        ItemStack removedFilter = chamber.removeInstalledFilter();
-        if (removedFilter.isEmpty()) {
-            return ItemInteractionResult.SUCCESS;
-        }
-
-        player.setItemInHand(hand, removedFilter);
-        level.playSound(null, pos, state.getSoundType(level, pos, player).getBreakSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
-        return ItemInteractionResult.SUCCESS;
     }
 
     @Nullable
@@ -111,20 +72,7 @@ public class GasInjectionChamberBlock extends HorizontalDirectionalBlock impleme
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        GasInjectionChamberBlockEntity chamber = getBlockEntity(level, pos);
-        if (chamber == null) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-
-        if (GasInjectionChamberFilterItem.isFilter(stack)) {
-            return installFilter(stack, state, level, pos, player, chamber);
-        }
-
-        if (!stack.isEmpty() || !chamber.hasInstalledFilter()) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-
-        return removeFilter(state, level, pos, player, hand, chamber);
+        return FilterMeshInteraction.use(getBlockEntity(level, pos), stack, state, level, pos, player, hand);
     }
 
     @Override

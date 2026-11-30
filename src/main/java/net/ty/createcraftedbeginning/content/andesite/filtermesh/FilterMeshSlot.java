@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
+package net.ty.createcraftedbeginning.content.andesite.filtermesh;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
@@ -13,17 +13,15 @@ import java.util.Optional;
 @Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasInjectionChamberFilterState {
-    static final String COMPOUND_KEY_FILTER_LOCKED = "FilterLocked";
+public class FilterMeshSlot {
     @Internal
     public static final String COMPOUND_KEY_INSTALLED_FILTER = "InstalledFilter";
 
     private ItemStack installedFilter = ItemStack.EMPTY;
-    private boolean clientLocked;
 
     @Internal
     public boolean install(ItemStack stack) {
-        if (hasInstalledFilter() || !GasInjectionChamberFilterItem.isFilter(stack)) {
+        if (hasInstalledFilter() || !FilterMeshItem.isFilter(stack)) {
             return false;
         }
 
@@ -31,33 +29,25 @@ public final class GasInjectionChamberFilterState {
         return true;
     }
 
-    boolean hasInstalledFilter() {
+    public boolean hasInstalledFilter() {
         return !installedFilter.isEmpty();
     }
 
-    ItemStack getInstalledFilter() {
+    public ItemStack getInstalledFilter() {
         return installedFilter;
     }
 
-    Optional<ResourceLocation> getFanProcessingType() {
-        return GasInjectionChamberFilterItem.getFanProcessingTypeId(installedFilter);
+    public Optional<ResourceLocation> getFanProcessingTypeId() {
+        return FilterMeshItem.getFanProcessingTypeId(installedFilter);
     }
 
-    ItemStack remove() {
+    public ItemStack remove() {
         ItemStack removedFilter = installedFilter;
         installedFilter = ItemStack.EMPTY;
         return removedFilter;
     }
 
-    boolean isClientLocked() {
-        return clientLocked;
-    }
-
-    void setClientLocked(boolean clientLocked) {
-        this.clientLocked = clientLocked;
-    }
-
-    void writeInstalledFilter(CompoundTag compoundTag, Provider provider) {
+    public void writeInstalledFilter(CompoundTag compoundTag, Provider provider) {
         if (installedFilter.isEmpty()) {
             return;
         }
@@ -65,9 +55,9 @@ public final class GasInjectionChamberFilterState {
         compoundTag.put(COMPOUND_KEY_INSTALLED_FILTER, installedFilter.saveOptional(provider));
     }
 
-    void readInstalledFilter(CompoundTag compoundTag, Provider provider) {
+    public void readInstalledFilter(CompoundTag compoundTag, Provider provider) {
         installedFilter = compoundTag.contains(COMPOUND_KEY_INSTALLED_FILTER) ? ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_INSTALLED_FILTER)) : ItemStack.EMPTY;
-        if (GasInjectionChamberFilterItem.isFilter(installedFilter)) {
+        if (FilterMeshItem.isFilter(installedFilter)) {
             return;
         }
 

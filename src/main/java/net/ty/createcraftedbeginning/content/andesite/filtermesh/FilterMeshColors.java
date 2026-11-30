@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
+package net.ty.createcraftedbeginning.content.andesite.filtermesh;
 
 import com.simibubi.create.Create;
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
@@ -16,7 +16,7 @@ import java.util.Map;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasInjectionFilterColors {
+public final class FilterMeshColors {
     private static final Map<ResourceLocation, Integer> COLORS = new HashMap<>();
 
     static final int DEFAULT_COLOR = 0xFFFFFFFF;
@@ -29,7 +29,7 @@ public final class GasInjectionFilterColors {
         COLORS.put(CCBAPI.asResource("chilling"), 0xFFEBF6FF);
     }
 
-    private GasInjectionFilterColors() {
+    private FilterMeshColors() {
     }
 
     public static void registerFanProcessingColor(ResourceLocation typeId, int color) {

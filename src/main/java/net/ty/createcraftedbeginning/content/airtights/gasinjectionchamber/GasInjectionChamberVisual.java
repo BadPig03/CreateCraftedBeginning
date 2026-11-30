@@ -10,7 +10,7 @@ import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
-import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -98,7 +98,7 @@ public class GasInjectionChamberVisual extends AbstractBlockEntityVisual<GasInje
             return;
         }
 
-        int filterColor = installedFilter.getOrDefault(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR, 0xFFFFFFFF);
+        int filterColor = FilterMeshItem.getColor(installedFilter);
         if (!filterInstancesChanged && filterColor == lastFilterColor) {
             return;
         }
@@ -125,8 +125,8 @@ public class GasInjectionChamberVisual extends AbstractBlockEntityVisual<GasInje
             return false;
         }
 
-        filter = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_FILTER)).createInstance();
-        filterInner = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_FILTER_INNER)).createInstance();
+        filter = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.FILTER_MESH_FRAME)).createInstance();
+        filterInner = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.FILTER_MESH_INNER)).createInstance();
         relight(filter, filterInner);
         return true;
     }

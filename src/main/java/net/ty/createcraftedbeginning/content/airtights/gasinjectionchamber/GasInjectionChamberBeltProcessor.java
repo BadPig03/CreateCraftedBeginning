@@ -14,6 +14,8 @@ import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer.Injection
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState.OperationType;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
@@ -38,11 +40,11 @@ import static net.ty.createcraftedbeginning.content.airtights.gasinjectionchambe
 public final class GasInjectionChamberBeltProcessor {
     private final GasInjectionChamberBlockEntity chamber;
     private final GasInjectionChamberOperationState operation;
-    private final GasInjectionChamberFilterState filter;
+    private final FilterMeshState filter;
     private final GasInjectionChamberVisualState visual;
     private final GasInjectionChamberOperationPlanner planner;
 
-    GasInjectionChamberBeltProcessor(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, GasInjectionChamberFilterState filter, GasInjectionChamberVisualState visual, GasInjectionChamberOperationPlanner planner) {
+    GasInjectionChamberBeltProcessor(GasInjectionChamberBlockEntity chamber, GasInjectionChamberOperationState operation, FilterMeshState filter, GasInjectionChamberVisualState visual, GasInjectionChamberOperationPlanner planner) {
         this.chamber = chamber;
         this.operation = operation;
         this.filter = filter;
@@ -51,7 +53,7 @@ public final class GasInjectionChamberBeltProcessor {
     }
 
     @Internal
-    public static boolean executeItemPlan(GasInjectionChamberBlockEntity chamber, GasInjectionChamberFilterState filter, BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
+    public static boolean executeItemPlan(GasInjectionChamberBlockEntity chamber, FilterMeshState filter, BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         if (chamber.getLevel() == null || !matchesPlanInput(plan, transported.stack)) {
             return false;
         }
@@ -83,7 +85,7 @@ public final class GasInjectionChamberBeltProcessor {
         }
 
         transported.stack.shrink(plan.batchSize());
-        FanProcessingType completedFanProcessing = plan.type() == FAN_PROCESSING && plan.fanProcessingTypeId() != null ? GasInjectionChamberFilterItem.getFanProcessingType(plan.fanProcessingTypeId()).orElse(null) : null;
+        FanProcessingType completedFanProcessing = plan.type() == FAN_PROCESSING && plan.fanProcessingTypeId() != null ? FilterMeshItem.getFanProcessingType(plan.fanProcessingTypeId()).orElse(null) : null;
         TransportedItemStack heldRemainder = null;
         List<TransportedItemStack> transportedResults = new ArrayList<>(resultStacks.size());
         for (ItemStack resultStack : resultStacks) {
@@ -186,7 +188,7 @@ public final class GasInjectionChamberBeltProcessor {
             return;
         }
 
-        int cloudColor = plan.type() == FAN_PROCESSING ? GasInjectionChamberFilterItem.getColor(filter.getInstalledFilter()) : plan.gas().getHint();
+        int cloudColor = plan.type() == FAN_PROCESSING ? FilterMeshItem.getColor(filter.getInstalledFilter()) : plan.gas().getHint();
         boolean executionSucceeded;
         SmartGasTankBehaviour tankBehaviour = chamber.getGasTankBehaviour();
         tankBehaviour.beginMutation();

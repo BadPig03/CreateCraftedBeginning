@@ -14,7 +14,7 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.compat.CCBCompatMods;
 import net.ty.createcraftedbeginning.compat.createdragonsplus.CreateDragonsPlusCompat;
 import net.ty.createcraftedbeginning.compat.dndesires.DnDesiresCompat;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberFilterItem;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -26,7 +26,7 @@ import java.util.function.Supplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class FanProcessingFilterRecipeLookupPlugin implements IRecipeManagerPlugin {
+public class FilterMeshRecipeLookupPlugin implements IRecipeManagerPlugin {
     private static final Map<ResourceLocation, ResourceLocation> PROCESSING_TYPES = new HashMap<>();
 
     static {
@@ -45,7 +45,7 @@ public class FanProcessingFilterRecipeLookupPlugin implements IRecipeManagerPlug
 
     private final Supplier<IJeiRuntime> runtimeSupplier;
 
-    public FanProcessingFilterRecipeLookupPlugin(Supplier<IJeiRuntime> runtimeSupplier) {
+    public FilterMeshRecipeLookupPlugin(Supplier<IJeiRuntime> runtimeSupplier) {
         this.runtimeSupplier = runtimeSupplier;
     }
 
@@ -55,7 +55,7 @@ public class FanProcessingFilterRecipeLookupPlugin implements IRecipeManagerPlug
         }
 
         Optional<ItemStack> focusedStack = focus.getTypedValue().getItemStack();
-        ResourceLocation typeId = focusedStack.flatMap(GasInjectionChamberFilterItem::getFanProcessingTypeId).orElse(null);
+        ResourceLocation typeId = focusedStack.flatMap(FilterMeshItem::getFanProcessingTypeId).orElse(null);
         if (typeId == null) {
             return null;
         }

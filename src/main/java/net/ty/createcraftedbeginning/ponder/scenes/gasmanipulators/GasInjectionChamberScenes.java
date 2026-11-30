@@ -1,7 +1,5 @@
 package net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators;
 
-import com.simibubi.create.Create;
-import com.simibubi.create.content.kinetics.base.IRotate.SpeedLevel;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
@@ -31,11 +29,11 @@ import net.ty.createcraftedbeginning.api.gas.GasTags;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberFilterItem;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberFilterState;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionFanCost;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
+import net.ty.createcraftedbeginning.ponder.scenes.andesite.FilterMeshScenes;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
@@ -185,52 +183,19 @@ public class GasInjectionChamberScenes {
         BlockPos chamberPos = targetPos.above(2);
         BlockPos lowerPipePos = targetPos.above(3);
         BlockPos upperPipePos = targetPos.above(5);
-        BlockPos fanPos = targetPos.west(3);
-        BlockPos coolerPos = targetPos.west(2);
 
-        Selection targetSelection = util.select().position(targetPos);
         Selection chamberSelection = util.select().position(chamberPos);
         Selection pipeSelection = util.select().fromTo(lowerPipePos, upperPipePos);
-        Selection fanSelection = util.select().position(fanPos);
-        Selection coolerSelection = util.select().position(coolerPos);
 
         Vec3 targetVec = util.vector().centerOf(targetPos);
         Vec3 chamberVec = util.vector().centerOf(chamberPos);
         Vec3 undersideVec = util.vector().blockSurface(chamberPos, Direction.DOWN).add(0, 0.0625, 0);
         Vec3 nozzleVec = chamberVec.subtract(0, 1.6875, 0);
 
-        ItemStack blankFilter = new ItemStack(CCBItems.GAS_INJECTION_CHAMBER_FILTER.get());
-        ItemStack configuredFilter = GasInjectionChamberFilterItem.getFanProcessingType(Create.asResource("blasting")).map(type -> GasInjectionChamberFilterItem.create(blankFilter, type)).orElse(blankFilter.copy());
         ItemStack rawIron = new ItemStack(Items.RAW_IRON);
         ItemStack ironIngot = new ItemStack(Items.IRON_INGOT);
 
-        float fastSpeed = SpeedLevel.FAST.getSpeedValue();
-
-        scene.idle(20);
-        scene.world().showSection(targetSelection, Direction.DOWN);
-
-        scene.idle(20);
-        scene.world().showSection(fanSelection, Direction.DOWN);
-
-        scene.idle(20);
-        scene.world().showSection(coolerSelection, Direction.DOWN);
-
-        scene.idle(20);
-        scene.world().setKineticSpeed(fanSelection, fastSpeed);
-        scene.effects().rotationSpeedIndicator(fanPos);
-
-        scene.idle(20);
-        scene.world().createItemOnBeltLike(targetPos, Direction.NORTH, blankFilter.copy());
-        scene.overlay().showText(60).text("A blank Gas Injection Chamber Filter records the Bulk Processing effect it passes through").colored(PonderPalette.BLUE).pointAt(targetVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(25);
-        scene.world().removeItemsFromBelt(targetPos);
-        scene.world().createItemOnBeltLike(targetPos, Direction.UP, configuredFilter.copy());
-        scene.effects().indicateSuccess(targetPos);
-
-        scene.idle(50);
-        scene.world().hideSection(fanSelection, Direction.WEST);
-        scene.world().hideSection(coolerSelection, Direction.WEST);
+        ItemStack configuredFilter = FilterMeshScenes.recordBlasting(scene, util, targetPos);
 
         scene.idle(20);
         scene.world().showSection(chamberSelection, Direction.DOWN);
@@ -245,7 +210,7 @@ public class GasInjectionChamberScenes {
         scene.overlay().showControls(undersideVec, Pointing.UP, 60).rightClick().withItem(configuredFilter.copy());
 
         scene.idle(7);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, compoundTag -> compoundTag.put(GasInjectionChamberFilterState.COMPOUND_KEY_INSTALLED_FILTER, configuredFilter.copy().saveOptional(scene.world().getHolderLookupProvider())));
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, compoundTag -> compoundTag.put(FilterMeshSlot.COMPOUND_KEY_INSTALLED_FILTER, configuredFilter.copy().saveOptional(scene.world().getHolderLookupProvider())));
 
         scene.idle(73);
         scene.overlay().showText(60).text("The chamber can then reproduce that Bulk Processing effect on compatible items below").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
@@ -285,7 +250,7 @@ public class GasInjectionChamberScenes {
         scene.overlay().showControls(undersideVec, Pointing.UP, 60).rightClick();
 
         scene.idle(7);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, compoundTag -> compoundTag.remove(GasInjectionChamberFilterState.COMPOUND_KEY_INSTALLED_FILTER));
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, compoundTag -> compoundTag.remove(FilterMeshSlot.COMPOUND_KEY_INSTALLED_FILTER));
 
         scene.idle(53);
         scene.markAsFinished();

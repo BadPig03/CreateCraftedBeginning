@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
@@ -14,7 +13,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
-import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshRenderer;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -80,14 +79,6 @@ public class GasInjectionChamberRenderer extends SmartBlockEntityRenderer<GasInj
         CachedBuffers.partial(model, state).light(light).renderInto(poseStack, buffer.getBuffer(RenderType.cutoutMipped()));
     }
 
-    private static void renderInstalledFilter(ItemStack filterStack, BlockState blockState, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
-        VertexConsumer vertexConsumer = buffer.getBuffer(RenderType.cutoutMipped());
-        CachedBuffers.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_FILTER, blockState).light(light).overlay(overlay).renderInto(poseStack, vertexConsumer);
-
-        int filterColor = filterStack.getOrDefault(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR, 0xFFFFFFFF);
-        CachedBuffers.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_FILTER_INNER, blockState).color(filterColor >> 16 & 0xFF, filterColor >> 8 & 0xFF, filterColor & 0xFF, 0xFF).light(light).overlay(overlay).renderInto(poseStack, vertexConsumer);
-    }
-
     @Override
     protected void renderSafe(GasInjectionChamberBlockEntity blockEntity, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         super.renderSafe(blockEntity, partialTicks, poseStack, buffer, light, overlay);
@@ -108,7 +99,7 @@ public class GasInjectionChamberRenderer extends SmartBlockEntityRenderer<GasInj
 
         ItemStack installedFilter = blockEntity.getInstalledFilter();
         if (!installedFilter.isEmpty()) {
-            renderInstalledFilter(installedFilter, blockState, poseStack, buffer, light, overlay);
+            FilterMeshRenderer.render(installedFilter, blockState, poseStack, buffer, light, overlay);
         }
 
         poseStack.popPose();

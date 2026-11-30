@@ -46,8 +46,8 @@ public class CCBDataComponents {
     public static final DataComponentType<ItemContainerContents> AIRTIGHT_UPGRADABLE_INVENTORY = register("airtight_upgradable_inventory", builder -> builder.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));
     public static final DataComponentType<List<AirtightUpgradeStatus>> AIRTIGHT_UPGRADE_STATUS = register("airtight_upgrade_status", builder -> builder.persistent(AirtightUpgradeStatus.CODEC.listOf()).networkSynchronized(CatnipStreamCodecBuilders.list(AirtightUpgradeStatus.STREAM_CODEC)));
 
-    public static final DataComponentType<Integer> GAS_INJECTION_CHAMBER_FILTER_COLOR = register("gas_injection_chamber_filter_color", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
-    public static final DataComponentType<ResourceLocation> GAS_INJECTION_CHAMBER_FILTER_FAN_PROCESSING_TYPE = register("gas_injection_chamber_filter_fan_processing_type", builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    public static final DataComponentType<Integer> FILTER_MESH_COLOR = register("filter_mesh_color", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
+    public static final DataComponentType<ResourceLocation> FILTER_MESH_FAN_PROCESSING_TYPE = register("filter_mesh_fan_processing_type", builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
 
     public static final DataComponentType<GasStack> BALLOON_GAS = register("balloon_gas", builder -> builder.persistent(GasStack.CODEC).networkSynchronized(GasStack.STREAM_CODEC));
     public static final DataComponentType<Integer> GAS_VIRTUAL_ITEM_COLOR = register("gas_virtual_item_color", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));

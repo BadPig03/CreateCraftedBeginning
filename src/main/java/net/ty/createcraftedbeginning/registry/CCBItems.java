@@ -27,11 +27,11 @@ import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterIt
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackItem;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterItem;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasVirtualItem;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberFilterItem;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.AnchorFlareItem;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.RainFlareItem;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.SunnyFlareItem;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.ThunderstormFlareItem;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.breezes.BreezeCoreItem;
 import net.ty.createcraftedbeginning.content.icecreams.AmethystIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.CreativeIceCreamItem;
@@ -75,7 +75,7 @@ public class CCBItems {
     public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_TESLA_TURBINE_ROTOR = CCB_REGISTRATE.item("incomplete_tesla_turbine_rotor", SequencedAssemblyItem::new).properties(properties -> properties.rarity(Rarity.UNCOMMON).fireResistant()).register();
     public static final ItemEntry<Item> TESLA_TURBINE_ROTOR = CCB_REGISTRATE.item("tesla_turbine_rotor", Item::new).properties(properties -> properties.stacksTo(16).rarity(Rarity.UNCOMMON).fireResistant()).register();
 
-    public static final ItemEntry<GasInjectionChamberFilterItem> GAS_INJECTION_CHAMBER_FILTER = CCB_REGISTRATE.item("gas_injection_chamber_filter", GasInjectionChamberFilterItem::new).transform(CCBItemModelTransformer.gasInjectionChamberFilter()).properties(properties -> properties.stacksTo(16).fireResistant()).register();
+    public static final ItemEntry<FilterMeshItem> FILTER_MESH = CCB_REGISTRATE.item("filter_mesh", FilterMeshItem::new).transform(CCBItemModelTransformer.filterMesh()).lang("Filter Mesh").properties(properties -> properties.stacksTo(16).fireResistant()).register();
 
     public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_AIRTIGHT_CANNON = CCB_REGISTRATE.item("incomplete_airtight_cannon", SequencedAssemblyItem::new).transform(AirtightEquipmentRegistration.incompleteAirtightEquipment()).register();
     public static final ItemEntry<AirtightCannonItem> AIRTIGHT_CANNON = CCB_REGISTRATE.item("airtight_cannon", AirtightCannonItem::new).transform(CCBItemModelTransformer.withPartials()).transform(AirtightEquipmentRegistration.airtightEquipment(ItemTags.BOW_ENCHANTABLE, ItemTags.CROSSBOW_ENCHANTABLE, ItemTags.VANISHING_ENCHANTABLE)).register();

@@ -33,6 +33,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.Air
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeOutlineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterOverlay;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackClientOverrides;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.platform.client.CreativeInventoryBridge;
 import net.ty.createcraftedbeginning.platform.client.CreativeInventoryBridge.View;
 import net.ty.createcraftedbeginning.ponder.CCBPonderPlugin;
@@ -97,8 +98,8 @@ public class CCBClientEvents {
                 return 0xFFFFFFFF;
             }
 
-            return stack.getOrDefault(CCBDataComponents.GAS_INJECTION_CHAMBER_FILTER_COLOR, 0xFFFFFFFF);
-        }, CCBItems.GAS_INJECTION_CHAMBER_FILTER.get());
+            return FilterMeshItem.getColor(stack);
+        }, CCBItems.FILTER_MESH.get());
     }
 
     @SubscribeEvent

@@ -6,6 +6,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshState;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -20,10 +22,10 @@ import java.util.Optional;
 @MethodsReturnNonnullByDefault
 public final class GasInjectionChamberBeltOutputs {
     private final GasInjectionChamberBlockEntity chamber;
-    private final GasInjectionChamberFilterState filter;
+    private final FilterMeshState filter;
 
     @Internal
-    public GasInjectionChamberBeltOutputs(GasInjectionChamberBlockEntity chamber, GasInjectionChamberFilterState filter) {
+    public GasInjectionChamberBeltOutputs(GasInjectionChamberBlockEntity chamber, FilterMeshState filter) {
         this.chamber = chamber;
         this.filter = filter;
     }
@@ -83,7 +85,7 @@ public final class GasInjectionChamberBeltOutputs {
                     return Optional.empty();
                 }
 
-                Optional<FanProcessingType> processingType = GasInjectionChamberFilterItem.getFanProcessingType(fanProcessingTypeId);
+                Optional<FanProcessingType> processingType = FilterMeshItem.getFanProcessingType(fanProcessingTypeId);
                 if (processingType.isEmpty()) {
                     return Optional.empty();
                 }
@@ -104,6 +106,6 @@ public final class GasInjectionChamberBeltOutputs {
     }
 
     private boolean isFanProcessingOperationStillValid(@Nullable ResourceLocation typeId) {
-        return typeId != null && filter.getFanProcessingType().filter(typeId::equals).isPresent();
+        return typeId != null && filter.getFanProcessingTypeId().filter(typeId::equals).isPresent();
     }
 }
