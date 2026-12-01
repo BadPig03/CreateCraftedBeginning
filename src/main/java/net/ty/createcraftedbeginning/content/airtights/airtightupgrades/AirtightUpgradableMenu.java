@@ -8,6 +8,8 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.MenuProvider;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickType;
@@ -20,6 +22,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,6 +37,7 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
+    public static final int MATERIAL_SLOT_COUNT = 1;
     public static final int UPGRADE_SLOT_INDEX = 0;
     protected static final int PLAYER_INVENTORY_SLOTS = Inventory.INVENTORY_SIZE;
     private final InteractionHand sourceHand;
@@ -52,6 +56,30 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
         menuInventory.sourceStack = contentHolder;
     }
 
+    public static InteractionResultHolder<ItemStack> open(Player player, InteractionHand hand, int slotCount, MenuProvider provider) {
+        ItemStack equipment = player.getItemInHand(hand);
+        boolean clientSide = player.level().isClientSide;
+        if (hasOverflow(equipment, slotCount)) {
+            if (!clientSide) {
+                player.displayClientMessage(CCBLang.translateDirect("gui.upgrade_inventory_overflow"), true);
+            }
+            return InteractionResultHolder.fail(equipment);
+        }
+
+        if (clientSide) {
+            return InteractionResultHolder.sidedSuccess(equipment, true);
+        }
+
+        player.openMenu(provider, buffer -> writeOpeningData(buffer, equipment, hand));
+        player.getCooldowns().addCooldown(equipment.getItem(), 10);
+        return InteractionResultHolder.sidedSuccess(equipment, false);
+    }
+
+    public static boolean hasOverflow(ItemStack equipment, int slotCount) {
+        ItemContainerContents contents = equipment.get(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY);
+        return contents != null && contents.getSlots() > slotCount && contents.stream().skip(slotCount).anyMatch(stack -> !stack.isEmpty());
+    }
+
     public static void writeOpeningData(RegistryFriendlyByteBuf buffer, ItemStack contentHolder, InteractionHand sourceHand) {
         ItemStack.STREAM_CODEC.encode(buffer, contentHolder);
         buffer.writeEnum(sourceHand);
@@ -59,11 +87,11 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
 
     protected static InventoryHandler getInventoryHandler(ItemStack stack, int slotCount) {
         ItemContainerContents inventoryContents = stack.get(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY);
-        InventoryHandler inventoryHandler = new InventoryHandler(slotCount);
         if (inventoryContents == null) {
-            return inventoryHandler;
+            return new InventoryHandler(slotCount);
         }
 
+        InventoryHandler inventoryHandler = new InventoryHandler(Math.max(slotCount, inventoryContents.getSlots()));
         ItemHelper.fillItemStackHandler(inventoryContents, inventoryHandler);
         return inventoryHandler;
     }
@@ -126,7 +154,7 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
         }
 
         stack.set(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY, ItemHelper.containerContentsFromHandler(menuInventory));
-        stack.set(CCBDataComponents.AIRTIGHT_UPGRADE_STATUS, new ArrayList<>(currentStatusList));
+        stack.set(CCBDataComponents.AIRTIGHT_UPGRADE_STATUS, List.copyOf(currentStatusList));
     }
 
     @Override
@@ -182,7 +210,7 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
     @Override
     public void clicked(int slotIndex, int dragType, ClickType clickType, Player player) {
         int selectedHotbarSlotIndex = playerInventory.selected + PLAYER_INVENTORY_SLOTS - 9;
-        if (slotIndex == selectedHotbarSlotIndex && clickType != ClickType.THROW) {
+        if (sourceHand == InteractionHand.MAIN_HAND && slotIndex == selectedHotbarSlotIndex && clickType != ClickType.THROW) {
             return;
         }
 
@@ -212,8 +240,8 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
         return currentStatusList.get(statusIndex);
     }
 
-    public InventoryHandler getMenuInventory() {
-        return menuInventory;
+    public ItemStack getUpgradeMaterial() {
+        return menuInventory.getStackInSlot(UPGRADE_SLOT_INDEX).copy();
     }
 
     public List<AirtightUpgradeStatus> getCurrentStatusList() {
@@ -224,12 +252,16 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
     protected abstract AirtightUpgrade getUpgradeById(ResourceLocation id);
 
     protected boolean isValidUpgrade(ItemStack stack) {
+        if (stack == player.getItemInHand(sourceHand)) {
+            return false;
+        }
+
         Level level = player.level();
         return AirtightItemUpgrades.getAllUpgrades(contentHolder).stream().anyMatch(upgrade -> !getStatus(upgrade).isInstalled() && upgrade.testUpgradeItem(stack, level));
     }
 
     protected int getMaxSlots() {
-        return 1;
+        return MATERIAL_SLOT_COUNT;
     }
 
     protected abstract void updateStatus(ItemStack stack);

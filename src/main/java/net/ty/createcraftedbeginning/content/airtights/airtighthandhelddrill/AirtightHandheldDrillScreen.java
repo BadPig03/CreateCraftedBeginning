@@ -27,7 +27,6 @@ import net.ty.createcraftedbeginning.client.gui.CCBIcons;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.AirtightHandheldDrillMiningTemplates;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.BaseTemplate;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.AirtightHandheldDrillUpgradeRegistry;
-import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableMenu;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeStatus;
@@ -156,7 +155,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
         Player player = menu.player;
         Level level = player.level();
         boolean creative = player.isCreative();
-        ItemStack upgradeStack = menu.getMenuInventory().getStackInSlot(AirtightUpgradableMenu.UPGRADE_SLOT_INDEX);
+        ItemStack upgradeStack = menu.getUpgradeMaterial();
         AirtightHandheldDrillUpgradeRegistry.forEach(upgrade -> {
             IconButton button = upgradeButtons.get(upgrade);
             AirtightUpgradeStatus status = menu.getStatus(upgrade);

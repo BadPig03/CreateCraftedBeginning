@@ -717,6 +717,7 @@
   "createcraftedbeginning.gui.upgrade_can_be_installed": "当前升级可安装：左击以安装",
   "createcraftedbeginning.gui.upgrade_full": "所有升级均已安装",
   "createcraftedbeginning.gui.upgrade_not_installed": "当前升级未安装：需要",
+  "createcraftedbeginning.gui.upgrade_inventory_overflow": "无法打开升级界面：装备槽位范围外仍有物品。",
   "createcraftedbeginning.gui.upgrade_slot": "在此处放置用于升级的指定物品",
   "createcraftedbeginning.gui.warning": "警告",
   "createcraftedbeginning.gui.warnings.already_assembled": "该结构已经组装",

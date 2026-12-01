@@ -14,7 +14,6 @@ import net.ty.createcraftedbeginning.client.gui.CCBGUITextures;
 import net.ty.createcraftedbeginning.client.gui.CCBIcons;
 import net.ty.createcraftedbeginning.client.gui.VerticalIndicator;
 import net.ty.createcraftedbeginning.client.gui.VerticalIndicator.State;
-import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableMenu;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeStatus;
 
@@ -77,7 +76,7 @@ public abstract class AirtightArmorScreen<T extends AirtightArmorMenu> extends A
         Player player = menu.player;
         Level level = player.level();
         boolean creative = player.isCreative();
-        ItemStack stack = menu.getMenuInventory().getStackInSlot(AirtightUpgradableMenu.UPGRADE_SLOT_INDEX);
+        ItemStack stack = menu.getUpgradeMaterial();
         menu.forEachUpgrade(upgrade -> {
             IconButton button = upgradeButtons.get(upgrade);
             VerticalIndicator indicator = (VerticalIndicator) upgradeIndicators.get(upgrade);

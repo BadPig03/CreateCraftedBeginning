@@ -94,10 +94,6 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
         }
 
         ItemStack leggings = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.sidedSuccess(leggings, true);
-        }
-
         MenuProvider provider = new MenuProvider() {
             @Override
             public Component getDisplayName() {
@@ -109,9 +105,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
                 return new AirtightLeggingsMenu(CCBMenuTypes.AIRTIGHT_LEGGINGS_MENU.get(), containerId, playerInventory, leggings, hand);
             }
         };
-        player.openMenu(provider, buffer -> AirtightUpgradableMenu.writeOpeningData(buffer, leggings, hand));
-        player.getCooldowns().addCooldown(this, 10);
-        return InteractionResultHolder.sidedSuccess(leggings, false);
+        return AirtightUpgradableMenu.open(player, hand, AirtightUpgradableMenu.MATERIAL_SLOT_COUNT, provider);
     }
 
     @Override
@@ -148,7 +142,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         InteractionHand sourceHand = player.getMainHandItem().is(this) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         ItemStack leggings = player.getItemInHand(sourceHand);
-        if (!leggings.is(this)) {
+        if (!leggings.is(this) || AirtightUpgradableMenu.hasOverflow(leggings, AirtightUpgradableMenu.MATERIAL_SLOT_COUNT)) {
             return null;
         }
 

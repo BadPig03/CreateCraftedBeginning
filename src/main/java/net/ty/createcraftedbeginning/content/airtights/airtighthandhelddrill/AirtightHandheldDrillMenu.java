@@ -142,11 +142,6 @@ public class AirtightHandheldDrillMenu extends AirtightUpgradableMenu {
 
     @Override
     public void clicked(int slotIndex, int dragType, ClickType clickType, Player player) {
-        int selectedHotbarSlot = playerInventory.selected + PLAYER_INVENTORY_SLOTS - 9;
-        if (slotIndex == selectedHotbarSlot && clickType != ClickType.THROW) {
-            return;
-        }
-
         if (slotIndex - PLAYER_INVENTORY_SLOTS != FILTER_SLOT_INDEX) {
             super.clicked(slotIndex, dragType, clickType, player);
             return;

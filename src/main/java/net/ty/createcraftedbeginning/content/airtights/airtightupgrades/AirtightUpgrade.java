@@ -86,8 +86,12 @@ public interface AirtightUpgrade {
         return getUpgradeStatus(item).isInstalled();
     }
 
-    default boolean isRequesting(Player player, ItemStack item) {
-        return getPowerMode() == AirtightUpgradePowerMode.CONTINUOUS && isEnabled(item) && meetsConditions(player, item) && getGasConsumptionPerSecond(player, item) >= 0;
+    default int getRequestedGasPerSecond(Player player, ItemStack item) {
+        if (getPowerMode() != AirtightUpgradePowerMode.CONTINUOUS || !isEnabled(item) || !meetsConditions(player, item)) {
+            return -1;
+        }
+
+        return getGasConsumptionPerSecond(player, item);
     }
 
     default AirtightUpgradeStatus getUpgradeStatus(ItemStack item) {

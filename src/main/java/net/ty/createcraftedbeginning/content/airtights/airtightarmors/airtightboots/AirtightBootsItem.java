@@ -107,10 +107,6 @@ public class AirtightBootsItem extends AirtightBaseArmorItem implements MenuProv
         }
 
         ItemStack boots = player.getItemInHand(hand);
-        if (level.isClientSide) {
-            return InteractionResultHolder.sidedSuccess(boots, true);
-        }
-
         MenuProvider provider = new MenuProvider() {
             @Override
             public Component getDisplayName() {
@@ -122,16 +118,14 @@ public class AirtightBootsItem extends AirtightBaseArmorItem implements MenuProv
                 return new AirtightBootsMenu(CCBMenuTypes.AIRTIGHT_BOOTS_MENU.get(), containerId, playerInventory, boots, hand);
             }
         };
-        player.openMenu(provider, buffer -> AirtightUpgradableMenu.writeOpeningData(buffer, boots, hand));
-        player.getCooldowns().addCooldown(this, 10);
-        return InteractionResultHolder.sidedSuccess(boots, false);
+        return AirtightUpgradableMenu.open(player, hand, AirtightUpgradableMenu.MATERIAL_SLOT_COUNT, provider);
     }
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         InteractionHand sourceHand = player.getMainHandItem().is(this) ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
         ItemStack boots = player.getItemInHand(sourceHand);
-        if (!boots.is(this)) {
+        if (!boots.is(this) || AirtightUpgradableMenu.hasOverflow(boots, AirtightUpgradableMenu.MATERIAL_SLOT_COUNT)) {
             return null;
         }
 

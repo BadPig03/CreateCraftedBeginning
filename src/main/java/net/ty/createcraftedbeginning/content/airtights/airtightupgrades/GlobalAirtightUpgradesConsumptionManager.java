@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
@@ -58,7 +59,7 @@ public final class GlobalAirtightUpgradesConsumptionManager {
                 return -1;
             }
 
-            return getRawGasConsumption(player, upgrade, equipmentSlot, gasConsumption, armorHandler);
+            return getRawGasConsumption(player, upgrade, equipmentSlot, decimalValue(gasConsumption), armorHandler);
         });
     }
 
@@ -92,12 +93,18 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         UUID playerId = player.getUUID();
         POWERED_UPGRADES.remove(playerId);
         LAST_SYNCED_POWERED_UPGRADES.remove(playerId);
-        CLIENT_POWERED_UPGRADES.remove(playerId);
     }
 
     public static void tick(Player player) {
         Level level = player.level();
-        if (level.isClientSide || !Mth.isMultipleOf(player.tickCount, POWER_REFRESH_INTERVAL)) {
+        if (level.isClientSide) {
+            return;
+        }
+
+        if (!Mth.isMultipleOf(player.tickCount, POWER_REFRESH_INTERVAL)) {
+            if (clearExpired(player)) {
+                syncToClient(player);
+            }
             return;
         }
 
@@ -164,8 +171,12 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         CLIENT_POWERED_UPGRADES.clear();
     }
 
-    private static double getRawGasConsumption(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float baseConsumption, AirtightArmorsHandler armorHandler) {
-        double rawGasConsumption = baseConsumption * armorHandler.getConsumptionMultiplier(equipmentSlot) * upgrade.getGasConsumptionMultiplier(player);
+    private static double decimalValue(float amount) {
+        return Double.parseDouble(Float.toString(amount));
+    }
+
+    private static double getRawGasConsumption(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, double baseConsumption, AirtightArmorsHandler armorHandler) {
+        double rawGasConsumption = baseConsumption * decimalValue(armorHandler.getConsumptionMultiplier(equipmentSlot)) * decimalValue(upgrade.getGasConsumptionMultiplier(player));
         if (!GasConsumptionMath.isNonNegativeFinite(rawGasConsumption)) {
             return -1;
         }
@@ -173,20 +184,19 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         return rawGasConsumption;
     }
 
-    private static void clearExpired(Player player) {
+    private static boolean clearExpired(Player player) {
         UUID playerId = player.getUUID();
         Map<ResourceLocation, Long> expirationByUpgradeId = POWERED_UPGRADES.get(playerId);
         if (expirationByUpgradeId == null) {
-            return;
+            return false;
         }
 
         long gameTime = player.level().getGameTime();
-        expirationByUpgradeId.entrySet().removeIf(entry -> entry.getValue() < gameTime);
-        if (!expirationByUpgradeId.isEmpty()) {
-            return;
+        boolean removed = expirationByUpgradeId.values().removeIf(expiration -> expiration < gameTime);
+        if (expirationByUpgradeId.isEmpty()) {
+            POWERED_UPGRADES.remove(playerId);
         }
-
-        POWERED_UPGRADES.remove(playerId);
+        return removed;
     }
 
     private static boolean interactWithGasDirectly(Player player, AffordableFuel fuel) {
@@ -253,12 +263,12 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         List<RequestedUpgrade> requestedUpgrades = new ArrayList<>();
         for (EquipmentSlot equipmentSlot : ARMOR_SLOTS) {
             ItemStack armorStack = player.getItemBySlot(equipmentSlot);
-            for (AirtightUpgrade upgrade : AirtightItemUpgrades.getAllUpgrades(armorStack)) {
-                if (!upgrade.isRequesting(player, armorStack)) {
-                    continue;
-                }
+            if (!(armorStack.getItem() instanceof ArmorItem armor) || armor.getEquipmentSlot() != equipmentSlot) {
+                continue;
+            }
 
-                int gasConsumption = upgrade.getGasConsumptionPerSecond(player, armorStack);
+            for (AirtightUpgrade upgrade : AirtightItemUpgrades.getAllUpgrades(armorStack)) {
+                int gasConsumption = upgrade.getRequestedGasPerSecond(player, armorStack);
                 if (gasConsumption < 0) {
                     continue;
                 }

@@ -823,6 +823,7 @@
   "createcraftedbeginning.gui.upgrade_can_be_installed": "Upgrade available: L-Click to install",
   "createcraftedbeginning.gui.upgrade_full": "All upgrades installed",
   "createcraftedbeginning.gui.upgrade_not_installed": "Upgrade not installed: Requires ",
+  "createcraftedbeginning.gui.upgrade_inventory_overflow": "Cannot open upgrades: this item has contents outside its upgrade inventory.",
   "createcraftedbeginning.gui.upgrade_slot": "Place designated upgrade items here",
   "createcraftedbeginning.gui.warning": "Warning: ",
   "createcraftedbeginning.gui.warnings.already_assembled": "Structure is already assembled",

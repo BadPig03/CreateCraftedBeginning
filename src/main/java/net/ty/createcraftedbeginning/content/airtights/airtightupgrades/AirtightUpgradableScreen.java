@@ -146,7 +146,7 @@ public abstract class AirtightUpgradableScreen<T extends AirtightUpgradableMenu>
             return;
         }
 
-        ItemStack upgradeStack = menu.getMenuInventory().getStackInSlot(AirtightUpgradableMenu.UPGRADE_SLOT_INDEX);
+        ItemStack upgradeStack = menu.getUpgradeMaterial();
         if (!menu.player.isCreative() && !upgrade.testUpgradeItem(upgradeStack, menu.player.level())) {
             return;
         }

@@ -126,13 +126,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
         }
 
         if (player.isShiftKeyDown()) {
-            if (level.isClientSide) {
-                return InteractionResultHolder.sidedSuccess(drill, true);
-            }
-
-            player.openMenu(this, buffer -> AirtightUpgradableMenu.writeOpeningData(buffer, drill, InteractionHand.MAIN_HAND));
-            player.getCooldowns().addCooldown(this, 10);
-            return InteractionResultHolder.sidedSuccess(drill, false);
+            return AirtightUpgradableMenu.open(player, hand, AirtightHandheldDrillMenu.MAX_SLOTS, this);
         }
 
         if (!HandheldDrillAttackModeButton.INSTANCE.canApply(drill) || CanisterContainerSuppliers.getFirstAvailableGasContent(player).isEmpty()) {
@@ -204,7 +198,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
     @Override
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
         ItemStack drill = player.getMainHandItem();
-        if (!drill.is(this)) {
+        if (!drill.is(this) || AirtightUpgradableMenu.hasOverflow(drill, AirtightHandheldDrillMenu.MAX_SLOTS)) {
             return null;
         }
 
