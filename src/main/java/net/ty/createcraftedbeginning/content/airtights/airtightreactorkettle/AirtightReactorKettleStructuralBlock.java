@@ -189,7 +189,7 @@ public class AirtightReactorKettleStructuralBlock extends Block implements IBE<A
             return;
         }
 
-        if (entity instanceof ItemEntity itemEntity && itemEntity.isAlive() && itemEntity.onGround()) {
+        if (!level.isClientSide && entity instanceof ItemEntity itemEntity && itemEntity.isAlive() && itemEntity.onGround()) {
             withBlockEntityDo(level, blockPos, structuralEntity -> AirtightReactorKettleInteraction.insertItemEntity(structuralEntity, itemEntity));
             return;
         }

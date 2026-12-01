@@ -13,14 +13,12 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
-import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightReactorKettleAnimationState {
+final class AirtightReactorKettleAnimationState {
     private final AirtightReactorKettleBlockEntity kettle;
     private final LerpedFloat ingredientRotation = LerpedFloat.angular().startWithValue(0);
     private final LerpedFloat ingredientRotationSpeed = LerpedFloat.linear().startWithValue(0);
@@ -28,8 +26,7 @@ public final class AirtightReactorKettleAnimationState {
     private final LerpedFloat mixerRotationSpeed = LerpedFloat.linear().startWithValue(0);
     private final LerpedFloat windowDistance = LerpedFloat.linear().startWithValue(0.5);
 
-    @Internal
-    public AirtightReactorKettleAnimationState(AirtightReactorKettleBlockEntity kettle) {
+    AirtightReactorKettleAnimationState(AirtightReactorKettleBlockEntity kettle) {
         this.kettle = kettle;
     }
 

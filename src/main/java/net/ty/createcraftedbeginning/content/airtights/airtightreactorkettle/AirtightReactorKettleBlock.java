@@ -32,18 +32,25 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightReactorKettleBlock extends Block implements IBE<AirtightReactorKettleBlockEntity>, IWrenchable, SchematicMachine {
+    private static final String COMPOUND_KEY_PAID_PLACEMENT = "PaidKettlePlacement";
+
     public AirtightReactorKettleBlock(Properties properties) {
         super(properties);
     }
 
     private static boolean canPlaceStructure(Level level, BlockPos corePos) {
-        for (int x = -1; x <= 1; x++) {
-            for (int y = -1; y <= 1; y++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (x == 0 && y == 0 && z == 0 || level.getBlockState(corePos.offset(x, y, z)).canBeReplaced()) {
-                        continue;
-                    }
+        for (BlockPos part : BlockPos.betweenClosed(corePos.offset(-1, -1, -1), corePos.offset(1, 1, 1))) {
+            if (!AirtightSchematicPlacement.isAccessible(level, part) || !part.equals(corePos) && !level.getBlockState(part).canBeReplaced()) {
+                return false;
+            }
+        }
+        return true;
+    }
 
+    private static boolean areStructureChunksLoaded(Level level, BlockPos center) {
+        for (int x = -1; x <= 1; x += 2) {
+            for (int z = -1; z <= 1; z += 2) {
+                if (!level.isLoaded(center.offset(x, 0, z))) {
                     return false;
                 }
             }
@@ -138,30 +145,41 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        for (int x = -1; x <= 1; x++) {
-            for (int y = -1; y <= 1; y++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (x == 0 && y == 0 && z == 0) {
-                        continue;
-                    }
+        if (!areStructureChunksLoaded(level, pos)) {
+            level.scheduleTick(pos, this, 20);
+            return;
+        }
 
-                    BlockPos structureBlockPos = pos.offset(x, y, z);
-                    AirtightReactorKettleStructuralPosition structuralPosition = AirtightReactorKettleStructuralPosition.fromOffset(x, y, z);
-                    BlockState requiredState = getStructuralState(structuralPosition);
-                    BlockState occupiedState = level.getBlockState(structureBlockPos);
-                    if (occupiedState.canBeReplaced()) {
-                        level.setBlockAndUpdate(structureBlockPos, requiredState);
-                        continue;
-                    }
+        boolean placementChecked = false;
+        for (BlockPos part : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
+            if (part.equals(pos)) {
+                continue;
+            }
 
-                    if (isMatchingStructure(occupiedState, structuralPosition)) {
-                        continue;
-                    }
+            AirtightReactorKettleStructuralPosition position = AirtightReactorKettleStructuralPosition.fromOffset(part.getX() - pos.getX(), part.getY() - pos.getY(), part.getZ() - pos.getZ());
+            BlockState occupied = level.getBlockState(part);
+            if (isMatchingStructure(occupied, position)) {
+                continue;
+            }
 
-                    level.destroyBlock(pos, false);
+            if (!placementChecked) {
+                if (findSchematicObstruction(level, pos, state) != null) {
+                    abortFormation(level, pos);
                     return;
                 }
+
+                placementChecked = true;
             }
+
+            if (!occupied.canBeReplaced() || !level.setBlockAndUpdate(part.immutable(), getStructuralState(position)) || !isMatchingStructure(level.getBlockState(part), position)) {
+                abortFormation(level, pos);
+                return;
+            }
+        }
+
+        if (level.getBlockEntity(pos) instanceof AirtightReactorKettleBlockEntity kettle && kettle.getPersistentData().contains(COMPOUND_KEY_PAID_PLACEMENT)) {
+            kettle.getPersistentData().remove(COMPOUND_KEY_PAID_PLACEMENT);
+            kettle.setChanged();
         }
     }
 
@@ -184,6 +202,10 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CCBAdvancementBehaviour.setPlacedBy(level, pos, placer);
+        if (!level.isClientSide && (placer == null || !placer.hasInfiniteMaterials()) && level.getBlockEntity(pos) instanceof AirtightReactorKettleBlockEntity kettle) {
+            kettle.getPersistentData().putBoolean(COMPOUND_KEY_PAID_PLACEMENT, true);
+            kettle.setChanged();
+        }
     }
 
     @Override
@@ -194,5 +216,14 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
     @Override
     public BlockEntityType<? extends AirtightReactorKettleBlockEntity> getBlockEntityType() {
         return CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE.get();
+    }
+
+    private void abortFormation(ServerLevel level, BlockPos pos) {
+        if (!level.getBlockState(pos).is(this)) {
+            return;
+        }
+
+        boolean refund = level.getBlockEntity(pos) instanceof AirtightReactorKettleBlockEntity kettle && kettle.getPersistentData().getBoolean(COMPOUND_KEY_PAID_PLACEMENT);
+        level.destroyBlock(pos, refund);
     }
 }

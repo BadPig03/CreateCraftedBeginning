@@ -279,6 +279,12 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
         return commitCraft(createCraftPlan(itemAmounts, fluidAmounts, gasPlan, outputItems, outputFluids, outputGases));
     }
 
+    @Override
+    @Internal
+    public GasStorageHandler findGasPortHandler() {
+        return gasPortCapability;
+    }
+
     public void startProcessInPonderLevel() {
         controller.startProcessInPonderLevel();
     }
@@ -326,12 +332,6 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
     @Internal
     public SmartInventory getOutputInventory() {
         return outputInventory;
-    }
-
-    @Override
-    @Internal
-    public GasStorageHandler findGasPortHandler() {
-        return gasPortCapability;
     }
 
     @Internal

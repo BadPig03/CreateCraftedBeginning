@@ -150,7 +150,7 @@ public final class AirtightMachineRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightReactorKettleStructural() {
-        return builder -> builder.blockstate((context, provider) -> provider.getVariantBuilder(context.get()).forAllStates(state -> {
+        return builder -> builder.properties(BlockBehaviour.Properties::dynamicShape).blockstate((context, provider) -> provider.getVariantBuilder(context.get()).forAllStates(state -> {
             String position = state.getValue(AirtightReactorKettleStructuralBlock.STRUCTURAL_POSITION).getSerializedName();
             String modelPath = String.format("block/airtight_reactor_kettle/%s", position);
             return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc(modelPath))).build();
@@ -159,7 +159,7 @@ public final class AirtightMachineRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightReactorKettleStructuralCog() {
-        return builder -> builder.blockstate((context, provider) -> provider.getVariantBuilder(context.get()).forAllStates(state -> {
+        return builder -> builder.properties(BlockBehaviour.Properties::dynamicShape).blockstate((context, provider) -> provider.getVariantBuilder(context.get()).forAllStates(state -> {
             String position = state.getValue(AirtightReactorKettleStructuralCogBlock.STRUCTURAL_POSITION).getSerializedName();
             String modelPath = String.format("block/airtight_reactor_kettle/%s", position);
             return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc(modelPath))).build();

@@ -15,16 +15,14 @@ import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleCraftPlanner;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleMixingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleRecipe;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
 
-@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightReactorKettleController {
+final class AirtightReactorKettleController {
     static final int PROCESSING_STARTED = 20;
     private static final int OPERATING_FINISHED = 40;
     private static final int PONDER_PROCESSING_DURATION = 50;
@@ -51,8 +49,7 @@ public final class AirtightReactorKettleController {
     private @Nullable Generation observedRecipeGeneration;
     private @Nullable Generation operationRecipeGeneration;
 
-    @Internal
-    public AirtightReactorKettleController(AirtightReactorKettleBlockEntity kettle, AirtightReactorKettleAnimationState animationState) {
+    AirtightReactorKettleController(AirtightReactorKettleBlockEntity kettle, AirtightReactorKettleAnimationState animationState) {
         this.kettle = kettle;
         this.animationState = animationState;
         observedAutomaticShapelessEnabled = CCBConfig.server().machines.airtightReactorKettle.enableAutomaticShapelessRecipes.get();
@@ -76,8 +73,7 @@ public final class AirtightReactorKettleController {
         return 1;
     }
 
-    @Internal
-    public void tick() {
+    void tick() {
         if (kettle.getLevel() == null) {
             return;
         }
@@ -91,8 +87,7 @@ public final class AirtightReactorKettleController {
         kettle.scheduleUpdate();
     }
 
-    @Internal
-    public void lazyTick() {
+    void lazyTick() {
         Level level = kettle.getLevel();
         if (level == null || level.isClientSide) {
             return;
@@ -113,8 +108,7 @@ public final class AirtightReactorKettleController {
         kettle.scheduleUpdate();
     }
 
-    @Internal
-    public boolean updateReactorKettle() {
+    boolean updateReactorKettle() {
         Level level = kettle.getLevel();
         if (level == null) {
             return false;
@@ -165,8 +159,7 @@ public final class AirtightReactorKettleController {
         return true;
     }
 
-    @Internal
-    public boolean isOperating() {
+    boolean isOperating() {
         return operating;
     }
 
@@ -467,7 +460,7 @@ public final class AirtightReactorKettleController {
         }
 
         if (!applyCurrentRecipe()) {
-            update(false);
+            update(true);
             return;
         }
 

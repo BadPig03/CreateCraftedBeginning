@@ -60,7 +60,7 @@ public final class AirtightReactorKettleMixingPlanner {
             int count = 0;
             for (int slot = 0; slot < inputInventory.getSlots(); slot++) {
                 ItemStack stack = inputInventory.getStackInSlot(slot);
-                if (!(!stack.isEmpty() && ingredient.test(stack))) {
+                if (stack.isEmpty() || !ingredient.test(stack)) {
                     continue;
                 }
 

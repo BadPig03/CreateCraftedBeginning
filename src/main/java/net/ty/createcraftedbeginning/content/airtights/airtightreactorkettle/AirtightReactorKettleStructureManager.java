@@ -39,33 +39,12 @@ public class AirtightReactorKettleStructureManager {
         this.kettle = kettle;
     }
 
-    private static float getSpeed(BlockPos corePos, Level level) {
-        if (!(level.getBlockEntity(corePos.above()) instanceof AirtightReactorKettleStructuralCogBlockEntity cog)) {
-            return 0;
-        }
-
-        return cog.getSpeed();
-    }
-
-    private static float getTheoreticalSpeed(BlockPos corePos, Level level) {
-        AirtightReactorKettleStructuralCogBlockEntity cog = getKineticTooltipSource(corePos, level);
-        if (cog == null) {
-            return 0;
-        }
-
-        return Mth.abs(cog.getTheoreticalSpeed());
-    }
-
     private static @Nullable AirtightReactorKettleStructuralCogBlockEntity getKineticTooltipSource(BlockPos corePos, Level level) {
         if (!(level.getBlockEntity(corePos.above()) instanceof AirtightReactorKettleStructuralCogBlockEntity cog)) {
             return null;
         }
 
         return cog;
-    }
-
-    private static boolean isOverstressed(BlockPos corePos, Level level) {
-        return level.getBlockEntity(corePos.above()) instanceof AirtightReactorKettleStructuralCogBlockEntity cog && cog.getOverstressed();
     }
 
     @Internal
@@ -132,12 +111,13 @@ public class AirtightReactorKettleStructureManager {
         BlockPos corePos = kettle.getBlockPos();
         previousTemperature = temperature;
         temperature = ThermoregulatorSampling.calculateTemperature(level, corePos, corePos.offset(-1, -2, -1), 3);
+        AirtightReactorKettleStructuralCogBlockEntity cog = getKineticTooltipSource(corePos, level);
         previousSpeed = speed;
-        speed = getSpeed(corePos, level);
         previousTheoreticalSpeed = theoreticalSpeed;
-        theoreticalSpeed = getTheoreticalSpeed(corePos, level);
         previousOverstressed = overstressed;
-        overstressed = isOverstressed(corePos, level);
+        speed = cog == null ? 0 : cog.getSpeed();
+        theoreticalSpeed = cog == null ? 0 : Mth.abs(cog.getTheoreticalSpeed());
+        overstressed = cog != null && cog.getOverstressed();
         return previousTemperature != temperature || previousSpeed != speed || previousTheoreticalSpeed != theoreticalSpeed || previousOverstressed != overstressed;
     }
 }

@@ -9,6 +9,21 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record AirtightReactorKettleFluidPortHandler(IFluidHandler input, IFluidHandler output) implements IFluidHandler {
+    private static FluidStack drainFirstVariant(IFluidHandler group, int maxDrain, FluidAction action) {
+        for (int tank = 0; tank < group.getTanks(); tank++) {
+            FluidStack stored = group.getFluidInTank(tank);
+            if (stored.isEmpty()) {
+                continue;
+            }
+
+            FluidStack drained = group.drain(stored.copyWithAmount(maxDrain), action);
+            if (!drained.isEmpty()) {
+                return drained;
+            }
+        }
+        return FluidStack.EMPTY;
+    }
+
     @Override
     public int getTanks() {
         return input.getTanks() + output.getTanks();
@@ -47,12 +62,16 @@ record AirtightReactorKettleFluidPortHandler(IFluidHandler input, IFluidHandler 
 
     @Override
     public FluidStack drain(int maxDrain, FluidAction action) {
-        FluidStack drained = output.drain(maxDrain, action);
+        if (maxDrain <= 0) {
+            return FluidStack.EMPTY;
+        }
+
+        FluidStack drained = drainFirstVariant(output, maxDrain, action);
         if (!drained.isEmpty()) {
             return drained;
         }
 
-        return input.drain(maxDrain, action);
+        return drainFirstVariant(input, maxDrain, action);
     }
 
     private IFluidHandler getHandler(int tank) {
