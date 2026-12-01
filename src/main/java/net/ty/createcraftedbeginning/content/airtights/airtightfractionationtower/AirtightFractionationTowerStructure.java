@@ -11,8 +11,11 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
+import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -163,25 +166,8 @@ final class AirtightFractionationTowerStructure {
                 level.getChunk(chunkX, chunkZ);
             }
         }
-        List<AirtightFractionationTowerBlockEntity> members = new ArrayList<>();
-        members.add(removedTower);
-        for (BlockPos pos : BlockPos.betweenClosed(origin, end)) {
-            if (pos.equals(removedPos) || !(level.getBlockEntity(pos) instanceof AirtightFractionationTowerBlockEntity tower) || !origin.equals(tower.getOrigin()) || height != tower.getHeight()) {
-                continue;
-            }
-
-            members.add(tower);
-        }
-        for (AirtightFractionationTowerBlockEntity member : members) {
-            member.loadStructure(null, 0);
-        }
-        List<GasReleaseRequest> gasReleases = new ArrayList<>();
-        for (AirtightFractionationTowerBlockEntity member : members) {
-            AirtightFractionationTowerInventory inventory = member.getInventory();
-            gasReleases.addAll(inventory.dropItemsAndCollectGasReleases(level, removedPos));
-            inventory.clear();
-            member.invalidateCapabilities();
-        }
+        List<AirtightFractionationTowerBlockEntity> members = collectMembers(level, removedTower, origin, end);
+        List<GasReleaseRequest> gasReleases = detachAndEmpty(level, removedPos, members, null);
         for (AirtightFractionationTowerBlockEntity member : members) {
             BlockPos pos = member.getBlockPos();
             if (member == removedTower || level.getBlockEntity(pos) != member) {
@@ -194,6 +180,63 @@ final class AirtightFractionationTowerStructure {
         for (GasReleaseRequest release : gasReleases) {
             GasReleaseService.release(level, release);
         }
+    }
+
+    static void rupture(Level level, AirtightFractionationTowerBlockEntity controller, BlockPos failedLayer, GasPressureCompartment failedCompartment) {
+        BlockPos origin = controller.getOrigin();
+        if (origin == null || controller.isRemoved() || level.getBlockEntity(controller.getBlockPos()) != controller) {
+            return;
+        }
+
+        int width = AirtightFractionationTowerBlock.WIDTH;
+        int height = controller.getHeight();
+        BlockPos end = origin.offset(width - 1, height - 1, width - 1);
+        List<AirtightFractionationTowerBlockEntity> members = collectMembers(level, controller, origin, end);
+        if (members.size() != width * width * height) {
+            return;
+        }
+
+        Vec3 center = origin.getCenter().lerp(end.getCenter(), 0.5);
+        List<GasReleaseRequest> releases = detachAndEmpty(level, failedLayer, members, failedCompartment);
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            BlockPos pos = member.getBlockPos();
+            if (level.getBlockEntity(pos) != member) {
+                continue;
+            }
+
+            level.destroyBlock(pos, false);
+        }
+        PressureRuptureService.finishMultiblockRupture(level, releases, center, members.size());
+    }
+
+    private static List<AirtightFractionationTowerBlockEntity> collectMembers(Level level, AirtightFractionationTowerBlockEntity anchor, BlockPos origin, BlockPos end) {
+        List<AirtightFractionationTowerBlockEntity> members = new ArrayList<>();
+        members.add(anchor);
+        for (BlockPos pos : BlockPos.betweenClosed(origin, end)) {
+            if (pos.equals(anchor.getBlockPos()) || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AirtightFractionationTowerBlockEntity tower) || !origin.equals(tower.getOrigin()) || anchor.getHeight() != tower.getHeight()) {
+                continue;
+            }
+
+            members.add(tower);
+        }
+        return members;
+    }
+
+    private static List<GasReleaseRequest> detachAndEmpty(Level level, BlockPos dropPos, List<AirtightFractionationTowerBlockEntity> members, @Nullable GasPressureCompartment failedCompartment) {
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            member.loadStructure(null, 0);
+        }
+        List<GasReleaseRequest> releases = new ArrayList<>();
+        if (failedCompartment != null) {
+            PressureRuptureService.drainFailedCompartment(dropPos, failedCompartment, releases);
+        }
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            AirtightFractionationTowerInventory inventory = member.getInventory();
+            releases.addAll(inventory.dropItemsAndCollectGasReleases(level, dropPos));
+            inventory.clear();
+            member.invalidateCapabilities();
+        }
+        return releases;
     }
 
     record AssemblyFailure(BlockPos min, BlockPos max, @Nullable String reason, boolean failed) {

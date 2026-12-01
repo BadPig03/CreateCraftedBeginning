@@ -21,6 +21,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
@@ -68,6 +69,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     private final boolean[] tankGaugeOccluded = new boolean[4];
     private boolean tankGaugeInstalled;
     private boolean loadingAssemblySnapshot;
+    private boolean rupturing;
 
     public AirtightTankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -101,6 +103,10 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     static long getVolumePerBlock() {
         return CCBConfig.server().machines.airtightTank.gasVolumePerBlock.get() * GasUnits.LITERS_PER_KILOLITER;
+    }
+
+    private static boolean areTankChunksLoaded(Level world, BlockPos origin, BlockPos end) {
+        return ChunkPos.rangeClosed(new ChunkPos(origin), new ChunkPos(end)).allMatch(chunk -> world.isLoaded(chunk.getMiddleBlockPosition(origin.getY())));
     }
 
     @Override
@@ -394,7 +400,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     void settleRemoval(boolean moving) {
         Level world = level;
-        if (world == null || world.isClientSide) {
+        if (world == null || world.isClientSide || rupturing) {
             return;
         }
 
@@ -431,11 +437,58 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     private void ruptureIfOverstressed() {
-        if (level == null || level.isClientSide || !isController() || overpressureBehaviour.getFailureReadyChannel() < 0) {
+        Level world = level;
+        if (world == null || world.isClientSide || isRemoved() || rupturing || !isController() || overpressureBehaviour.getFailureReadyChannel() < 0) {
             return;
         }
 
-        PressureRuptureService.rupture(level, worldPosition, getTankInventory());
+        Axis axis = getMainConnectionAxis();
+        int span = getWidth() - 1;
+        BlockPos end = offsetInMulti(worldPosition, axis, getHeight() - 1, span, span);
+        if (!areTankChunksLoaded(world, worldPosition, end)) {
+            return;
+        }
+
+        List<AirtightTankBlockEntity> members = new ArrayList<>(getTotalTankSize());
+        for (BlockPos pos : BlockPos.betweenClosed(worldPosition, end)) {
+            AirtightTankBlockEntity member = getLoadedMember(world, pos);
+            if (member == null || member.getMainConnectionAxis() != axis) {
+                GasTankMultiblockConnectivity.splitMultiblock(this);
+                return;
+            }
+
+            members.add(member);
+        }
+
+        Vec3 center = worldPosition.getCenter().lerp(end.getCenter(), 0.5);
+        ruptureTank(world, members, center);
+    }
+
+    private void ruptureTank(Level world, List<AirtightTankBlockEntity> members, Vec3 center) {
+        List<GasReleaseRequest> releases = new ArrayList<>();
+        for (AirtightTankBlockEntity member : members) {
+            member.rupturing = true;
+        }
+
+        try {
+            PressureRuptureService.drainFailedCompartment(worldPosition, getTankInventory(), releases);
+            for (AirtightTankBlockEntity member : members) {
+                member.storageController.collectPendingOverflow(releases);
+                BlockPos pos = member.getBlockPos();
+                if (world.getBlockEntity(pos) != member) {
+                    continue;
+                }
+
+                world.destroyBlock(pos, false);
+            }
+
+            PressureRuptureService.finishMultiblockRupture(world, releases, center, members.size());
+        }
+        finally {
+            for (AirtightTankBlockEntity member : members) {
+                member.rupturing = false;
+            }
+        }
     }
 
     private void updateTankGaugeOcclusion() {
@@ -484,7 +537,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         BlockPos origin = controller.getBlockPos();
         int span = controller.getWidth() - 1;
         BlockPos end = offsetInMulti(origin, controller.getMainConnectionAxis(), controller.getHeight() - 1, span, span);
-        if (!ChunkPos.rangeClosed(new ChunkPos(origin), new ChunkPos(end)).allMatch(chunk -> world.isLoaded(chunk.getMiddleBlockPosition(origin.getY())))) {
+        if (!areTankChunksLoaded(world, origin, end)) {
             return false;
         }
 
@@ -503,7 +556,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
             for (int uOffset = 0; uOffset < getWidth(); uOffset++) {
                 for (int vOffset = 0; vOffset < getWidth(); vOffset++) {
                     BlockPos partPos = offsetInMulti(worldPosition, axis, lengthOffset, uOffset, vOffset);
-                    AirtightTankBlockEntity part = getLoadedGaugeMember(level, partPos);
+                    AirtightTankBlockEntity part = getLoadedMember(level, partPos);
                     if (part == null || part.tankGaugeInstalled == installed) {
                         continue;
                     }
@@ -524,7 +577,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         world.blockEntityChanged(worldPosition);
     }
 
-    private @Nullable AirtightTankBlockEntity getLoadedGaugeMember(Level world, BlockPos pos) {
+    private @Nullable AirtightTankBlockEntity getLoadedMember(Level world, BlockPos pos) {
         if (!world.isLoaded(pos) || !(world.getBlockEntity(pos) instanceof AirtightTankBlockEntity part) || part.getType() != getType() || !worldPosition.equals(part.getController())) {
             return null;
         }
@@ -555,7 +608,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
             for (int uOffset = 0; uOffset < getWidth(); uOffset++) {
                 for (int vOffset = 0; vOffset < getWidth(); vOffset++) {
                     BlockPos partPos = offsetInMulti(worldPosition, axis, lengthOffset, uOffset, vOffset);
-                    AirtightTankBlockEntity part = getLoadedGaugeMember(level, partPos);
+                    AirtightTankBlockEntity part = getLoadedMember(level, partPos);
                     if (part == null || !part.tankGaugeInstalled) {
                         continue;
                     }

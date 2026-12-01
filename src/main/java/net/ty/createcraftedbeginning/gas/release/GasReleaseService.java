@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseContext;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandler;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandlers;
@@ -101,10 +102,14 @@ public final class GasReleaseService {
     }
 
     public static void releaseAll(Level level, List<GasReleaseRequest> releases) {
+        releaseAll(level, releases, false);
+    }
+
+    public static void releaseAll(Level level, List<GasReleaseRequest> releases, boolean ruptureBlast) {
         Throwable first = null;
         for (GasReleaseRequest release : releases) {
             try {
-                release(level, release);
+                release(level, release, ruptureBlast && release.cause() == GasReleaseCause.RUPTURE);
             }
             catch (RuntimeException | Error failure) {
                 if (first == null) {

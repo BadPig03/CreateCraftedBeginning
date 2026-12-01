@@ -20,8 +20,8 @@ public final class CCBGas extends ConfigBase {
     }
 
     public static final class PressureRupture extends ConfigBase {
-        public final ConfigFloat explosionStrength = f(4, 0, 64, "explosion_strength", "[Unit: explosion strength]", "Strength of the explosion caused by pressure rupture. Set to 0 to disable the blast; gas release and destruction of the failed pressure-bearing block still occur.");
-        public final ConfigBool explosionDamagesSurroundingBlocks = b(false, "explosion_damages_surrounding_blocks", "Allow pressure rupture explosions to destroy surrounding blocks. The failed pressure-bearing block is destroyed regardless of this setting.");
+        public final ConfigFloat explosionStrength = f(4, 0, 64, "explosion_strength", "[Unit: explosion strength]", "Explosion strength for pressure-bearing machines. Airtight tanks and fractionation towers instead use 1 + 1.5 * (cube root of block count - 1), with no strength cap. Set to 0 to disable all mechanical pressure rupture blasts; the failed vessel still vents and is destroyed.");
+        public final ConfigBool explosionDamagesSurroundingBlocks = b(true, "explosion_damages_surrounding_blocks", "Allow pressure rupture explosions to destroy surrounding blocks. The failed block (the entire structure for airtight tanks and fractionation towers) is destroyed regardless of this setting.");
 
         @Override
         public String getName() {

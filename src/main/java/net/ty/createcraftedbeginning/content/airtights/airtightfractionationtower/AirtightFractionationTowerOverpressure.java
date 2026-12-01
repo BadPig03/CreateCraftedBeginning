@@ -10,7 +10,6 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.overpressure.OverpressureState;
-import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips.Snapshot;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips.Status;
 import org.jetbrains.annotations.Nullable;
@@ -28,17 +27,12 @@ final class AirtightFractionationTowerOverpressure {
     private long maximumPressurePa;
     private int syncCooldown;
     private boolean syncPending;
-    private boolean ruptured;
 
     AirtightFractionationTowerOverpressure(AirtightFractionationTowerBlockEntity owner) {
         this.owner = owner;
     }
 
     boolean tick() {
-        if (ruptured) {
-            return true;
-        }
-
         Level level = owner.getLevel();
         if (level == null || level.isClientSide || owner.isVirtual()) {
             return false;
@@ -56,8 +50,7 @@ final class AirtightFractionationTowerOverpressure {
             owner.setChanged();
         }
         if (state.isFailureReady() && sample.compartment() != null) {
-            ruptured = true;
-            PressureRuptureService.rupture(level, sample.position(), sample.compartment());
+            AirtightFractionationTowerStructure.rupture(level, owner, sample.position(), sample.compartment());
             return true;
         }
 
