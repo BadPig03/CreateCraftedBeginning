@@ -15,6 +15,7 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
@@ -97,6 +98,33 @@ public final class GasReleaseService {
         }
 
         return new GasReleaseResult(context, feedbackDue, effectDue);
+    }
+
+    public static void releaseAll(Level level, List<GasReleaseRequest> releases) {
+        Throwable first = null;
+        for (GasReleaseRequest release : releases) {
+            try {
+                release(level, release);
+            }
+            catch (RuntimeException | Error failure) {
+                if (first == null) {
+                    first = failure;
+                    continue;
+                }
+
+                if (first == failure) {
+                    continue;
+                }
+
+                first.addSuppressed(failure);
+            }
+        }
+        if (first instanceof RuntimeException failure) {
+            throw failure;
+        }
+        if (first instanceof Error failure) {
+            throw failure;
+        }
     }
 
     @Internal

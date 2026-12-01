@@ -10,6 +10,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public interface MountedGasStorageAccess {
     MountedGasStorageWrapper ccb$getGasStorage();
 
+    MountedGasStorageState ccb$getGasStorageState();
+
     void ccb$handleGasStorageSync(MountedGasStorageSyncPacket packet, AbstractContraptionEntity entity);
 
     void ccb$setGasStorage(MountedGasStorageWrapper gasStorage);

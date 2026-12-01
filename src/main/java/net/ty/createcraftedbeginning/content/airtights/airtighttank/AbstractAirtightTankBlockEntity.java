@@ -3,9 +3,15 @@ package net.ty.createcraftedbeginning.content.airtights.airtighttank;
 import com.simibubi.create.foundation.blockEntity.IMultiBlockEntityContainer;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,6 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.compat.CCBCompatMods;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockPart;
 import org.jetbrains.annotations.Nullable;
@@ -23,8 +30,11 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity implements GasTankMultiblockPart {
+    private static final int SABLE_VOXEL_UPDATE_RADIUS = 2;
+    private static final int END_CAP_UPDATE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE;
     private final AirtightTankMultiblockController multiblockController;
     private final AirtightTankGasStorage gasStorage;
+    private boolean pendingEndCaps;
 
     protected AbstractAirtightTankBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -49,9 +59,35 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
     }
 
     @Override
+    protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        super.read(compoundTag, provider, clientPacket);
+        if (clientPacket) {
+            return;
+        }
+
+        pendingEndCaps = true;
+    }
+
+    @Override
     public void initialize() {
         super.initialize();
         multiblockController.initialize();
+    }
+
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        multiblockController.retryLoadedBoundaries();
+        if (!pendingEndCaps || level == null || level.isClientSide) {
+            return;
+        }
+
+        AbstractAirtightTankBlockEntity controller = getControllerBE();
+        if (controller == null) {
+            return;
+        }
+
+        updateEndCaps(controller.getBlockPos(), controller.getHeight());
     }
 
     @Override
@@ -67,7 +103,47 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
     @Override
     public void invalidate() {
         super.invalidate();
-        gasStorage.invalidate();
+        gasStorage.refreshCapability();
+    }
+
+    @Override
+    public void setChanged() {
+        if (!(level instanceof ServerLevel world)) {
+            super.setChanged();
+            return;
+        }
+
+        world.blockEntityChanged(worldPosition);
+        BlockState state = getBlockState();
+        if (state.isAir()) {
+            return;
+        }
+
+        Block block = state.getBlock();
+        for (Direction direction : Iterate.directions) {
+            BlockPos neighbor = worldPosition.relative(direction);
+            if (!world.isLoaded(neighbor)) {
+                continue;
+            }
+
+            BlockState adjacent = world.getBlockState(neighbor);
+            adjacent.onNeighborChange(world, neighbor, worldPosition);
+            if (!adjacent.isRedstoneConductor(world, neighbor)) {
+                continue;
+            }
+
+            BlockPos beyond = neighbor.relative(direction);
+            if (!world.isLoaded(beyond)) {
+                continue;
+            }
+
+            BlockState distant = world.getBlockState(beyond);
+            if (!distant.getWeakChanges(world, beyond)) {
+                continue;
+            }
+
+            world.neighborChanged(distant, beyond, block, worldPosition, false);
+        }
     }
 
     @Override
@@ -178,6 +254,10 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
         return getTankInventory().getGasInTank(tank).copy();
     }
 
+    public int getTotalTankSize() {
+        return getWidth() * getWidth() * getHeight();
+    }
+
     public GasStorageHandler getTankInventory() {
         return gasStorage.getTankInventory();
     }
@@ -186,7 +266,9 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
         return gasStorage.getCapability();
     }
 
-    protected abstract void updateMultiBlockState();
+    protected void updateMultiBlockState() {
+        updateEndCaps(getController(), getHeight());
+    }
 
     protected final void initializeTank(GasStorageHandler tankInventory) {
         gasStorage.initialize(tankInventory);
@@ -206,10 +288,36 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
 
     protected abstract void resetTankBeforeControllerRemoval(boolean keepFluids);
 
-    protected abstract void resetStandaloneBlockState();
+    protected void resetStandaloneBlockState() {
+        updateEndCaps(worldPosition, 1);
+    }
 
-    @SuppressWarnings("unused")
-    protected abstract long volumePerBlock();
+    final void updateEndCaps(BlockPos controller, int height) {
+        if (level == null) {
+            return;
+        }
+
+        BlockState state = level.getBlockState(worldPosition);
+        if (!getType().isValid(state) || !state.hasProperty(AirtightTankBlock.BOTTOM) || !state.hasProperty(AirtightTankBlock.TOP)) {
+            return;
+        }
+
+        Axis axis = getMainConnectionAxis();
+        int start = calculateCoords(controller, axis);
+        int offset = calculateCoords(worldPosition, axis) - start;
+        BlockState updated = state.setValue(AirtightTankBlock.BOTTOM, offset == 0).setValue(AirtightTankBlock.TOP, offset == height - 1);
+        pendingEndCaps = false;
+        if (updated == state) {
+            return;
+        }
+
+        if (!level.isClientSide && CCBCompatMods.SABLE.isLoaded() && !level.isAreaLoaded(worldPosition, SABLE_VOXEL_UPDATE_RADIUS)) {
+            pendingEndCaps = true;
+            return;
+        }
+
+        level.setBlock(worldPosition, updated, END_CAP_UPDATE_FLAGS);
+    }
 
     void tickController() {
     }

@@ -5,6 +5,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockConnectivity;
@@ -13,6 +14,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -20,7 +22,8 @@ final class AirtightTankMultiblockController {
     private static final int SYNC_RATE = 4;
 
     private final AbstractAirtightTankBlockEntity owner;
-    private BlockPos controllerPos;
+    private @Nullable BlockPos controllerPos;
+    private Set<ChunkPos> unloadedBoundaries = Set.of();
     private @Nullable BlockPos lastKnownPos;
     private boolean updateConnectivity;
     private boolean updateCapability;
@@ -86,7 +89,29 @@ final class AirtightTankMultiblockController {
             return;
         }
 
-        GasTankMultiblockConnectivity.formMultiblock(owner, level);
+        Set<ChunkPos> unavailable = GasTankMultiblockConnectivity.formLoadedMultiblock(owner, level);
+        AbstractAirtightTankBlockEntity controller = getControllerBE();
+        if (controller == null) {
+            return;
+        }
+
+        controller.multiblockController().unloadedBoundaries = unavailable;
+    }
+
+    void retryLoadedBoundaries() {
+        Level level = owner.getLevel();
+        if (level == null || level.isClientSide || unloadedBoundaries.isEmpty() || !isController()) {
+            return;
+        }
+
+        for (ChunkPos chunk : unloadedBoundaries) {
+            if (!level.isLoaded(chunk.getMiddleBlockPosition(owner.getBlockPos().getY()))) {
+                continue;
+            }
+
+            setUpdateConnectivity(true);
+            return;
+        }
     }
 
     BlockPos getController() {
@@ -114,6 +139,10 @@ final class AirtightTankMultiblockController {
             return null;
         }
 
+        if (!controllerTank.isController() || controllerTank.isRemoved() || !controllerTank.multiblockController().containsMember(owner)) {
+            return null;
+        }
+
         return (T) controllerTank;
     }
 
@@ -127,13 +156,14 @@ final class AirtightTankMultiblockController {
             return;
         }
 
+        unloadedBoundaries = Set.of();
         controllerPos = newControllerPos;
         owner.refreshCapability();
         owner.notifyUpdate();
     }
 
     void preventConnectivityUpdate() {
-        updateConnectivity = false;
+        setUpdateConnectivity(false);
     }
 
     void notifyMultiUpdated() {
@@ -181,10 +211,11 @@ final class AirtightTankMultiblockController {
     }
 
     boolean isUpdateConnectivity() {
-        return updateConnectivity;
+        return updateConnectivity || !unloadedBoundaries.isEmpty();
     }
 
     void setUpdateConnectivity(boolean updateConnectivity) {
+        unloadedBoundaries = Set.of();
         this.updateConnectivity = updateConnectivity;
     }
 
@@ -206,6 +237,18 @@ final class AirtightTankMultiblockController {
 
     void setHeight(int height) {
         this.height = Mth.clamp(height, 1, AbstractAirtightTankBlockEntity.configuredMaxLength());
+    }
+
+    private boolean containsMember(AbstractAirtightTankBlockEntity member) {
+        Axis axis = owner.getMainConnectionAxis();
+        if (member.getMainConnectionAxis() != axis) {
+            return false;
+        }
+
+        BlockPos origin = owner.getBlockPos();
+        BlockPos end = AirtightTankBlockEntity.offsetInMulti(origin, axis, height - 1, width - 1, width - 1);
+        BlockPos pos = member.getBlockPos();
+        return pos.getX() >= origin.getX() && pos.getX() <= end.getX() && pos.getY() >= origin.getY() && pos.getY() <= end.getY() && pos.getZ() >= origin.getZ() && pos.getZ() <= end.getZ();
     }
 
     private void recoverRelocation(BlockPos position, BlockPos previousPosition) {

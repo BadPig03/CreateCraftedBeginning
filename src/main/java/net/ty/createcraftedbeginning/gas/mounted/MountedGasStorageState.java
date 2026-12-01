@@ -45,6 +45,8 @@ public final class MountedGasStorageState {
     private ImmutableMap<BlockPos, SyncedMountedStorage> synced;
     private ImmutableMap<BlockPos, MountedGasStorage> beforeSync;
 
+    private Map<BlockPos, BlockPos> landingSources = Map.of();
+
     public MountedGasStorageState() {
         reset();
     }
@@ -125,7 +127,7 @@ public final class MountedGasStorageState {
     public void unmount(Level level, StructureBlockInfo info, BlockPos globalPos, BlockEntity blockEntity) {
         BlockPos localPos = info.pos();
         BlockState state = info.state();
-        MountedGasStorage gasStorage = getStorage().storages.get(localPos);
+        MountedGasStorage gasStorage = getStorage().storages.get(landingSources.getOrDefault(localPos, localPos));
         if (gasStorage == null) {
             return;
         }
@@ -136,6 +138,27 @@ public final class MountedGasStorageState {
         }
 
         gasStorage.unmount(level, state, globalPos, blockEntity);
+    }
+
+    public void replaceCaptured(Map<BlockPos, MountedGasStorage> replacements) {
+        if (replacements.isEmpty()) {
+            return;
+        }
+
+        if (builder != null) {
+            replacements.forEach((pos, storage) -> addStorage(storage, pos));
+            return;
+        }
+
+        Map<BlockPos, MountedGasStorage> updated = new HashMap<>(getStorage().storages);
+        updated.putAll(replacements);
+        replaceStorages(updated);
+    }
+
+    public Map<BlockPos, BlockPos> setLandingSources(Map<BlockPos, BlockPos> sources) {
+        Map<BlockPos, BlockPos> previous = landingSources;
+        landingSources = sources;
+        return previous;
     }
 
     public boolean tick(AbstractContraptionEntity entity) {

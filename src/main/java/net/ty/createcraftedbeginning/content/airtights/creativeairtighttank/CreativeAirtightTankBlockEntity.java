@@ -117,11 +117,6 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    protected long volumePerBlock() {
-        return getVolumePerBlock();
-    }
-
-    @Override
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         serialization.write(compoundTag, provider, clientPacket);

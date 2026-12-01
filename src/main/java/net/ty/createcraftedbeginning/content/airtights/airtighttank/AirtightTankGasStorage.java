@@ -51,15 +51,6 @@ final class AirtightTankGasStorage {
         SegmentGasNetworkRuntime.connectionChanged(level, owner.getBlockPos());
     }
 
-    void invalidate() {
-        owner.invalidateGasCapabilities();
-        if (!(owner.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-
-        SegmentGasNetworkRuntime.connectionChanged(level, owner.getBlockPos());
-    }
-
     void onTankStateChanged() {
         if (!owner.isController()) {
             return;

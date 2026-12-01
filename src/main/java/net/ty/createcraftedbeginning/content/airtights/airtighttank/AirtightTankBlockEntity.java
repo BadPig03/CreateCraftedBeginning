@@ -18,7 +18,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -32,6 +31,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.airtightassemblydriver.AirtightAssemblyDriverCore;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
+import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockConnectivity;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockPart;
 import net.ty.createcraftedbeginning.gas.multiblock.OverpressureMultiblockPart;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -50,6 +50,7 @@ import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
@@ -58,7 +59,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     private static final float TANK_GAUGE_ZERO_PRESSURE_ANGLE = 85;
     private static final float TANK_GAUGE_MAX_PRESSURE_ANGLE = -85;
     private static final float TANK_GAUGE_CHASE_SPEED = 0.2F;
-    private static final int END_CAP_UPDATE_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE;
     private final AirtightAssemblyDriverCore driverCore;
     private final AirtightTankStorageController storageController;
     private final AirtightTankDisplay display;
@@ -131,11 +131,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    public void removeController(boolean keepFluids) {
-        super.removeController(keepFluids);
-    }
-
-    @Override
     public void onLoad() {
         super.onLoad();
         BlockPos previousPos = getLastKnownPos();
@@ -178,33 +173,8 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    protected void updateMultiBlockState() {
-        updateEndCaps(getController(), getHeight(), END_CAP_UPDATE_FLAGS);
-    }
-
-    @Override
     protected void resetTankBeforeControllerRemoval(boolean keepFluids) {
         storageController.resizeToBlocks(1);
-    }
-
-    @Override
-    protected void resetStandaloneBlockState() {
-        if (level == null) {
-            return;
-        }
-
-        BlockState tankState = getBlockState();
-        if (!(tankState.getBlock() instanceof AirtightTankBlock)) {
-            return;
-        }
-
-        tankState = tankState.setValue(AirtightTankBlock.TOP, true).setValue(AirtightTankBlock.BOTTOM, true);
-        level.setBlock(worldPosition, tankState, END_CAP_UPDATE_FLAGS | Block.UPDATE_KNOWN_SHAPE);
-    }
-
-    @Override
-    protected long volumePerBlock() {
-        return getVolumePerBlock();
     }
 
     @Override
@@ -259,6 +229,10 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        if (!clientPacket && serialization.applySchematicAppearance(compoundTag)) {
+            return;
+        }
+
         super.read(compoundTag, provider, clientPacket);
         serialization.read(compoundTag, provider, clientPacket);
     }
@@ -275,7 +249,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     @Override
     public void setTankBlockCount(int tank, int blocks) {
-        applyGasTankSize(blocks);
+        storageController.resizeToBlocks(blocks);
     }
 
     @Override
@@ -348,10 +322,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         }
     }
 
-    public int getTotalTankSize() {
-        return getWidth() * getWidth() * getHeight();
-    }
-
     public AirtightAssemblyDriverCore getCore() {
         return driverCore;
     }
@@ -407,7 +377,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
         AirtightTankBlockEntity controller = getControllerBE();
         if (controller != null) {
-            updateEndCaps(controller.getBlockPos(), controller.getHeight(), END_CAP_UPDATE_FLAGS | Block.UPDATE_KNOWN_SHAPE);
+            updateEndCaps(controller.getBlockPos(), controller.getHeight());
             if (installed && controller.isController() && !controller.tankGaugeInstalled) {
                 controller.applyTankGaugeAttachment(true);
                 return;
@@ -422,24 +392,26 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         sendData();
     }
 
-    void releaseContentsOnRemoval() {
-        if (level == null || level.isClientSide) {
+    void settleRemoval(boolean moving) {
+        Level world = level;
+        if (world == null || world.isClientSide) {
             return;
         }
 
-        GasTank tank = getTankInventory();
-        long storedAmount = tank.getStoredAmount();
-        if (storedAmount <= 0) {
-            return;
+        List<GasReleaseRequest> releases = new ArrayList<>();
+        if (!moving) {
+            storageController.collectPendingOverflow(releases);
+            if (isController() && getTotalTankSize() == 1) {
+                GasTank tank = getTankInventory();
+                long pressure = tank.getPressurePa();
+                GasStack removed = tank.drain(tank.getStoredAmount(), GasAction.EXECUTE);
+                if (!removed.isEmpty()) {
+                    releases.add(GasReleaseRequest.radial(removed, worldPosition, GasReleaseCause.TANK_REMOVAL, pressure));
+                }
+            }
         }
-
-        long sourcePressurePa = tank.getPressurePa();
-        GasStack releasedGas = tank.drain(storedAmount, GasAction.EXECUTE);
-        if (releasedGas.isEmpty()) {
-            return;
-        }
-
-        GasReleaseService.release(level, GasReleaseRequest.radial(releasedGas, worldPosition, GasReleaseCause.TANK_REMOVAL, sourcePressurePa));
+        GasTankMultiblockConnectivity.splitMultiblockOnRemoval(this, !moving, releases);
+        GasReleaseService.releaseAll(world, releases);
     }
 
     void releasePendingOverflow() {
@@ -464,24 +436,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
         }
 
         PressureRuptureService.rupture(level, worldPosition, getTankInventory());
-    }
-
-    private void updateEndCaps(BlockPos controller, int height, int updateFlags) {
-        if (level == null) {
-            return;
-        }
-
-        BlockState tankState = getBlockState();
-        if (!(tankState.getBlock() instanceof AirtightTankBlock)) {
-            return;
-        }
-
-        Axis axis = getMainConnectionAxis();
-        int controllerCoordinate = calculateCoords(controller, axis);
-        int blockCoordinate = calculateCoords(worldPosition, axis);
-        tankState = tankState.setValue(AirtightTankBlock.BOTTOM, controllerCoordinate == blockCoordinate);
-        tankState = tankState.setValue(AirtightTankBlock.TOP, controllerCoordinate + height - 1 == blockCoordinate);
-        level.setBlock(worldPosition, tankState, updateFlags);
     }
 
     private void updateTankGaugeOcclusion() {
@@ -514,10 +468,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
 
     private long getCurrentGasPressurePa() {
         return getTankInventory().getPressurePa();
-    }
-
-    private void applyGasTankSize(int blocks) {
-        storageController.resizeToBlocks(blocks);
     }
 
     private boolean setTankGaugeInstalled(boolean installed) {

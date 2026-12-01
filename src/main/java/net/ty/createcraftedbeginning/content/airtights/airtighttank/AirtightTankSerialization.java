@@ -65,12 +65,16 @@ final class AirtightTankSerialization {
         compoundTag.putBoolean(COMPOUND_KEY_TANK_GAUGE, owner.isLocalTankGaugeInstalled());
     }
 
-    void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
-        if (!clientPacket && compoundTag.getBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT)) {
-            owner.applySchematicAppearance(compoundTag.getBoolean(COMPOUND_KEY_TANK_GAUGE));
-            return;
+    boolean applySchematicAppearance(CompoundTag compoundTag) {
+        if (!compoundTag.getBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT)) {
+            return false;
         }
 
+        owner.applySchematicAppearance(compoundTag.getBoolean(COMPOUND_KEY_TANK_GAUGE));
+        return true;
+    }
+
+    void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         boolean clientStructureChanged = AirtightTankSerializationSupport.readMultiblock(owner, compoundTag, clientPacket);
         owner.setLocalTankGaugeInstalled(compoundTag.getBoolean(COMPOUND_KEY_TANK_GAUGE));
         Level level = owner.getLevel();

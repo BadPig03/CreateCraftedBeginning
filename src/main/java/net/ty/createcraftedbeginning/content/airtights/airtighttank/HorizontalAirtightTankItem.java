@@ -6,7 +6,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -20,8 +19,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class HorizontalAirtightTankItem extends AirtightTankItem {
-    private static final int INVALID_PLACEMENT = -1;
-
     public HorizontalAirtightTankItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -44,14 +41,6 @@ public class HorizontalAirtightTankItem extends AirtightTankItem {
         return axis.choose(pos.getX(), pos.getY(), pos.getZ());
     }
 
-    private static BlockPos offsetLayer(BlockPos origin, Axis axis, int uOffset, int vOffset) {
-        return switch (axis) {
-            case X -> origin.offset(0, uOffset, vOffset);
-            case Z -> origin.offset(uOffset, vOffset, 0);
-            default -> throw new IllegalArgumentException("Horizontal airtight tank layer axis must be X or Z; got " + axis + '.');
-        };
-    }
-
     @Override
     void tryMultiPlace(BlockPlaceContext context) {
         Player player = context.getPlayer();
@@ -65,7 +54,6 @@ public class HorizontalAirtightTankItem extends AirtightTankItem {
             return;
         }
 
-        ItemStack tankStack = context.getItemInHand();
         Level level = context.getLevel();
         BlockPos placementPos = context.getClickedPos();
         BlockPos placedOnPos = placementPos.relative(clickedFace.getOpposite());
@@ -109,55 +97,6 @@ public class HorizontalAirtightTankItem extends AirtightTankItem {
             return;
         }
 
-        int tanksToPlace = countTanksToPlace(level, layerStartPos, tankAxis, width);
-        if (tanksToPlace == INVALID_PLACEMENT || !player.isCreative() && tankStack.getCount() < tanksToPlace) {
-            return;
-        }
-
-        placeTankLayer(context, level, layerStartPos, clickedFace, tankAxis, width);
-    }
-
-    private int countTanksToPlace(Level level, BlockPos startPos, Axis tankAxis, int width) {
-        int tanksToPlace = 0;
-        for (int uOffset = 0; uOffset < width; uOffset++) {
-            for (int vOffset = 0; vOffset < width; vOffset++) {
-                BlockPos targetPos = offsetLayer(startPos, tankAxis, uOffset, vOffset);
-                BlockState targetState = level.getBlockState(targetPos);
-                if (isCompatibleHorizontalTank(targetState, tankAxis)) {
-                    continue;
-                }
-
-                if (targetState.getBlock() != getBlock() && targetState.canBeReplaced()) {
-                    tanksToPlace++;
-                    continue;
-                }
-
-                return INVALID_PLACEMENT;
-            }
-        }
-        return tanksToPlace;
-    }
-
-    private void placeTankLayer(BlockPlaceContext context, Level level, BlockPos startPos, Direction face, Axis tankAxis, int width) {
-        for (int uOffset = 0; uOffset < width; uOffset++) {
-            for (int vOffset = 0; vOffset < width; vOffset++) {
-                BlockPos targetPos = offsetLayer(startPos, tankAxis, uOffset, vOffset);
-                BlockState targetState = level.getBlockState(targetPos);
-                if (isCompatibleHorizontalTank(targetState, tankAxis)) {
-                    continue;
-                }
-
-                placeSingleBlock(BlockPlaceContext.at(context, targetPos, face));
-            }
-        }
-    }
-
-    private boolean isCompatibleHorizontalTank(BlockState candidateState, Axis tankAxis) {
-        if (candidateState.getBlock() != getBlock()) {
-            return false;
-        }
-
-        Axis candidateAxis = getHorizontalAxis(candidateState);
-        return candidateAxis == tankAxis;
+        placeTankLayer(context, player, layerStartPos, tankAxis, width);
     }
 }

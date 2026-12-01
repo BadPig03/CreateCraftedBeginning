@@ -9,6 +9,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -50,14 +51,24 @@ public final class GasTankMultiblockConnectivity {
         splitMultiblock(blockEntity, null, blockEntity.getBlockPos(), releaseRemovedTankGas);
     }
 
+    public static <T extends BlockEntity & GasTankMultiblockPart> void splitMultiblockOnRemoval(T blockEntity, boolean releaseRemovedTankGas, List<GasReleaseRequest> releases) {
+        splitMultiblock(blockEntity, null, blockEntity.getBlockPos(), releaseRemovedTankGas, releases);
+    }
+
     public static <T extends BlockEntity & GasTankMultiblockPart> void splitMultiblock(T controller) {
         splitMultiblock(controller, null, null, false);
     }
 
     public static <T extends BlockEntity & GasTankMultiblockPart> void formMultiblock(T blockEntity, Level level) {
+        formLoadedMultiblock(blockEntity, level);
+    }
+
+    public static <T extends BlockEntity & GasTankMultiblockPart> Set<ChunkPos> formLoadedMultiblock(T blockEntity, Level level) {
+        PartLookupCache cache = new PartLookupCache();
         Deque<GasTankMultiblockPart> frontier = new ArrayDeque<>();
         frontier.addLast(blockEntity);
-        formMultiblock(blockEntity.getType(), level, new PartLookupCache(), frontier);
+        formMultiblock(blockEntity.getType(), level, cache, frontier);
+        return Set.copyOf(cache.unavailable);
     }
 
     public static <T extends BlockEntity & GasTankMultiblockPart> @Nullable T partAt(BlockEntityType<T> type, BlockGetter level, BlockPos pos) {
@@ -69,7 +80,7 @@ public final class GasTankMultiblockConnectivity {
         return blockEntity;
     }
 
-    private static void formMultiblock(BlockEntityType<?> type, BlockGetter level, PartLookupCache cache, Deque<GasTankMultiblockPart> frontier) {
+    private static void formMultiblock(BlockEntityType<?> type, Level level, PartLookupCache cache, Deque<GasTankMultiblockPart> frontier) {
         PriorityQueue<Pair<Integer, GasTankMultiblockPart>> creationQueue = new PriorityQueue<>((firstEntry, secondEntry) -> secondEntry.getKey() - firstEntry.getKey());
         Set<BlockPos> visited = new HashSet<>();
         GasTankMultiblockPart firstPart = frontier.getFirst();
@@ -114,7 +125,7 @@ public final class GasTankMultiblockConnectivity {
                     continue;
                 }
 
-                if (visited.contains(neighborPos)) {
+                if (visited.contains(neighborPos) || !cache.isLoaded(level, neighborPos)) {
                     continue;
                 }
 
@@ -315,11 +326,25 @@ public final class GasTankMultiblockConnectivity {
             return;
         }
 
+        List<GasReleaseRequest> releases = new ArrayList<>();
+        splitMultiblock(tankPart, cache, removedPos, releaseRemovedTankGas, releases);
+        GasReleaseService.releaseAll(level, releases);
+    }
+
+    private static void splitMultiblock(GasTankMultiblockPart tankPart, @Nullable PartLookupCache cache, @Nullable BlockPos removedPos, boolean releaseRemovedTankGas, List<GasReleaseRequest> releases) {
+        BlockEntity tankEntity = asBlockEntity(tankPart);
+        Level level = tankEntity.getLevel();
+        if (level == null) {
+            return;
+        }
+
         boolean tankPhysicallyRemoved = releaseRemovedTankGas && removedPos != null && removedPos.equals(tankEntity.getBlockPos()) && tankPart.hasTank();
         BlockEntityType<?> type = tankEntity.getType();
-        tankPart = resolvePart(type, level, tankPart.getController());
-        if (tankPart == null) {
-            return;
+        if (!tankPart.isController()) {
+            tankPart = resolvePart(type, level, tankPart.getController());
+            if (tankPart == null || !tankPart.isController()) {
+                return;
+            }
         }
 
         int height = tankPart.getHeight();
@@ -328,6 +353,7 @@ public final class GasTankMultiblockConnectivity {
             return;
         }
 
+        Object extraData = tankPart.getExtraData();
         double splitOverpressureStress = getOverpressureStress(tankPart);
         BlockPos origin = asBlockEntity(tankPart).getBlockPos();
         Axis axis = tankPart.getMainConnectionAxis();
@@ -373,15 +399,16 @@ public final class GasTankMultiblockConnectivity {
             splitGas = tankPart.prepareTankStateForSplit(0, controllerRemoved);
             if (tankPhysicallyRemoved && finiteTank && removedPos != null) {
                 GasStack releasedGas = extractRemovedTankShare(splitGas, remainingTankCount);
-                releaseRemovedTankGas(level, removedPos, releasedGas, sourcePressurePa);
+                if (!level.isClientSide && !releasedGas.isEmpty()) {
+                    releases.add(GasReleaseRequest.radial(releasedGas, removedPos, GasReleaseCause.TANK_REMOVAL, sourcePressurePa));
+                }
             }
         }
 
         for (GasTankMultiblockPart part : remainingParts) {
             BlockEntity partEntity = asBlockEntity(part);
             BlockPos partPos = partEntity.getBlockPos();
-            GasTankMultiblockPart partController = resolvePart(partEntity.getType(), level, part.getController());
-            part.setExtraData(partController == null ? null : partController.getExtraData());
+            part.setExtraData(extraData);
             part.removeController(true);
             if (part.hasTank()) {
                 part.applySplitTankState(0, splitGas, remainingTankCount);
@@ -398,7 +425,7 @@ public final class GasTankMultiblockConnectivity {
 
         boolean movingRemoval = removedPos != null && !releaseRemovedTankGas;
         if (!level.isClientSide && finiteTank && !movingRemoval && !splitGas.isEmpty()) {
-            GasReleaseService.release(level, GasReleaseRequest.radial(splitGas, origin, GasReleaseCause.OVERFLOW, sourcePressurePa));
+            releases.add(GasReleaseRequest.radial(splitGas, origin, GasReleaseCause.OVERFLOW, sourcePressurePa));
         }
 
         if (tankPart instanceof Inventory inv && inv.hasInventory()) {
@@ -468,14 +495,6 @@ public final class GasTankMultiblockConnectivity {
         return releasedGas;
     }
 
-    private static void releaseRemovedTankGas(Level level, BlockPos removedPos, GasStack releasedGas, long sourcePressurePa) {
-        if (level.isClientSide || releasedGas.isEmpty()) {
-            return;
-        }
-
-        GasReleaseService.release(level, GasReleaseRequest.radial(releasedGas, removedPos, GasReleaseCause.TANK_REMOVAL, sourcePressurePa));
-    }
-
     private static @Nullable GasTankMultiblockPart resolvePart(BlockEntityType<?> type, BlockGetter level, BlockPos pos) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         if (blockEntity == null || blockEntity.getType() != type || blockEntity.isRemoved() || !(blockEntity instanceof GasTankMultiblockPart tank)) {
@@ -495,21 +514,50 @@ public final class GasTankMultiblockConnectivity {
 
     private static final class PartLookupCache {
         private final Map<BlockPos, Optional<@NotNull GasTankMultiblockPart>> controllersByPosition = new HashMap<>();
+        private final Set<ChunkPos> unavailable = new HashSet<>();
 
-        private Optional<@NotNull GasTankMultiblockPart> getController(BlockEntityType<?> type, BlockGetter level, BlockPos pos) {
+        private boolean isLoaded(Level level, BlockPos pos) {
+            if (level.isLoaded(pos)) {
+                return true;
+            }
+
+            unavailable.add(new ChunkPos(pos));
+            return false;
+        }
+
+        private boolean isStructureLoaded(Level level, GasTankMultiblockPart controller) {
+            BlockPos origin = asBlockEntity(controller).getBlockPos();
+            int span = controller.getWidth() - 1;
+            BlockPos end = getPartPos(origin, controller.getMainConnectionAxis(), controller.getHeight() - 1, span, span);
+            for (int x = origin.getX() >> 4; x <= end.getX() >> 4; x++) {
+                for (int z = origin.getZ() >> 4; z <= end.getZ() >> 4; z++) {
+                    if (!isLoaded(level, new BlockPos(x << 4, origin.getY(), z << 4))) {
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        private Optional<@NotNull GasTankMultiblockPart> getController(BlockEntityType<?> type, Level level, BlockPos pos) {
             Optional<@NotNull GasTankMultiblockPart> cached = controllersByPosition.get(pos);
             if (cached != null) {
                 return cached;
             }
 
+            if (!isLoaded(level, pos)) {
+                putEmpty(pos);
+                return Optional.empty();
+            }
+
             GasTankMultiblockPart part = resolvePart(type, level, pos);
-            if (part == null) {
+            if (part == null || !isLoaded(level, part.getController())) {
                 putEmpty(pos);
                 return Optional.empty();
             }
 
             GasTankMultiblockPart controller = resolvePart(type, level, part.getController());
-            if (controller == null) {
+            if (controller == null || !controller.isController() || !isStructureLoaded(level, controller)) {
                 putEmpty(pos);
                 return Optional.empty();
             }

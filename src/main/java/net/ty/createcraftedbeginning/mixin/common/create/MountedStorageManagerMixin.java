@@ -45,6 +45,12 @@ public abstract class MountedStorageManagerMixin implements MountedGasStorageAcc
 
     @Override
     @Unique
+    public MountedGasStorageState ccb$getGasStorageState() {
+        return ccb$gasState;
+    }
+
+    @Override
+    @Unique
     public void ccb$handleGasStorageSync(MountedGasStorageSyncPacket packet, AbstractContraptionEntity entity) {
         assertInitialized();
         ccb$gasState.handleSync(packet, entity);

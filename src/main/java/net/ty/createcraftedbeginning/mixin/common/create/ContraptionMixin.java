@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.mixin.common.create;
 
+import com.google.common.collect.Multimap;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.simibubi.create.content.contraptions.Contraption;
@@ -11,10 +12,17 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankContraption;
 import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkContraptions;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
+import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorage;
+import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
+import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageState;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -31,6 +39,19 @@ import java.util.Map;
 public abstract class ContraptionMixin {
     @Shadow
     protected MountedStorageManager storage;
+
+    @Shadow
+    protected Map<BlockPos, StructureBlockInfo> blocks;
+    @Shadow
+    protected Map<BlockPos, CompoundTag> updateTags;
+    @Shadow
+    protected Multimap<BlockPos, StructureBlockInfo> capturedMultiblocks;
+
+    @Shadow
+    protected abstract @Nullable CompoundTag getBlockEntityNBT(Level world, BlockPos pos);
+
+    @Shadow
+    protected abstract void captureMultiblock(BlockPos localPos, StructureBlockInfo info, BlockEntity entity);
 
     @Inject(method = "readNBT", at = @At("RETURN"))
     private void ccb$readNBT(Level world, CompoundTag nbt, boolean spawnData, CallbackInfo callback) {
@@ -50,12 +71,21 @@ public abstract class ContraptionMixin {
 
     @Inject(method = "removeBlocksFromWorld", at = @At("HEAD"))
     @SuppressWarnings("DataFlowIssue")
-    private void ccb$removeBlocksFromWorld(Level world, BlockPos offset, CallbackInfo ci) {
+    private void ccb$removeBlocksFromWorld(Level world, BlockPos offset, CallbackInfo callback) {
         if (!(world instanceof ServerLevel level)) {
             return;
         }
 
-        LoadingNetworkContraptions.assemble(level, (Contraption) (Object) this, offset);
+        Contraption contraption = (Contraption) (Object) this;
+        BlockPos origin = contraption.anchor.offset(offset);
+        Map<BlockPos, MountedGasStorage> replacements = AirtightTankContraption.splitPartialCaptures(level, origin, capturedMultiblocks, (localPos, tank) -> {
+            StructureBlockInfo info = new StructureBlockInfo(localPos, level.getBlockState(tank.getBlockPos()), getBlockEntityNBT(level, tank.getBlockPos()));
+            blocks.put(localPos, info);
+            updateTags.put(localPos, tank.getUpdateTag(level.registryAccess()));
+            captureMultiblock(localPos, info, tank);
+        });
+        ((MountedGasStorageAccess) storage).ccb$getGasStorageState().replaceCaptured(replacements);
+        LoadingNetworkContraptions.assemble(level, contraption, offset);
     }
 
     @WrapMethod(method = "addBlocksToWorld")
@@ -67,11 +97,19 @@ public abstract class ContraptionMixin {
         }
 
         Map<GlobalPos, Node> placements = LoadingNetworkContraptions.preparePlacement(level, (Contraption) (Object) this, transform);
+        MountedGasStorageState gasState = ((MountedGasStorageAccess) storage).ccb$getGasStorageState();
+        Map<BlockPos, BlockPos> previousSources = gasState.setLandingSources(Map.of());
         try {
             original.call(world, transform);
         }
         finally {
+            gasState.setLandingSources(previousSources);
             LoadingNetworkContraptions.finishPlacement(level, placements);
         }
+    }
+
+    @Inject(method = "translateMultiblockControllers", at = @At("RETURN"))
+    private void ccb$translateMultiblockControllers(StructureTransform transform, CallbackInfo callback) {
+        ((MountedGasStorageAccess) storage).ccb$getGasStorageState().setLandingSources(AirtightTankContraption.landingSources(transform, capturedMultiblocks, blocks));
     }
 }

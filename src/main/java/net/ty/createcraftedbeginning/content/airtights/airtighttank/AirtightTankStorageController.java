@@ -86,14 +86,24 @@ final class AirtightTankStorageController {
             return;
         }
 
-        while (!pendingOverflowReleases.isEmpty()) {
-            GasReleaseRequest release = pendingOverflowReleases.removeFirst();
-            if (release == pendingContentsOverflow) {
-                pendingContentsOverflow = null;
-            }
-            owner.setChanged();
-            GasReleaseService.release(level, release);
+        if (pendingOverflowReleases.isEmpty()) {
+            return;
         }
+
+        List<GasReleaseRequest> releases = new ArrayList<>();
+        collectPendingOverflow(releases);
+        GasReleaseService.releaseAll(level, releases);
+    }
+
+    void collectPendingOverflow(List<GasReleaseRequest> releases) {
+        if (pendingOverflowReleases.isEmpty()) {
+            return;
+        }
+
+        releases.addAll(pendingOverflowReleases);
+        pendingOverflowReleases.clear();
+        pendingContentsOverflow = null;
+        owner.setChanged();
     }
 
     void mergeTankStateFrom(GasTankMultiblockPart source) {

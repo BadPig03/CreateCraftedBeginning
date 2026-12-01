@@ -1,15 +1,19 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighttank;
 
+import com.simibubi.create.api.schematic.state.SchematicStateFilter;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
@@ -17,7 +21,7 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockConnectivity;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -26,13 +30,22 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEntity>, IWrenchable, GasConnectable {
-    static final BooleanProperty TOP = BooleanProperty.create("top");
-    static final BooleanProperty BOTTOM = BooleanProperty.create("bottom");
+public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEntity>, IWrenchable, GasConnectable, SchematicStateFilter {
+    public static final BooleanProperty TOP = BooleanProperty.create("top");
+    public static final BooleanProperty BOTTOM = BooleanProperty.create("bottom");
 
     public AirtightTankBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(TOP, true).setValue(BOTTOM, true));
+    }
+
+    public static void notifyFormationPlacement(Level level, BlockPos pos, BlockState oldState, BlockState placedState) {
+        BlockState formedState = level.getBlockState(pos);
+        if (formedState == placedState || !formedState.is(placedState.getBlock())) {
+            return;
+        }
+
+        level.markAndNotifyBlock(pos, level.getChunkAt(pos), oldState, formedState, UPDATE_ALL_IMMEDIATE, 512);
     }
 
     public static void updateTankState(Level level, BlockPos tankPos) {
@@ -54,18 +67,27 @@ public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEnt
     }
 
     @Override
+    public BlockState filterStates(@Nullable BlockEntity existing, BlockState state) {
+        if (!(existing instanceof AirtightTankBlockEntity tank)) {
+            return state;
+        }
+
+        BlockState current = tank.getBlockState();
+        if (!current.is(this) || current.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Direction.Axis.Y) != state.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Direction.Axis.Y)) {
+            return state;
+        }
+
+        return state.setValue(TOP, current.getValue(TOP)).setValue(BOTTOM, current.getValue(BOTTOM));
+    }
+
+    @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean moved) {
-        if (oldState.getBlock() == state.getBlock() || moved) {
+        if (oldState.getBlock() == state.getBlock() || moved || level.restoringBlockSnapshots) {
             return;
         }
 
         withBlockEntityDo(level, pos, AirtightTankBlockEntity::updateConnectivity);
-        BlockState updatedState = level.getBlockState(pos);
-        if (state == updatedState || updatedState.getBlock() != this) {
-            return;
-        }
-
-        level.markAndNotifyBlock(pos, level.getChunkAt(pos), oldState, updatedState, UPDATE_ALL_IMMEDIATE, 512);
+        notifyFormationPlacement(level, pos, oldState, state);
     }
 
     @Override
@@ -74,14 +96,13 @@ public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEnt
             return;
         }
 
-        if (!isMoving) {
-            tank.releasePendingOverflow();
-        }
-        if (!isMoving && tank.isController() && tank.getWidth() == 1 && tank.getHeight() == 1) {
-            tank.releaseContentsOnRemoval();
-        }
-        GasTankMultiblockConnectivity.splitMultiblockOnRemoval(tank, !isMoving);
         level.removeBlockEntity(pos);
+        WrenchRemoval.afterBlockRemoval(level, pos, () -> tank.settleRemoval(isMoving));
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
