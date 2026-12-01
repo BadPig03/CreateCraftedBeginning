@@ -14,14 +14,16 @@ import net.ty.createcraftedbeginning.registry.CCBPackets;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import static net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents.copyCanister;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record GasCanisterPackMenuSyncPacket(int containerId, int slot, ItemStack expectedCanister, ItemStack canister) implements ClientboundPacketPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, GasCanisterPackMenuSyncPacket> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, GasCanisterPackMenuSyncPacket::containerId, ByteBufCodecs.VAR_INT, GasCanisterPackMenuSyncPacket::slot, ItemStack.OPTIONAL_STREAM_CODEC, GasCanisterPackMenuSyncPacket::expectedCanister, ItemStack.OPTIONAL_STREAM_CODEC, GasCanisterPackMenuSyncPacket::canister, GasCanisterPackMenuSyncPacket::new);
 
     public GasCanisterPackMenuSyncPacket {
-        expectedCanister = expectedCanister.copy();
-        canister = canister.copy();
+        expectedCanister = copyCanister(expectedCanister);
+        canister = copyCanister(canister);
     }
 
     @Override
@@ -42,5 +44,15 @@ public record GasCanisterPackMenuSyncPacket(int containerId, int slot, ItemStack
     @Override
     public PacketTypeProvider getTypeProvider() {
         return CCBPackets.GAS_CANISTER_PACK_MENU_SYNC;
+    }
+
+    @Override
+    public ItemStack expectedCanister() {
+        return copyCanister(expectedCanister);
+    }
+
+    @Override
+    public ItemStack canister() {
+        return copyCanister(canister);
     }
 }

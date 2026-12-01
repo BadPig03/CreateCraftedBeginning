@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.content.airtights.gascanisterpack;
 
 import com.simibubi.create.foundation.gui.menu.MenuBase;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -9,6 +10,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -17,11 +19,14 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterContainerContents;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
+import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBMenuTypes;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
-import java.util.List;
+
+import static net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents.MAX_COUNT;
+import static net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents.copyCanister;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -31,8 +36,6 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
     static final int III_SLOT_INDEX = SlotType.III.getIndex();
     static final int IV_SLOT_INDEX = SlotType.IV.getIndex();
     private static final int PLAYER_INVENTORY_SLOTS = Inventory.INVENTORY_SIZE;
-
-    private static final int MAX_COUNT = 4;
 
     private PackItemHandler packInventory;
 
@@ -57,13 +60,10 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
     @Override
     protected void initAndReadInventory(ItemStack pack) {
         if (!(pack.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterPackContainerContents packContents)) {
-            return;
+            throw new IllegalArgumentException("Cannot open the gas canister pack menu without a gas canister pack.");
         }
 
-        packInventory = new PackItemHandler();
-        for (int canisterSlot = 0; canisterSlot < MAX_COUNT; canisterSlot++) {
-            packInventory.setStackInSlot(canisterSlot, packContents.getCanister(canisterSlot));
-        }
+        packInventory = new PackItemHandler(packContents);
     }
 
     @Override
@@ -77,25 +77,49 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
 
     @Override
     protected void saveData(ItemStack pack) {
-        if (!(pack.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterPackContainerContents packContents)) {
-            return;
-        }
+    }
 
-        List<ItemStack> storedCanisters = new ArrayList<>(MAX_COUNT);
-        for (int canisterSlot = 0; canisterSlot < MAX_COUNT; canisterSlot++) {
-            storedCanisters.add(packInventory.getStackInSlot(canisterSlot).copy());
+    @Override
+    public void broadcastChanges() {
+        refreshServerSlots();
+        super.broadcastChanges();
+    }
+
+    @Override
+    public void broadcastFullState() {
+        refreshServerSlots();
+        super.broadcastFullState();
+    }
+
+    @Override
+    public void sendAllDataToRemote() {
+        refreshServerSlots();
+        super.sendAllDataToRemote();
+    }
+
+    private void refreshServerSlots() {
+        if (!player.level().isClientSide) {
+            packInventory.refresh();
         }
-        packContents.replaceCanisters(storedCanisters);
-        CanisterContainerSuppliers.invalidateCache(player);
     }
 
     @Override
     public boolean stillValid(Player player) {
-        return ItemStack.isSameItem(playerInventory.getSelected(), contentHolder);
+        ItemStack held = player.getMainHandItem();
+        if (player.level().isClientSide) {
+            return ItemStack.isSameItem(held, contentHolder);
+        }
+
+        return !held.isEmpty() && held == contentHolder;
     }
 
     @Override
     public ItemStack quickMoveStack(Player player, int slotIndex) {
+        if (!stillValid(player)) {
+            return ItemStack.EMPTY;
+        }
+        refreshServerSlots();
+
         Slot sourceSlot = slots.get(slotIndex);
         if (!sourceSlot.hasItem()) {
             return ItemStack.EMPTY;
@@ -108,7 +132,7 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
                 return ItemStack.EMPTY;
             }
         }
-        else if (!moveItemStackTo(movedStack, PLAYER_INVENTORY_SLOTS, PLAYER_INVENTORY_SLOTS + 4, false)) {
+        else if (!moveItemStackTo(movedStack, PLAYER_INVENTORY_SLOTS, PLAYER_INVENTORY_SLOTS + MAX_COUNT, false)) {
             return ItemStack.EMPTY;
         }
 
@@ -118,13 +142,12 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
         else {
             sourceSlot.setChanged();
         }
-        saveData(contentHolder);
         return originalStack;
     }
 
     @Override
     public void clicked(int slotId, int dragType, ClickType clickType, Player player) {
-        if (clickType == ClickType.SWAP && dragType == playerInventory.selected) {
+        if (!stillValid(player) || clickType == ClickType.SWAP && dragType == playerInventory.selected) {
             return;
         }
 
@@ -132,20 +155,14 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
         if (slotId == selectedHotbarSlotId && clickType != ClickType.THROW) {
             return;
         }
+        refreshServerSlots();
 
         super.clicked(slotId, dragType, clickType, player);
-        saveData(contentHolder);
     }
 
     @Override
     public boolean canTakeItemForPickAll(ItemStack stack, Slot slotIn) {
         return slotIn.container == playerInventory;
-    }
-
-    @Override
-    public void setItem(int slotId, int stateId, ItemStack stack) {
-        super.setItem(slotId, stateId, stack);
-        saveData(contentHolder);
     }
 
     @Override
@@ -158,7 +175,7 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
             return;
         }
 
-        packInventory.setStackInSlot(slotIndex, canister.copy());
+        packInventory.display(slotIndex, copyCanister(canister));
     }
 
     IItemHandler getPackInventory() {
@@ -177,8 +194,14 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
             this.index = index;
         }
 
-        private static SlotItemHandler createCanisterSlot(IItemHandler itemHandler, int slotIndex, int x) {
+        private static SlotItemHandler createCanisterSlot(PackItemHandler itemHandler, int slotIndex, int x) {
             return new SlotItemHandler(itemHandler, slotIndex, x, 89) {
+                @Override
+                public void setChanged() {
+                    super.setChanged();
+                    itemHandler.onContentsChanged(slotIndex);
+                }
+
                 @Override
                 public boolean mayPlace(ItemStack stack) {
                     return stack.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents;
@@ -196,14 +219,50 @@ public class GasCanisterPackMenu extends MenuBase<ItemStack> {
         }
     }
 
-    private static final class PackItemHandler extends ItemStackHandler {
-        private PackItemHandler() {
+    private final class PackItemHandler extends ItemStackHandler {
+        private final GasCanisterPackContainerContents contents;
+        private final NonNullList<ItemStack> displayedSlots = NonNullList.withSize(MAX_COUNT, ItemStack.EMPTY);
+        private @Nullable ItemContainerContents fullyDisplayedContents;
+
+        private PackItemHandler(GasCanisterPackContainerContents contents) {
             super(MAX_COUNT);
+            this.contents = contents;
+            refresh();
         }
 
         @Override
         public int getSlotLimit(int slot) {
             return 1;
+        }
+
+        @Override
+        protected void onContentsChanged(int slot) {
+            ItemStack edited = getStackInSlot(slot);
+            if (!stillValid(player) || ItemStack.matches(edited, displayedSlots.get(slot))) {
+                return;
+            }
+
+            display(slot, edited);
+            contents.setCanister(slot, edited);
+            CanisterContainerSuppliers.invalidateCache(player);
+        }
+
+        private void refresh() {
+            ItemContainerContents current = contentHolder.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
+            if (current == fullyDisplayedContents) {
+                return;
+            }
+
+            for (int slot = 0; slot < MAX_COUNT; slot++) {
+                display(slot, contents.getCanister(slot));
+            }
+            fullyDisplayedContents = current;
+        }
+
+        private void display(int slot, ItemStack canister) {
+            stacks.set(slot, canister);
+            displayedSlots.set(slot, copyCanister(canister));
+            fullyDisplayedContents = null;
         }
     }
 }

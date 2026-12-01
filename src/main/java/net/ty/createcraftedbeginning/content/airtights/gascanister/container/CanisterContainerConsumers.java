@@ -424,7 +424,7 @@ public final class CanisterContainerConsumers {
     }
 
     private static void syncPackMenu(Player player, GasCanisterPackContainerContents packContents, int canisterSlot) {
-        if (!(player instanceof ServerPlayer serverPlayer) || !(serverPlayer.containerMenu instanceof GasCanisterPackMenu menu) || !ItemStack.matches(menu.contentHolder, packContents.getContainer())) {
+        if (!(player instanceof ServerPlayer serverPlayer) || !(serverPlayer.containerMenu instanceof GasCanisterPackMenu menu) || menu.contentHolder != packContents.getContainer()) {
             return;
         }
 
@@ -635,7 +635,7 @@ public final class CanisterContainerConsumers {
 
             boolean changedSlot = false;
             for (int slot = 0; slot < current.getTanks(); slot++) {
-                if (ItemStack.matches(previous.getCanister(slot), current.getCanister(slot))) {
+                if (previous.matchesLastSavedCanister(slot, current.getCanister(slot))) {
                     continue;
                 }
 

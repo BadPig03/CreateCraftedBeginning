@@ -30,23 +30,46 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
 
     private final ItemStack pack;
     private final GasCanisterContainerContents[] canisters = new GasCanisterContainerContents[MAX_COUNT];
-    private ItemContainerContents storedContents;
+    private ItemContainerContents loadedContents = ItemContainerContents.EMPTY;
+    private ItemContainerContents lastSavedContents;
 
     GasCanisterPackContainerContents(ItemStack pack) {
         this.pack = pack;
-        storedContents = pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
-        for (int tankIndex = 0; tankIndex < Math.min(MAX_COUNT, storedContents.getSlots()); tankIndex++) {
-            canisters[tankIndex] = normalizeCanister(storedContents.getStackInSlot(tankIndex));
+        refreshCanisters();
+        lastSavedContents = loadedContents;
+    }
+
+    static ItemStack copyCanister(ItemStack source) {
+        ItemStack copy = source.copy();
+        GasStack gas = source.get(CCBDataComponents.CANISTER_CONTAINER_CONTENTS);
+        if (gas == null || gas.isEmpty()) {
+            return copy;
         }
+
+        copy.set(CCBDataComponents.CANISTER_CONTAINER_CONTENTS, gas.copy());
+        return copy;
     }
 
     private static boolean isInvalidTank(int tankIndex) {
         return tankIndex < 0 || tankIndex >= MAX_COUNT;
     }
 
+    private static ItemStack readSlot(ItemContainerContents contents, int slot) {
+        if (slot < 0 || slot >= contents.getSlots()) {
+            return ItemStack.EMPTY;
+        }
+
+        return contents.getStackInSlot(slot);
+    }
+
     private static @Nullable GasCanisterContainerContents normalizeCanister(ItemStack canister) {
-        ItemStack installedCanister = canister.copyWithCount(1);
-        if (installedCanister.isEmpty() || !(installedCanister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents contents)) {
+        if (canister.isEmpty()) {
+            return null;
+        }
+
+        ItemStack installedCanister = copyCanister(canister);
+        installedCanister.setCount(1);
+        if (!(installedCanister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents contents)) {
             return null;
         }
 
@@ -247,19 +270,23 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
 
     @Override
     public void save() {
+        refreshCanisters();
         ItemContainerContents updated = ItemContainerContents.fromItems(copyCanisters());
-        ItemContainerContents current = pack.get(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS);
-        if (current != null && current.equals(updated)) {
-            storedContents = current;
+        if (loadedContents.equals(updated)) {
             return;
         }
 
-        storedContents = updated;
         pack.set(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, updated);
+        loadedContents = updated;
+        lastSavedContents = updated;
     }
 
     public boolean isCurrent() {
-        return storedContents == pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
+        return lastSavedContents == pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
+    }
+
+    public boolean matchesLastSavedCanister(int tank, ItemStack canister) {
+        return ItemStack.matches(readSlot(lastSavedContents, tank), canister);
     }
 
     public boolean isEmpty(int tank) {
@@ -276,10 +303,11 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
             return ItemStack.EMPTY;
         }
 
-        return contents.getContainer().copy();
+        return copyCanister(contents.getContainer());
     }
 
     int findEmptySlot() {
+        refreshCanisters();
         for (int canisterSlot = 0; canisterSlot < MAX_COUNT; canisterSlot++) {
             if (canisters[canisterSlot] != null) {
                 continue;
@@ -291,6 +319,7 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
     }
 
     int findLastOccupiedSlot() {
+        refreshCanisters();
         for (int canisterSlot = MAX_COUNT - 1; canisterSlot >= 0; canisterSlot--) {
             if (canisters[canisterSlot] == null) {
                 continue;
@@ -302,15 +331,8 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
     }
 
     void setCanister(int canisterSlot, ItemStack canister) {
+        refreshCanisters();
         canisters[canisterSlot] = normalizeCanister(canister);
-        saveCanisterLayout();
-    }
-
-    void replaceCanisters(List<ItemStack> storedCanisters) {
-        for (int tankIndex = 0; tankIndex < MAX_COUNT; tankIndex++) {
-            ItemStack canister = tankIndex < storedCanisters.size() ? storedCanisters.get(tankIndex) : ItemStack.EMPTY;
-            canisters[tankIndex] = normalizeCanister(canister);
-        }
         saveCanisterLayout();
     }
 
@@ -343,7 +365,25 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
             return null;
         }
 
+        refreshCanisters();
         return canisters[tankIndex];
+    }
+
+    private void refreshCanisters() {
+        ItemContainerContents current = pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
+        if (loadedContents == current) {
+            return;
+        }
+
+        for (int slot = 0; slot < MAX_COUNT; slot++) {
+            ItemStack actual = readSlot(current, slot);
+            if (ItemStack.matches(readSlot(loadedContents, slot), actual)) {
+                continue;
+            }
+
+            canisters[slot] = normalizeCanister(actual);
+        }
+        loadedContents = current;
     }
 
     private @Unmodifiable List<ItemStack> copyCanisters() {
