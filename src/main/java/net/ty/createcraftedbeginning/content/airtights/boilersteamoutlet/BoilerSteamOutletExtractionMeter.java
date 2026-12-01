@@ -18,7 +18,6 @@ final class BoilerSteamOutletExtractionMeter {
     private static final int SAMPLE_RATE = 5;
     private static final int SAMPLE_COUNT = 10;
     private static final int SAMPLE_WINDOW_TICKS = SAMPLE_RATE * SAMPLE_COUNT;
-    private static final int TICKS_PER_SECOND = 20;
 
     private static final String COMPOUND_KEY_CURRENT_INDEX = "CurrentIndex";
     private static final String COMPOUND_KEY_TICKS_UNTIL_NEXT_SAMPLE = "TicksUntilNextSample";
@@ -60,10 +59,6 @@ final class BoilerSteamOutletExtractionMeter {
         return TickResult.RECORDED;
     }
 
-    double getAverageExtractionRatePerSecond() {
-        return averageExtractionRate * TICKS_PER_SECOND;
-    }
-
     boolean recordExtraction(GasStack drainedSteam, GasAction action) {
         if (action.simulate() || drainedSteam.isEmpty()) {
             return false;
@@ -92,7 +87,7 @@ final class BoilerSteamOutletExtractionMeter {
         compoundTag.putInt(COMPOUND_KEY_CURRENT_INDEX, currentIndex);
         compoundTag.putInt(COMPOUND_KEY_TICKS_UNTIL_NEXT_SAMPLE, ticksUntilNextSample);
         compoundTag.putLong(COMPOUND_KEY_GATHERED_EXTRACTION, gatheredExtraction);
-        compoundTag.putLongArray(COMPOUND_KEY_SAMPLES, extractedPerSample);
+        compoundTag.putLongArray(COMPOUND_KEY_SAMPLES, extractedPerSample.clone());
     }
 
     void read(CompoundTag compoundTag, boolean clientPacket) {

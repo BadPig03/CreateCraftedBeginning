@@ -109,12 +109,8 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
         controller.restoreExtraction(restored, action);
     }
 
-    void invalidateCurrentProduction() {
-        controller.invalidateCurrentProduction();
-    }
-
-    long getMaximumOutputAmount() {
-        return controller.getMaximumOutputAmount();
+    void stopProduction() {
+        controller.stopProduction();
     }
 
     void ensureCurrentTick() {

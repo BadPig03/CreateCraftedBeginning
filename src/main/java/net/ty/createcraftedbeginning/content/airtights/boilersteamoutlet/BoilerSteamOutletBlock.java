@@ -3,12 +3,18 @@ package net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.fluids.tank.FluidTankBlock;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -28,6 +34,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -37,6 +44,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlock implements IBE<BoilerSteamOutletBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    private static final int SIGNAL_RADIUS = 2;
+    private static final int SIGNAL_RECHECK_TICKS = 20;
 
     public BoilerSteamOutletBlock(Properties properties) {
         super(properties);
@@ -55,8 +64,67 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
         return pos.relative(getFacing(state).getOpposite());
     }
 
-    private static void refreshBoiler(BlockState state, Level level, BlockPos pos) {
-        FluidTankBlock.updateBoilerState(state, level, getAttachedTankPos(state, pos));
+    static boolean isSupportUnavailable(Level level, BlockPos tankPos) {
+        return !level.isOutsideBuildHeight(tankPos) && !level.isLoaded(tankPos);
+    }
+
+    private static boolean hasPower(Level level, BlockPos pos, boolean previous) {
+        if (level.isAreaLoaded(pos, SIGNAL_RADIUS)) {
+            return level.hasNeighborSignal(pos);
+        }
+
+        boolean unknown = false;
+        for (Direction face : Iterate.directions) {
+            BlockPos neighbor = pos.relative(face);
+            if (level.isOutsideBuildHeight(neighbor)) {
+                continue;
+            }
+
+            if (!level.isLoaded(neighbor)) {
+                unknown = true;
+                continue;
+            }
+
+            BlockState source = level.getBlockState(neighbor);
+            if (source.getSignal(level, neighbor, face) > 0) {
+                return true;
+            }
+
+            if (!source.shouldCheckWeakPower(level, neighbor, face)) {
+                continue;
+            }
+
+            for (Direction side : Iterate.directions) {
+                BlockPos direct = neighbor.relative(side);
+                if (level.isOutsideBuildHeight(direct)) {
+                    continue;
+                }
+
+                if (!level.isLoaded(direct)) {
+                    unknown = true;
+                    continue;
+                }
+
+                if (level.getDirectSignal(direct, side) > 0) {
+                    return true;
+                }
+            }
+        }
+        return unknown && previous;
+    }
+
+    private static void updatePower(BlockState state, ServerLevel level, BlockPos pos) {
+        boolean previous = state.getValue(POWERED);
+        boolean powered = hasPower(level, pos, previous);
+        if (!level.isAreaLoaded(pos, SIGNAL_RADIUS)) {
+            level.scheduleTick(pos, state.getBlock(), SIGNAL_RECHECK_TICKS);
+        }
+
+        if (powered == previous) {
+            return;
+        }
+
+        level.setBlock(pos, state.setValue(POWERED, powered), UPDATE_ALL);
     }
 
     @Override
@@ -72,7 +140,12 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(getAttachedTankPos(state, pos)).getBlock() instanceof FluidTankBlock;
+        BlockPos tankPos = getAttachedTankPos(state, pos);
+        if (level instanceof Level world && !world.isLoaded(tankPos)) {
+            return false;
+        }
+
+        return level.getBlockState(tankPos).getBlock() instanceof FluidTankBlock;
     }
 
     @Override
@@ -86,7 +159,7 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
             case DOWN -> defaultBlockState().setValue(FACE, AttachFace.CEILING).setValue(FACING, horizontalFacing);
             default -> defaultBlockState().setValue(FACE, AttachFace.WALL).setValue(FACING, clickedFace);
         };
-        return ProperWaterloggedBlock.withWater(level, state, pos).setValue(POWERED, level.hasNeighborSignal(pos));
+        return ProperWaterloggedBlock.withWater(level, state, pos).setValue(POWERED, hasPower(level, pos, false));
     }
 
     @Override
@@ -107,44 +180,73 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block otherBlock, BlockPos neighbourPos, boolean isMoving) {
         super.neighborChanged(state, level, pos, otherBlock, neighbourPos, isMoving);
-        if (!canSurvive(state, level, pos)) {
-            level.destroyBlock(pos, true);
+        if (!(level instanceof ServerLevel server)) {
             return;
         }
 
-        boolean isPowered = level.hasNeighborSignal(pos);
-        if (isPowered == state.getValue(POWERED)) {
+        if (!isSupportUnavailable(server, getAttachedTankPos(state, pos)) && !canSurvive(state, server, pos)) {
+            server.destroyBlock(pos, true);
             return;
         }
 
-        BlockState updatedState = state.setValue(POWERED, isPowered);
-        level.setBlock(pos, updatedState, UPDATE_ALL);
-        if (level.isClientSide) {
-            return;
-        }
+        updatePower(state, server, pos);
+    }
 
-        if (isPowered && level.getBlockEntity(pos) instanceof BoilerSteamOutletBlockEntity outlet) {
-            outlet.invalidateCurrentProduction();
-        }
-        FluidTankBlock.updateBoilerState(updatedState, level, getAttachedTankPos(updatedState, pos));
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        updatePower(state, level, pos);
     }
 
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
-        if (level.isClientSide || oldState.is(state.getBlock())) {
+        if (!(level instanceof ServerLevel server) || level.restoringBlockSnapshots && WrenchRemoval.capturingAt(level, pos) != null) {
             return;
         }
 
-        refreshBoiler(state, level, pos);
+        BlockPos tankPos = getAttachedTankPos(state, pos);
+        Direction activeFace = isActive(state) ? getFacing(state) : null;
+        if (!oldState.is(this)) {
+            if (!server.isAreaLoaded(pos, SIGNAL_RADIUS)) {
+                server.scheduleTick(pos, this, SIGNAL_RECHECK_TICKS);
+            }
+            BoilerSteamOutletUpdates.request(server, tankPos, activeFace);
+            return;
+        }
+
+        boolean powerChanged = state.getValue(POWERED) != oldState.getValue(POWERED);
+        boolean facingChanged = getFacing(state) != getFacing(oldState);
+        if (!powerChanged && !facingChanged) {
+            return;
+        }
+
+        if (powerChanged && state.getValue(POWERED) && level.getBlockEntity(pos) instanceof BoilerSteamOutletBlockEntity outlet) {
+            outlet.stopProduction();
+        }
+
+        if (facingChanged) {
+            server.invalidateCapabilities(pos);
+            BlockPos oldTankPos = getAttachedTankPos(oldState, pos);
+            FluidTankBlockEntity oldTank = BoilerSteamOutletIntegration.findControllerTank(server, oldTankPos);
+            if (oldTank == null || oldTank != BoilerSteamOutletIntegration.findControllerTank(server, tankPos)) {
+                BoilerSteamOutletUpdates.request(server, oldTankPos, null);
+            }
+        }
+        BoilerSteamOutletUpdates.request(server, tankPos, activeFace);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!level.isClientSide && !state.is(newState.getBlock())) {
-            refreshBoiler(state, level, pos);
+        if (level instanceof ServerLevel server && !state.is(newState.getBlock())) {
+            BlockPos tankPos = getAttachedTankPos(state, pos);
+            WrenchRemoval.afterBlockRemoval(level, pos, () -> BoilerSteamOutletUpdates.request(server, tankPos, null));
         }
         super.onRemove(state, level, pos, newState, isMoving);
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

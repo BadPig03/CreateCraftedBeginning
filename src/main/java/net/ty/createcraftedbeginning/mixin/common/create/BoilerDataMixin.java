@@ -1,20 +1,26 @@
 package net.ty.createcraftedbeginning.mixin.common.create;
 
+import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
+import com.llamalad7.mixinextras.sugar.Share;
+import com.llamalad7.mixinextras.sugar.ref.LocalIntRef;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.fluids.tank.BoilerData;
-import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
+import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlock;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletBlock;
 import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletIntegration;
+import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletUpdates;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -25,36 +31,32 @@ public abstract class BoilerDataMixin {
     @Unique
     private int ccb$attachedSteamOutlets;
 
-    @Unique
-    private boolean ccb$steamOutletCountChanged;
-
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "evaluate", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z", ordinal = 0))
-    private boolean ccb$evaluate$hasSteamEngine(BlockEntry<?> entry, BlockState state, Operation<Boolean> original) {
+    private boolean ccb$evaluate$hasSteamEngine(BlockEntry<?> entry, BlockState state, Operation<Boolean> original, @Local Direction direction, @Local Level level, @Local(ordinal = 1) BlockPos tankPos, @Share("ccb$outlets") LocalIntRef outlets) {
         boolean originalResult = original.call(entry, state);
         if (entry != AllBlocks.STEAM_ENGINE) {
             return originalResult;
         }
 
         BoilerSteamOutletIntegration.markVerified();
-        return originalResult || BoilerSteamOutletBlock.isActive(state);
-    }
-
-    @Inject(method = "evaluate", at = @At("HEAD"))
-    private void ccb$evaluate$head(FluidTankBlockEntity controller, CallbackInfoReturnable<Boolean> callback) {
-        int previousCount = ccb$attachedSteamOutlets;
-        ccb$attachedSteamOutlets = BoilerSteamOutletIntegration.scanAttachedSteamOutlets(controller);
-        ccb$steamOutletCountChanged = previousCount != ccb$attachedSteamOutlets;
-    }
-
-    @Inject(method = "evaluate", at = @At("RETURN"), cancellable = true)
-    private void ccb$evaluate$return(FluidTankBlockEntity controller, CallbackInfoReturnable<Boolean> callback) {
-        if (!BoilerSteamOutletIntegration.isVerified()) {
-            ccb$attachedSteamOutlets = 0;
+        if (!BoilerSteamOutletBlock.isActive(state)) {
+            return originalResult;
         }
 
-        boolean changed = ccb$steamOutletCountChanged;
-        ccb$steamOutletCountChanged = false;
-        callback.setReturnValue(callback.getReturnValue() || changed);
+        if (SteamEngineBlock.getFacing(state) == direction) {
+            outlets.set(outlets.get() + 1);
+            BoilerSteamOutletUpdates.confirmCountedOutlet(level, tankPos, direction);
+        }
+
+        return true;
+    }
+
+    @ModifyReturnValue(method = "evaluate", at = @At("RETURN"))
+    private boolean ccb$evaluate$return(boolean original, @Share("ccb$outlets") LocalIntRef outlets) {
+        int count = outlets.get();
+        boolean changed = count != ccb$attachedSteamOutlets;
+        ccb$attachedSteamOutlets = BoilerSteamOutletIntegration.isVerified() ? count : 0;
+        return original || changed;
     }
 }

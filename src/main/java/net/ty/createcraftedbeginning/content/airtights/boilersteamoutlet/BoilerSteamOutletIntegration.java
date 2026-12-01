@@ -17,12 +17,15 @@ import net.ty.createcraftedbeginning.api.enginehandlers.AirtightEngineHandlers;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.airtightassemblydriver.AirtightAssemblyDriverCore;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class BoilerSteamOutletIntegration {
+    public static final int INCOMPLETE_SCAN = -1;
+
     private static final int STEAM_CONVERSION_RPM_PER_LEVEL = 8;
     private static final int STEAM_CONVERSION_SUPPLY_PER_LEVEL = 256;
 
@@ -48,16 +51,27 @@ public final class BoilerSteamOutletIntegration {
 
         int attachedSteamOutletCount = 0;
         BlockPos controllerPos = controllerTank.getBlockPos();
-        for (int yOffset = 0; yOffset < controllerTank.getHeight(); yOffset++) {
-            for (int xOffset = 0; xOffset < controllerTank.getWidth(); xOffset++) {
-                for (int zOffset = 0; zOffset < controllerTank.getWidth(); zOffset++) {
+        int height = controllerTank.getHeight();
+        int width = controllerTank.getWidth();
+        for (int yOffset = 0; yOffset < height; yOffset++) {
+            for (int xOffset = 0; xOffset < width; xOffset++) {
+                for (int zOffset = 0; zOffset < width; zOffset++) {
                     BlockPos tankPos = controllerPos.offset(xOffset, yOffset, zOffset);
+                    if (!level.isOutsideBuildHeight(tankPos) && !level.isLoaded(tankPos)) {
+                        return INCOMPLETE_SCAN;
+                    }
+
                     if (!FluidTankBlock.isTank(level.getBlockState(tankPos))) {
                         continue;
                     }
 
                     for (Direction outletDirection : Iterate.directions) {
-                        BlockState adjacentState = level.getBlockState(tankPos.relative(outletDirection));
+                        BlockPos neighbor = tankPos.relative(outletDirection);
+                        if (!level.isOutsideBuildHeight(neighbor) && !level.isLoaded(neighbor)) {
+                            return INCOMPLETE_SCAN;
+                        }
+
+                        BlockState adjacentState = level.getBlockState(neighbor);
                         if (!BoilerSteamOutletBlock.isActive(adjacentState) || BoilerSteamOutletBlock.getFacing(adjacentState) != outletDirection) {
                             continue;
                         }
@@ -68,6 +82,31 @@ public final class BoilerSteamOutletIntegration {
             }
         }
         return attachedSteamOutletCount;
+    }
+
+    static @Nullable FluidTankBlockEntity findControllerTank(Level level, BlockPos tankPos) {
+        if (!level.isLoaded(tankPos) || !(level.getBlockEntity(tankPos) instanceof FluidTankBlockEntity tank) || !level.isLoaded(tank.getController())) {
+            return null;
+        }
+
+        return tank.getControllerBE();
+    }
+
+    static boolean isScanAreaLoaded(Level level, FluidTankBlockEntity controllerTank) {
+        BlockPos origin = controllerTank.getBlockPos();
+        int width = controllerTank.getWidth();
+        for (int x = -1; x <= width; x++) {
+            for (int z = -1; z <= width; z++) {
+                if ((x == -1 || x == width) && (z == -1 || z == width)) {
+                    continue;
+                }
+
+                if (!level.isLoaded(origin.offset(x, 0, z))) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     static double getSteamEngineFullLoadStressCapacity() {
@@ -84,7 +123,8 @@ public final class BoilerSteamOutletIntegration {
             return true;
         }
 
-        if (verificationAttempted) {
+        Level level = controllerTank.getLevel();
+        if (verificationAttempted || level == null || !isScanAreaLoaded(level, controllerTank)) {
             return false;
         }
 

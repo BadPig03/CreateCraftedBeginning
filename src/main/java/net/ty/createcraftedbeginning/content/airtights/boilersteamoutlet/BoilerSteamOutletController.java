@@ -26,7 +26,11 @@ final class BoilerSteamOutletController {
     }
 
     @Nullable GasTransferSnapshot captureExtraction() {
-        return production.accountedThisTick() ? extractionMeter.captureExtraction() : null;
+        if (!production.accountedThisTick()) {
+            return null;
+        }
+
+        return extractionMeter.captureExtraction();
     }
 
     void tickServer() {
@@ -56,22 +60,17 @@ final class BoilerSteamOutletController {
         }
 
         BlockState outletState = outlet.getBlockState();
-        if (outletState.getBlock() instanceof BoilerSteamOutletBlock outletBlock && outletBlock.canSurvive(outletState, level, outlet.getBlockPos())) {
+        if (!(outletState.getBlock() instanceof BoilerSteamOutletBlock outletBlock) || BoilerSteamOutletBlock.isSupportUnavailable(level, BoilerSteamOutletBlock.getAttachedTankPos(outletState, outlet.getBlockPos())) || outletBlock.canSurvive(outletState, level, outlet.getBlockPos())) {
             return;
         }
 
         level.destroyBlock(outlet.getBlockPos(), true);
     }
 
-    void invalidateCurrentProduction() {
-        production.invalidateCurrentTick();
+    void stopProduction() {
+        production.stop();
         outlet.clearBufferedSteam();
-        outlet.setChanged();
         outlet.sendData();
-    }
-
-    long getMaximumOutputAmount() {
-        return production.getMaximumOutputAmount();
     }
 
     void ensureCurrentTick() {

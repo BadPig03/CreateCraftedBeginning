@@ -3,12 +3,14 @@ package net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet;
 import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -19,6 +21,7 @@ final class BoilerSteamOutletProduction {
 
     private static final String COMPOUND_KEY_PRODUCTION_RATE = "ProductionRate";
     private static final String COMPOUND_KEY_PRODUCTION_REMAINDER = "ProductionRemainder";
+    private static final String COMPOUND_KEY_SNAPSHOT_TICK = "SnapshotProductionTick";
 
     private final BoilerSteamOutletBlockEntity outlet;
 
@@ -70,10 +73,6 @@ final class BoilerSteamOutletProduction {
         return fullLoadStressCapacity / stressPerGasUnit;
     }
 
-    long getMaximumOutputAmount() {
-        return getMaximumOutputCapacity();
-    }
-
     boolean accountedThisTick() {
         Level level = outlet.getLevel();
         return level != null && accountingTick == level.getGameTime();
@@ -98,8 +97,8 @@ final class BoilerSteamOutletProduction {
             return productionRateChanged;
         }
 
-        long maximumOutputAmount = getMaximumOutputAmount();
-        double maximumProductionRate = getMaximumProductionRate();
+        long maximumOutputAmount = getMaximumOutputCapacity();
+        double maximumProductionRate = getMaximumProductionRate(level);
         double pressureLimitedProductionRate = Math.min(maximumProductionRate, maximumOutputAmount);
         boolean productionRateChanged = currentProductionRate != pressureLimitedProductionRate;
         currentProductionRate = pressureLimitedProductionRate;
@@ -109,7 +108,11 @@ final class BoilerSteamOutletProduction {
 
         double accumulatedProduction = productionRemainder + pressureLimitedProductionRate;
         long steamProducedThisTick = accumulatedProduction >= Long.MAX_VALUE ? Long.MAX_VALUE : Mth.lfloor(accumulatedProduction);
-        productionRemainder = accumulatedProduction >= Long.MAX_VALUE ? 0 : accumulatedProduction - steamProducedThisTick;
+        double nextRemainder = accumulatedProduction >= Long.MAX_VALUE ? 0 : accumulatedProduction - steamProducedThisTick;
+        if (productionRemainder != nextRemainder) {
+            productionRemainder = nextRemainder;
+            outlet.setChanged();
+        }
         outlet.addProducedSteam(steamProducedThisTick);
         return productionRateChanged;
     }
@@ -130,34 +133,46 @@ final class BoilerSteamOutletProduction {
         }
 
         compoundTag.putDouble(COMPOUND_KEY_PRODUCTION_REMAINDER, productionRemainder);
+        Level level = outlet.getLevel();
+        if (level == null || !level.captureBlockSnapshots) {
+            return;
+        }
+
+        compoundTag.putLong(COMPOUND_KEY_SNAPSHOT_TICK, accountingTick);
+        compoundTag.putDouble(COMPOUND_KEY_PRODUCTION_RATE, currentProductionRate);
     }
 
     void read(CompoundTag compoundTag, boolean clientPacket) {
+        accountingTick = Long.MIN_VALUE;
         if (clientPacket) {
             currentProductionRate = Math.max(0, compoundTag.getDouble(COMPOUND_KEY_PRODUCTION_RATE));
+            return;
         }
-        else {
-            currentProductionRate = 0;
-            double savedProductionRemainder = compoundTag.getDouble(COMPOUND_KEY_PRODUCTION_REMAINDER);
-            productionRemainder = GasConsumptionMath.isFinite(savedProductionRemainder) && savedProductionRemainder >= 0 && savedProductionRemainder < 1 ? savedProductionRemainder : 0;
+
+        currentProductionRate = 0;
+        double savedProductionRemainder = compoundTag.getDouble(COMPOUND_KEY_PRODUCTION_REMAINDER);
+        productionRemainder = GasConsumptionMath.isFinite(savedProductionRemainder) && savedProductionRemainder >= 0 && savedProductionRemainder < 1 ? savedProductionRemainder : 0;
+        Level level = outlet.getLevel();
+        if (level == null || !level.restoringBlockSnapshots || !compoundTag.contains(COMPOUND_KEY_SNAPSHOT_TICK, Tag.TAG_LONG)) {
+            return;
         }
-        resetTickAccounting();
+
+        accountingTick = compoundTag.getLong(COMPOUND_KEY_SNAPSHOT_TICK);
+        currentProductionRate = compoundTag.getDouble(COMPOUND_KEY_PRODUCTION_RATE);
     }
 
-    void invalidateCurrentTick() {
-        resetTickAccounting();
+    void stop() {
+        currentProductionRate = 0;
     }
 
-    private void resetTickAccounting() {
-        accountingTick = Long.MIN_VALUE;
-    }
-
-    private double getMaximumProductionRate() {
-        if (!BoilerSteamOutletBlock.isActive(outlet.getBlockState())) {
+    private double getMaximumProductionRate(Level level) {
+        Direction face = BoilerSteamOutletBlock.getFacing(outlet.getBlockState());
+        BlockPos tankPos = outlet.getBlockPos().relative(face.getOpposite());
+        if (level instanceof ServerLevel server && BoilerSteamOutletUpdates.isProductionDeferred(server, tankPos, face)) {
             return 0;
         }
 
-        FluidTankBlockEntity controllerTank = getControllerTank();
+        FluidTankBlockEntity controllerTank = BoilerSteamOutletIntegration.findControllerTank(level, tankPos);
         if (controllerTank == null || !BoilerSteamOutletIntegration.ensureVerified(controllerTank) || !controllerTank.boiler.isActive()) {
             return 0;
         }
@@ -173,19 +188,5 @@ final class BoilerSteamOutletProduction {
         }
 
         return productionRate;
-    }
-
-    private @Nullable FluidTankBlockEntity getControllerTank() {
-        Level level = outlet.getLevel();
-        if (level == null) {
-            return null;
-        }
-
-        BlockPos attachedTankPos = BoilerSteamOutletBlock.getAttachedTankPos(outlet.getBlockState(), outlet.getBlockPos());
-        if (!level.isLoaded(attachedTankPos) || !(level.getBlockEntity(attachedTankPos) instanceof FluidTankBlockEntity tank) || !level.isLoaded(tank.getController())) {
-            return null;
-        }
-
-        return tank.getControllerBE();
     }
 }

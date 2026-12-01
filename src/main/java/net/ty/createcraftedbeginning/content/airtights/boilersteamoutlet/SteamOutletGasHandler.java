@@ -172,7 +172,7 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
 
     @Override
     public long getMaxAmount() {
-        return outlet.getMaximumOutputAmount();
+        return BoilerSteamOutletProduction.getMaximumOutputCapacity();
     }
 
     @Override
