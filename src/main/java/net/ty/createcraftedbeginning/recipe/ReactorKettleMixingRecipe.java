@@ -16,6 +16,7 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureMatching;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -33,9 +34,7 @@ public final class ReactorKettleMixingRecipe extends ReactorKettleRecipe {
     }
 
     public static boolean isSupported(RecipeHolder<?> holder) {
-        Recipe<?> recipe = holder.value();
-        Class<?> recipeClass = recipe.getClass();
-        return (recipeClass == MixingRecipe.class || recipeClass == ChilledMixingRecipe.class) && recipe.getType() == AllRecipeTypes.MIXING.getType() && !AllRecipeTypes.shouldIgnoreInAutomation(holder);
+        return getSupportedTemperature(holder) != null;
     }
 
     public static RecipeHolder<ReactorKettleRecipe> convert(RecipeHolder<?> holder) {
@@ -47,23 +46,35 @@ public final class ReactorKettleMixingRecipe extends ReactorKettleRecipe {
     }
 
     private static RecipeHolder<ReactorKettleRecipe> convert(RecipeHolder<?> holder, boolean brewing) {
-        if (!isSupported(holder)) {
+        TemperatureCondition condition = getSupportedTemperature(holder);
+        if (condition == null) {
             throw new IllegalArgumentException("Recipe '" + holder.id() + "' must be an eligible basin mixing recipe.");
         }
 
         BasinRecipe source = (BasinRecipe) holder.value();
-        TemperatureCondition condition = switch (source.getRequiredHeat()) {
-            case NONE -> TemperatureCondition.NONE;
-            case HEATED -> TemperatureCondition.HEATED;
-            case SUPERHEATED -> TemperatureCondition.SUPERHEATED;
-        };
-        if (source instanceof ChilledMixingRecipe) {
-            condition = TemperatureCondition.CHILLED;
-        }
-
         TemperatureMatching matching = TemperatureMatching.COMPATIBLE.effectiveFor(condition);
         ReactorKettleRecipe converted = new Builder<>(params -> new ReactorKettleMixingRecipe(params, source, brewing), holder.id()).withItemIngredients(source.getIngredients().toArray(Ingredient[]::new)).withItemOutputs(source.getRollableResults().stream().map(output -> new ProcessingOutput(output.getStack().copy(), output.getChance())).toArray(ProcessingOutput[]::new)).withFluidIngredients(source.getFluidIngredients().toArray(SizedFluidIngredient[]::new)).withFluidOutputs(source.getFluidResults().stream().map(FluidStack::copy).toArray(FluidStack[]::new)).temperatureCondition(condition).temperatureMatching(matching).duration(0).build();
         return new RecipeHolder<>(holder.id(), converted);
+    }
+
+    private static @Nullable TemperatureCondition getSupportedTemperature(RecipeHolder<?> holder) {
+        Recipe<?> recipe = holder.value();
+        Class<?> recipeClass = recipe.getClass();
+        if ((recipeClass != MixingRecipe.class && recipeClass != ChilledMixingRecipe.class) || recipe.getType() != AllRecipeTypes.MIXING.getType() || AllRecipeTypes.shouldIgnoreInAutomation(holder)) {
+            return null;
+        }
+
+        TemperatureCondition condition = switch (((BasinRecipe) recipe).getRequiredHeat()) {
+            case NONE -> TemperatureCondition.NONE;
+            case HEATED -> TemperatureCondition.HEATED;
+            case SUPERHEATED -> TemperatureCondition.SUPERHEATED;
+            default -> null;
+        };
+        if (condition == null || recipeClass != ChilledMixingRecipe.class) {
+            return condition;
+        }
+
+        return TemperatureCondition.CHILLED;
     }
 
     @Override

@@ -21,9 +21,9 @@ public class BlazeBurnerThermoregulatorHandler implements AirtightThermoregulato
 
         HeatLevel heatLevel = state.getValue(BlazeBurnerBlock.HEAT_LEVEL);
         return switch (heatLevel) {
-            case NONE, SMOULDERING -> NONE;
             case FADING, KINDLED -> HEATED;
             case SEETHING -> SUPERHEATED;
+            default -> NONE;
         };
     }
 }
