@@ -23,7 +23,6 @@ public final class AirtightAssemblyDriverCore {
 
     private final AirtightAssemblyDriverFlowMeter flowMeter;
     private final AirtightAssemblyDriverLevelCalculator levelCalculator;
-    private final AirtightAssemblyDriverResidueManager residueManager;
     private final AirtightAssemblyDriverStructureManager structureManager;
     private final AirtightAssemblyDriverTooltipBuilder tooltipBuilder;
     private final AirtightAssemblyDriverController controller;
@@ -32,7 +31,6 @@ public final class AirtightAssemblyDriverCore {
 
     public AirtightAssemblyDriverCore() {
         flowMeter = new AirtightAssemblyDriverFlowMeter(this);
-        residueManager = new AirtightAssemblyDriverResidueManager(this);
         structureManager = new AirtightAssemblyDriverStructureManager(this);
         tooltipBuilder = new AirtightAssemblyDriverTooltipBuilder(this);
         levelCalculator = new AirtightAssemblyDriverLevelCalculator(this);
@@ -42,7 +40,15 @@ public final class AirtightAssemblyDriverCore {
     }
 
     public static double getStressCapacityPerGasUnit(double workFactor) {
-        if (!GasConsumptionMath.isFinite(workFactor) || workFactor <= 0) {
+        return getStressCapacityPerGasUnit(workFactor, AirtightEngineBlockEntity.BASE_ROTATION_SPEED);
+    }
+
+    public static double getStressCapacityPerGasUnit(double workFactor, int rpmPerLevel) {
+        return getStressCapacityPerGasUnit(workFactor, rpmPerLevel, AirtightAssemblyDriverFlowMeter.SUPPLY_PER_LEVEL);
+    }
+
+    public static double getStressCapacityPerGasUnit(double workFactor, int rpmPerLevel, int supplyPerLevel) {
+        if (!GasConsumptionMath.isFinite(workFactor) || workFactor <= 0 || rpmPerLevel <= 0 || supplyPerLevel <= 0) {
             return 0;
         }
 
@@ -51,7 +57,7 @@ public final class AirtightAssemblyDriverCore {
             return 0;
         }
 
-        return AirtightEngineBlockEntity.BASE_ROTATION_SPEED * engineCapacity * workFactor / AirtightAssemblyDriverFlowMeter.SUPPLY_PER_LEVEL;
+        return rpmPerLevel * engineCapacity * workFactor / supplyPerLevel;
     }
 
     public boolean addToGoggleTooltip(List<Component> tooltip) {
@@ -109,10 +115,6 @@ public final class AirtightAssemblyDriverCore {
 
     AirtightAssemblyDriverLevelCalculator getLevelCalculator() {
         return levelCalculator;
-    }
-
-    AirtightAssemblyDriverResidueManager getResidueManager() {
-        return residueManager;
     }
 
     AirtightAssemblyDriverController getController() {

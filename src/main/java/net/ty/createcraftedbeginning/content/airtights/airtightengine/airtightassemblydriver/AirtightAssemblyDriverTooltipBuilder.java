@@ -101,20 +101,6 @@ class AirtightAssemblyDriverTooltipBuilder {
         CCBLang.gasName(displayedGas).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
     }
 
-    private static void addOutletInfo(int outletCount, List<Component> tooltip) {
-        if (outletCount == 0) {
-            return;
-        }
-
-        tooltip.add(CommonComponents.EMPTY);
-        if (outletCount == 1) {
-            CCBLang.translate("gui.airtight_assembly_driver.via_one_outlet").style(ChatFormatting.GRAY).forGoggles(tooltip);
-            return;
-        }
-
-        CCBLang.translate("gui.airtight_assembly_driver.via_outlets", outletCount).style(ChatFormatting.GRAY).forGoggles(tooltip);
-    }
-
     private static void addStressInfo(int engineCount, int currentLevel, List<Component> tooltip) {
         tooltip.add(CommonComponents.EMPTY);
         CCBLang.translate("gui.capacity_provided").style(ChatFormatting.GRAY).forGoggles(tooltip);
@@ -133,13 +119,11 @@ class AirtightAssemblyDriverTooltipBuilder {
     }
 
     private void addDetailedInfo(List<Component> tooltip) {
-        AirtightAssemblyDriverStructureManager structureManager = driverCore.getStructureManager();
         addGasInfo(driverCore.getFlowMeter(), tooltip);
-        addOutletInfo(structureManager.getAttachedOutlets(), tooltip);
         if (!StressImpact.isEnabled()) {
             return;
         }
 
-        addStressInfo(structureManager.getAttachedEngines(), driverCore.getLevelCalculator().getCurrentLevel(), tooltip);
+        addStressInfo(driverCore.getAttachedEngines(), driverCore.getLevelCalculator().getCurrentLevel(), tooltip);
     }
 }

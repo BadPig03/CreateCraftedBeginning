@@ -16,7 +16,6 @@ import net.minecraft.network.chat.Component;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedAirtightEngine;
 import net.ty.createcraftedbeginning.recipe.ResidueGenerationRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 
@@ -27,8 +26,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class ResidueGenerationCategory extends CCBRecipeCategory<ResidueGenerationRecipe> {
-    private static final int NO_RESIDUE_TEXT_COLOR = 0x888888;
-    protected final AnimatedAirtightEngine engine = new AnimatedAirtightEngine();
+    private static final int NOTE_COLOR = 0x404040;
 
     public ResidueGenerationCategory(Info<ResidueGenerationRecipe> info) {
         super(info);
@@ -36,32 +34,30 @@ public class ResidueGenerationCategory extends CCBRecipeCategory<ResidueGenerati
 
     @Override
     protected void draw(ResidueGenerationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        AllGuiTextures.JEI_SHADOW.render(graphics, 61, 54);
-        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 52, 77);
-        engine.draw(graphics, background.getWidth() / 2 - 13, 39);
+        Font font = Minecraft.getInstance().font;
+        Component note = Component.translatable("createcraftedbeginning.recipe.residue_generation.no_machine");
+        graphics.drawString(font, note, (background.getWidth() - font.width(note)) / 2, 3, NOTE_COLOR, false);
+        AllGuiTextures.JEI_LONG_ARROW.render(graphics, 52, 23);
         if (recipe.hasResidueOutput()) {
             return;
         }
 
-        Font font = Minecraft.getInstance().font;
         Component text = Component.translatable("createcraftedbeginning.recipe.residue_generation.no_residue");
-        graphics.drawString(font, text, 141 - font.width(text) / 2, 94, NO_RESIDUE_TEXT_COLOR, false);
+        graphics.drawString(font, text, 141 - font.width(text) / 2, 40, NOTE_COLOR, false);
     }
 
     @Override
     protected void setRecipe(IRecipeLayoutBuilder builder, ResidueGenerationRecipe recipe, IFocusGroup focuses) {
         GasRecipeRequirement gasRequirement = recipe.getGasRequirement();
         List<GasStack> gasStacks = Arrays.stream(gasRequirement.getGases()).map(stack -> stack.copyWithAmount(1)).toList();
-        builder.addSlot(RecipeIngredientRole.INPUT, 27, 74).setBackground(getRenderedSlot(), -1, -1).addIngredients(CCBJEIPlugin.GAS_STACK, gasStacks).addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("createcraftedbeginning.recipe.residue_generation.gas_mapping").withStyle(ChatFormatting.GRAY)));
-        IRecipeSlotBuilder outputSlot = builder.addSlot(RecipeIngredientRole.OUTPUT, 132, 74).setBackground(getRenderedSlot(), -1, -1);
+        builder.addSlot(RecipeIngredientRole.INPUT, 27, 20).setBackground(getRenderedSlot(), -1, -1).addIngredients(CCBJEIPlugin.GAS_STACK, gasStacks).addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("createcraftedbeginning.recipe.residue_generation.gas_mapping").withStyle(ChatFormatting.GRAY)));
+        IRecipeSlotBuilder outputSlot = builder.addSlot(RecipeIngredientRole.OUTPUT, 132, 20).setBackground(getRenderedSlot(), -1, -1);
         if (!recipe.hasResidueOutput()) {
             return;
         }
 
         if (recipe.getFluidResults().isEmpty()) {
-            outputSlot.addItemStack(getResultItem(recipe).copyWithCount(1)).addRichTooltipCallback((view, tooltip) -> {
-                tooltip.add(Component.translatable("createcraftedbeginning.recipe.residue_generation.output_mapping").withStyle(ChatFormatting.GRAY));
-            });
+            outputSlot.addItemStack(getResultItem(recipe).copyWithCount(1)).addRichTooltipCallback((view, tooltip) -> tooltip.add(Component.translatable("createcraftedbeginning.recipe.residue_generation.output_mapping").withStyle(ChatFormatting.GRAY)));
             return;
         }
 

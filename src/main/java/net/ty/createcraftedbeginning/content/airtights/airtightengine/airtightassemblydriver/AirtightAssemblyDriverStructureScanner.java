@@ -10,22 +10,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.AirtightEngineBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.residueoutlet.ResidueOutletBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
-import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightAssemblyDriverStructureScanner {
-    private static void scanTankPosition(AirtightTankBlockEntity tankController, Level level, Block controllerBlock, BlockPos controllerPos, BlockPos tankPos, Set<BlockPos> visitedPositions, ScanAccumulator accumulator) {
-        if (visitedPositions.contains(tankPos)) {
-            return;
-        }
-
+    private static void scanTankPosition(AirtightTankBlockEntity tankController, Level level, Block controllerBlock, BlockPos controllerPos, BlockPos tankPos, ScanAccumulator accumulator) {
         if (!level.isLoaded(tankPos)) {
             accumulator.complete = false;
             return;
@@ -42,12 +35,11 @@ final class AirtightAssemblyDriverStructureScanner {
             return;
         }
 
-        visitedPositions.add(tankPos);
-        scanAttachedBlocks(tankPos, level, accumulator);
+        scanAttachedEngines(tankPos, level, accumulator);
         scanChamberBlock(tankPos, level, accumulator);
     }
 
-    private static void scanAttachedBlocks(BlockPos tankPos, Level level, ScanAccumulator accumulator) {
+    private static void scanAttachedEngines(BlockPos tankPos, Level level, ScanAccumulator accumulator) {
         for (Direction attachmentDirection : Iterate.directions) {
             BlockPos attachedPos = tankPos.relative(attachmentDirection);
             if (!level.isLoaded(attachedPos)) {
@@ -56,16 +48,11 @@ final class AirtightAssemblyDriverStructureScanner {
             }
 
             BlockState attachedState = level.getBlockState(attachedPos);
-            Block attachedBlock = attachedState.getBlock();
-            if (attachedBlock instanceof AirtightEngineBlock && AirtightEngineBlock.getFacing(attachedState).getOpposite() == attachmentDirection) {
-                accumulator.attachedEngines++;
-            }
-            if (!(attachedBlock instanceof ResidueOutletBlock) || ResidueOutletBlock.getFacing(attachedState).getOpposite() != attachmentDirection) {
+            if (!(attachedState.getBlock() instanceof AirtightEngineBlock) || AirtightEngineBlock.getFacing(attachedState).getOpposite() != attachmentDirection) {
                 continue;
             }
 
-            accumulator.attachedOutlets++;
-            accumulator.outletPositions.add(attachedPos);
+            accumulator.attachedEngines++;
         }
     }
 
@@ -92,7 +79,6 @@ final class AirtightAssemblyDriverStructureScanner {
 
     ScanResult scan(AirtightTankBlockEntity tankController, Level level) {
         ScanAccumulator accumulator = new ScanAccumulator();
-        Set<BlockPos> visitedPositions = new HashSet<>();
         BlockPos controllerPos = tankController.getBlockPos();
         Block controllerBlock = tankController.getBlockState().getBlock();
         Axis tankAxis = tankController.getMainConnectionAxis();
@@ -103,26 +89,24 @@ final class AirtightAssemblyDriverStructureScanner {
             for (int uOffset = 0; uOffset < tankWidth; uOffset++) {
                 for (int vOffset = 0; vOffset < tankWidth; vOffset++) {
                     BlockPos tankPos = AirtightTankBlockEntity.offsetInMulti(controllerPos, tankAxis, lengthOffset, uOffset, vOffset);
-                    scanTankPosition(tankController, level, controllerBlock, controllerPos, tankPos, visitedPositions, accumulator);
+                    scanTankPosition(tankController, level, controllerBlock, controllerPos, tankPos, accumulator);
                 }
             }
         }
         return accumulator.toResult();
     }
 
-    record ScanResult(boolean complete, boolean structureValid, int attachedEngines, int attachedOutlets, int attachedChambers, int attachedWindChargingLevel, Set<BlockPos> outletPositions) {}
+    record ScanResult(boolean complete, boolean structureValid, int attachedEngines, int attachedChambers, int attachedWindChargingLevel) {}
 
     private static final class ScanAccumulator {
-        private final Set<BlockPos> outletPositions = new HashSet<>();
         private boolean complete = true;
         private boolean structureValid = true;
         private int attachedEngines;
-        private int attachedOutlets;
         private int attachedChambers;
         private int attachedWindChargingLevel;
 
         private ScanResult toResult() {
-            return new ScanResult(complete, structureValid, attachedEngines, attachedOutlets, attachedChambers, Math.max(0, attachedWindChargingLevel), Set.copyOf(outletPositions));
+            return new ScanResult(complete, structureValid, attachedEngines, attachedChambers, Math.max(0, attachedWindChargingLevel));
         }
     }
 }

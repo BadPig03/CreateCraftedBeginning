@@ -28,7 +28,6 @@ import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasInjectionC
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasPackagerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasRepackagerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.PortableGasInterfaceScenes;
-import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.ResidueOutletScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.TeslaTurbineScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gaspipes.AirtightCheckValveScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gaspipes.AirtightMeterScenes;
@@ -89,7 +88,6 @@ public class CCBPonderScenes {
         entryHelper.forComponents(CCBBlocks.BREEZE_CHAMBER_BLOCK).addStoryBoard("breeze_chamber_feeding_story_board", BreezeChamberScenes::feeding, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("breeze_chamber_processing_story_board", BreezeChamberScenes::processing, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("airtight_engine_setting_up_story_board", BreezeChamberScenes::assemblyDriver, CCBPonderTags.BREEZES_TAG_ID);
 
         entryHelper.forComponents(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).addStoryBoard("airtight_engine_setting_up_story_board", AirtightEngineScenes::settingUp, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES).addStoryBoard("airtight_engine_generating_story_board", AirtightEngineScenes::generating, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES);
-        entryHelper.forComponents(CCBBlocks.RESIDUE_OUTLET_BLOCK).addStoryBoard("residue_outlet_handling_story_board", ResidueOutletScenes::residueOutlet, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
         entryHelper.forComponents(CCBBlocks.BOILER_STEAM_OUTLET_BLOCK).addStoryBoard("boiler_steam_outlet_story_board", BoilerSteamOutletScenes::scene, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
 
         entryHelper.forComponents(CCBBlocks.TESLA_TURBINE_BLOCK, CCBItems.TESLA_TURBINE_ROTOR, CCBBlocks.TESLA_TURBINE_NOZZLE_BLOCK).addStoryBoard("tesla_turbine_setting_up_story_board", TeslaTurbineScenes::settingUp, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES).addStoryBoard("tesla_turbine_generating_story_board", TeslaTurbineScenes::generating, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES);

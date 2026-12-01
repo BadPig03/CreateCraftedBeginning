@@ -9,7 +9,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBMachines extends ConfigBase {
-    public final ResidueOutlet residueOutlet = nested(0, ResidueOutlet::new, "Residue Outlet");
     public final AirtightForgingPress airtightForgingPress = nested(0, AirtightForgingPress::new, "Airtight Forging Press");
     public final AirtightFractionationTower airtightFractionationTower = nested(0, AirtightFractionationTower::new, "Airtight Fractionation Tower");
     public final AirtightHatch airtightHatch = nested(0, AirtightHatch::new, "Airtight Hatch");
@@ -22,20 +21,10 @@ public final class CCBMachines extends ConfigBase {
     public final GasInjectionChamber gasInjectionChamber = nested(0, GasInjectionChamber::new, "Gas Injection Chamber");
     public final GasPackager gasPackager = nested(0, GasPackager::new, "Gas Packager");
     public final TeslaTurbine teslaTurbine = nested(0, TeslaTurbine::new, "Tesla Turbine");
-    public final AirtightAssemblyDriver airtightAssemblyDriver = nested(0, AirtightAssemblyDriver::new, "Airtight Assembly Driver");
 
     @Override
     public String getName() {
         return "machines";
-    }
-
-    public static final class ResidueOutlet extends ConfigBase {
-        public final ConfigInt fluidCapacity = i(4, 1, "fluid_capacity", "[Unit: buckets]", "Fluid storage capacity of one Residue Outlet.");
-
-        @Override
-        public String getName() {
-            return "residue_outlet";
-        }
     }
 
     public static final class AirtightForgingPress extends ConfigBase {
@@ -178,18 +167,6 @@ public final class CCBMachines extends ConfigBase {
         @Override
         public String getName() {
             return "tesla_turbine";
-        }
-    }
-
-    public static final class AirtightAssemblyDriver extends ConfigBase {
-        public final ConfigBool useFluidResidueRoundRobin = b(false, "use_fluid_residue_round_robin", "Rotate the preferred Residue Outlet after each successfully generated Fluid Residue batch. Disable to prioritize the first outlet for every batch.");
-        public final ConfigBool useItemResidueRoundRobin = b(false, "use_item_residue_round_robin", "Rotate the preferred Residue Outlet after each successfully generated Item Residue batch. Disable to prioritize the first outlet for every batch.");
-        public final ConfigFloat fluidResidueQuantityMultiplier = f(1, 0.125F, 64, "fluid_residue_quantity_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales Fluid Residue generation with the Airtight Assembly Driver level. Each generation batch produces 8 times the level times this multiplier in mB, rounded down to whole mB and subject to available output space.");
-        public final ConfigFloat itemResidueQuantityMultiplier = f(1, 0.125F, 8, "item_residue_quantity_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales standard Item Residue generation progress, whose base coefficient per driver level is 8. Fractional progress accumulates before whole items are emitted; output space can limit successful generation.");
-
-        @Override
-        public String getName() {
-            return "airtight_assembly_driver";
         }
     }
 }

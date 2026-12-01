@@ -22,7 +22,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class AirtightEngineBlockEntity extends GeneratingKineticBlockEntity {
     public static final float DELTA_TIME = 0.01F;
-    public static final int BASE_ROTATION_SPEED = 8;
+    public static final int BASE_ROTATION_SPEED = 16;
 
     private static final int LAZY_TICK_RATE = 20;
     private static final int THERMAL_CYCLE_CHECK_INTERVAL = 20;

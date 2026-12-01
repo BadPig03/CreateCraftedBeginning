@@ -49,7 +49,6 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBl
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlock;
-import net.ty.createcraftedbeginning.content.airtights.residueoutlet.ResidueOutletBlock;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
@@ -135,7 +134,6 @@ public class CCBBlocks {
     public static final BlockEntry<BreezeChamberBlock> BREEZE_CHAMBER_BLOCK = CCB_REGISTRATE.block("breeze_chamber", BreezeChamberBlock::new).transform(BreezeRegistration.breezeChamber()).transform(BreezeRegistration.breezeChamberProperties()).register();
 
     public static final BlockEntry<AirtightEngineBlock> AIRTIGHT_ENGINE_BLOCK = CCB_REGISTRATE.block("airtight_engine", AirtightEngineBlock::new).transform(AirtightMachineRegistration.airtightEngine()).transform(AirtightBlockProperties.airtightComponentWithCapacity(1024)).register();
-    public static final BlockEntry<ResidueOutletBlock> RESIDUE_OUTLET_BLOCK = CCB_REGISTRATE.block("residue_outlet", ResidueOutletBlock::new).transform(AirtightMachineRegistration.residueOutlet()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<BoilerSteamOutletBlock> BOILER_STEAM_OUTLET_BLOCK = CCB_REGISTRATE.block("boiler_steam_outlet", BoilerSteamOutletBlock::new).transform(AirtightMachineRegistration.boilerSteamOutlet()).transform(AirtightMachineRegistration.boilerSteamOutletProperties()).register();
 
     public static final BlockEntry<TeslaTurbineBlock> TESLA_TURBINE_BLOCK = CCB_REGISTRATE.block("tesla_turbine", TeslaTurbineBlock::new).transform(AirtightMachineRegistration.teslaTurbine()).transform(AirtightMachineRegistration.teslaTurbineProperties()).register();

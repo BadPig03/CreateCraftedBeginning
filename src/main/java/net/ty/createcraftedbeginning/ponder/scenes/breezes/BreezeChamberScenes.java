@@ -289,26 +289,22 @@ public class BreezeChamberScenes {
         BlockPos smallTankTopPos = smallTankBottomPos.above(2);
         BlockPos smallChamberPos = smallTankBottomPos.above(3);
         BlockPos smallEnginePos = smallTankBottomPos.above().west();
-        BlockPos smallOutletPos = smallTankBottomPos.above(2).north();
         BlockPos smallInletPipePos = smallTankBottomPos.north();
         BlockPos largeTankBottomPos = smallTankBottomPos.west(2).south(2);
         BlockPos largeTankTopPos = smallTankBottomPos.above(3).west(4).south(4);
         BlockPos largeChamberLeftPos = smallTankBottomPos.above(4).west(2).south(2);
         BlockPos largeChamberRightPos = smallTankBottomPos.above(4).west(4).south(4);
         BlockPos largeEngineRightPos = smallTankBottomPos.above(3).west().south(2);
-        BlockPos largeOutletPos = smallTankBottomPos.above(2).west(5).south(3);
         BlockPos largeInletPipePos = smallTankBottomPos.west(5).south(3);
 
         Selection smallTankSelection = util.select().fromTo(smallTankBottomPos, smallTankTopPos);
         Selection smallChamberSelection = util.select().position(smallChamberPos);
         Selection smallEngineSelection = util.select().position(smallEnginePos);
-        Selection smallOutletSelection = util.select().position(smallOutletPos);
         Selection smallInletPipeSelection = util.select().position(smallInletPipePos);
         Selection largeTankSelection = util.select().fromTo(largeTankBottomPos, largeTankTopPos);
         Selection largeChamberSelection = util.select().fromTo(largeChamberLeftPos, largeChamberRightPos);
         Selection largeEngineRightSelection = util.select().position(largeEngineRightPos);
         Selection largeSupplySelection = util.select().position(largeEngineRightPos).add(util.select().position(largeInletPipePos));
-        Selection largeOutletSelection = util.select().position(largeOutletPos);
 
         Vec3 smallChamberVec = util.vector().centerOf(smallChamberPos);
         Vec3 smallTankVec = util.vector().centerOf(smallTankTopPos);
@@ -331,9 +327,6 @@ public class BreezeChamberScenes {
         scene.idle(3);
         scene.world().showSection(smallEngineSelection, Direction.EAST);
 
-        scene.idle(3);
-        scene.world().showSection(smallOutletSelection, Direction.SOUTH);
-
         scene.idle(20);
         setWindLevel(scene, smallChamberPos, WindLevel.GALE);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, smallChamberObject, smallChamberArea, 3);
@@ -351,9 +344,7 @@ public class BreezeChamberScenes {
         scene.world().setKineticSpeed(smallEngineSelection, mediumSpeed);
         scene.effects().rotationSpeedIndicator(smallEnginePos);
 
-        scene.idle(5);
-
-        scene.idle(20);
+        scene.idle(25);
         scene.overlay().showText(60).text("While the Driver is active, the chamber stops normal gas processing and serves the Driver instead").colored(PonderPalette.RED).pointAt(smallTankVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
@@ -370,9 +361,6 @@ public class BreezeChamberScenes {
 
         scene.idle(50);
         scene.world().showSection(largeTankSelection, Direction.DOWN);
-
-        scene.idle(3);
-        scene.world().showSection(largeOutletSelection, Direction.EAST);
 
         scene.idle(3);
         scene.world().showSection(largeChamberSelection, Direction.DOWN);

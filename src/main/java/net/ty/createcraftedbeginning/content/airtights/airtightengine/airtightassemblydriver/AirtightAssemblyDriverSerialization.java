@@ -12,7 +12,6 @@ final class AirtightAssemblyDriverSerialization {
     private static final String COMPOUND_KEY_FLOW_METER = "FlowMeter";
     private static final String COMPOUND_KEY_STRUCTURE_MANAGER = "StructureManager";
     private static final String COMPOUND_KEY_LEVEL_CALCULATOR = "LevelCalculator";
-    private static final String COMPOUND_KEY_RESIDUE_MANAGER = "ResidueManager";
 
     private final AirtightAssemblyDriverCore driverCore;
 
@@ -26,9 +25,6 @@ final class AirtightAssemblyDriverSerialization {
         if (clientPacket) {
             compoundTag.put(COMPOUND_KEY_LEVEL_CALCULATOR, driverCore.getLevelCalculator().writeClient());
             compoundTag.put(COMPOUND_KEY_STRUCTURE_MANAGER, driverCore.getStructureManager().writeClient());
-        }
-        else {
-            compoundTag.put(COMPOUND_KEY_RESIDUE_MANAGER, driverCore.getResidueManager().writePersistent());
         }
         return compoundTag;
     }
@@ -63,12 +59,6 @@ final class AirtightAssemblyDriverSerialization {
         }
         else {
             driverCore.getFlowMeter().loadEmptyState();
-        }
-        if (compoundTag.contains(COMPOUND_KEY_RESIDUE_MANAGER)) {
-            driverCore.getResidueManager().readPersistent(compoundTag.getCompound(COMPOUND_KEY_RESIDUE_MANAGER));
-        }
-        else {
-            driverCore.getResidueManager().loadEmptyPersistentState();
         }
 
         driverCore.getStructureManager().invalidateForServerLoad();

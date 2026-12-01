@@ -33,7 +33,6 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBl
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.residueoutlet.ResidueOutletBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlockEntity;
@@ -87,7 +86,6 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<BreezeChamberBlockEntity> BREEZE_CHAMBER = CCB_REGISTRATE.blockEntity("breeze_chamber", BreezeChamberBlockEntity::new).validBlock(CCBBlocks.BREEZE_CHAMBER_BLOCK).register();
 
     public static final BlockEntityEntry<AirtightEngineBlockEntity> AIRTIGHT_ENGINE = CCB_REGISTRATE.blockEntity("airtight_engine", AirtightEngineBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).register();
-    public static final BlockEntityEntry<ResidueOutletBlockEntity> RESIDUE_OUTLET = CCB_REGISTRATE.blockEntity("residue_outlet", ResidueOutletBlockEntity::new).validBlock(CCBBlocks.RESIDUE_OUTLET_BLOCK).register();
     public static final BlockEntityEntry<BoilerSteamOutletBlockEntity> BOILER_STEAM_OUTLET = CCB_REGISTRATE.blockEntity("boiler_steam_outlet", BoilerSteamOutletBlockEntity::new).validBlock(CCBBlocks.BOILER_STEAM_OUTLET_BLOCK).register();
 
     public static final BlockEntityEntry<TeslaTurbineBlockEntity> TESLA_TURBINE = CCB_REGISTRATE.blockEntity("tesla_turbine", TeslaTurbineBlockEntity::new).validBlock(CCBBlocks.TESLA_TURBINE_BLOCK).register();

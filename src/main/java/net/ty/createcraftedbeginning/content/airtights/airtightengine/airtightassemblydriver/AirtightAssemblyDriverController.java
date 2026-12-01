@@ -42,7 +42,6 @@ final class AirtightAssemblyDriverController {
         if (isActive) {
             consumeBufferedGas(tankController.getTankInventory());
             driverCore.getFlowMeter().tick(level);
-            driverCore.getResidueManager().tick(level);
         }
 
         flushDirtyState(tankController);
@@ -67,7 +66,6 @@ final class AirtightAssemblyDriverController {
         driverCore.getFlowMeter().reset();
         driverCore.getStructureManager().reset();
         driverCore.getLevelCalculator().reset();
-        driverCore.getResidueManager().reset();
     }
 
     void onReadComplete() {

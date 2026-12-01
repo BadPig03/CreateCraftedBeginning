@@ -59,6 +59,10 @@ class AirtightAssemblyDriverLevelCalculator {
         return levels;
     }
 
+    int getWindChargingLevel() {
+        return windChargingLevel;
+    }
+
     int getCurrentLevel() {
         if (!driverCore.getStructureManager().isActive()) {
             return 0;

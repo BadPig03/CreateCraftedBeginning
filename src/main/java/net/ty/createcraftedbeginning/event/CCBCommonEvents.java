@@ -45,7 +45,6 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBl
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.residueoutlet.ResidueOutletBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
@@ -85,7 +84,6 @@ public class CCBCommonEvents {
         GasRepackagerBlockEntity.registerCapabilities(event);
         HorizontalAirtightTankBlockEntity.registerCapabilities(event);
         PortableGasInterfaceBlockEntity.registerCapabilities(event);
-        ResidueOutletBlockEntity.registerCapabilities(event);
         CratesBlockEntity.registerCapabilities(event, CCBBlockEntities.STURDY_CRATE.get());
         TeslaTurbineNozzleBlockEntity.registerCapabilities(event);
         BoilerSteamOutletBlockEntity.registerCapabilities(event);

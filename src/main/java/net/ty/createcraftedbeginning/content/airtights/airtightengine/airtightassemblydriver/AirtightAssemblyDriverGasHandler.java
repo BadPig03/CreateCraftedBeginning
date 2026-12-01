@@ -21,14 +21,17 @@ final class AirtightAssemblyDriverGasHandler implements GasPressureBoundary {
         this.flowMeter = flowMeter;
     }
 
-    private static boolean isUsable(AirtightEngineHandler engineHandler) {
-        double workFactor = engineHandler.getWorkFactor();
-        return GasConsumptionMath.isFinite(workFactor) && workFactor > 0 && engineHandler.getMaxLevel() > 0;
-    }
-
     @Override
     public boolean isGasValid(int tank, GasStack gasStack) {
-        return tank == 0 && !gasStack.isEmpty() && GameplayPressureProfiles.orderedProfiles().stream().anyMatch(profile -> isUsable(AirtightEngineHandlers.resolve(gasStack, profile)));
+        if (tank != 0 || gasStack.isEmpty()) {
+            return false;
+        }
+
+        return GameplayPressureProfiles.orderedProfiles().stream().anyMatch(profile -> {
+            AirtightEngineHandler engineHandler = AirtightEngineHandlers.resolve(gasStack, profile);
+            double workFactor = engineHandler.getWorkFactor();
+            return GasConsumptionMath.isFinite(workFactor) && workFactor > 0 && engineHandler.getMaxLevel() > 0;
+        });
     }
 
     @Override
@@ -58,10 +61,6 @@ final class AirtightAssemblyDriverGasHandler implements GasPressureBoundary {
 
     @Override
     public long fillFromPressure(GasStack resource, long sourcePressurePa, GasAction action) {
-        if (resource.isEmpty() || !isUsable(AirtightEngineHandlers.resolve(resource, sourcePressurePa))) {
-            return 0;
-        }
-
         return flowMeter.fill(resource, sourcePressurePa, action);
     }
 }

@@ -36,7 +36,6 @@ public class AirtightEngineScenes {
         BlockPos smallTankTopPos = smallTankBottomPos.above(2);
         BlockPos smallTankChamberPos = smallTankBottomPos.above(3);
         BlockPos smallTankEnginePos = smallTankBottomPos.above().west();
-        BlockPos smallTankOutletPos = smallTankBottomPos.above(2).north();
         BlockPos smallEngineCogPos = smallTankBottomPos.west().above(2).north();
         BlockPos largeTankBottomPos = smallTankBottomPos.west(2).south(2);
         BlockPos largeTankTopPos = smallTankBottomPos.west(4).above(3).south(4);
@@ -44,36 +43,30 @@ public class AirtightEngineScenes {
         BlockPos largeTankChamberRightPos = smallTankBottomPos.west(4).above(4).south(4);
         BlockPos largeTankEngineLeftPos = smallTankBottomPos.west(3).above(2).south();
         BlockPos largeTankEngineRightPos = smallTankBottomPos.west().above(3).south(2);
-        BlockPos largeTankOutletPos = smallTankBottomPos.west(5).above(2).south(3);
 
         Selection smallTankSelection = util.select().fromTo(smallTankBottomPos, smallTankTopPos);
         Selection smallTankChamberSelection = util.select().position(smallTankChamberPos);
         Selection smallTankEngineSelection = util.select().position(smallTankEnginePos);
-        Selection smallTankOutletSelection = util.select().position(smallTankOutletPos);
         Selection smallEngineCogSelection = util.select().position(smallEngineCogPos);
         Selection largeTankSelection = util.select().fromTo(largeTankBottomPos, largeTankTopPos);
         Selection largeTankChamberSelection = util.select().fromTo(largeTankChamberLeftPos, largeTankChamberRightPos);
         Selection largeTankEngineLeftSelection = util.select().position(largeTankEngineLeftPos);
         Selection largeTankEngineRightSelection = util.select().position(largeTankEngineRightPos);
-        Selection largeTankOutletSelection = util.select().position(largeTankOutletPos);
 
         Vec3 smallTankEngineVec = util.vector().centerOf(smallTankEnginePos);
         Vec3 smallTankTopVec = util.vector().centerOf(smallTankTopPos);
         Vec3 smallEngineCogVec = util.vector().centerOf(smallEngineCogPos);
         Vec3 largeTankVec = util.vector().centerOf(smallTankBottomPos.west(2).south(2).above(2));
         Vec3 smallTankChamberVec = util.vector().centerOf(smallTankChamberPos);
-        Vec3 smallTankOutletVec = util.vector().centerOf(smallTankOutletPos);
 
         AABB smallTankArea = new AABB(util.vector().centerOf(smallTankBottomPos), smallTankTopVec);
         AABB smallTankChamberArea = new AABB(smallTankChamberVec, smallTankChamberVec);
-        AABB smallTankOutletArea = new AABB(smallTankOutletVec, smallTankOutletVec);
         AABB largeTankStartArea = new AABB(largeTankBottomPos);
         AABB largeTankArea = new AABB(util.vector().centerOf(largeTankBottomPos), util.vector().centerOf(largeTankTopPos));
         AABB largeTankOutlineArea = largeTankArea.inflate(0.5);
 
         Object smallTankObject = new Object();
         Object smallTankChamberObject = new Object();
-        Object smallTankOutletObject = new Object();
         Object largeTankObject = new Object();
 
         scene.idle(20);
@@ -89,17 +82,6 @@ public class AirtightEngineScenes {
         smallTankArea = smallTankArea.inflate(0.5, 0.5, 0.5);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, smallTankObject, smallTankArea, 60);
         scene.overlay().showText(60).text("Attach an Airtight Engine directly to an Airtight Tank to form a Driver").colored(PonderPalette.GREEN).pointAt(smallTankEngineVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(80);
-        scene.world().showSection(smallTankOutletSelection, Direction.SOUTH);
-
-        scene.idle(20);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, smallTankOutletObject, smallTankOutletArea, 3);
-
-        scene.idle(3);
-        smallTankOutletArea = smallTankOutletArea.inflate(0.5);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, smallTankOutletObject, smallTankOutletArea, 60);
-        scene.overlay().showText(60).text("Residue Outlets are optional attachments for collecting byproducts").colored(PonderPalette.GREEN).pointAt(smallTankOutletVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
         scene.world().showSection(smallTankChamberSelection, Direction.DOWN);
@@ -124,9 +106,6 @@ public class AirtightEngineScenes {
 
         scene.idle(80);
         scene.world().showSection(largeTankSelection, Direction.DOWN);
-
-        scene.idle(3);
-        scene.world().showSection(largeTankOutletSelection, Direction.EAST);
 
         scene.idle(3);
         scene.world().showSection(largeTankEngineLeftSelection, Direction.SOUTH);
@@ -169,12 +148,10 @@ public class AirtightEngineScenes {
         BlockPos outerGasPipePos = tankBottomPos.west(2);
         BlockPos engineBottomPos = tankBottomPos.north().above().east(2);
         BlockPos engineTopPos = tankBottomPos.east().above(3).north();
-        BlockPos outletPos = tankBottomPos.above(2).west();
         BlockPos chamberLeftPos = tankBottomPos.above(4);
         BlockPos chamberRightPos = tankBottomPos.east(2).above(4).south(2);
 
         Selection tankSelection = util.select().fromTo(tankBottomPos, tankTopPos);
-        Selection outletSelection = util.select().position(outletPos);
         Selection engineBottomSelection = util.select().position(engineBottomPos);
         Selection engineTopSelection = util.select().position(engineTopPos);
         Selection chamberSelection = util.select().fromTo(chamberLeftPos, chamberRightPos);
@@ -182,7 +159,6 @@ public class AirtightEngineScenes {
 
         Vec3 outerGasPipeVec = util.vector().centerOf(outerGasPipePos);
         Vec3 chamberLeftVec = util.vector().centerOf(chamberLeftPos);
-        Vec3 outletVec = util.vector().centerOf(outletPos);
         Vec3 engineTopVec = util.vector().centerOf(engineTopPos);
         Vec3 engineTopFaceVec = util.vector().topOf(engineTopPos);
 
@@ -203,9 +179,6 @@ public class AirtightEngineScenes {
 
         scene.idle(3);
         scene.world().showSection(engineBottomSelection, Direction.SOUTH);
-
-        scene.idle(3);
-        scene.world().showSection(outletSelection, Direction.EAST);
 
         scene.idle(3);
         scene.world().showSection(chamberSelection, Direction.DOWN);
@@ -275,12 +248,6 @@ public class AirtightEngineScenes {
         }
         scene.world().setKineticSpeed(engineBottomSelection, mediumSpeed);
         scene.effects().rotationSpeedIndicator(engineBottomPos);
-
-        scene.idle(73);
-        scene.overlay().showText(60).text("Removing a Residue Outlet does not affect the Driver's output").colored(PonderPalette.BLUE).pointAt(outletVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(7);
-        scene.world().hideSection(outletSelection, Direction.WEST);
 
         scene.idle(73);
         scene.world().showSection(engineTopSelection, Direction.SOUTH);

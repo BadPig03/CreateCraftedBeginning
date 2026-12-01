@@ -25,7 +25,7 @@ import java.util.Arrays;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 class AirtightAssemblyDriverFlowMeter {
-    static final int SUPPLY_PER_LEVEL = 256;
+    static final int SUPPLY_PER_LEVEL = 250;
     private static final int SAMPLE_RATE = 5;
     private static final int SAMPLES_COUNT = 10;
     private static final int SAMPLE_WINDOW_TICKS = SAMPLE_RATE * SAMPLES_COUNT;
@@ -125,32 +125,30 @@ class AirtightAssemblyDriverFlowMeter {
     }
 
     long fill(GasStack resource, long sourcePressurePa, GasAction action) {
-        GameplayPressureProfile incomingProfile = GameplayPressureProfiles.resolve(sourcePressurePa);
         if (resource.isEmpty() || !canAcceptGas(resource)) {
             return 0;
         }
 
-        boolean switchesPressureProfile = !gasType.isEmpty() && !pressureProfile.equals(incomingProfile);
+        GameplayPressureProfile incomingProfile = GameplayPressureProfiles.resolve(sourcePressurePa);
         AirtightEngineHandler incomingHandler = getHandler(resource, incomingProfile);
         double workFactor = getWorkFactor(incomingHandler);
-        double remainingWork = Math.max(0, (double) getMaxLevel(incomingHandler) * SUPPLY_PER_LEVEL * SAMPLE_RATE - gatheredWork);
+        int intakeLevel = Math.min(getMaxLevel(incomingHandler), driverCore.getLevelCalculator().getWindChargingLevel());
+        double remainingWork = Math.max(0, intakeLevel * SUPPLY_PER_LEVEL * SAMPLE_RATE - gatheredWork);
         if (workFactor <= 0 || remainingWork <= 0) {
             return 0;
         }
 
-        double requiredInput = Math.ceil(remainingWork / workFactor);
-        long remainingInput = (long) Math.min(MAX_SAMPLE_INPUT - gatheredSupply, requiredInput);
+        long requiredInput = (long) Math.ceil(remainingWork / workFactor);
+        long remainingInput = Math.min(MAX_SAMPLE_INPUT - gatheredSupply, requiredInput);
         long acceptedAmount = Math.min(resource.getAmount(), remainingInput);
         if (acceptedAmount <= 0 || !action.execute()) {
             return acceptedAmount;
         }
 
-        if (gasType.isEmpty()) {
-            setFuelMode(resource.copyWithAmount(1), incomingProfile);
+        if (gasType.isEmpty() || !pressureProfile.equals(incomingProfile)) {
+            setFuelMode(resource, incomingProfile);
         }
-        else if (switchesPressureProfile) {
-            setFuelMode(resource.copyWithAmount(1), incomingProfile);
-        }
+
         gatheredSupply += acceptedAmount;
         gatheredWork += Math.min(remainingWork, acceptedAmount * workFactor);
         gatheredWorkTolerance = Math.max(gatheredWorkTolerance, workFactor);
@@ -200,7 +198,7 @@ class AirtightAssemblyDriverFlowMeter {
         compoundTag.putInt(COMPOUND_KEY_CURRENT_INDEX, currentIndex);
         compoundTag.putInt(COMPOUND_KEY_TICKS_UNTIL_NEXT_SAMPLE, ticksUntilNextSample);
         compoundTag.putLong(COMPOUND_KEY_GATHERED_SUPPLY, gatheredSupply);
-        compoundTag.putLongArray(COMPOUND_KEY_SAMPLES, suppliedPerSample);
+        compoundTag.putLongArray(COMPOUND_KEY_SAMPLES, suppliedPerSample.clone());
         compoundTag.putDouble(COMPOUND_KEY_GATHERED_WORK, gatheredWork);
         compoundTag.putDouble(COMPOUND_KEY_GATHERED_WORK_TOLERANCE, gatheredWorkTolerance);
         compoundTag.put(COMPOUND_KEY_WORK_SAMPLES, writeWorkSamples(workPerSample));

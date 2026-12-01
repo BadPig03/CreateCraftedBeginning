@@ -16,7 +16,6 @@ import static net.ty.createcraftedbeginning.content.airtights.airtightengine.air
 @MethodsReturnNonnullByDefault
 class AirtightAssemblyDriverStructureManager {
     private static final String COMPOUND_KEY_ATTACHED_ENGINES = "AttachedEngines";
-    private static final String COMPOUND_KEY_ATTACHED_OUTLETS = "AttachedOutlets";
     private static final String COMPOUND_KEY_ATTACHED_CHAMBERS = "AttachedChambers";
     private static final String COMPOUND_KEY_ATTACHED_WIND_CHARGING_LEVEL = "AttachedWindChargingLevel";
     private static final String COMPOUND_KEY_STRUCTURE_VALID = "StructureValid";
@@ -32,7 +31,6 @@ class AirtightAssemblyDriverStructureManager {
     private int attachedChambers;
     private int attachedWindChargingLevel;
     private int attachedEngines;
-    private int attachedOutlets;
 
     AirtightAssemblyDriverStructureManager(AirtightAssemblyDriverCore driverCore) {
         this.driverCore = driverCore;
@@ -82,7 +80,6 @@ class AirtightAssemblyDriverStructureManager {
         clearDerivedState();
         evaluationRequired = true;
         evaluationCooldown = 0;
-        driverCore.getResidueManager().clearOutletsPositions();
         driverCore.getLevelCalculator().updateWindChargingLevel(0);
         if (!hadDerivedState) {
             return;
@@ -95,7 +92,6 @@ class AirtightAssemblyDriverStructureManager {
         clearDerivedState();
         evaluationRequired = true;
         evaluationCooldown = INITIAL_EVALUATION_DELAY;
-        driverCore.getResidueManager().clearOutletsPositions();
         driverCore.getLevelCalculator().loadWindChargingLevel();
     }
 
@@ -115,14 +111,9 @@ class AirtightAssemblyDriverStructureManager {
         return attachedEngines;
     }
 
-    int getAttachedOutlets() {
-        return attachedOutlets;
-    }
-
     CompoundTag writeClient() {
         CompoundTag compoundTag = new CompoundTag();
         compoundTag.putInt(COMPOUND_KEY_ATTACHED_ENGINES, attachedEngines);
-        compoundTag.putInt(COMPOUND_KEY_ATTACHED_OUTLETS, attachedOutlets);
         compoundTag.putInt(COMPOUND_KEY_ATTACHED_CHAMBERS, attachedChambers);
         compoundTag.putInt(COMPOUND_KEY_ATTACHED_WIND_CHARGING_LEVEL, attachedWindChargingLevel);
         compoundTag.putBoolean(COMPOUND_KEY_STRUCTURE_VALID, structureValid);
@@ -130,9 +121,7 @@ class AirtightAssemblyDriverStructureManager {
     }
 
     void readClient(CompoundTag compoundTag) {
-        int maxAttachedSurfaceBlocks = getMaxAttachedSurfaceBlocks();
-        attachedEngines = readBoundedInt(compoundTag, COMPOUND_KEY_ATTACHED_ENGINES, maxAttachedSurfaceBlocks);
-        attachedOutlets = readBoundedInt(compoundTag, COMPOUND_KEY_ATTACHED_OUTLETS, maxAttachedSurfaceBlocks);
+        attachedEngines = readBoundedInt(compoundTag, COMPOUND_KEY_ATTACHED_ENGINES, getMaxAttachedSurfaceBlocks());
         attachedChambers = readBoundedInt(compoundTag, COMPOUND_KEY_ATTACHED_CHAMBERS, getMaxAttachedChambers());
         attachedWindChargingLevel = readBoundedInt(compoundTag, COMPOUND_KEY_ATTACHED_WIND_CHARGING_LEVEL, getMaxAttachedChambers() * MAX_LEVEL);
         structureValid = compoundTag.getBoolean(COMPOUND_KEY_STRUCTURE_VALID);
@@ -153,12 +142,10 @@ class AirtightAssemblyDriverStructureManager {
         ScanResult scanResult = scanner.scan(controller, level);
         if (scanResult.complete()) {
             applyScanResult(scanResult);
-            driverCore.getResidueManager().updateOutletsPositions(scanResult.outletPositions());
         }
         else {
             clearDerivedState();
             evaluationRequired = true;
-            driverCore.getResidueManager().clearOutletsPositions();
         }
 
         driverCore.getLevelCalculator().updateWindChargingLevel(attachedWindChargingLevel);
@@ -171,31 +158,29 @@ class AirtightAssemblyDriverStructureManager {
 
     private void applyScanResult(ScanResult scanResult) {
         attachedEngines = scanResult.attachedEngines();
-        attachedOutlets = scanResult.attachedOutlets();
         attachedChambers = scanResult.attachedChambers();
         attachedWindChargingLevel = scanResult.attachedWindChargingLevel();
         structureValid = scanResult.structureValid();
     }
 
     private boolean hasDerivedState() {
-        return attachedEngines != 0 || attachedOutlets != 0 || attachedChambers != 0 || attachedWindChargingLevel != 0 || structureValid;
+        return attachedEngines != 0 || attachedChambers != 0 || attachedWindChargingLevel != 0 || structureValid;
     }
 
     private void clearDerivedState() {
         attachedEngines = 0;
-        attachedOutlets = 0;
         attachedChambers = 0;
         attachedWindChargingLevel = 0;
         structureValid = false;
     }
 
     private DerivedState captureDerivedState() {
-        return new DerivedState(attachedEngines, attachedOutlets, attachedChambers, attachedWindChargingLevel, structureValid);
+        return new DerivedState(attachedEngines, attachedChambers, attachedWindChargingLevel, structureValid);
     }
 
-    private record DerivedState(int attachedEngines, int attachedOutlets, int attachedChambers, int attachedWindChargingLevel, boolean structureValid) {
+    private record DerivedState(int attachedEngines, int attachedChambers, int attachedWindChargingLevel, boolean structureValid) {
         private boolean matches(AirtightAssemblyDriverStructureManager manager) {
-            return attachedEngines == manager.attachedEngines && attachedOutlets == manager.attachedOutlets && attachedChambers == manager.attachedChambers && attachedWindChargingLevel == manager.attachedWindChargingLevel && structureValid == manager.structureValid;
+            return attachedEngines == manager.attachedEngines && attachedChambers == manager.attachedChambers && attachedWindChargingLevel == manager.attachedWindChargingLevel && structureValid == manager.structureValid;
         }
     }
 }

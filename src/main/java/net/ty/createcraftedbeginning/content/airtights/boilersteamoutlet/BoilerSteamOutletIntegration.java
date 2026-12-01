@@ -23,6 +23,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class BoilerSteamOutletIntegration {
+    private static final int STEAM_CONVERSION_RPM_PER_LEVEL = 8;
+    private static final int STEAM_CONVERSION_SUPPLY_PER_LEVEL = 256;
+
     private static volatile boolean verified;
     private static volatile boolean verificationAttempted;
 
@@ -73,7 +76,7 @@ public final class BoilerSteamOutletIntegration {
 
     static double getNormalPressureSteamStressCapacityPerGasUnit() {
         AirtightEngineHandler steamHandler = AirtightEngineHandlers.resolve(CCBGases.STEAM.get(), GasPressure.REFERENCE_PRESSURE_PA);
-        return AirtightAssemblyDriverCore.getStressCapacityPerGasUnit(steamHandler.getWorkFactor());
+        return AirtightAssemblyDriverCore.getStressCapacityPerGasUnit(steamHandler.getWorkFactor(), STEAM_CONVERSION_RPM_PER_LEVEL, STEAM_CONVERSION_SUPPLY_PER_LEVEL);
     }
 
     static synchronized boolean ensureVerified(FluidTankBlockEntity controllerTank) {
