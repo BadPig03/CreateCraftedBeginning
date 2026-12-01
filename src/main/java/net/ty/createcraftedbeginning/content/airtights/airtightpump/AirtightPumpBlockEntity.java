@@ -1,5 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpump;
 
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.kinetics.base.IRotate.StressImpact;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -11,11 +13,9 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
@@ -25,8 +25,6 @@ import net.ty.createcraftedbeginning.gas.release.GasReleaseState;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.PumpConfiguration;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
-import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,12 +33,13 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource {
+public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource, TransformableBlockEntity {
     private static final String COMPOUND_KEY_EXHAUST = "AtmosphericExhaust";
 
     private @Nullable GasReleaseState exhaustState;
     private final AirtightPumpPerformanceController performanceController;
     private final AirtightPumpDisplay display;
+    private AirtightPumpAdvancements advancements;
 
     private long flowTick = Long.MIN_VALUE;
     private long delivered;
@@ -60,9 +59,9 @@ public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPi
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
 
-        behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.TAKE_A_DEEP_BREATH, CCBAdvancements.GASEOUS_VARIATIONS));
-
-        behaviours.add(createTransportBehaviour());
+        advancements = new AirtightPumpAdvancements(this);
+        behaviours.add(advancements);
+        behaviours.add(new AirtightPumpTransportBehaviour(this));
     }
 
     @Override
@@ -96,7 +95,15 @@ public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPi
     @Override
     protected void write(CompoundTag tag, Provider provider, boolean clientPacket) {
         super.write(tag, provider, clientPacket);
-        if (clientPacket || exhaustState == null) {
+        if (clientPacket) {
+            return;
+        }
+
+        if (level instanceof ServerLevel server) {
+            getBehaviour(GasTransportBehaviour.TYPE).writeRecoveryContacts(tag, server);
+        }
+
+        if (exhaustState == null) {
             return;
         }
 
@@ -111,6 +118,11 @@ public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPi
         }
 
         exhaustState = tag.contains(COMPOUND_KEY_EXHAUST, Tag.TAG_COMPOUND) ? GasReleaseState.read(tag.getCompound(COMPOUND_KEY_EXHAUST), provider) : null;
+    }
+
+    @Override
+    public void transform(BlockEntity entity, StructureTransform transform) {
+        getBehaviour(GasTransportBehaviour.TYPE).transformConnections(transform);
     }
 
     public void releaseExhaust(ServerLevel server, GasReleaseRequest request) {
@@ -146,20 +158,6 @@ public class AirtightPumpBlockEntity extends KineticBlockEntity implements GasPi
 
     @Internal
     public void awardAtmosphericIntakeAdvancement(Gas gas) {
-        if (gas != CCBGases.SPORE_AIR.get()) {
-            return;
-        }
-
-        CCBAdvancementBehaviour advancement = getBehaviour(CCBAdvancementBehaviour.TYPE);
-        Player placer = advancement.getPlayer();
-        if (placer == null || placer instanceof FakePlayer || placer.isSpectator()) {
-            return;
-        }
-
-        advancement.awardPlayer(CCBAdvancements.GASEOUS_VARIATIONS);
-    }
-
-    private GasTransportBehaviour createTransportBehaviour() {
-        return new AirtightPumpTransportBehaviour(this);
+        advancements.awardIntake(gas);
     }
 }

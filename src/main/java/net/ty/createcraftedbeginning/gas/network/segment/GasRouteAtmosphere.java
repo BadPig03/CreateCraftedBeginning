@@ -225,28 +225,26 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
 
     private void applyAtmosphereEffects(GasStack gas, long pressurePa, boolean exhaust) {
         BlockPos terminalPos = terminal.pos();
-        if (terminal.transport() instanceof PassivePipeTransportBehaviour passive) {
-            if (exhaust) {
-                passive.releaseToAtmosphere(level, GasReleaseRequest.directional(gas, terminalPos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, pressurePa));
-            }
-            else {
-                GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
-                if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
-                    valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
-                }
-            }
-
-            passive.showMouthOutline(level, face, exhaust, pressurePa, gas);
-            return;
-        }
-
         if (!exhaust) {
             GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
+            if (terminal.entity() instanceof AirtightPumpBlockEntity pump) {
+                pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
+            }
+            else if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
+                valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
+            }
+
             terminal.transport().showMouthOutline(level, face, false, pressurePa, gas);
             return;
         }
 
         GasReleaseRequest request = GasReleaseRequest.directional(gas, terminalPos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, pressurePa);
+        if (terminal.transport() instanceof PassivePipeTransportBehaviour passive) {
+            passive.releaseToAtmosphere(level, request);
+            passive.showMouthOutline(level, face, true, pressurePa, gas);
+            return;
+        }
+
         if (terminal.entity() instanceof AirtightPumpBlockEntity pump) {
             pump.releaseExhaust(level, request);
             return;

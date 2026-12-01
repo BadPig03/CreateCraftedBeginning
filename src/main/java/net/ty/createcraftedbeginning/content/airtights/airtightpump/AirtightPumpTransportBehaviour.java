@@ -21,7 +21,6 @@ final class AirtightPumpTransportBehaviour extends GasTransportBehaviour {
 
     @Override
     public boolean isConnectionFaceEnabled(BlockState state, Direction direction) {
-        return AirtightPumpPerformanceController.isSideAccessible(state, direction);
+        return AirtightPumpBlock.isMechanicalPump(state) && state.getValue(AirtightPumpBlock.FACING).getAxis() == direction.getAxis();
     }
-
 }

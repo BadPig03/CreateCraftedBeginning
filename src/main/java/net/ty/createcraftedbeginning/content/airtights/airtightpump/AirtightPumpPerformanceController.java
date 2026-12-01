@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.content.airtights.airtightpump;
 import com.simibubi.create.content.kinetics.base.KineticBlock;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -18,10 +17,6 @@ final class AirtightPumpPerformanceController {
 
     AirtightPumpPerformanceController(AirtightPumpBlockEntity pump) {
         this.pump = pump;
-    }
-
-    static boolean isSideAccessible(BlockState state, Direction direction) {
-        return AirtightPumpBlock.isMechanicalPump(state) && state.getValue(AirtightPumpBlock.FACING).getAxis() == direction.getAxis();
     }
 
     long getPumpMaxPressureBoostPa() {

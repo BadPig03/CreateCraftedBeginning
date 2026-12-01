@@ -114,6 +114,24 @@ public class CCBAdvancementBehaviour extends BlockEntityBehaviour {
         blockEntity.setChanged();
     }
 
+    protected @Nullable Player getPlayerAwaiting(CCBAdvancement advancement) {
+        if (playerId == null || !advancements.contains(advancement)) {
+            return null;
+        }
+
+        Player player = getPlayer();
+        if (player == null) {
+            return null;
+        }
+
+        if (advancement.isAlreadyAwardedTo(player)) {
+            removeAwarded();
+            return null;
+        }
+
+        return player;
+    }
+
     private void removeAwarded() {
         Player player = getPlayer();
         if (player == null) {

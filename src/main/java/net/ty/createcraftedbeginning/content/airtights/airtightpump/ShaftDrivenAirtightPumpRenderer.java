@@ -36,10 +36,4 @@ public class ShaftDrivenAirtightPumpRenderer extends KineticBlockEntityRenderer<
             kineticRotationTransform(shaft, blockEntity, shaftAxis, angle, light).renderInto(poseStack, buffer.getBuffer(RenderType.cutoutMipped()));
         }
     }
-
-    @Override
-    protected SuperByteBuffer getRotatedModel(AirtightPumpBlockEntity blockEntity, BlockState state) {
-        Direction shaftDirection = Direction.fromAxisAndDirection(((ShaftDrivenAirtightPumpBlock) state.getBlock()).getRotationAxis(state), AxisDirection.POSITIVE);
-        return CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, shaftDirection);
-    }
 }

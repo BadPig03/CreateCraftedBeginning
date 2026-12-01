@@ -4,15 +4,16 @@ import com.simibubi.create.content.kinetics.base.DirectionalKineticBlock;
 import com.simibubi.create.content.kinetics.simpleRelays.ICogWheel;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
-import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -30,6 +31,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
@@ -58,12 +60,28 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
         return block instanceof AirtightPumpBlock || block instanceof ShaftDrivenAirtightPumpBlock;
     }
 
-    static void removeGasFace(BlockState state, Level level, BlockPos pos, BlockState newState) {
-        Direction former = state.getValue(FACING);
-        if (level instanceof ServerLevel server && (!newState.is(state.getBlock()) || newState.getValue(FACING).getAxis() != former.getAxis())
-            && level.getBlockEntity(pos) instanceof AirtightPumpBlockEntity pump) {
-            SegmentGasNetworkRuntime.pumpFaceRemoved(server, pump, former);
+    static void settleRemovedPorts(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!(level instanceof ServerLevel server)) {
+            return;
         }
+
+        Direction former = state.getValue(FACING);
+        boolean replaced = !newState.is(state.getBlock());
+        if ((!replaced && newState.getValue(FACING).getAxis() == former.getAxis()) || !(server.getBlockEntity(pos) instanceof AirtightPumpBlockEntity pump)) {
+            return;
+        }
+
+        WrenchRemoval.afterBlockRemoval(server, pos, () -> SegmentGasNetworkRuntime.pumpFaceRemoved(server, pump, former));
+        if (!replaced || moving) {
+            return;
+        }
+
+        GasTransportBehaviour transport = pump.getBehaviour(GasTransportBehaviour.TYPE);
+        if (transport == null) {
+            return;
+        }
+
+        WrenchRemoval.afterBlockRemoval(server, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
     }
 
     @Override
@@ -74,6 +92,11 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     @Override
     public Axis getRotationAxis(BlockState state) {
         return state.getValue(FACING).getAxis();
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
@@ -88,34 +111,22 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     }
 
     @Override
-    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = super.getStateForPlacement(context);
-        if (state == null) {
-            return null;
-        }
-
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Direction outputDirection = GasPlacementHelper.choosePumpFacing(context);
-        state = state.setValue(FACING, outputDirection);
+        BlockState state = defaultBlockState().setValue(FACING, outputDirection);
         return ProperWaterloggedBlock.withWater(level, state, pos);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        removeGasFace(state, level, pos, newState);
-        if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
-            GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-            if (transport != null) {
-                transport.finalizePendingTransfersBeforeBlockRemoval();
-            }
-        }
-
+        settleRemovedPorts(state, level, pos, newState, isMoving);
         super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity placer, ItemStack stack) {
+    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CCBAdvancementBehaviour.setPlacedBy(level, pos, placer);
     }
@@ -126,7 +137,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         if (!state.getValue(WATERLOGGED)) {
             return state;
         }
@@ -136,7 +147,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     }
 
     @Override
-    public FluidState getFluidState(BlockState state) {
+    protected FluidState getFluidState(BlockState state) {
         if (!state.getValue(WATERLOGGED)) {
             return Fluids.EMPTY.defaultFluidState();
         }
@@ -145,7 +156,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return CCBShapes.AIRTIGHT_PUMP.get(state.getValue(FACING));
     }
 
@@ -168,5 +179,4 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     public boolean blocksAtmosphere(BlockPos pos, BlockState state, Direction face) {
         return canConnectOnFace(pos, state, face);
     }
-
 }
