@@ -6,11 +6,14 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerInstrumentPanelItem;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerPlacement;
+import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchWrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -23,12 +26,17 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @Mixin(value = CommonHooks.class, remap = false)
 public abstract class CommonHooksMixin {
     @WrapMethod(method = "onPlaceItemIntoWorld")
-    private static InteractionResult ccb$onPlaceItemIntoWorld$panel(UseOnContext context, Operation<InteractionResult> original) {
-        if (!(context.getItemInHand().getItem() instanceof AirtightFractionationTowerInstrumentPanelItem)) {
-            return original.call(context);
+    private static InteractionResult ccb$onPlaceItemIntoWorld$settlement(UseOnContext context, Operation<InteractionResult> original) {
+        if (context.getItemInHand().getItem() instanceof AirtightFractionationTowerInstrumentPanelItem) {
+            return AirtightFractionationTowerPlacement.usePanel(context, () -> original.call(context));
         }
 
-        return AirtightFractionationTowerPlacement.usePanel(context, () -> original.call(context));
+        Player player = context.getPlayer();
+        if (player != null && player.isShiftKeyDown() && context.getLevel().getBlockState(context.getClickedPos()).getBlock() instanceof AirtightHatchBlock) {
+            return AirtightHatchWrenchRemoval.useItem(context, () -> original.call(context));
+        }
+
+        return original.call(context);
     }
 
     @WrapOperation(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/util/BlockSnapshot;restore(I)Z"))

@@ -21,6 +21,7 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
+import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchBlock.Attachment;
 import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchBlock.CanisterType;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
@@ -30,6 +31,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -42,6 +44,8 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
     private SmartGasTankBehaviour tankBehaviour;
     private ScrollOptionBehaviour<AirtightHatchTransferMode> hatchTransferMode;
     private AirtightHatchTargetPressureBehaviour targetPressure;
+    private boolean removing;
+    private @Nullable ItemStack preparedDrop;
 
     public AirtightHatchBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -97,6 +101,12 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
     public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         serialization.prepareForRead(compoundTag, provider, clientPacket);
         super.read(compoundTag, provider, clientPacket);
+        AirtightHatchTransferMode mode = AirtightHatchTransferMode.fromValue(hatchTransferMode.getValue());
+        boolean creative = clientPacket ? getBlockState().getValue(AirtightHatchBlock.CANISTER_TYPE) == CanisterType.CREATIVE : canisterManager.isCreative();
+        if (creative && mode == AirtightHatchTransferMode.TARGET_PRESSURE) {
+            mode = AirtightHatchTransferMode.NO_TRANSFER;
+        }
+        hatchTransferMode.value = mode.ordinal();
     }
 
     @Override
@@ -172,7 +182,7 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
     @Nullable GasHandler getTargetGasHandler(Level level) {
         BlockState hatchState = getBlockState();
         BlockPos hatchPos = getBlockPos();
-        if (!AirtightHatchBlock.hasValidAttachment(level, hatchPos, hatchState)) {
+        if (AirtightHatchBlock.getAttachment(level, hatchPos, hatchState) != Attachment.VALID) {
             return null;
         }
 
@@ -189,8 +199,45 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
         return canisterManager.createSchematicCanisterItemStack();
     }
 
-    boolean prepareForRemoval() {
-        return canisterManager.prepareForRemoval();
+    boolean removeWithCanisterDrop(BooleanSupplier remove) {
+        Level level = getLevel();
+        if (level == null || level.isClientSide || removing || isRemoved()) {
+            return false;
+        }
+
+        removing = true;
+        boolean removed = false;
+        try {
+            ItemStack drop = ItemStack.EMPTY;
+            if (!isEmpty()) {
+                drop = canisterManager.exportInstalledCanister();
+                if (drop.isEmpty()) {
+                    return false;
+                }
+            }
+
+            if (level.getBlockEntity(getBlockPos()) != this) {
+                return false;
+            }
+
+            preparedDrop = drop;
+            removed = remove.getAsBoolean();
+            return removed;
+        }
+        finally {
+            removing = false;
+            if (!removed || !isRemoved()) {
+                preparedDrop = null;
+            }
+        }
+    }
+
+    ItemStack getCanisterDrop() {
+        if (preparedDrop != null && (removing || isRemoved())) {
+            return preparedDrop.copy();
+        }
+
+        return createCanisterItemStack();
     }
 
     boolean isCreative() {
@@ -198,7 +245,7 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
     }
 
     GasStack getHatchGasContent() {
-        return tankBehaviour.getPrimaryHandler().getGasStack().copy();
+        return tankBehaviour.getPrimaryHandler().getGasStack();
     }
 
     boolean canInstallCanisterFromAutomation(ItemStack sourceStack) {

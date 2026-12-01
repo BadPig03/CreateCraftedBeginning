@@ -22,7 +22,7 @@ import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightHatchController {
+final class AirtightHatchController {
     private static final int TICKS_PER_SECOND = 20;
 
     private final AirtightHatchBlockEntity hatch;
@@ -35,7 +35,7 @@ public final class AirtightHatchController {
         this.canisterManager = canisterManager;
     }
 
-    public static long inputOnlyPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, boolean isCreative) {
+    static long inputOnlyPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, boolean isCreative) {
         if (transferLimit <= 0 || hatchHandler.getTanks() <= 0) {
             return 0;
         }
@@ -47,7 +47,7 @@ public final class AirtightHatchController {
         return transferFromHandler(targetHandler, GasPressureTransferEndpoint.storage(hatchHandler, 0), transferLimit);
     }
 
-    public static long outputOnlyPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, boolean isCreative) {
+    static long outputOnlyPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, boolean isCreative) {
         if (transferLimit <= 0 || hatchHandler.getTanks() <= 0) {
             return 0;
         }
@@ -68,7 +68,7 @@ public final class AirtightHatchController {
         return transferToHandler(source, targetHandler, transferLimit);
     }
 
-    public static long targetPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, long targetPressurePa) {
+    static long targetPressureSafe(GasStorageHandler hatchHandler, GasHandler targetHandler, long transferLimit, long targetPressurePa) {
         if (transferLimit <= 0 || hatchHandler.getTanks() <= 0) {
             return 0;
         }
@@ -130,7 +130,7 @@ public final class AirtightHatchController {
         AirtightHatchTransferMode transferMode = AirtightHatchTransferMode.fromValue(hatch.getTransferModeValue());
         if (hatch.isCreative() && transferMode == AirtightHatchTransferMode.TARGET_PRESSURE) {
             hatch.resetTransferMode();
-            hatch.resetTransferQuota();
+            resetTransferQuota();
             hatch.setChanged();
             hatch.sendData();
             return;
@@ -155,8 +155,7 @@ public final class AirtightHatchController {
             return;
         }
 
-        if (!hatchBlock.canSurvive(hatchState, level, hatch.getBlockPos())) {
-            hatchBlock.destroyIfUnsupported(hatchState, level, hatch.getBlockPos());
+        if (hatchBlock.handleUnsupportedAttachment(hatchState, level, hatch.getBlockPos())) {
             return;
         }
 

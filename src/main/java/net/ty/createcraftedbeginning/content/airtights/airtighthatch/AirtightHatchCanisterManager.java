@@ -145,7 +145,12 @@ final class AirtightHatchCanisterManager {
             return;
         }
 
-        updateTankLimits();
+        GasTankLimits limits = getStoredCanisterLimits();
+        if (gasTank.getLimits().equals(limits)) {
+            return;
+        }
+
+        exportAtLimits(level, gasTank, limits);
     }
 
     ItemStack createCanisterItemStack() {
@@ -161,10 +166,6 @@ final class AirtightHatchCanisterManager {
         }
 
         return canisterStack;
-    }
-
-    boolean prepareForRemoval() {
-        return isEmpty() || updateTankLimits() && !createCanisterItemStack().isEmpty();
     }
 
     boolean giveCanisterToPlayer(Player player) {
@@ -249,57 +250,32 @@ final class AirtightHatchCanisterManager {
         }
     }
 
-    boolean updateTankLimits() {
+    ItemStack exportInstalledCanister() {
         Level level = hatch.getLevel();
         if (level == null || level.isClientSide) {
-            return false;
+            return ItemStack.EMPTY;
         }
 
         AirtightHatchCanister hatchCanister = AirtightHatchCanisters.of(canister);
         if (hatchCanister == null) {
-            return false;
+            return ItemStack.EMPTY;
         }
 
-        SmartGasTank gasTank = hatch.getGasTankBehaviour().getPrimaryHandler();
-        GasTankLimits limits = getCanisterLimits(hatchCanister);
-        if (gasTank.getLimits().equals(limits)) {
-            return true;
-        }
-
-        GasStack gasSnapshot = gasTank.getGasStack();
-        long retainedAmount = Math.min(gasSnapshot.getAmount(), limits.maxAmount());
-        GasStack retainedGas = gasSnapshot.copyWithAmount(retainedAmount);
-        if (createCanisterItemStack(retainedGas).isEmpty()) {
-            return false;
-        }
-
-        GasTankMutationResult result = gasTank.tryApplyState(new GasTankState(limits, retainedGas));
-        if (!result.accepted()) {
-            return false;
-        }
-
-        hatch.getGasTankBehaviour().sendDataImmediately();
-        long excessAmount = gasSnapshot.getAmount() - retainedAmount;
-        if (excessAmount > 0) {
-            long sourcePressurePa = GasPressure.pressure(gasSnapshot.getAmount(), limits.volumeLiters());
-            GasReleaseService.release(level, GasReleaseRequest.radial(gasSnapshot.copyWithAmount(excessAmount), hatch.getBlockPos(), GasReleaseCause.OVERFLOW, sourcePressurePa));
-        }
-        return true;
+        return exportAtLimits(level, hatch.getGasTankBehaviour().getPrimaryHandler(), getCanisterLimits(hatchCanister));
     }
 
     ItemStack removeCanister() {
         Level level = hatch.getLevel();
-        if (level == null || level.isClientSide || hatch.isEmpty() || !prepareForRemoval()) {
+        if (level == null || level.isClientSide || hatch.isEmpty()) {
             return ItemStack.EMPTY;
         }
 
-        BlockState hatchState = hatch.getBlockState();
-        if (!(hatchState.getBlock() instanceof AirtightHatchBlock)) {
+        if (!(hatch.getBlockState().getBlock() instanceof AirtightHatchBlock)) {
             return ItemStack.EMPTY;
         }
 
-        ItemStack removedCanister = createCanisterItemStack();
-        if (removedCanister.isEmpty()) {
+        ItemStack removedCanister = exportInstalledCanister();
+        if (removedCanister.isEmpty() || level.getBlockEntity(hatch.getBlockPos()) != hatch) {
             return ItemStack.EMPTY;
         }
 
@@ -313,7 +289,7 @@ final class AirtightHatchCanisterManager {
         try {
             canister = ItemStack.EMPTY;
             gasTank.tryApplyState(new GasTankState(EMPTY_LIMITS, GasStack.EMPTY)).requireAccepted();
-            blockStateUpdated = updateCanisterBlockState(level, hatchState, CanisterType.EMPTY);
+            blockStateUpdated = updateCanisterBlockState(level, hatch.getBlockState(), CanisterType.EMPTY);
             if (!blockStateUpdated) {
                 canister = previousCanister;
                 gasTank.tryApplyState(previousState).requireAccepted();
@@ -330,6 +306,37 @@ final class AirtightHatchCanisterManager {
                 tankBehaviour.sendDataImmediately();
             }
         }
+    }
+
+    private ItemStack exportAtLimits(Level level, SmartGasTank gasTank, GasTankLimits limits) {
+        GasStack gasSnapshot = gasTank.getGasStack();
+        if (gasTank.getLimits().equals(limits)) {
+            return createCanisterItemStack(gasSnapshot);
+        }
+
+        long retainedAmount = Math.min(gasSnapshot.getAmount(), limits.maxAmount());
+        GasStack retainedGas = gasSnapshot.copyWithAmount(retainedAmount);
+        ItemStack installed = canister;
+        ItemStack exported = createCanisterItemStack(retainedGas);
+        if (exported.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+
+        GasTankMutationResult result = gasTank.tryApplyState(new GasTankState(limits, retainedGas));
+        if (!result.accepted()) {
+            return ItemStack.EMPTY;
+        }
+
+        hatch.getGasTankBehaviour().sendDataImmediately();
+        long excessAmount = gasSnapshot.getAmount() - retainedAmount;
+        if (excessAmount > 0) {
+            long sourcePressurePa = GasPressure.pressure(gasSnapshot.getAmount(), limits.volumeLiters());
+            GasReleaseService.release(level, GasReleaseRequest.radial(gasSnapshot.copyWithAmount(excessAmount), hatch.getBlockPos(), GasReleaseCause.OVERFLOW, sourcePressurePa));
+            if (canister != installed || !limits.equals(gasTank.getLimits()) || !isSameSnapshot(retainedGas, gasTank.getGasStack())) {
+                return ItemStack.EMPTY;
+            }
+        }
+        return exported;
     }
 
     private ItemStack createCanisterItemStack(GasStack gasSnapshot) {

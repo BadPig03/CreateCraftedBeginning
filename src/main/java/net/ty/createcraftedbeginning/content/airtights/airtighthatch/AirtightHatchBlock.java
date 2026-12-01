@@ -49,7 +49,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.canister.AirtightHatchCanisters;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
@@ -78,16 +77,20 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
         registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(CANISTER_TYPE, CanisterType.EMPTY));
     }
 
-    static boolean hasValidAttachment(LevelReader level, BlockPos hatchPos, BlockState hatchState) {
+    static Attachment getAttachment(LevelReader level, BlockPos hatchPos, BlockState hatchState) {
         Direction facing = hatchState.getValue(FACING);
         BlockPos targetPos = hatchPos.relative(facing);
         if (!attachmentLoaded(level, targetPos)) {
-            return false;
+            return Attachment.UNLOADED;
         }
 
         BlockState targetState = level.getBlockState(targetPos);
         Direction targetFace = facing.getOpposite();
-        return canSupportCenter(level, targetPos, targetFace) && targetState.getBlock() instanceof GasConnectable component && component.canConnectOnFace(targetPos, targetState, targetFace);
+        if (!canSupportCenter(level, targetPos, targetFace) || !(targetState.getBlock() instanceof GasConnectable component) || !component.canConnectOnFace(targetPos, targetState, targetFace)) {
+            return Attachment.INVALID;
+        }
+
+        return Attachment.VALID;
     }
 
     private static boolean attachmentLoaded(LevelReader level, BlockPos target) {
@@ -95,7 +98,11 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
             return GasNetworkChunks.isLoaded(server, target);
         }
 
-        return level.hasChunkAt(target);
+        if (level instanceof Level world) {
+            return world.isLoaded(target);
+        }
+
+        return level.isAreaLoaded(target, 0);
     }
 
     @Override
@@ -145,32 +152,29 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
             return InteractionResult.SUCCESS;
         }
 
+        BlockEntity original = level.getBlockEntity(pos);
         BreakEvent breakEvent = new BreakEvent(level, pos, state, player);
         NeoForge.EVENT_BUS.post(breakEvent);
-        if (breakEvent.isCanceled()) {
+        if (breakEvent.isCanceled() || level.getBlockEntity(pos) != original || !level.getBlockState(pos).is(this)) {
             return InteractionResult.SUCCESS;
         }
 
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof AirtightHatchBlockEntity hatch && !hatch.prepareForRemoval()) {
-            return InteractionResult.SUCCESS;
+        if (original instanceof AirtightHatchBlockEntity hatch) {
+            hatch.removeWithCanisterDrop(() -> removeWithWrench(context, serverLevel, player, hatch));
         }
-
-        if (!player.isCreative()) {
-            getDrops(state, serverLevel, pos, blockEntity, player, context.getItemInHand()).forEach(dropStack -> ItemHandlerHelper.giveItemToPlayer(player, dropStack));
+        else {
+            removeWithWrench(context, serverLevel, player, original);
         }
-        else if (blockEntity instanceof AirtightHatchBlockEntity hatch && !hatch.isEmpty() && !hatch.giveCanisterToPlayer(player)) {
-            return InteractionResult.SUCCESS;
-        }
-        state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, true);
-        level.destroyBlock(pos, false);
-        IWrenchable.playRemoveSound(level, pos);
         return InteractionResult.SUCCESS;
     }
 
     @Override
     public boolean onDestroyedByPlayer(BlockState state, Level level, BlockPos pos, Player player, boolean willHarvest, FluidState fluid) {
-        return (level.isClientSide || !willHarvest || !(level.getBlockEntity(pos) instanceof AirtightHatchBlockEntity hatch) || hatch.prepareForRemoval()) && super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
+        if (!level.isClientSide && willHarvest && level.getBlockEntity(pos) instanceof AirtightHatchBlockEntity hatch) {
+            return hatch.removeWithCanisterDrop(() -> super.onDestroyedByPlayer(state, level, pos, player, true, fluid));
+        }
+
+        return super.onDestroyedByPlayer(state, level, pos, player, willHarvest, fluid);
     }
 
     @Override
@@ -191,7 +195,7 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
     @Override
     public void neighborChanged(BlockState state, Level level, BlockPos pos, Block otherBlock, BlockPos neighborPos, boolean isMoving) {
         super.neighborChanged(state, level, pos, otherBlock, neighborPos, isMoving);
-        destroyIfUnsupported(state, level, pos);
+        handleUnsupportedAttachment(state, level, pos);
     }
 
     @Override
@@ -242,7 +246,7 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
         }
 
         Direction facing = state.getValue(FACING);
-        if (!hasValidAttachment(level, pos, state) || level.getCapability(GasCapabilities.BLOCK, pos.relative(facing), facing.getOpposite()) == null) {
+        if (getAttachment(level, pos, state) != Attachment.VALID || level.getCapability(GasCapabilities.BLOCK, pos.relative(facing), facing.getOpposite()) == null) {
             GasInteractionFeedback.sendWarningFeedback(player, "gui.warnings.invalid_face");
             return ItemInteractionResult.FAIL;
         }
@@ -271,7 +275,7 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
             return drops;
         }
 
-        ItemStack canisterStack = hatch.createCanisterItemStack();
+        ItemStack canisterStack = hatch.getCanisterDrop();
         if (!canisterStack.isEmpty()) {
             drops.add(canisterStack);
         }
@@ -280,11 +284,12 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        if (!attachmentLoaded(level, pos.relative(state.getValue(FACING)))) {
+        Attachment attachment = getAttachment(level, pos, state);
+        if (attachment == Attachment.UNLOADED) {
             return level.getBlockState(pos).is(this);
         }
 
-        return hasValidAttachment(level, pos, state);
+        return attachment == Attachment.VALID;
     }
 
     @Override
@@ -328,16 +333,39 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
         return CCBBlockEntities.AIRTIGHT_HATCH.get();
     }
 
-    void destroyIfUnsupported(BlockState state, Level level, BlockPos pos) {
+    boolean handleUnsupportedAttachment(BlockState state, Level level, BlockPos pos) {
         if (level.isClientSide || canSurvive(state, level, pos)) {
-            return;
+            return false;
         }
 
-        if (level.getBlockEntity(pos) instanceof AirtightHatchBlockEntity hatch && !hatch.prepareForRemoval()) {
-            return;
+        if (level.getBlockEntity(pos) instanceof AirtightHatchBlockEntity hatch) {
+            hatch.removeWithCanisterDrop(() -> level.destroyBlock(pos, true));
+        }
+        else {
+            level.destroyBlock(pos, true);
+        }
+        return true;
+    }
+
+    private boolean removeWithWrench(UseOnContext context, ServerLevel level, Player player, @Nullable BlockEntity original) {
+        BlockPos pos = context.getClickedPos();
+        BlockState current = level.getBlockState(pos);
+        List<ItemStack> drops;
+        if (player.isCreative()) {
+            ItemStack canister = original instanceof AirtightHatchBlockEntity hatch ? hatch.getCanisterDrop() : ItemStack.EMPTY;
+            drops = canister.isEmpty() ? List.of() : List.of(canister);
+        }
+        else {
+            drops = getDrops(current, level, pos, original, player, context.getItemInHand());
         }
 
-        level.destroyBlock(pos, true);
+        return level.getBlockEntity(pos) == original && level.getBlockState(pos) == current && AirtightHatchWrenchRemoval.remove(context, level, player, current, drops);
+    }
+
+    enum Attachment {
+        UNLOADED,
+        INVALID,
+        VALID
     }
 
     public enum CanisterType implements StringRepresentable {

@@ -24,11 +24,11 @@ import java.util.Locale;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightHatchTargetPressureBehaviour extends ScrollValueBehaviour {
-    static final BehaviourType<AirtightHatchTargetPressureBehaviour> TYPE = new BehaviourType<>();
-    static final String COMPOUND_KEY_TARGET_PRESSURE = "HatchTargetPressure";
-    static final int STEPS_PER_ATMOSPHERE = 2;
-    static final int MAX_PRESSURE_ATM = GasPressureLimits.HARD_PRESSURE_ATM;
-    static final int MAX_PRESSURE_STEPS = MAX_PRESSURE_ATM * STEPS_PER_ATMOSPHERE;
+    private static final BehaviourType<AirtightHatchTargetPressureBehaviour> TYPE = new BehaviourType<>();
+    private static final String COMPOUND_KEY_TARGET_PRESSURE = "HatchTargetPressure";
+    private static final int STEPS_PER_ATMOSPHERE = 2;
+    private static final int MAX_PRESSURE_ATM = GasPressureLimits.HARD_PRESSURE_ATM;
+    private static final int MAX_PRESSURE_STEPS = MAX_PRESSURE_ATM * STEPS_PER_ATMOSPHERE;
     private static final long DEFAULT_TARGET_PRESSURE_PA = 5 * GasPressure.REFERENCE_PRESSURE_PA;
 
     private final AirtightHatchBlockEntity owner;
@@ -55,7 +55,7 @@ final class AirtightHatchTargetPressureBehaviour extends ScrollValueBehaviour {
     }
 
     private static int pressureStepForPa(long pressurePa) {
-        double pressureAtm = (double) Math.max(GasPressure.VACUUM_PA, pressurePa) / GasPressure.REFERENCE_PRESSURE_PA;
+        double pressureAtm = (double) GasPressureLimits.clampToHardLimit(pressurePa) / GasPressure.REFERENCE_PRESSURE_PA;
         return Mth.clamp((int) Math.round(pressureAtm * STEPS_PER_ATMOSPHERE), 0, MAX_PRESSURE_STEPS);
     }
 
@@ -100,7 +100,7 @@ final class AirtightHatchTargetPressureBehaviour extends ScrollValueBehaviour {
     @Override
     public ValueSettingsBoard createBoard(Player player, BlockHitResult hitResult) {
         syncRangeToCanister();
-        return new ValueSettingsBoard(label, max, 2, List.of(CCBLang.text("atm").component()), new ValueSettingsFormatter(AirtightHatchTargetPressureBehaviour::formatPressureSetting));
+        return new ValueSettingsBoard(label, max, STEPS_PER_ATMOSPHERE, List.of(CCBLang.text("atm").component()), new ValueSettingsFormatter(AirtightHatchTargetPressureBehaviour::formatPressureSetting));
     }
 
     @Override
@@ -140,6 +140,6 @@ final class AirtightHatchTargetPressureBehaviour extends ScrollValueBehaviour {
             return MAX_PRESSURE_STEPS;
         }
 
-        return Mth.clamp(pressureStepForPa(owner.getCanisterMaxPressurePa()), 0, MAX_PRESSURE_STEPS);
+        return pressureStepForPa(owner.getCanisterMaxPressurePa());
     }
 }

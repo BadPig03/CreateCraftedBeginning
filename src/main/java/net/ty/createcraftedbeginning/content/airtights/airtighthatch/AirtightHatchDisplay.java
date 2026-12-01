@@ -43,7 +43,7 @@ final class AirtightHatchDisplay {
             return 0;
         }
 
-        return GasUnits.toKilo(hatch.getHatchGasContent().getAmount());
+        return GasUnits.toKilo(hatch.getGasTankBehaviour().getPrimaryHandler().getStoredAmount());
     }
 
     MutableComponent format(int value) {
