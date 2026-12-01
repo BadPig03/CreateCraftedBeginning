@@ -77,11 +77,6 @@ public class GasCanisterItem extends Item implements GasFilter {
     }
 
     @Override
-    public String getDescriptionId() {
-        return getOrCreateDescriptionId();
-    }
-
-    @Override
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack canister, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         if (!(canister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents canisterContents)) {

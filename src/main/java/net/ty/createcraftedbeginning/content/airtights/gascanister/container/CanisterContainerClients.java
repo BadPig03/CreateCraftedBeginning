@@ -103,7 +103,7 @@ public final class CanisterContainerClients {
 
     @OnlyIn(Dist.CLIENT)
     public static GasStack getDisplayedGasContent() {
-        return getDisplayedGasState().content().copy();
+        return getDisplayedGasState().content();
     }
 
     @OnlyIn(Dist.CLIENT)
@@ -182,6 +182,11 @@ public final class CanisterContainerClients {
 
         private static DisplayedGasState fallback(GasStack content, long maxAmount, long pressurePa, boolean creative) {
             return new DisplayedGasState(content, maxAmount, pressurePa, -1, creative, false);
+        }
+
+        @Override
+        public GasStack content() {
+            return content.copy();
         }
     }
 }

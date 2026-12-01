@@ -63,7 +63,7 @@ public final class CanisterContainerSuppliers {
         long gameTime = level.getGameTime();
         synchronized (SUPPLIER_CACHE) {
             SupplierCache cache = SUPPLIER_CACHE.get(player);
-            if (cache != null && cache.level().get() == level && cache.gameTime() == gameTime) {
+            if (cache != null && cache.level().get() == level && cache.gameTime() == gameTime && cache.matches(player.getInventory())) {
                 List<GasCanisterContainer> cachedContainers = cache.containers().get();
                 if (cachedContainers != null) {
                     return cachedContainers;
@@ -118,7 +118,7 @@ public final class CanisterContainerSuppliers {
 
         List<GasCanisterContainer> resolvedContainers = List.copyOf(containers);
         synchronized (SUPPLIER_CACHE) {
-            SUPPLIER_CACHE.put(player, new SupplierCache(new WeakReference<>(level), gameTime, new WeakReference<>(resolvedContainers)));
+            SUPPLIER_CACHE.put(player, SupplierCache.capture(level, gameTime, resolvedContainers, player.getInventory()));
         }
         return resolvedContainers;
     }
@@ -214,5 +214,40 @@ public final class CanisterContainerSuppliers {
 
     private record SuppliedContainer(GasCanisterContainer container, SupplyOrder order) {}
 
-    private record SupplierCache(WeakReference<Level> level, long gameTime, WeakReference<List<GasCanisterContainer>> containers) {}
+    private record InventorySlot(int index, WeakReference<ItemStack> stack, ItemStack snapshot) {}
+
+    private record SupplierCache(WeakReference<Level> level, long gameTime, WeakReference<List<GasCanisterContainer>> containers, List<InventorySlot> occupiedSlots) {
+        private static SupplierCache capture(Level level, long gameTime, List<GasCanisterContainer> containers, Inventory inventory) {
+            List<InventorySlot> occupied = new ArrayList<>();
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+
+                occupied.add(new InventorySlot(slot, new WeakReference<>(stack), stack.copy()));
+            }
+            return new SupplierCache(new WeakReference<>(level), gameTime, new WeakReference<>(containers), List.copyOf(occupied));
+        }
+
+        private boolean matches(Inventory inventory) {
+            int occupied = 0;
+            for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+                ItemStack stack = inventory.getItem(slot);
+                if (stack.isEmpty()) {
+                    continue;
+                }
+
+                if (occupied == occupiedSlots.size()) {
+                    return false;
+                }
+
+                InventorySlot previous = occupiedSlots.get(occupied++);
+                if (previous.index() != slot || previous.stack().get() != stack || !ItemStack.matches(previous.snapshot(), stack)) {
+                    return false;
+                }
+            }
+            return occupied == occupiedSlots.size();
+        }
+    }
 }

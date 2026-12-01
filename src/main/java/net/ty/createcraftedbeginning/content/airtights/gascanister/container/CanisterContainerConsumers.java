@@ -16,6 +16,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.GasUsageContext;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
+import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterContainerContents;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterContainerContents;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClientPacket.InventoryStackSync;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents;
@@ -110,13 +111,30 @@ public final class CanisterContainerConsumers {
         return Optional.empty();
     }
 
-    private static boolean interactContainer(Player player, Gas gasType, long amount, Supplier<Boolean> executeSupplier, boolean simulate, @Nullable Predicate<ResourceTransaction> commit, @Nullable ConsumptionBatch batch) {
+    private static boolean interactContainer(Player player, Gas gasType, long amount, Supplier<Boolean> executeSupplier, boolean simulate, @Nullable Predicate<ResourceTransaction> commit, @Nullable BatchPayment payment) {
         if (!gasType.isUsableInEquipment()) {
             return false;
         }
 
-        if (player.isCreative() || gasType.isEmpty() || amount <= 0) {
+        if (player.isCreative() || gasType.isEmpty()) {
             return commitWithoutDrain(commit);
+        }
+
+        if (amount <= 0) {
+            if (!simulate && payment == null) {
+                CanisterContainerSuppliers.invalidateCache(player);
+            }
+
+            for (GasCanisterContainer container : CanisterContainerSuppliers.getAllSuppliers(player)) {
+                for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
+                    if (!container.getGasInTank(tankIndex).is(gasType)) {
+                        continue;
+                    }
+
+                    return commitWithoutDrain(commit);
+                }
+            }
+            return false;
         }
 
         if (player.level().isClientSide && !simulate) {
@@ -151,14 +169,15 @@ public final class CanisterContainerConsumers {
             CanisterContainerSuppliers.invalidateCache(player);
             containers = CanisterContainerSuppliers.getAllSuppliers(player);
         }
-        if (batch != null) {
+        if (payment != null) {
+            ConsumptionBatch batch = payment.batch;
             containers = new ArrayList<>(containers);
             for (GasCanisterContainer container : containers) {
                 batch.supplierOrder.computeIfAbsent(container.getContainer(), stack -> batch.supplierOrder.size());
             }
             containers.sort(Comparator.comparingInt(container -> batch.supplierOrder.get(container.getContainer())));
         }
-        Optional<List<InventoryStackSync>> drainResult = drainContainer(containers, gasType, adjustedAmount, simulate, player, commit, batch);
+        Optional<List<InventoryStackSync>> drainResult = drainContainer(containers, gasType, adjustedAmount, simulate, player, commit, payment);
         if (drainResult.isEmpty()) {
             return false;
         }
@@ -191,7 +210,7 @@ public final class CanisterContainerConsumers {
         return Optional.of(new AffordableFuel(storedGas, sourcePressurePa, requiredAmount));
     }
 
-    private static Optional<List<InventoryStackSync>> drainContainer(List<GasCanisterContainer> containers, Gas gasType, long amount, boolean simulate, Player player, @Nullable Predicate<ResourceTransaction> commit, @Nullable ConsumptionBatch batch) {
+    private static Optional<List<InventoryStackSync>> drainContainer(List<GasCanisterContainer> containers, Gas gasType, long amount, boolean simulate, Player player, @Nullable Predicate<ResourceTransaction> commit, @Nullable BatchPayment payment) {
         if (gasType.isEmpty() || amount <= 0) {
             return Optional.of(List.of());
         }
@@ -206,10 +225,9 @@ public final class CanisterContainerConsumers {
 
         long remainingAmount = amount;
         Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan = new LinkedHashMap<>();
-        Map<ContainerTank, EconomizedConsumption> pendingConsumption = new HashMap<>();
         for (GasCanisterContainer container : containers) {
-            if (batch != null && (container instanceof GasCanisterContainerContents || container instanceof GasCanisterPackContainerContents)) {
-                remainingAmount = batch.planDrain(container, gasType, remainingAmount, drainPlan, pendingConsumption);
+            if (payment != null && (container instanceof GasCanisterContainerContents || container instanceof GasCanisterPackContainerContents)) {
+                remainingAmount = payment.batch.planDrain(container, gasType, remainingAmount, drainPlan, payment);
             }
             else if (container instanceof GasCanisterContainerContents canisterContents) {
                 remainingAmount = planCanisterDrain(canisterContents, gasType, remainingAmount, drainPlan);
@@ -219,6 +237,9 @@ public final class CanisterContainerConsumers {
             }
             else {
                 remainingAmount = planGenericDrain(container, gasType, remainingAmount, drainPlan);
+                if (payment != null && remainingAmount == 0) {
+                    payment.paidLastUnit = true;
+                }
             }
             if (remainingAmount > 0) {
                 continue;
@@ -236,8 +257,8 @@ public final class CanisterContainerConsumers {
             return Optional.empty();
         }
 
-        if (batch != null) {
-            batch.consumption.putAll(pendingConsumption);
+        if (payment != null) {
+            payment.batch.consumption.putAll(payment.pendingConsumption);
         }
         return Optional.of(collectInventoryUpdates(player.getInventory(), inventorySnapshot));
     }
@@ -520,25 +541,39 @@ public final class CanisterContainerConsumers {
         private final Gas gasType;
         private final Map<ItemStack, Integer> supplierOrder = new IdentityHashMap<>();
         private final Map<ContainerTank, EconomizedConsumption> consumption = new HashMap<>();
+        private final Map<ItemStack, GasCanisterPackContainerContents> packs = new IdentityHashMap<>();
 
         public ConsumptionBatch(Gas gasType) {
             this.gasType = gasType;
         }
 
         public boolean execute(Player player, AffordableFuel fuel, TransactionParticipant<?> operation) {
+            return settle(player, fuel, operation) != PaymentResult.REJECTED;
+        }
+
+        public PaymentResult settle(Player player, AffordableFuel fuel, TransactionParticipant<?> operation) {
             if (fuel.gasType() != gasType) {
                 throw new IllegalArgumentException("A consumption batch must use a single gas type.");
             }
 
             if (player.level().isClientSide) {
-                return false;
+                return PaymentResult.REJECTED;
             }
 
             CanisterContainerSuppliers.invalidateCache(player);
-            return interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, transaction -> transaction.add(operation).commit(), this);
+            BatchPayment payment = new BatchPayment(this);
+            if (!interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, transaction -> transaction.add(operation).commit(), payment)) {
+                return PaymentResult.REJECTED;
+            }
+
+            return payment.paidLastUnit ? PaymentResult.LAST_UNIT_PAID : PaymentResult.ACCEPTED_WITHOUT_CREDIT;
         }
 
-        private long planDrain(GasCanisterContainer container, Gas gasType, long remainingAmount, Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan, Map<ContainerTank, EconomizedConsumption> pendingConsumption) {
+        private long planDrain(GasCanisterContainer container, Gas gasType, long remainingAmount, Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan, BatchPayment payment) {
+            ItemStack host = container.getContainer();
+            if (container instanceof GasCanisterPackContainerContents currentPack) {
+                container = resolvePack(currentPack);
+            }
             List<PlannedContainerDrain> plannedDrains = new ArrayList<>();
             for (int tankIndex = 0; tankIndex < container.getTanks() && remainingAmount > 0; tankIndex++) {
                 ItemStack canister = container.getContainer();
@@ -550,24 +585,31 @@ public final class CanisterContainerConsumers {
                     }
                 }
 
-                ContainerTank tank = new ContainerTank(container.getContainer(), tankIndex);
-                EconomizedConsumption previous = consumption.getOrDefault(tank, EconomizedConsumption.EMPTY);
+                ContainerTank tank = new ContainerTank(host, tankIndex);
+                int costPercent = GasCanisterContainerContents.getEconomizeCostPercent(canister);
+                EconomizedConsumption previous = consumption.get(tank);
+                if (previous == null || previous.costPercent() != costPercent) {
+                    previous = new EconomizedConsumption(costPercent, BigInteger.ZERO, BigInteger.ZERO);
+                }
+
                 GasStack storedGas = container.getGasInTank(tankIndex);
                 if (!storedGas.isEmpty() && !storedGas.is(gasType) || storedGas.isEmpty() && previous.physicalAmount().signum() == 0) {
                     continue;
                 }
 
-                int costPercent = GasCanisterContainerContents.getEconomizeCostPercent(canister);
-                long requestedAmount = previous.additionalDrain(remainingAmount, costPercent);
+                long requestedAmount = previous.additionalDrain(remainingAmount);
                 GasStack simulatedDrain = container.drain(tankIndex, requestedAmount, GasAction.SIMULATE);
                 BigInteger physicalAmount = previous.physicalAmount().add(BigInteger.valueOf(simulatedDrain.getAmount()));
-                long coveredAmount = previous.additionalCoverage(physicalAmount, remainingAmount, costPercent);
+                long coveredAmount = previous.additionalCoverage(physicalAmount, remainingAmount);
                 if (coveredAmount <= 0) {
                     continue;
                 }
 
                 remainingAmount -= coveredAmount;
-                pendingConsumption.put(tank, new EconomizedConsumption(previous.logicalAmount().add(BigInteger.valueOf(coveredAmount)), physicalAmount));
+                if (remainingAmount == 0) {
+                    payment.paidLastUnit = !(container instanceof CreativeGasCanisterContainerContents);
+                }
+                payment.pendingConsumption.put(tank, new EconomizedConsumption(costPercent, previous.logicalAmount().add(BigInteger.valueOf(coveredAmount)), physicalAmount));
                 if (!simulatedDrain.isEmpty()) {
                     plannedDrains.add(new PlannedContainerDrain(tankIndex, simulatedDrain));
                 }
@@ -578,22 +620,64 @@ public final class CanisterContainerConsumers {
             }
             return remainingAmount;
         }
+
+        private GasCanisterPackContainerContents resolvePack(GasCanisterPackContainerContents current) {
+            ItemStack host = current.getContainer();
+            GasCanisterPackContainerContents previous = packs.get(host);
+            if (previous != null && previous.isCurrent()) {
+                return previous;
+            }
+
+            packs.put(host, current);
+            if (previous == null) {
+                return current;
+            }
+
+            boolean changedSlot = false;
+            for (int slot = 0; slot < current.getTanks(); slot++) {
+                if (ItemStack.matches(previous.getCanister(slot), current.getCanister(slot))) {
+                    continue;
+                }
+
+                consumption.remove(new ContainerTank(host, slot));
+                changedSlot = true;
+            }
+            if (!changedSlot) {
+                consumption.keySet().removeIf(tank -> tank.container() == host);
+            }
+            return current;
+        }
+    }
+
+    public enum PaymentResult {
+        REJECTED,
+        ACCEPTED_WITHOUT_CREDIT,
+        LAST_UNIT_PAID
+    }
+
+    private static final class BatchPayment {
+        private final ConsumptionBatch batch;
+        private final Map<ContainerTank, EconomizedConsumption> pendingConsumption = new HashMap<>();
+        private boolean paidLastUnit;
+
+        private BatchPayment(ConsumptionBatch batch) {
+            this.batch = batch;
+        }
     }
 
     private record ContainerTank(ItemStack container, int tankIndex) {}
 
-    private record EconomizedConsumption(BigInteger logicalAmount, BigInteger physicalAmount) {
-        private static final EconomizedConsumption EMPTY = new EconomizedConsumption(BigInteger.ZERO, BigInteger.ZERO);
+    private record EconomizedConsumption(int costPercent, BigInteger logicalAmount, BigInteger physicalAmount) {
         private static final BigInteger HUNDRED = BigInteger.valueOf(100);
         private static final BigInteger MAX_DRAIN = BigInteger.valueOf(Long.MAX_VALUE);
 
-        private long additionalDrain(long remainingAmount, int costPercent) {
+        private long additionalDrain(long remainingAmount) {
             BigInteger totalAmount = logicalAmount.add(BigInteger.valueOf(remainingAmount));
             BigInteger required = totalAmount.multiply(BigInteger.valueOf(costPercent)).add(BigInteger.valueOf(99)).divide(HUNDRED).max(BigInteger.ONE);
             return required.subtract(physicalAmount).max(BigInteger.ZERO).min(MAX_DRAIN).longValueExact();
         }
 
-        private long additionalCoverage(BigInteger totalPhysical, long remainingAmount, int costPercent) {
+        private long additionalCoverage(BigInteger totalPhysical, long remainingAmount) {
             if (totalPhysical.signum() == 0) {
                 return 0;
             }
@@ -627,6 +711,11 @@ public final class CanisterContainerConsumers {
             if (amount < 0) {
                 throw new IllegalArgumentException("Affordable fuel amount must be non-negative; got " + amount + " GU.");
             }
+        }
+
+        @Override
+        public GasStack gasContent() {
+            return gasContent.copy();
         }
 
         public Gas gasType() {

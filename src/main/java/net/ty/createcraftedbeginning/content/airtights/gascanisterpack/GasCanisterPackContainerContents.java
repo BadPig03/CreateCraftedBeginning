@@ -30,10 +30,11 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
 
     private final ItemStack pack;
     private final GasCanisterContainerContents[] canisters = new GasCanisterContainerContents[MAX_COUNT];
+    private ItemContainerContents storedContents;
 
     GasCanisterPackContainerContents(ItemStack pack) {
         this.pack = pack;
-        ItemContainerContents storedContents = pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
+        storedContents = pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
         for (int tankIndex = 0; tankIndex < Math.min(MAX_COUNT, storedContents.getSlots()); tankIndex++) {
             canisters[tankIndex] = normalizeCanister(storedContents.getStackInSlot(tankIndex));
         }
@@ -246,7 +247,19 @@ public class GasCanisterPackContainerContents implements GasCanisterContainer {
 
     @Override
     public void save() {
-        pack.set(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.fromItems(copyCanisters()));
+        ItemContainerContents updated = ItemContainerContents.fromItems(copyCanisters());
+        ItemContainerContents current = pack.get(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS);
+        if (current != null && current.equals(updated)) {
+            storedContents = current;
+            return;
+        }
+
+        storedContents = updated;
+        pack.set(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, updated);
+    }
+
+    public boolean isCurrent() {
+        return storedContents == pack.getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_CONTENTS, ItemContainerContents.EMPTY);
     }
 
     public boolean isEmpty(int tank) {

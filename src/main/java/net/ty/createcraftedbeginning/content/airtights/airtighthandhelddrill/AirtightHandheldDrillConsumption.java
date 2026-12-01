@@ -5,6 +5,7 @@ import net.minecraft.world.entity.player.Player;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.ConsumptionBatch;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.PaymentResult;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import org.jetbrains.annotations.Nullable;
@@ -19,6 +20,7 @@ final class AirtightHandheldDrillConsumption {
     private final AffordableFuel fuel;
     private final ConsumptionBatch batch;
     private double successfulConsumption;
+    private long paidCeiling;
     private boolean failed;
 
     AirtightHandheldDrillConsumption(Player player, AffordableFuel fuel) {
@@ -41,7 +43,17 @@ final class AirtightHandheldDrillConsumption {
 
         long amount = nextAmount - GasConsumptionMath.roundUp(successfulConsumption);
         Attempt attempt = new Attempt(action);
-        boolean committed = batch.execute(player, new AffordableFuel(fuel.gasContent(), fuel.sourcePressurePa(), amount), ResourceTransaction.participant(() -> true, () -> Boolean.TRUE, attempt::execute, ignored -> {}));
+        boolean committed;
+        if (nextConsumption > successfulConsumption && nextConsumption <= paidCeiling) {
+            committed = attempt.execute();
+        }
+        else {
+            PaymentResult result = batch.settle(player, new AffordableFuel(fuel.gasContent(), fuel.sourcePressurePa(), amount), ResourceTransaction.participant(() -> true, () -> Boolean.TRUE, attempt::execute, ignored -> {}));
+            committed = result != PaymentResult.REJECTED;
+            if (result == PaymentResult.LAST_UNIT_PAID) {
+                paidCeiling = nextAmount;
+            }
+        }
         if (committed) {
             successfulConsumption = nextConsumption;
         }

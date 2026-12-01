@@ -61,13 +61,24 @@ public class GasCanisterBlockEntity extends SmartBlockEntity implements IHaveGog
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
-        ItemStack loadedCanister = ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_CANISTER));
-        if (!(loadedCanister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents canisterContents)) {
+        if (!(compoundTag.get(COMPOUND_KEY_CANISTER) instanceof CompoundTag canisterTag)) {
             super.read(compoundTag, provider, clientPacket);
             return;
         }
 
-        applyCanisterState(canisterContents);
+        ItemStack loadedCanister = ItemStack.parseOptional(provider, canisterTag);
+        if (canisterTag.isEmpty()) {
+            overflowPending = false;
+            GasTankLimits limits = new GasTankLimits(GasCanisterContainerContents.getDefaultVolume(), GasCanisterContainerContents.getDefaultMaxPressurePa());
+            tankBehaviour.getPrimaryHandler().tryApplyState(new GasTankState(limits, GasStack.EMPTY)).requireAccepted();
+        }
+        else if (loadedCanister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents canisterContents) {
+            applyCanisterState(canisterContents);
+        }
+        else {
+            super.read(compoundTag, provider, clientPacket);
+            return;
+        }
         canister = loadedCanister;
         CompoundTag behaviourData = compoundTag.copy();
         tankBehaviour.write(behaviourData, provider, clientPacket);
