@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
@@ -230,6 +231,9 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             }
             else {
                 GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
+                if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
+                    valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
+                }
             }
 
             passive.showMouthOutline(level, face, exhaust, pressurePa, gas);

@@ -1,7 +1,10 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve;
 
+import com.simibubi.create.api.contraption.transformable.TransformableBlock;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,10 +32,11 @@ import net.ty.createcraftedbeginning.gas.visual.GasPlacementHelper;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<AirtightCheckValveBlockEntity>, DirectionalGasPipe, GasConnectable {
+public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<AirtightCheckValveBlockEntity>, DirectionalGasPipe, GasConnectable, TransformableBlock {
     public static final BooleanProperty INVERTED = BlockStateProperties.INVERTED;
 
     public AirtightCheckValveBlock(Properties properties) {
@@ -49,32 +53,35 @@ public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<Air
         return state.setValue(AXIS, output.getAxis()).setValue(INVERTED, output.getAxisDirection() == AxisDirection.POSITIVE);
     }
 
-    private static BlockState setDirectionalFacing(BlockState state, Direction direction) {
-        return state.setValue(DIRECTIONAL_FACING, DirectionalFacing.getFacingDirection(direction));
+    private static BlockState transformDirections(BlockState state, UnaryOperator<Direction> transform) {
+        Direction output = getOutputDirection(state);
+        Direction transformedOutput = transform.apply(output);
+        BlockState result = setOutputDirection(state, transformedOutput);
+        if (output.getAxis().isHorizontal() && transformedOutput.getAxis().isVertical()) {
+            return result.setValue(DIRECTIONAL_FACING, DirectionalFacing.getFacingDirection(transform.apply(Direction.UP)));
+        }
+
+        DirectionalFacing facing = state.getValue(DIRECTIONAL_FACING);
+        if (facing == DirectionalFacing.NULL) {
+            return result;
+        }
+
+        return result.setValue(DIRECTIONAL_FACING, DirectionalFacing.getFacingDirection(transform.apply(DirectionalFacing.getDirection(facing))));
     }
 
     @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
-        Direction output = rotation.rotate(getOutputDirection(state));
-        BlockState rotatedState = setOutputDirection(super.rotate(state, rotation), output);
-        DirectionalFacing facing = state.getValue(DIRECTIONAL_FACING);
-        if (facing == DirectionalFacing.NULL) {
-            return rotatedState;
-        }
-
-        return setDirectionalFacing(rotatedState, rotation.rotate(DirectionalFacing.getDirection(facing)));
+        return transformDirections(state, rotation::rotate);
     }
 
     @Override
     protected BlockState mirror(BlockState state, Mirror mirror) {
-        Direction output = mirror.mirror(getOutputDirection(state));
-        BlockState mirroredState = setOutputDirection(super.mirror(state, mirror), output);
-        DirectionalFacing facing = state.getValue(DIRECTIONAL_FACING);
-        if (facing == DirectionalFacing.NULL) {
-            return mirroredState;
-        }
+        return transformDirections(state, mirror::mirror);
+    }
 
-        return setDirectionalFacing(mirroredState, mirror.mirror(DirectionalFacing.getDirection(facing)));
+    @Override
+    public BlockState transform(BlockState state, StructureTransform transform) {
+        return transformDirections(state, direction -> transform.rotateFacing(transform.mirrorFacing(direction)));
     }
 
     @Override
@@ -98,11 +105,10 @@ public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<Air
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState state = super.getStateForPlacement(context);
         Direction output = GasPlacementHelper.choosePumpFacing(context);
-        boolean isInverted = output.getAxisDirection() == AxisDirection.POSITIVE;
         DirectionalFacing facing = DirectionalFacing.getFacingDirection(context.getHorizontalDirection());
-        return state.setValue(AXIS, output.getAxis()).setValue(INVERTED, isInverted).setValue(DIRECTIONAL_FACING, facing);
+        BlockState state = setOutputDirection(defaultBlockState(), output).setValue(DIRECTIONAL_FACING, facing);
+        return ProperWaterloggedBlock.withWater(context.getLevel(), state, context.getClickedPos());
     }
 
     @Override

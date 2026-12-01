@@ -34,6 +34,10 @@ public final class GasPlacementHelper {
         EnumSet<Direction> directions = EnumSet.noneOf(Direction.class);
         for (Direction direction : Iterate.directions) {
             BlockPos adjacentPos = pos.relative(direction);
+            if (!level.isLoaded(adjacentPos)) {
+                continue;
+            }
+
             BlockState adjacentState = level.getBlockState(adjacentPos);
             Direction oppositeDirection = direction.getOpposite();
             Block adjacentBlock = adjacentState.getBlock();
@@ -83,6 +87,10 @@ public final class GasPlacementHelper {
         Direction preferred = null;
         for (Direction side : Iterate.directions) {
             BlockPos neighborPos = pos.relative(side);
+            if (!level.isLoaded(neighborPos)) {
+                continue;
+            }
+
             BlockState neighbor = level.getBlockState(neighborPos);
             if (!(neighbor.getBlock() instanceof IRotate rotating) || !rotating.hasShaftTowards(level, neighborPos, neighbor, side.getOpposite())) {
                 continue;
