@@ -1,15 +1,20 @@
 package net.ty.createcraftedbeginning.foundation.block;
 
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
+import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -83,13 +88,38 @@ public final class WrenchRemoval {
         return result;
     }
 
-    public static void captureTarget(UseOnContext context, ServerLevel level) {
-        WrenchRemoval removal = CURRENT.get();
-        if (removal == null || removal.context != context || removal.snapshot != null) {
-            return;
+    public static InteractionResult pickUp(UseOnContext context, BlockState state) {
+        if (!(context.getLevel() instanceof ServerLevel level)) {
+            return InteractionResult.SUCCESS;
         }
 
-        removal.snapshot = BlockSnapshot.create(level.dimension(), level, context.getClickedPos().immutable());
+        BlockPos pos = context.getClickedPos().immutable();
+        Player player = context.getPlayer();
+        BlockEntity original = level.getBlockEntity(pos);
+        captureTarget(context, level);
+        BreakEvent event = new BreakEvent(level, pos, state, player);
+        NeoForge.EVENT_BUS.post(event);
+        if (event.isCanceled() || level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
+            return InteractionResult.SUCCESS;
+        }
+
+        List<ItemStack> drops = player == null || player.isCreative() ? List.of() : Block.getDrops(state, level, pos, original, player, context.getItemInHand());
+        if (level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
+            return InteractionResult.SUCCESS;
+        }
+
+        boolean removed = remove(context, level, () -> {
+            if (player != null) {
+                drops.forEach(player.getInventory()::placeItemBackInInventory);
+            }
+            state.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
+            IWrenchable.playRemoveSound(level, pos);
+        });
+        if (!removed) {
+            return InteractionResult.FAIL;
+        }
+
+        return InteractionResult.SUCCESS;
     }
 
     public static boolean remove(UseOnContext context, ServerLevel level, Runnable payout) {
@@ -138,6 +168,15 @@ public final class WrenchRemoval {
         }
 
         removal.settlement.add(action);
+    }
+
+    private static void captureTarget(UseOnContext context, ServerLevel level) {
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context || removal.snapshot != null) {
+            return;
+        }
+
+        removal.snapshot = BlockSnapshot.create(level.dimension(), level, context.getClickedPos().immutable());
     }
 
     public void blockChanged(BlockState state, Runnable notification) {

@@ -8,6 +8,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
@@ -15,6 +16,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtowe
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerPlacement;
 import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -39,7 +41,8 @@ public abstract class CommonHooksMixin {
         }
 
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
-        if (state.getBlock() instanceof AirtightHatchBlock || state.getBlock() instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
+        Block block = state.getBlock();
+        if (block instanceof AirtightHatchBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
 

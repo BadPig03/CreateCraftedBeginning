@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.gas.behaviour;
 
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
@@ -31,6 +32,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
 
@@ -63,6 +65,17 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
 
         Direction localFace = directionFromPipe.getOpposite();
         return state.getBlock() instanceof GasConnectable component && component.canConnectOnFace(pos, state, localFace) || state.getDestroySpeed(level, pos) != -1 && (state.canBeReplaced() || CCBBlockTags.GAS_SOURCES.matches(state)) || GasCapabilities.hasBlockHandler(level, pos, localFace);
+    }
+
+    private static Throwable recordRemovalFailure(@Nullable Throwable first, Throwable failure) {
+        if (first == null) {
+            return failure;
+        }
+
+        if (first != failure) {
+            first.addSuppressed(failure);
+        }
+        return first;
     }
 
     @Override
@@ -189,6 +202,58 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
         outlineSamples.put(face, new OutlineSample(now + OUTLINE_INTERVAL, exhaust));
     }
 
+    public void writeRecoveryContacts(CompoundTag tag, ServerLevel level) {
+        BlockPos ownerPos = getPos();
+        if (savedConnections != null) {
+            for (Direction side : savedConnections.keySet()) {
+                GasPipeConnection.captureExternalSource(tag.getCompound(side.getName()), level, ownerPos, side);
+            }
+        }
+
+        if (retiredConnections == null) {
+            return;
+        }
+
+        ListTag retired = tag.getList(COMPOUND_KEY_RETIRED_CONNECTIONS, Tag.TAG_COMPOUND);
+        for (int index = 0; index < retired.size(); index++) {
+            GasPipeConnection.captureRetiredSource(retired.getCompound(index), level, ownerPos);
+        }
+    }
+
+    public void transformConnections(StructureTransform transform) {
+        if (savedConnections == null && retiredConnections == null) {
+            return;
+        }
+
+        if (retiredConnections != null) {
+            for (int index = 0; index < retiredConnections.size(); index++) {
+                GasPipeConnection.preventUnboundRefund(retiredConnections.getCompound(index));
+            }
+        }
+
+        if (savedConnections != null) {
+            EnumMap<Direction, GasPipeConnection> transformed = new EnumMap<>(Direction.class);
+            int pending = 0;
+            for (Entry<Direction, GasPipeConnection> entry : savedConnections.entrySet()) {
+                Direction target = transform.rotateFacing(transform.mirrorFacing(entry.getKey()));
+                GasPipeConnection connection = entry.getValue().onTransformedSide(target);
+                transformed.put(target, connection);
+                if (connection.hasNoPendingTransfer()) {
+                    continue;
+                }
+
+                pending |= 1 << target.ordinal();
+            }
+            savedConnections = transformed;
+            int previous = pendingFaces;
+            pendingFaces = pending;
+            if (previous != pending && getWorld() instanceof ServerLevel level && !blockEntity.isVirtual()) {
+                SegmentGasNetworkRuntime.connectionChanged(level, getPos());
+            }
+        }
+        blockEntity.setChanged();
+    }
+
     public void showExhaustOutline(ServerLevel level, GasReleaseRequest request) {
         request.direction().ifPresent(face -> showMouthOutline(level, face, true, request.sourcePressurePa().orElse(GasPressure.REFERENCE_PRESSURE_PA), request.gas()));
     }
@@ -227,18 +292,36 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
             return;
         }
 
+        BlockPos pos = getPos();
+        ListTag retired = retiredConnections;
+        Throwable first = null;
         if (savedConnections != null) {
             for (GasPipeConnection connection : savedConnections.values()) {
-                connection.finishRemoval(level, getPos());
+                try {
+                    connection.finishRemoval(level, pos);
+                }
+                catch (RuntimeException | Error failure) {
+                    first = recordRemovalFailure(first, failure);
+                }
             }
         }
 
-        if (retiredConnections == null) {
-            return;
+        if (retired != null) {
+            for (int index = 0; index < retired.size(); index++) {
+                try {
+                    GasPipeConnection.finishRemoval(level, pos, retired.getCompound(index));
+                }
+                catch (RuntimeException | Error failure) {
+                    first = recordRemovalFailure(first, failure);
+                }
+            }
         }
 
-        for (int index = 0; index < retiredConnections.size(); index++) {
-            GasPipeConnection.finishRemoval(level, getPos(), retiredConnections.getCompound(index));
+        if (first instanceof RuntimeException failure) {
+            throw failure;
+        }
+        if (first instanceof Error failure) {
+            throw failure;
         }
     }
 

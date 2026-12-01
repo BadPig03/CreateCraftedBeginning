@@ -49,6 +49,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.ticks.TickPriority;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -118,7 +119,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
         if (!state.getValue(CASED)) {
-            return AirtightPipeRemoval.wrench(context, state);
+            return WrenchRemoval.pickUp(context, state);
         }
 
         Level level = context.getLevel();

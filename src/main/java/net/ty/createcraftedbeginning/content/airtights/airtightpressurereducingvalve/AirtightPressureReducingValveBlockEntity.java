@@ -1,11 +1,16 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AbstractAirtightPipeBlockEntity;
@@ -43,6 +48,21 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
     protected RegulatedGasTransport createTransportBehaviour() {
         transport = new RegulatedGasTransport(this);
         return transport;
+    }
+
+    @Override
+    protected void write(CompoundTag tag, Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        if (clientPacket || !(getLevel() instanceof ServerLevel server)) {
+            return;
+        }
+
+        transport.writeRecoveryContacts(tag, server);
+    }
+
+    @Override
+    public void transform(BlockEntity entity, StructureTransform transform) {
+        transport.transformConnections(transform);
     }
 
     @Override

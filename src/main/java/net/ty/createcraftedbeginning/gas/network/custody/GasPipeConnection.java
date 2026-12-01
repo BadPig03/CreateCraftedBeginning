@@ -32,6 +32,9 @@ public final class GasPipeConnection {
     private static final String COMPOUND_KEY_PENDING = "PendingTransfer";
     private static final String COMPOUND_KEY_ORIGIN = "PendingTransferOrigin";
     private static final String COMPOUND_KEY_UNCONFIRMED = "PendingTransferRecoveryUnconfirmed";
+    private static final String COMPOUND_KEY_SOURCE_CONTACT = "PendingTransferSourceContact";
+    private static final String COMPOUND_KEY_DIMENSION = "Dimension";
+    private static final String COMPOUND_KEY_POSITION = "Position";
     private static final String EXTERNAL_ORIGIN = "external_handler";
     private static final String ATMOSPHERE_ORIGIN = "atmosphere";
 
@@ -52,14 +55,33 @@ public final class GasPipeConnection {
         return new GasPipeConnection(side, data.copy());
     }
 
-    public static boolean recoverRetired(ServerLevel level, BlockEntity owner, CompoundTag data) {
-        if (!data.contains(COMPOUND_KEY_SIDE, Tag.TAG_INT)) {
-            return false;
+    public static void captureExternalSource(CompoundTag data, ServerLevel level, BlockPos ownerPos, Direction side) {
+        CompoundTag contact = claimSourceContact(data);
+        if (contact == null) {
+            return;
         }
 
-        int sideId = data.getInt(COMPOUND_KEY_SIDE);
-        Direction side = Direction.from3DDataValue(sideId);
-        if (side.get3DDataValue() != sideId) {
+        contact.putString(COMPOUND_KEY_DIMENSION, level.dimension().location().toString());
+        contact.putLong(COMPOUND_KEY_POSITION, ownerPos.relative(side).asLong());
+        contact.putInt(COMPOUND_KEY_SIDE, side.get3DDataValue());
+    }
+
+    public static void captureRetiredSource(CompoundTag data, ServerLevel level, BlockPos ownerPos) {
+        Direction side = retiredSide(data);
+        if (side == null) {
+            return;
+        }
+
+        captureExternalSource(data, level, ownerPos, side);
+    }
+
+    public static void preventUnboundRefund(CompoundTag data) {
+        claimSourceContact(data);
+    }
+
+    public static boolean recoverRetired(ServerLevel level, BlockEntity owner, CompoundTag data) {
+        Direction side = retiredSide(data);
+        if (side == null) {
             return false;
         }
 
@@ -89,6 +111,30 @@ public final class GasPipeConnection {
         }
     }
 
+    private static @Nullable CompoundTag claimSourceContact(CompoundTag data) {
+        if (!data.contains(COMPOUND_KEY_PENDING) || !EXTERNAL_ORIGIN.equals(data.getString(COMPOUND_KEY_ORIGIN)) || data.contains(COMPOUND_KEY_SOURCE_CONTACT)) {
+            return null;
+        }
+
+        CompoundTag contact = new CompoundTag();
+        data.put(COMPOUND_KEY_SOURCE_CONTACT, contact);
+        return contact;
+    }
+
+    private static @Nullable Direction retiredSide(CompoundTag data) {
+        if (!data.contains(COMPOUND_KEY_SIDE, Tag.TAG_INT)) {
+            return null;
+        }
+
+        int sideId = data.getInt(COMPOUND_KEY_SIDE);
+        Direction side = Direction.from3DDataValue(sideId);
+        if (side.get3DDataValue() != sideId) {
+            return null;
+        }
+
+        return side;
+    }
+
     @SuppressWarnings("ConstantValue")
     private static boolean recoverExternal(ServerLevel level, BlockEntity owner, Direction side, CompoundTag data) {
         if (data.getBoolean(COMPOUND_KEY_UNCONFIRMED) || !EXTERNAL_ORIGIN.equals(data.getString(COMPOUND_KEY_ORIGIN))) {
@@ -102,6 +148,13 @@ public final class GasPipeConnection {
 
         BlockPos ownerPos = owner.getBlockPos();
         BlockPos sourcePos = ownerPos.relative(side);
+        if (data.contains(COMPOUND_KEY_SOURCE_CONTACT)) {
+            CompoundTag contact = data.getCompound(COMPOUND_KEY_SOURCE_CONTACT);
+            if (!level.dimension().location().toString().equals(contact.getString(COMPOUND_KEY_DIMENSION)) || !contact.contains(COMPOUND_KEY_POSITION, Tag.TAG_LONG) || contact.getLong(COMPOUND_KEY_POSITION) != sourcePos.asLong() || !contact.contains(COMPOUND_KEY_SIDE, Tag.TAG_INT) || contact.getInt(COMPOUND_KEY_SIDE) != side.get3DDataValue()) {
+                return false;
+            }
+        }
+
         if (ChunkPos.asLong(ownerPos) != ChunkPos.asLong(sourcePos) || !GasNetworkChunks.isLoaded(level, sourcePos)) {
             return false;
         }
@@ -147,10 +200,20 @@ public final class GasPipeConnection {
     private static void clearPending(CompoundTag data) {
         data.remove(COMPOUND_KEY_PENDING);
         data.remove(COMPOUND_KEY_ORIGIN);
+        data.remove(COMPOUND_KEY_SOURCE_CONTACT);
     }
 
     public boolean hasNoPendingTransfer() {
         return !data.contains(COMPOUND_KEY_PENDING);
+    }
+
+    public GasPipeConnection onTransformedSide(Direction target) {
+        preventUnboundRefund(data);
+        if (target == side) {
+            return this;
+        }
+
+        return new GasPipeConnection(target, data);
     }
 
     public boolean recoverActive(ServerLevel level, BlockEntity owner) {
