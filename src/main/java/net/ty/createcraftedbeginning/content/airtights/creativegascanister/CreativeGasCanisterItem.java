@@ -27,6 +27,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.CanisterDisplayColors;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.CanisterMiningReset;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterContainerContents;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilter;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterDescription;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -103,6 +104,10 @@ public class CreativeGasCanisterItem extends Item implements GasFilter {
 
     @Override
     public boolean overrideOtherStackedOnMe(ItemStack canister, ItemStack sourceCanister, Slot slot, ClickAction action, Player player, SlotAccess access) {
+        if (action != ClickAction.SECONDARY || !slot.allowModification(player)) {
+            return false;
+        }
+
         if (!(sourceCanister.getCapability(CanisterCapabilities.ITEM) instanceof GasCanisterContainerContents sourceContents)) {
             return false;
         }
@@ -111,17 +116,9 @@ public class CreativeGasCanisterItem extends Item implements GasFilter {
             return false;
         }
 
-        if (action == ClickAction.PRIMARY) {
-            return false;
-        }
-
         targetContents.setGasInTank(0, sourceContents.getGasInTank(0));
+        CanisterContainerSuppliers.invalidateCache(player);
         return true;
-    }
-
-    @Override
-    public String getDescriptionId() {
-        return getOrCreateDescriptionId();
     }
 
     @Override

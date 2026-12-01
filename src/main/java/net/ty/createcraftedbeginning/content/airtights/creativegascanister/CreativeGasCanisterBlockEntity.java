@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.storage.GasTankLimits;
 import net.ty.createcraftedbeginning.gas.storage.GasTankState;
@@ -57,11 +58,17 @@ public class CreativeGasCanisterBlockEntity extends SmartBlockEntity implements 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
-        if (!compoundTag.contains(COMPOUND_KEY_CANISTER)) {
+        if (!(compoundTag.get(COMPOUND_KEY_CANISTER) instanceof CompoundTag canisterTag)) {
             return;
         }
 
-        ItemStack loadedCanister = ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_CANISTER));
+        if (canisterTag.isEmpty()) {
+            canister = ItemStack.EMPTY;
+            tankBehaviour.getPrimaryHandler().tryReplaceContents(GasStack.EMPTY).requireAccepted();
+            return;
+        }
+
+        ItemStack loadedCanister = ItemStack.parseOptional(provider, canisterTag);
         if (!(loadedCanister.getCapability(CanisterCapabilities.ITEM) instanceof CreativeGasCanisterContainerContents canisterContents)) {
             return;
         }
