@@ -1,6 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightcannon;
 
-import com.simibubi.create.content.equipment.zapper.ShootableGadgetItemMethods;
+import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.foundation.item.CustomArmPoseItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -19,7 +19,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -34,19 +33,14 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
-import net.ty.createcraftedbeginning.platform.client.ClientRenderBridge;
-import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.OptionalDouble;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightCannonItem extends Item implements CustomArmPoseItem {
-    private static final int MAX_CHARGE_TIME = 72000;
-
     public AirtightCannonItem(Properties properties) {
         super(properties);
     }
@@ -75,16 +69,28 @@ public class AirtightCannonItem extends Item implements CustomArmPoseItem {
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack cannon = player.getItemInHand(hand);
         boolean hasSelectedGas = level.isClientSide ? !CanisterContainerClients.getDisplayedGasContent().isEmpty() : !CanisterContainerClients.getStoredGasType(player).isEmpty();
-        if (!hasSelectedGas || ShootableGadgetItemMethods.shouldSwap(player, cannon, hand, stack -> stack.is(CCBItems.AIRTIGHT_CANNON))) {
+        if (!hasSelectedGas || player.getCooldowns().isOnCooldown(this)) {
             return InteractionResultHolder.fail(cannon);
         }
 
-        player.startUsingItem(hand);
-        if (!level.isClientSide) {
+        ItemStack main = player.getMainHandItem();
+        if (main.is(this) && player.getOffhandItem().is(this)) {
+            InteractionHand firingHand = main.has(AllDataComponents.SHAPER_SWAP) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+            if (hand != firingHand) {
+                return InteractionResultHolder.pass(cannon);
+            }
+        }
+
+        if (level.isClientSide) {
             return InteractionResultHolder.success(cannon);
         }
 
-        ClientRenderBridge.dontAnimateAirtightCannon(hand);
+        ItemStack flare = WeatherFlareSources.findFirst(player);
+        boolean fired = flare.isEmpty() ? AirtightCannonShooting.spawnWindCharges(level, player, hand) : AirtightCannonShooting.fireFlares(level, player, hand, flare);
+        if (!fired) {
+            return InteractionResultHolder.fail(cannon);
+        }
+
         return InteractionResultHolder.success(cannon);
     }
 
@@ -106,37 +112,6 @@ public class AirtightCannonItem extends Item implements CustomArmPoseItem {
     @Override
     public boolean mineBlock(ItemStack cannon, Level level, BlockState state, BlockPos pos, LivingEntity miningEntity) {
         return false;
-    }
-
-    @Override
-    public UseAnim getUseAnimation(ItemStack cannon) {
-        return UseAnim.NONE;
-    }
-
-    @Override
-    public int getUseDuration(ItemStack cannon, LivingEntity entity) {
-        return MAX_CHARGE_TIME;
-    }
-
-    @Override
-    public void releaseUsing(ItemStack cannon, Level level, LivingEntity entity, int remainingUseTicks) {
-        if (level.isClientSide || !(entity instanceof Player player)) {
-            return;
-        }
-
-        OptionalDouble chargedRatioOptional = AirtightCannonCharge.getChargedRatio(cannon, MAX_CHARGE_TIME - remainingUseTicks);
-        if (chargedRatioOptional.isEmpty()) {
-            return;
-        }
-
-        double chargedRatio = chargedRatioOptional.getAsDouble();
-        ItemStack flareStack = WeatherFlareSources.findFirst(player);
-        if (!flareStack.isEmpty()) {
-            AirtightCannonShooting.fireFlares(level, player, flareStack, chargedRatio);
-            return;
-        }
-
-        AirtightCannonShooting.spawnWindCharges(level, player, chargedRatio);
     }
 
     @Override

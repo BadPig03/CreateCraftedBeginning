@@ -22,7 +22,6 @@ public final class CCBClient extends ConfigBase {
     }
 
     public static final class EquipmentRendering extends ConfigBase {
-        public final ConfigBool enableCannonFovZoom = b(true, "enable_cannon_fov_zoom", "Narrow the field of view while charging an Airtight Cannon. Disabling this option leaves charging and firing behavior unchanged.");
         public final ConfigBool showChestplateFirstPersonArm = b(true, "show_chestplate_first_person_arm", "Show the player's arm in first person while wearing an Airtight Chestplate.");
 
         @Override

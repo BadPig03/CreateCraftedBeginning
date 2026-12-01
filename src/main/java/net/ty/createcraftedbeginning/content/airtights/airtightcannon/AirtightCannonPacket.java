@@ -8,7 +8,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -19,23 +18,15 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightCannonPacket extends ShootGadgetPacket {
-    public static final StreamCodec<RegistryFriendlyByteBuf, AirtightCannonPacket> STREAM_CODEC = StreamCodec.composite(CatnipStreamCodecs.VEC3, packet -> packet.location, CatnipStreamCodecs.VEC3, packet -> packet.motion, ItemStack.OPTIONAL_STREAM_CODEC, packet -> packet.item, CatnipStreamCodecs.HAND, packet -> packet.hand, ByteBufCodecs.FLOAT, packet -> packet.pitch, ByteBufCodecs.BOOL, packet -> packet.self, AirtightCannonPacket::new);
+    public static final StreamCodec<RegistryFriendlyByteBuf, AirtightCannonPacket> STREAM_CODEC = StreamCodec.composite(CatnipStreamCodecs.VEC3, packet -> packet.location, CatnipStreamCodecs.HAND, packet -> packet.hand, ByteBufCodecs.BOOL, packet -> packet.self, AirtightCannonPacket::new);
 
-    private final float pitch;
-    private final Vec3 motion;
-    private final ItemStack item;
-
-    AirtightCannonPacket(Vec3 location, Vec3 motion, ItemStack item, InteractionHand hand, float pitch, boolean isSelf) {
+    AirtightCannonPacket(Vec3 location, InteractionHand hand, boolean isSelf) {
         super(location, hand, isSelf);
-        this.motion = motion;
-        this.item = item;
-        this.pitch = pitch;
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
     protected void handleAdditional() {
-        AirtightCannonRenderHandler.INSTANCE.beforeShoot(pitch, location, motion, item);
     }
 
     @Override

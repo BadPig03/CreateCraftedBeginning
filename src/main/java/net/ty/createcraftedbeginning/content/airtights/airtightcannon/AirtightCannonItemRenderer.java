@@ -110,31 +110,16 @@ public class AirtightCannonItemRenderer extends CustomRenderedItemModelRenderer 
     @Override
     protected void render(ItemStack cannon, CustomRenderedItemModel model, PartialItemModelRenderer renderer, ItemDisplayContext transformType, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         renderer.render(model.getOriginalModel(), light);
+        renderer.render(CCBPartialModels.AIRTIGHT_CANNON_BARREL.get(), light);
         LocalPlayer player = Minecraft.getInstance().player;
-        if (player == null) {
-            return;
-        }
-
-        boolean isInMainHand = player.getMainHandItem() == cannon;
-        boolean isInOffHand = player.getOffhandItem() == cannon;
-        if (!isInMainHand && !isInOffHand) {
-            renderer.render(CCBPartialModels.AIRTIGHT_CANNON_BARREL.get(), light);
+        if (player == null || player.getMainHandItem() != cannon && player.getOffhandItem() != cannon) {
             renderer.render(CCBPartialModels.AIRTIGHT_CANNON_PISTON_LEFT.get(), light);
             renderer.render(CCBPartialModels.AIRTIGHT_CANNON_PISTON_RIGHT.get(), light);
             return;
         }
 
         float partialTick = AnimationTickHolder.getPartialTicks();
-        boolean isUsing = player.getUseItem() == cannon;
-        int useTime = isUsing ? cannon.getUseDuration(player) - player.getUseItemRemainingTicks() : 0;
-        float chargeTime = useTime + (isUsing ? partialTick : 0);
-        float barrelOffset = Mth.clamp(chargeTime / AirtightCannonCharge.getEfficientUseTime(cannon), 0.0F, 2) / 10;
-
-        poseStack.pushPose();
-        poseStack.translate(0, 0, barrelOffset);
-        renderer.render(CCBPartialModels.AIRTIGHT_CANNON_BARREL.get(), light);
-        poseStack.popPose();
-
+        boolean isInMainHand = player.getMainHandItem() == cannon;
         boolean isLeftHanded = player.getMainArm() == HumanoidArm.LEFT;
         float pistonAnimation = AirtightCannonRenderHandler.INSTANCE.getAnimation(isInMainHand ^ isLeftHanded, partialTick);
         float pistonOffset = Mth.clamp(pistonAnimation * 2, 0.0F, 1.0F) / 8;

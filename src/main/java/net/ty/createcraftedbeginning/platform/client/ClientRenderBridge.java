@@ -4,7 +4,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.phys.AABB;
@@ -31,10 +30,6 @@ public final class ClientRenderBridge {
         return service.addAlignedTooltipBars(tooltip, indent, labels, bars);
     }
 
-    public static void dontAnimateAirtightCannon(InteractionHand hand) {
-        service.dontAnimateAirtightCannon(hand);
-    }
-
     public static void showPlacementBounds(BlockPlaceContext context, String outlineId, BlockPos placementPos, AABB bounds) {
         Player player = context.getPlayer();
         if (player == null) {
@@ -59,9 +54,6 @@ public final class ClientRenderBridge {
     public interface Service {
         default boolean addAlignedTooltipBars(List<Component> tooltip, int indent, List<? extends Component> labels, List<? extends Component> bars) {
             return false;
-        }
-
-        default void dontAnimateAirtightCannon(InteractionHand hand) {
         }
 
         default void showPlacementBounds(Player player, String outlineId, BlockPos placementPos, AABB bounds, String warningKey) {

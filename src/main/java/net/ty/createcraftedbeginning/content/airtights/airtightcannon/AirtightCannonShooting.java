@@ -1,16 +1,19 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightcannon;
 
+import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.content.equipment.zapper.ShootableGadgetItemMethods;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Holder;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
@@ -35,21 +38,23 @@ import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightCannonShooting {
-    private static final int SHOT_COOLDOWN = 15;
-    private static final float POWER_MULTIPLIER_PER_LEVEL = 0.125F;
+    private static final int BASE_COOLDOWN = 20;
+    private static final int COOLDOWN_REDUCTION_PER_LEVEL = 3;
+    private static final float POWER_MULTIPLIER_PER_LEVEL = 0.2F;
 
     private AirtightCannonShooting() {
     }
 
-    static void fireFlares(Level level, Player player, ItemStack flareStack, double chargedRatio) {
+    static boolean fireFlares(Level level, Player player, InteractionHand hand, ItemStack flareStack) {
         if (!(level instanceof ServerLevel serverLevel) || !(flareStack.getItem() instanceof WeatherFlare flare)) {
-            return;
+            return false;
         }
 
         Vec3 lookDirection = player.getLookAngle().normalize();
@@ -59,60 +64,57 @@ final class AirtightCannonShooting {
             WeatherFlareHandler handler = WeatherFlareHandlers.resolve(serverLevel.dimension());
             if (handler == null) {
                 GasInteractionFeedback.sendWarningFeedback(player, "gui.airtight_cannon.weather_dimension_unsupported");
-                return;
+                return false;
             }
 
             if (!handler.supports(serverLevel, barrelPos, effect)) {
                 GasInteractionFeedback.sendWarningFeedback(player, "gui.airtight_cannon.weather_effect_unsupported");
-                return;
+                return false;
             }
         }
 
-        InteractionHand hand = player.getUsedItemHand();
         ItemStack cannon = player.getItemInHand(hand);
-        Optional<ShotFuel> fuel = findShotFuel(player, chargedRatio, 1);
+        Optional<AffordableFuel> fuel = findShotFuel(player, 1);
         if (fuel.isEmpty()) {
-            return;
+            return false;
         }
 
-        int infinityLevel = AirtightCannonCharge.getEnchantmentLevel(cannon, Enchantments.INFINITY);
+        int infinityLevel = getEnchantmentLevel(cannon, Enchantments.INFINITY);
         boolean copied = player.hasInfiniteMaterials() || infinityLevel > 0;
-        Vec3 flareMotion = lookDirection.scale((float) chargedRatio);
 
         if (!commitShot(player, fuel.get(), projectiles -> {
             WeatherFlareProjectileEntity flareProjectile = new WeatherFlareProjectileEntity(level, flareStack, barrelPos.y);
             projectiles.add(flareProjectile);
             flareProjectile.setPos(barrelPos);
             flareProjectile.setOwner(player);
-            flareProjectile.setDeltaMovement(flareMotion);
+            flareProjectile.setDeltaMovement(lookDirection);
             flareProjectile.setCopied(copied);
             return level.addFreshEntity(flareProjectile);
         })) {
-            return;
+            return false;
         }
 
         if (!copied) {
             flareStack.shrink(1);
         }
 
-        finishShot(player, cannon, hand, barrelPos, lookDirection);
+        finishShot(player, cannon, hand, barrelPos);
+        return true;
     }
 
-    static void spawnWindCharges(Level level, Player player, double chargedRatio) {
-        InteractionHand hand = player.getUsedItemHand();
+    static boolean spawnWindCharges(Level level, Player player, InteractionHand hand) {
         ItemStack cannon = player.getItemInHand(hand);
-        int windChargeCount = 2 * AirtightCannonCharge.getEnchantmentLevel(cannon, Enchantments.MULTISHOT) + 1;
-        Optional<ShotFuel> fuel = findShotFuel(player, chargedRatio, windChargeCount);
+        int windChargeCount = 2 * getEnchantmentLevel(cannon, Enchantments.MULTISHOT) + 1;
+        Optional<AffordableFuel> fuel = findShotFuel(player, windChargeCount);
         if (fuel.isEmpty()) {
-            return;
+            return false;
         }
 
-        ShotFuel selectedFuel = fuel.get();
-        int punchLevel = AirtightCannonCharge.getEnchantmentLevel(cannon, Enchantments.PUNCH);
-        int powerLevel = AirtightCannonCharge.getEnchantmentLevel(cannon, Enchantments.POWER);
-        boolean hasFlame = AirtightCannonCharge.getEnchantmentLevel(cannon, Enchantments.FLAME) > 0;
-        float powerMultiplier = 1 + powerLevel * POWER_MULTIPLIER_PER_LEVEL;
-        float effectMultiplier = (float) chargedRatio * powerMultiplier;
+        AffordableFuel selectedFuel = fuel.get();
+        int punchLevel = getEnchantmentLevel(cannon, Enchantments.PUNCH);
+        int powerLevel = getEnchantmentLevel(cannon, Enchantments.POWER);
+        boolean hasFlame = getEnchantmentLevel(cannon, Enchantments.FLAME) > 0;
+        float effectMultiplier = 1 + powerLevel * POWER_MULTIPLIER_PER_LEVEL;
         float knockbackMultiplier = 0.1F + punchLevel * 0.25F;
 
         Vec3 lookDirection = player.getLookAngle().normalize();
@@ -146,67 +148,65 @@ final class AirtightCannonShooting {
             }
             return true;
         })) {
-            return;
+            return false;
         }
 
-        finishShot(player, cannon, hand, barrelPos, lookDirection);
+        finishShot(player, cannon, hand, barrelPos);
+        return true;
     }
 
-    private static double getRawGasConsumption(double chargedRatio, int projectileCount) {
-        double chargeConsumptionMultiplier = chargedRatio >= 1 ? chargedRatio * chargedRatio : Math.sqrt(chargedRatio);
-        int perShotConsumption = CCBConfig.server().equipment.airtightCannon.gasPerShot.get();
-        return (double) perShotConsumption * projectileCount * chargeConsumptionMultiplier;
-    }
-
-    private static Optional<ShotFuel> resolveShotFuel(Player player, double chargedRatio, int projectileCount) {
+    private static Optional<AffordableFuel> resolveShotFuel(Player player, int projectileCount) {
         Gas selectedGas = CanisterContainerClients.getStoredGasType(player);
         if (selectedGas.isEmpty()) {
             return Optional.empty();
         }
 
-        double rawGasConsumption = getRawGasConsumption(chargedRatio, projectileCount);
-        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableFuel(player, selectedGas, context -> {
+        double rawGasConsumption = (double) CCBConfig.server().equipment.airtightCannon.gasPerShot.get() * projectileCount;
+        return CanisterContainerConsumers.findAffordableFuel(player, selectedGas, context -> {
             AirtightCannonHandler cannonHandler = AirtightCannonHandlers.resolveForEquipment(context.gasType());
             return rawGasConsumption * cannonHandler.getGasConsumptionMultiplier();
         });
-        return affordableFuel.map(ShotFuel::new);
     }
 
-    private static Optional<ShotFuel> findShotFuel(Player player, double chargedRatio, int projectileCount) {
-        Optional<ShotFuel> fuel = resolveShotFuel(player, chargedRatio, projectileCount);
+    private static Optional<AffordableFuel> findShotFuel(Player player, int projectileCount) {
+        Optional<AffordableFuel> fuel = resolveShotFuel(player, projectileCount);
         if (fuel.isEmpty()) {
             GasInteractionFeedback.sendInsufficientGasWarning(player, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
-            return Optional.empty();
         }
 
         return fuel;
     }
 
-    private static boolean commitShot(Player player, ShotFuel fuel, Predicate<List<Entity>> spawn) {
+    private static boolean commitShot(Player player, AffordableFuel fuel, Predicate<List<Entity>> spawn) {
         List<Entity> projectiles = new ArrayList<>();
         TransactionParticipant<Boolean> operation = ResourceTransaction.participant(() -> true, () -> Boolean.TRUE, () -> spawn.test(projectiles), ignored -> projectiles.forEach(Entity::discard));
-        if (CanisterContainerConsumers.executeWithFuel(player, fuel.fuel(), operation)) {
+        if (CanisterContainerConsumers.executeWithFuel(player, fuel, operation)) {
             return true;
         }
 
         if (projectiles.isEmpty()) {
-            GasInteractionFeedback.sendInsufficientGasWarning(player, fuel.fuel().gasContent());
+            GasInteractionFeedback.sendInsufficientGasWarning(player, fuel.gasContent());
         }
         return false;
     }
 
-    private static void finishShot(Player player, ItemStack cannon, InteractionHand hand, Vec3 barrelPos, Vec3 lookDirection) {
-        ShootableGadgetItemMethods.applyCooldown(player, cannon, hand, stack -> stack.getItem() instanceof AirtightCannonItem, SHOT_COOLDOWN);
-        ShootableGadgetItemMethods.sendPackets(player, isSelf -> new AirtightCannonPacket(barrelPos, lookDirection, ItemStack.EMPTY, hand, 1, isSelf));
+    private static void finishShot(Player player, ItemStack cannon, InteractionHand hand, Vec3 barrelPos) {
+        int cooldown = BASE_COOLDOWN - COOLDOWN_REDUCTION_PER_LEVEL * getEnchantmentLevel(cannon, Enchantments.QUICK_CHARGE);
+        ItemStack other = hand == InteractionHand.MAIN_HAND ? player.getOffhandItem() : player.getMainHandItem();
+        if (other.is(cannon.getItem())) {
+            cooldown = cooldown * 2 / 3;
+            if (hand == InteractionHand.MAIN_HAND) {
+                cannon.set(AllDataComponents.SHAPER_SWAP, true);
+            }
+            else {
+                other.remove(AllDataComponents.SHAPER_SWAP);
+            }
+        }
+        player.getCooldowns().addCooldown(cannon.getItem(), Math.max(1, cooldown));
+        ShootableGadgetItemMethods.sendPackets(player, isSelf -> new AirtightCannonPacket(barrelPos, hand, isSelf));
     }
 
-    private record ShotFuel(AffordableFuel fuel) {
-        private Gas gasType() {
-            return fuel.gasType();
-        }
-
-        private long sourcePressurePa() {
-            return fuel.sourcePressurePa();
-        }
+    private static int getEnchantmentLevel(ItemStack cannon, ResourceKey<Enchantment> enchantment) {
+        return cannon.getTagEnchantments().entrySet().stream().filter(entry -> entry.getKey().is(enchantment)).findFirst().map(Entry::getValue).orElse(0);
     }
 }

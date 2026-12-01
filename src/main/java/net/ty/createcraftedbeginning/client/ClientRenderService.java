@@ -9,7 +9,6 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -18,7 +17,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseArea;
 import net.ty.createcraftedbeginning.client.gui.TooltipBarAlignment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.airtightcannon.AirtightCannonRenderHandler;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.flow.GasIntakeArea;
 import net.ty.createcraftedbeginning.gas.visual.GasAreaOutline;
@@ -39,11 +37,6 @@ public final class ClientRenderService implements Service {
     public boolean addAlignedTooltipBars(List<Component> tooltip, int indent, List<? extends Component> labels, List<? extends Component> bars) {
         TooltipBarAlignment.addAlignedBars(tooltip, indent, labels, bars);
         return true;
-    }
-
-    @Override
-    public void dontAnimateAirtightCannon(InteractionHand hand) {
-        AirtightCannonRenderHandler.INSTANCE.dontAnimateItem(hand);
     }
 
     @Override
