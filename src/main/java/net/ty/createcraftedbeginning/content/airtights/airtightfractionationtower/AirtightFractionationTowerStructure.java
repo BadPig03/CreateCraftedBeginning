@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,7 +15,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTank
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Nullable;
@@ -38,7 +38,9 @@ final class AirtightFractionationTowerStructure {
     private AirtightFractionationTowerStructure() {
     }
 
-    static @Nullable AssemblyFailure assemble(Level level, BlockPos clickedPos, Player player) {
+    static @Nullable AssemblyFailure assemble(UseOnContext context, Player player) {
+        Level level = context.getLevel();
+        BlockPos clickedPos = context.getClickedPos();
         if (!player.mayBuild() || !level.mayInteract(player, clickedPos)) {
             return new AssemblyFailure(clickedPos, clickedPos, null, true);
         }
@@ -135,15 +137,12 @@ final class AirtightFractionationTowerStructure {
             }
         }
 
-        if (!new ResourceTransaction().add(new AirtightFractionationTowerAssembly(level, tanks, origin, height)).commit()) {
+        AirtightFractionationTowerAssembly assembly = new AirtightFractionationTowerAssembly(level, tanks, origin, height);
+        if (!new ResourceTransaction().add(assembly).commit()) {
             return new AssemblyFailure(origin, end, INVALID_STRUCTURE, false);
         }
-        CCBAdvancements.MATTER_DECONSTRUCTION.awardTo(player);
-        if (height != AirtightFractionationTowerBlock.MAX_HEIGHT) {
-            return null;
-        }
 
-        CCBAdvancements.HIGH_PRECISION_CHIMNEY.awardTo(player);
+        AirtightFractionationTowerPlacement.assembled(context, player, assembly);
         return null;
     }
 
@@ -154,7 +153,6 @@ final class AirtightFractionationTowerStructure {
         }
 
         int height = removedTower.getHeight();
-        List<BlockPos> remaining = new ArrayList<>();
         BlockPos end = origin.offset(2, height - 1, 2);
         int minChunkX = SectionPos.blockToSectionCoord(origin.getX());
         int maxChunkX = SectionPos.blockToSectionCoord(end.getX());
@@ -165,18 +163,31 @@ final class AirtightFractionationTowerStructure {
                 level.getChunk(chunkX, chunkZ);
             }
         }
-        List<GasReleaseRequest> gasReleases = new ArrayList<>(removedTower.getInventory().dropItemsAndCollectGasReleases(level, removedPos));
-        removedTower.clearStructure();
+        List<AirtightFractionationTowerBlockEntity> members = new ArrayList<>();
+        members.add(removedTower);
         for (BlockPos pos : BlockPos.betweenClosed(origin, end)) {
-            if (pos.equals(removedPos) || !(level.getBlockEntity(pos) instanceof AirtightFractionationTowerBlockEntity tower) || !origin.equals(tower.getOrigin())) {
+            if (pos.equals(removedPos) || !(level.getBlockEntity(pos) instanceof AirtightFractionationTowerBlockEntity tower) || !origin.equals(tower.getOrigin()) || height != tower.getHeight()) {
                 continue;
             }
 
-            gasReleases.addAll(tower.getInventory().dropItemsAndCollectGasReleases(level, removedPos));
-            tower.clearStructure();
-            remaining.add(pos.immutable());
+            members.add(tower);
         }
-        for (BlockPos pos : remaining) {
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            member.loadStructure(null, 0);
+        }
+        List<GasReleaseRequest> gasReleases = new ArrayList<>();
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            AirtightFractionationTowerInventory inventory = member.getInventory();
+            gasReleases.addAll(inventory.dropItemsAndCollectGasReleases(level, removedPos));
+            inventory.clear();
+            member.invalidateCapabilities();
+        }
+        for (AirtightFractionationTowerBlockEntity member : members) {
+            BlockPos pos = member.getBlockPos();
+            if (member == removedTower || level.getBlockEntity(pos) != member) {
+                continue;
+            }
+
             level.setBlock(pos, CCBBlocks.AIRTIGHT_TANK_BLOCK.getDefaultState(), Block.UPDATE_ALL);
         }
         Block.popResource(level, removedPos, new ItemStack(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL.get()));

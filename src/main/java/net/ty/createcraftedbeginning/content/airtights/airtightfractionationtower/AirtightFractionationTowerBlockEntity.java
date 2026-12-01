@@ -299,13 +299,6 @@ public final class AirtightFractionationTowerBlockEntity extends SmartBlockEntit
         }
     }
 
-    void clearStructure() {
-        inventory.clear();
-        invalidateLayerCapabilities();
-        loadStructure(null, 0);
-        setChanged();
-    }
-
     void loadStructure(@Nullable BlockPos origin, int height) {
         this.origin = null;
         this.height = 0;

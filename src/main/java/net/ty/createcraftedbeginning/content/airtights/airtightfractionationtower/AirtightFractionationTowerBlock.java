@@ -85,6 +85,11 @@ public final class AirtightFractionationTowerBlock extends Block implements IBE<
 
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (moving && newState.is(CCBBlocks.AIRTIGHT_TANK_BLOCK.get()) && AirtightFractionationTowerAssembly.isRestoringBlock(level, pos)) {
+            level.getChunkAt(pos).removeBlockEntity(pos);
+            return;
+        }
+
         if (!moving && !state.is(newState.getBlock()) && !level.isClientSide && level.getBlockEntity(pos) instanceof AirtightFractionationTowerBlockEntity tower) {
             AirtightFractionationTowerStructure.disassemble(level, pos, tower);
         }

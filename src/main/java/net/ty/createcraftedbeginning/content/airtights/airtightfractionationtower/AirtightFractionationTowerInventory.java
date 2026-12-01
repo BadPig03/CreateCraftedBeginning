@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.airtightfractionationtow
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
 import com.simibubi.create.foundation.item.ItemHelper;
 import com.simibubi.create.foundation.item.SmartInventory;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -12,9 +13,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
@@ -25,6 +28,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.config.CCBMachines.AirtightFractionationTower;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
+import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour.InternalGasHandler;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.recipe.FractionationTowerCraftPlanner;
 import net.ty.createcraftedbeginning.recipe.FractionationTowerOutput;
@@ -46,6 +50,7 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
     public static final String COMPOUND_KEY_LAYER_FLUID_TANKS = "LayerFluidTanks";
     @Internal
     public static final String COMPOUND_KEY_LAYER_GAS_TANKS = "LayerGasTanks";
+    private static final String COMPOUND_KEY_SIZE = "Size";
     private static final int MAX_SAVED_SLOTS = 64;
 
     private static final BehaviourType<AirtightFractionationTowerInventory> TYPE = new BehaviourType<>();
@@ -68,7 +73,7 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
 
     private final AirtightFractionationTowerBlockEntity owner;
     private @Nullable StorageSize size;
-    private @Nullable SmartInventory items;
+    private @Nullable LayerItems items;
     private @Nullable SmartFluidTankBehaviour fluids;
     private @Nullable SmartGasTankBehaviour gases;
     private boolean initialized;
@@ -114,7 +119,9 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
 
         configure(loadedSize);
         if (items != null) {
-            items.deserializeNBT(provider, inventoryTag.getCompound(COMPOUND_KEY_ITEMS));
+            CompoundTag itemTag = inventoryTag.getCompound(COMPOUND_KEY_ITEMS).copy();
+            itemTag.putInt(COMPOUND_KEY_SIZE, loadedSize.itemSlots());
+            items.deserializeNBT(provider, itemTag);
         }
         if (fluids != null) {
             fluids.read(inventoryTag, provider, clientPacket);
@@ -169,16 +176,22 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
             return false;
         }
 
-        FractionationTowerCraftPlanner planner = new FractionationTowerCraftPlanner(items, fluids.getCapability(), gases.getCapability());
-        items.allowInsertion();
-        fluids.allowInsertion();
-        gases.allowInsertion();
-        try {
-            return planner.transferOutput(output, simulate);
+        ItemStack item = output.item();
+        if (!item.isEmpty()) {
+            return items.insertProduct(item, simulate);
         }
-        finally {
-            updateInsertionPermissions();
+
+        FluidStack fluid = output.fluid();
+        if (!fluid.isEmpty()) {
+            InternalFluidHandler handler = (InternalFluidHandler) fluids.getCapability();
+            FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
+            return handler.forceFill(fluid, action) == fluid.getAmount();
         }
+
+        GasStack gas = output.gas();
+        InternalGasHandler handler = (InternalGasHandler) gases.getCapability();
+        GasAction action = simulate ? GasAction.SIMULATE : GasAction.EXECUTE;
+        return !gas.isEmpty() && handler.forceFill(gas, action) == gas.getAmount();
     }
 
     void restore(Provider provider, Snapshot snapshot) {
@@ -297,7 +310,7 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
 
         clear();
         size = newSize;
-        items = new SmartInventory(newSize.itemSlots(), owner);
+        items = new LayerItems(newSize.itemSlots(), owner);
         fluids = new SmartFluidTankBehaviour(FLUID_TYPE, owner, newSize.fluidTanks(), newSize.fluidCapacity(), true).whenFluidUpdates(owner::setChanged);
         gases = new SmartGasTankBehaviour(GAS_TYPE, owner, newSize.gasTanks(), newSize.gasVolume(), GasPressureLimits.HARD_PRESSURE_PA, true).whenTankUpdates(owner::setChanged);
         updateInsertionPermissions();
@@ -323,6 +336,16 @@ public final class AirtightFractionationTowerInventory extends BlockEntityBehavi
     }
 
     record Snapshot(List<ItemStack> items, FluidTankSnapshot fluids, GasTankSnapshot gases) {}
+
+    private static final class LayerItems extends SmartInventory {
+        private LayerItems(int slots, AirtightFractionationTowerBlockEntity owner) {
+            super(slots, owner);
+        }
+
+        private boolean insertProduct(ItemStack stack, boolean simulate) {
+            return ItemHandlerHelper.insertItemStacked(inv, stack, simulate).isEmpty();
+        }
+    }
 
     private record StorageSize(int itemSlots, int fluidTanks, int gasTanks, int fluidCapacity, long gasVolume) {
         private boolean isValid() {

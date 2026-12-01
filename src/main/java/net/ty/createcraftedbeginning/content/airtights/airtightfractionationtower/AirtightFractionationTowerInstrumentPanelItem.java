@@ -32,7 +32,7 @@ public final class AirtightFractionationTowerInstrumentPanelItem extends Item {
             return InteractionResult.SUCCESS;
         }
 
-        AssemblyFailure failure = AirtightFractionationTowerStructure.assemble(level, context.getClickedPos(), player);
+        AssemblyFailure failure = AirtightFractionationTowerStructure.assemble(context, player);
         if (failure != null) {
             if (failure.failed()) {
                 return InteractionResult.FAIL;
@@ -46,7 +46,7 @@ public final class AirtightFractionationTowerInstrumentPanelItem extends Item {
         }
 
         if (!player.isCreative()) {
-            context.getItemInHand().shrink(1);
+            AirtightFractionationTowerPlacement.consumePanel(context);
         }
         return InteractionResult.CONSUME;
     }

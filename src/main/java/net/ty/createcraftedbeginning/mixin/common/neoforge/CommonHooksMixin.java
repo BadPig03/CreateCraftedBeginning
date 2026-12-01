@@ -2,39 +2,47 @@ package net.ty.createcraftedbeginning.mixin.common.neoforge;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerInstrumentPanelItem;
+import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerPlacement;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(value = CommonHooks.class, remap = false)
 public abstract class CommonHooksMixin {
     @WrapMethod(method = "onPlaceItemIntoWorld")
-    private static InteractionResult ccb$onPlaceItemIntoWorld(UseOnContext context, Operation<InteractionResult> original) {
+    private static InteractionResult ccb$onPlaceItemIntoWorld$panel(UseOnContext context, Operation<InteractionResult> original) {
         if (!(context.getItemInHand().getItem() instanceof AirtightFractionationTowerInstrumentPanelItem)) {
             return original.call(context);
         }
 
-        Level level = context.getLevel();
-        boolean capturing = level.captureBlockSnapshots;
-        List<BlockSnapshot> outerSnapshots = List.copyOf(level.capturedBlockSnapshots);
-        try {
-            return original.call(context);
-        }
-        catch (RuntimeException | Error failure) {
-            level.captureBlockSnapshots = capturing;
-            level.capturedBlockSnapshots.clear();
-            level.capturedBlockSnapshots.addAll(outerSnapshots);
-            throw failure;
-        }
+        return AirtightFractionationTowerPlacement.usePanel(context, () -> original.call(context));
+    }
+
+    @WrapOperation(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/neoforged/neoforge/common/util/BlockSnapshot;restore(I)Z"))
+    private static boolean ccb$onPlaceItemIntoWorld$restore(BlockSnapshot snapshot, int flags, Operation<Boolean> original, @Local(argsOnly = true) UseOnContext context) {
+        return AirtightFractionationTowerPlacement.ownsRestore(context, snapshot) || original.call(snapshot, flags);
+    }
+
+    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 0, shift = At.Shift.AFTER))
+    private static void ccb$onPlaceItemIntoWorld$restoreEventCount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        AirtightFractionationTowerPlacement.useEventCount(context, true);
+    }
+
+    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 1, shift = At.Shift.AFTER))
+    private static void ccb$onPlaceItemIntoWorld$applyAcceptedCount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
+        AirtightFractionationTowerPlacement.useEventCount(context, false);
     }
 }

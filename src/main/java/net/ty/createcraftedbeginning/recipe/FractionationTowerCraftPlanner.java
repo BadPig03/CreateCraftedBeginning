@@ -6,9 +6,6 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.ty.createcraftedbeginning.api.gas.GasAction;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
@@ -40,23 +37,6 @@ public final class FractionationTowerCraftPlanner {
         }
 
         return Optional.of(new InputPlan(items, fluids, gasPlan.get(), itemAmounts, fluidAmounts));
-    }
-
-    public boolean transferOutput(FractionationTowerOutput output, boolean simulate) {
-        ItemStack item = output.item();
-        if (!item.isEmpty()) {
-            return ItemHandlerHelper.insertItemStacked(items, item, simulate).isEmpty();
-        }
-
-        FluidStack fluid = output.fluid();
-        if (!fluid.isEmpty()) {
-            FluidAction action = simulate ? FluidAction.SIMULATE : FluidAction.EXECUTE;
-            return fluids.fill(fluid, action) == fluid.getAmount();
-        }
-
-        GasStack gas = output.gas();
-        GasAction action = simulate ? GasAction.SIMULATE : GasAction.EXECUTE;
-        return !gas.isEmpty() && gases.fill(gas, action) == gas.getAmount();
     }
 
     public static final class InputPlan {
