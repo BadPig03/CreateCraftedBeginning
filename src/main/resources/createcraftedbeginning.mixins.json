@@ -13,6 +13,7 @@
     "common.accessor.ContraptionAccessor",
     "common.accessor.ControlledContraptionEntityAccessor",
     "common.accessor.DimensionDataStorageAccessor",
+    "common.accessor.FactoryPanelConfigurationPacketAccessor",
     "common.accessor.HoglinAccessor",
     "common.accessor.LevelChunkAccessor",
     "common.accessor.PotionMixingRecipesAccessor",

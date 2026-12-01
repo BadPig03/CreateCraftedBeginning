@@ -11,6 +11,7 @@ import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBloc
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -33,6 +34,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -63,7 +65,7 @@ public class GasFactoryGaugeBlock extends FactoryPanelBlock {
         }
 
         PanelSlot targetedSlot = getTargetedSlot(pos, state, context.getClickLocation());
-        if (level.isClientSide) {
+        if (!(level instanceof ServerLevel server)) {
             return InteractionResult.SUCCESS;
         }
 
@@ -75,17 +77,31 @@ public class GasFactoryGaugeBlock extends FactoryPanelBlock {
 
             BreakEvent breakEvent = new BreakEvent(level, pos, level.getBlockState(pos), player);
             NeoForge.EVENT_BUS.post(breakEvent);
-            if (breakEvent.isCanceled() || !blockEntity.removePanel(targetedSlot)) {
+            if (breakEvent.isCanceled() || level.getBlockState(pos) != state || level.getBlockEntity(pos) != blockEntity || blockEntity.panels.get(targetedSlot) != panelBehaviour || !panelBehaviour.isActive()) {
                 return InteractionResult.SUCCESS;
             }
 
-            if (!player.isCreative()) {
-                player.getInventory().placeItemBackInInventory(new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK.asItem()));
+            Runnable returnPanel = () -> {
+                if (!player.isCreative()) {
+                    player.getInventory().placeItemBackInInventory(new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK.asItem()));
+                }
+                IWrenchable.playRemoveSound(level, pos);
+            };
+            if (blockEntity.activePanels() == 1) {
+                if (!WrenchRemoval.remove(context, server, returnPanel)) {
+                    return InteractionResult.FAIL;
+                }
+
+                return InteractionResult.SUCCESS;
             }
-            IWrenchable.playRemoveSound(level, pos);
-            if (blockEntity.activePanels() == 0) {
-                level.destroyBlock(pos, false);
-            }
+
+            WrenchRemoval.afterUse(context, () -> {
+                if (level.getBlockEntity(pos) != blockEntity || blockEntity.panels.get(targetedSlot) != panelBehaviour || blockEntity.activePanels() < 2 || !blockEntity.removePanel(targetedSlot)) {
+                    return;
+                }
+
+                returnPanel.run();
+            });
             return InteractionResult.SUCCESS;
         });
     }

@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeAttachment.Detection;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
@@ -83,6 +84,39 @@ public class GasFactoryGaugeBlockEntity extends FactoryPanelBlockEntity {
 
     @Override
     public void destroy() {
+        if (level == null) {
+            destroyPanels();
+            return;
+        }
+
+        WrenchRemoval.afterBlockRemoval(level, worldPosition, this::destroyPanels);
+    }
+
+    @Override
+    public void remove() {
+        if (level == null) {
+            super.remove();
+            return;
+        }
+
+        WrenchRemoval.afterBlockRemoval(level, worldPosition, super::remove);
+    }
+
+    @Override
+    public boolean addPanel(PanelSlot slot, UUID frequency) {
+        FactoryPanelBehaviour previous = panels.get(slot);
+        if (previous == null || previous.isActive()) {
+            return super.addPanel(slot, frequency);
+        }
+
+        GasFactoryGaugeBehaviour behaviour = new GasFactoryGaugeBehaviour(this, slot);
+        removeBehaviour(previous.getType());
+        panels.put(slot, behaviour);
+        attachBehaviourLate(behaviour);
+        return super.addPanel(slot, frequency);
+    }
+
+    private void destroyPanels() {
         forEachBehaviour(BlockEntityBehaviour::destroy);
         int panelCount = activePanels();
         if (panelCount <= 1 || level == null) {
@@ -90,19 +124,5 @@ public class GasFactoryGaugeBlockEntity extends FactoryPanelBlockEntity {
         }
 
         Block.popResource(level, worldPosition, new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK, panelCount - 1));
-    }
-
-    @Override
-    public boolean addPanel(PanelSlot slot, UUID frequency) {
-        FactoryPanelBehaviour currentBehaviour = panels.get(slot);
-        if (currentBehaviour == null || currentBehaviour.isActive() || currentBehaviour instanceof GasFactoryGaugeBehaviour) {
-            return super.addPanel(slot, frequency);
-        }
-
-        GasFactoryGaugeBehaviour replacementBehaviour = new GasFactoryGaugeBehaviour(this, slot);
-        removeBehaviour(currentBehaviour.getType());
-        attachBehaviourLate(replacementBehaviour);
-        panels.put(slot, replacementBehaviour);
-        return super.addPanel(slot, frequency);
     }
 }

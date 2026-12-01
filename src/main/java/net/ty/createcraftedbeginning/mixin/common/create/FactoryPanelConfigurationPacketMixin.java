@@ -6,6 +6,8 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConfigurat
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ServerPlayer;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeConfiguration;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -28,8 +30,13 @@ public abstract class FactoryPanelConfigurationPacketMixin {
     @Final
     private FactoryPanelPosition position;
 
-    @Inject(method = "applySettings", at = @At("HEAD"))
+    @Inject(method = "applySettings", at = @At("HEAD"), cancellable = true)
     private void ccb$applySettings$head(ServerPlayer player, FactoryPanelBlockEntity blockEntity, CallbackInfo callback) {
+        if (blockEntity instanceof GasFactoryGaugeBlockEntity && (!(blockEntity.panels.get(position.slot()) instanceof GasFactoryGaugeBehaviour gauge) || !gauge.mayInteract(player))) {
+            callback.cancel();
+            return;
+        }
+
         GasFactoryGaugeConfiguration.sanitizeInputs(blockEntity, inputAmounts);
     }
 

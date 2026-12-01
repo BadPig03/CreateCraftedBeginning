@@ -7,11 +7,13 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.Pane
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelEffectPacket;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
+import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
 import com.simibubi.create.content.logistics.packagerLink.RequestPromise;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
+import com.simibubi.create.foundation.utility.CreateLang;
 import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -43,6 +45,7 @@ import net.ty.createcraftedbeginning.registry.CCBBlocks;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -51,6 +54,8 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
     private static final int[] ROW_MULTIPLIERS = {1, 10, 100, 1000, 10000};
 
     public static final int MAX_TARGET_AMOUNT = BOARD_MAX_VALUE * ROW_MULTIPLIERS[ROW_MULTIPLIERS.length - 1];
+
+    private UUID configurationId = UUID.randomUUID();
 
     GasFactoryGaugeBehaviour(GasFactoryGaugeBlockEntity blockEntity, PanelSlot slot) {
         super(blockEntity, slot);
@@ -69,7 +74,7 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
 
     @Override
     public void onShortInteract(Player player, InteractionHand hand, Direction side, BlockHitResult hitResult) {
-        if (!Create.LOGISTICS.mayInteract(network, player)) {
+        if (!mayInteract(player)) {
             player.displayClientMessage(CCBLang.translate("gui.gas_factory_gauge.protected").style(ChatFormatting.RED).component(), true);
             return;
         }
@@ -81,29 +86,27 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             return;
         }
 
-        List<ItemStack> gasTokens = VirtualGasItems.createVirtualItems(heldStack);
-        if (gasTokens.size() != 1) {
-            if (gasTokens.isEmpty()) {
-                player.displayClientMessage(CCBLang.translateDirect("gui.warnings.empty_gas_source", heldStack.getHoverName()).withStyle(ChatFormatting.RED), true);
-            }
-            else {
-                player.displayClientMessage(CCBLang.translateDirect("gui.warnings.requires_single_gas").withStyle(ChatFormatting.RED), true);
-            }
-            AllSoundEvents.DENY.playOnServer(player.level(), player.blockPosition(), 1, 1);
+        if (level.isClientSide() || !selectGas(player, heldStack)) {
             return;
         }
 
-        if (level.isClientSide()) {
-            return;
-        }
-
-        setFilter(gasTokens.getFirst());
         resetTimerSlightly();
+    }
+
+    @Override
+    public boolean mayInteract(Player player) {
+        return isActive() && Create.LOGISTICS.mayInteract(network, player);
     }
 
     @Override
     public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
+        if (clientPacket && isActive()) {
+            CompoundTag panelTag = compoundTag.getCompound(CreateLang.asId(slot.name()));
+            if (panelTag.hasUUID("TaskEditorId")) {
+                configurationId = panelTag.getUUID("TaskEditorId");
+            }
+        }
         activeCraftingArrangement = List.of();
         upTo = true;
         count = Mth.clamp(count, 0, MAX_TARGET_AMOUNT);
@@ -113,6 +116,16 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         }
 
         super.setFilter(ItemStack.EMPTY);
+    }
+
+    @Override
+    public void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        super.write(compoundTag, provider, clientPacket);
+        if (!clientPacket || !isActive()) {
+            return;
+        }
+
+        compoundTag.getCompound(CreateLang.asId(slot.name())).putUUID("TaskEditorId", configurationId);
     }
 
     @Override
@@ -135,6 +148,10 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
 
     @Override
     public void setValueSettings(Player player, ValueSettings settings, boolean ctrlDown) {
+        if (!mayInteract(player)) {
+            return;
+        }
+
         int targetAmount = toGasAmount(settings);
         if (count == targetAmount && upTo) {
             return;
@@ -240,11 +257,16 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         }
 
         GasPackagerBlockEntity packager = gasGauge.getRestockedPackager();
-        if (packager == null || packager.getGasInventoryIdentifier() == null) {
+        if (packager == null) {
             return;
         }
 
-        Result restockResult = GasFactoryGaugeRestockController.request(network, gasToken, packager, count, getPromised(), getLevelInStorage(), recipeAddress);
+        IdentifiedInventory excludedInventory = packager.getIdentifiedGasInventory();
+        if (excludedInventory == null) {
+            return;
+        }
+
+        Result restockResult = GasFactoryGaugeRestockController.request(network, gasToken, excludedInventory, count, getPromised(), getLevelInStorage(), recipeAddress);
         if (restockResult.status() != Status.NONE) {
             sendGasStatus(restockResult.status() == Status.SUCCESS);
         }
@@ -253,6 +275,26 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         }
 
         restockerPromises.add(new RequestPromise(restockResult.promisedGas()));
+    }
+
+    UUID getConfigurationId() {
+        return configurationId;
+    }
+
+    boolean selectGas(Player player, ItemStack source) {
+        List<ItemStack> tokens = VirtualGasItems.createVirtualItems(source);
+        if (tokens.size() == 1) {
+            return setFilter(tokens.getFirst());
+        }
+
+        if (tokens.isEmpty()) {
+            player.displayClientMessage(CCBLang.translateDirect("gui.warnings.empty_gas_source", source.getHoverName()).withStyle(ChatFormatting.RED), true);
+        }
+        else {
+            player.displayClientMessage(CCBLang.translateDirect("gui.warnings.requires_single_gas").withStyle(ChatFormatting.RED), true);
+        }
+        AllSoundEvents.DENY.playOnServer(player.level(), player.blockPosition(), 1, 1);
+        return false;
     }
 
     private void notifyLinkedRedstoneOutputs() {

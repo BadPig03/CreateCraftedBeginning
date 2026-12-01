@@ -1,42 +1,45 @@
 package net.ty.createcraftedbeginning.content.airtights.gasfactorygauge;
 
-import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelPosition;
 import com.simibubi.create.foundation.gui.menu.GhostItemMenu;
-import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
-import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
-import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.ClientScreenBridge;
 import net.ty.createcraftedbeginning.registry.CCBMenuTypes;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
+import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasFactoryGaugeSetGasMenu extends GhostItemMenu<GasFactoryGaugeBehaviour> {
+    private final @Nullable Selection selection;
+
     public GasFactoryGaugeSetGasMenu(int id, Inventory inventory, RegistryFriendlyByteBuf extraData) {
         this(CCBMenuTypes.GAS_FACTORY_GAUGE_SET_GAS_MENU.get(), id, inventory, extraData);
     }
 
     private GasFactoryGaugeSetGasMenu(MenuType<?> type, int id, Inventory inventory, GasFactoryGaugeBehaviour contentHolder) {
         super(type, id, inventory, contentHolder);
+        selection = new Selection(contentHolder.getPanelPosition(), contentHolder.network, contentHolder.getFilter().copy());
     }
 
     private GasFactoryGaugeSetGasMenu(MenuType<?> type, int id, Inventory inventory, RegistryFriendlyByteBuf extraData) {
         super(type, id, inventory, extraData);
+        selection = null;
     }
 
     @Contract("_, _, _ -> new")
@@ -71,26 +74,27 @@ public class GasFactoryGaugeSetGasMenu extends GhostItemMenu<GasFactoryGaugeBeha
     }
 
     @Override
+    public boolean stillValid(Player player) {
+        if (player.level().isClientSide()) {
+            return super.stillValid(player);
+        }
+
+        return selection != null && selection.isCurrent(contentHolder, player);
+    }
+
+    @Override
     protected void saveData(GasFactoryGaugeBehaviour behaviour) {
         ItemStack gasSource = ghostInventory.getStackInSlot(0);
-        if (gasSource.isEmpty()) {
-            behaviour.setFilter(ItemStack.EMPTY);
+        if (gasSource.isEmpty() || selection == null || !selection.isCurrent(behaviour, player) || !behaviour.selectGas(player, gasSource)) {
             return;
         }
 
-        List<ItemStack> gasTokens = VirtualGasItems.createVirtualItems(gasSource);
-        if (gasTokens.size() != 1) {
-            if (gasTokens.isEmpty()) {
-                player.displayClientMessage(CCBLang.translateDirect("gui.warnings.empty_gas_source", gasSource.getHoverName()).withStyle(ChatFormatting.RED), true);
-            }
-            else {
-                player.displayClientMessage(CCBLang.translateDirect("gui.warnings.requires_single_gas").withStyle(ChatFormatting.RED), true);
-            }
-            AllSoundEvents.DENY.playOnServer(player.level(), player.blockPosition(), 1, 1);
-            return;
-        }
-
-        behaviour.setFilter(gasTokens.getFirst());
         player.level().playSound(null, behaviour.getPos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.25F, 0.1F);
+    }
+
+    private record Selection(FactoryPanelPosition position, UUID network, ItemStack initialFilter) {
+        private boolean isCurrent(GasFactoryGaugeBehaviour behaviour, Player player) {
+            return player.level() == behaviour.getWorld() && FactoryPanelBehaviour.at(player.level(), position) == behaviour && network.equals(behaviour.network) && behaviour.mayInteract(player) && ItemStack.matches(initialFilter, behaviour.getFilter());
+        }
     }
 }

@@ -38,6 +38,7 @@ import net.ty.createcraftedbeginning.client.gui.CCBIcons;
 import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestSteps;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonStyles;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestAmounts;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestFormat;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
@@ -50,6 +51,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -57,21 +59,25 @@ import java.util.Optional;
 public class GasFactoryGaugeScreen extends AbstractSimiScreen {
     private final boolean restocker;
     private final GasFactoryGaugeBehaviour behaviour;
+    private final FactoryPanelPosition position;
+    private final UUID configurationId;
 
     private AddressEditBox addressBox;
     private ScrollInput promiseExpiration;
     private boolean sendReset;
     private boolean sendRedstoneReset;
 
-    private BigItemStack outputConfig;
-    private List<BigItemStack> inputConfig;
-    private List<FactoryPanelConnection> connections;
+    private final BigItemStack outputConfig;
+    private final List<InputDraft> inputConfig = new ArrayList<>();
 
     public GasFactoryGaugeScreen(GasFactoryGaugeBehaviour behaviour) {
         this.behaviour = behaviour;
+        position = behaviour.getPanelPosition();
+        configurationId = behaviour.getConfigurationId();
         minecraft = Minecraft.getInstance();
         restocker = behaviour.panelBE().restocker;
-        updateConfigs();
+        outputConfig = new BigItemStack(behaviour.getFilter().copy(), behaviour.recipeOutput);
+        refreshInputs();
     }
 
     private static void addGasScrollTooltips(List<Component> tooltips) {
@@ -97,7 +103,6 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         boolean isVirtualItem = VirtualGasItems.isVirtualItem(entry.stack);
         boolean controlDown = hasControlDown();
         boolean shiftDown = hasShiftDown();
-        int currentAmount = entry.count;
         int step;
         if (isVirtualItem) {
             step = GasRequestSteps.getStep(hasAltDown(), controlDown, shiftDown);
@@ -105,13 +110,8 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         else {
             step = shiftDown ? 10 : 1;
         }
-        if (!controlDown && scrollY > 0 && currentAmount == 1 && step > 1) {
-            step--;
-        }
-
-        int delta = scrollY > 0 ? step : -step;
         int maxAmount = isVirtualItem ? GasFactoryGaugeBehaviour.MAX_TARGET_AMOUNT : 64;
-        entry.count = Mth.clamp(currentAmount + delta, 1, maxAmount);
+        entry.count = GasRequestAmounts.scroll(entry.count, step, scrollY, controlDown, maxAmount);
     }
 
     private static String format(BigItemStack entry, boolean prefix) {
@@ -165,7 +165,8 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         deleteButton.setToolTip(CCBLang.translateDirect("gui.gas_factory_gauge.reset"));
         addRenderableWidget(deleteButton);
 
-        promiseExpiration = new ScrollInput(x + 97, y + windowHeight - 24 + 16, 28, 16).withRange(-1, 31).titled(CCBLang.translateDirect("gui.gas_factory_gauge.promises_expire_title")).setState(behaviour.promiseClearingInterval);
+        int expirationState = promiseExpiration == null ? behaviour.promiseClearingInterval : promiseExpiration.getState();
+        promiseExpiration = new ScrollInput(x + 97, y + windowHeight - 24 + 16, 28, 16).withRange(-1, 31).titled(CCBLang.translateDirect("gui.gas_factory_gauge.promises_expire_title")).setState(expirationState);
         addRenderableWidget(promiseExpiration);
         if (restocker) {
             return;
@@ -191,10 +192,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
     @Override
     public void tick() {
         super.tick();
-        if (inputConfig.size() != behaviour.targetedBy.size()) {
-            updateConfigs();
-            init();
-        }
+        refreshInputs();
         addressBox.tick();
         if (promiseExpiration.getState() == -1) {
             promiseExpiration.titled(CCBLang.translateDirect("gui.gas_factory_gauge.promises_do_not_expire"));
@@ -242,6 +240,10 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
     @SuppressWarnings("ConstantValue")
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (button != 0) {
+            return super.mouseClicked(mouseX, mouseY, button);
+        }
+
         GuiEventListener focusedListener = getFocused();
         if (focusedListener != null && !focusedListener.isMouseOver(mouseX, mouseY)) {
             setFocused(null);
@@ -250,14 +252,12 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         int x = guiLeft;
         int y = guiTop;
         if (!restocker) {
-            for (int connectionIndex = 0; connectionIndex < connections.size(); connectionIndex++) {
-                int inputX = x + 68 + connectionIndex % 3 * 20;
-                int inputY = y + 28 + connectionIndex / 3 * 20;
-                if (mouseX < inputX || mouseX >= inputX + 16 || mouseY < inputY || mouseY >= inputY + 16) {
+            for (int connectionIndex = 0; connectionIndex < inputConfig.size(); connectionIndex++) {
+                if (!getInputArea(connectionIndex).contains(Mth.floor(mouseX), Mth.floor(mouseY))) {
                     continue;
                 }
 
-                sendIt(connections.get(connectionIndex).from, false);
+                sendIt(inputConfig.get(connectionIndex).source, false);
                 playButtonSound();
                 return true;
             }
@@ -265,14 +265,14 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
 
         int itemX = x + 68;
         int itemY = y + windowHeight - 8;
-        if (mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
+        if (behaviour.getPromised() > 0 && mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
             sendIt(null, true);
             playButtonSound();
             return true;
         }
 
         itemX = x + 9;
-        if (mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
+        if (!behaviour.targetedByLinks.isEmpty() && mouseX >= itemX && mouseX < itemX + 16 && mouseY >= itemY && mouseY < itemY + 16) {
             sendRedstoneReset = true;
             sendIt(null, false);
             sendRedstoneReset = false;
@@ -291,24 +291,17 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
             return true;
         }
 
+        if (restocker) {
+            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        }
+
         for (int inputIndex = 0; inputIndex < inputConfig.size(); inputIndex++) {
-            int inputX = x + 68 + inputIndex % 3 * 20;
-            int inputY = y + 26 + inputIndex / 3 * 20;
-            if (mouseX < inputX || mouseX >= inputX + 16 || mouseY < inputY || mouseY >= inputY + 16) {
+            if (!getInputArea(inputIndex).contains(Mth.floor(mouseX), Mth.floor(mouseY))) {
                 continue;
             }
 
-            BigItemStack inputEntry = inputConfig.get(inputIndex);
-            if (inputEntry.stack.isEmpty()) {
-                return true;
-            }
-
-            adjustAmount(inputEntry, scrollY);
+            inputConfig.get(inputIndex).scroll(scrollY);
             return true;
-        }
-
-        if (restocker) {
-            return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
         }
 
         int outputX = x + 160;
@@ -344,7 +337,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         }
 
         for (int index = inputConfig.size() - 1; index >= 0; index--) {
-            ItemStack stack = inputConfig.get(index).stack;
+            ItemStack stack = inputConfig.get(index).entry.stack;
             Rect2i area = getInputArea(index);
             if (stack.isEmpty() || !area.contains(mouseX, mouseY)) {
                 continue;
@@ -356,7 +349,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         return Optional.empty();
     }
 
-    private void updateConfigs() {
+    private void refreshInputs() {
         if (minecraft == null) {
             return;
         }
@@ -366,16 +359,21 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
             return;
         }
 
-        connections = new ArrayList<>(behaviour.targetedBy.values());
-        outputConfig = new BigItemStack(behaviour.getFilter(), behaviour.recipeOutput);
-        inputConfig = connections.stream().map(connection -> {
-            FactoryPanelBehaviour inputBehaviour = FactoryPanelBehaviour.at(level, connection.from);
-            if (inputBehaviour == null) {
-                return new BigItemStack(ItemStack.EMPTY, 0);
-            }
+        Map<FactoryPanelPosition, FactoryPanelConnection> connections = behaviour.targetedBy;
+        inputConfig.removeIf(input -> !connections.containsKey(input.source));
+        if (inputConfig.size() != connections.size()) {
+            for (FactoryPanelPosition source : connections.keySet()) {
+                if (inputConfig.stream().anyMatch(input -> input.source.equals(source))) {
+                    continue;
+                }
 
-            return new BigItemStack(inputBehaviour.getFilter(), connection.amount);
-        }).toList();
+                inputConfig.add(new InputDraft(source));
+            }
+        }
+
+        for (InputDraft input : inputConfig) {
+            input.refresh(level, connections.get(input.source).amount);
+        }
     }
 
     private void renderPromises(GuiGraphics graphics, int mouseX, int mouseY, int x, int y) {
@@ -454,8 +452,8 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
 
     private int renderInputs(GuiGraphics graphics, int mouseX, int mouseY) {
         int inputSlot = 0;
-        for (BigItemStack inputEntry : inputConfig) {
-            renderInputItem(graphics, inputSlot++, inputEntry, mouseX, mouseY);
+        for (InputDraft input : inputConfig) {
+            renderInputItem(graphics, inputSlot++, input.entry, mouseX, mouseY);
         }
         if (!inputConfig.isEmpty()) {
             return inputSlot;
@@ -555,19 +553,54 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
     }
 
     private void sendIt(@Nullable FactoryPanelPosition removeConnection, boolean clearPromises) {
-        FactoryPanelConfigurationPacket configurationPacket = new FactoryPanelConfigurationPacket(behaviour.getPanelPosition(), addressBox.getValue(), collectInputAmounts(), List.of(), outputConfig.count, promiseExpiration.getState(), removeConnection, clearPromises, sendReset, sendRedstoneReset);
-        CatnipServices.NETWORK.sendToServer(configurationPacket);
+        FactoryPanelConfigurationPacket settings = new FactoryPanelConfigurationPacket(position, addressBox.getValue(), collectInputAmounts(), List.of(), outputConfig.count, promiseExpiration.getState(), removeConnection, clearPromises, sendReset, sendRedstoneReset);
+        CatnipServices.NETWORK.sendToServer(new GasFactoryGaugeConfigurationPacket(configurationId, settings));
     }
 
     private Map<FactoryPanelPosition, Integer> collectInputAmounts() {
         Map<FactoryPanelPosition, Integer> inputAmounts = new HashMap<>();
-        if (inputConfig.size() != connections.size()) {
-            return inputAmounts;
-        }
+        refreshInputs();
+        for (InputDraft input : inputConfig) {
+            if (!input.edited) {
+                continue;
+            }
 
-        for (int inputIndex = 0; inputIndex < inputConfig.size(); inputIndex++) {
-            inputAmounts.put(connections.get(inputIndex).from, inputConfig.get(inputIndex).count);
+            inputAmounts.put(input.source, input.entry.count);
         }
         return inputAmounts;
+    }
+
+    private static final class InputDraft {
+        private final FactoryPanelPosition source;
+        private final BigItemStack entry = new BigItemStack(ItemStack.EMPTY, 0);
+        private boolean edited;
+
+        private InputDraft(FactoryPanelPosition source) {
+            this.source = source;
+        }
+
+        private void refresh(ClientLevel level, int amount) {
+            FactoryPanelBehaviour panel = FactoryPanelBehaviour.at(level, source);
+            ItemStack sample = panel == null ? ItemStack.EMPTY : panel.getFilter();
+            if (!ItemStack.isSameItemSameComponents(entry.stack, sample)) {
+                entry.stack = sample.copy();
+                edited = false;
+            }
+            if (edited) {
+                return;
+            }
+
+            entry.count = amount;
+        }
+
+        private void scroll(double delta) {
+            if (entry.stack.isEmpty()) {
+                return;
+            }
+
+            int previous = entry.count;
+            adjustAmount(entry, delta);
+            edited |= entry.count != previous;
+        }
     }
 }

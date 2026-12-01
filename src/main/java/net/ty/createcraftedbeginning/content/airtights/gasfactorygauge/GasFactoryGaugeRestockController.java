@@ -1,7 +1,10 @@
 package net.ty.createcraftedbeginning.content.airtights.gasfactorygauge;
 
+import com.google.common.collect.Multimap;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
+import com.simibubi.create.content.logistics.packager.PackagingRequest;
 import com.simibubi.create.content.logistics.packagerLink.LogisticallyLinkedBehaviour.RequestType;
 import com.simibubi.create.content.logistics.packagerLink.LogisticsManager;
 import com.simibubi.create.content.logistics.stockTicker.PackageOrderWithCrafts;
@@ -10,7 +13,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasNetworkStock;
-import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -23,12 +25,7 @@ final class GasFactoryGaugeRestockController {
     private GasFactoryGaugeRestockController() {
     }
 
-    static Result request(UUID network, ItemStack gasToken, GasPackagerBlockEntity packager, int targetAmount, int promisedAmount, int storedAmount, String recipeAddress) {
-        IdentifiedInventory excludedInventory = packager.getIdentifiedGasInventory();
-        if (excludedInventory == null) {
-            return Result.NONE;
-        }
-
+    static Result request(UUID network, ItemStack gasToken, IdentifiedInventory excludedInventory, int targetAmount, int promisedAmount, int storedAmount, String recipeAddress) {
         int availableAmount = GasNetworkStock.getUniqueStockOf(network, gasToken, excludedInventory);
         if (availableAmount <= 0) {
             return Result.failed();
@@ -43,12 +40,25 @@ final class GasFactoryGaugeRestockController {
 
         BigItemStack orderedGas = new BigItemStack(gasToken, orderAmount);
         PackageOrderWithCrafts packageOrder = PackageOrderWithCrafts.simple(List.of(orderedGas));
-        boolean requestAccepted = LogisticsManager.broadcastPackageRequest(network, RequestType.RESTOCK, packageOrder, excludedInventory, recipeAddress);
-        if (!requestAccepted) {
+        Multimap<PackagerBlockEntity, PackagingRequest> requests = LogisticsManager.findPackagersForRequest(network, packageOrder, excludedInventory, recipeAddress);
+        for (PackagerBlockEntity source : requests.keySet()) {
+            if (source.isTooBusyFor(RequestType.RESTOCK)) {
+                return Result.failed();
+            }
+        }
+
+        int allocated = requests.values().stream().mapToInt(PackagingRequest::getCount).sum();
+        if (allocated == 0) {
             return Result.failed();
         }
 
-        return Result.accepted(orderedGas);
+        LogisticsManager.performPackageRequests(requests);
+        int shipped = allocated - requests.values().stream().mapToInt(PackagingRequest::getCount).sum();
+        if (shipped <= 0) {
+            return Result.failed();
+        }
+
+        return Result.accepted(new BigItemStack(gasToken, shipped));
     }
 
     enum Status {

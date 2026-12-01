@@ -156,6 +156,16 @@ public final class WrenchRemoval {
         return removal;
     }
 
+    public static void afterUse(UseOnContext context, Runnable action) {
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context) {
+            action.run();
+            return;
+        }
+
+        removal.settlement.add(action);
+    }
+
     public static void afterBlockRemoval(Level level, BlockPos pos, Runnable action) {
         WrenchRemoval removal = capturingAt(level, pos);
         if (removal == null) {
