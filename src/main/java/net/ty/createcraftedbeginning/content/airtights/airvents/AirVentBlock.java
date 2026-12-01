@@ -10,6 +10,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -37,7 +38,8 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.Nullable;
@@ -47,7 +49,7 @@ import java.util.Map;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
+public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, SimpleWaterloggedBlock, IWrenchable, BoundaryConnectedBlock {
     private static final BooleanProperty NORTH = BlockStateProperties.NORTH;
     private static final BooleanProperty EAST = BlockStateProperties.EAST;
     private static final BooleanProperty SOUTH = BlockStateProperties.SOUTH;
@@ -71,7 +73,12 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
 
     public static BlockState withConnections(BlockState state, BlockGetter level, BlockPos pos) {
         for (Direction direction : Iterate.directions) {
-            boolean connected = level.getBlockState(pos.relative(direction)).getBlock() instanceof AirVentBlock;
+            BlockPos neighbor = pos.relative(direction);
+            if (level instanceof Level world && !world.isLoaded(neighbor)) {
+                continue;
+            }
+
+            boolean connected = level.getBlockState(neighbor).getBlock() instanceof AirVentBlock;
             state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), connected);
         }
         return state;
@@ -155,6 +162,21 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
     }
 
     @Override
+    public void refreshBoundaryConnection(ServerLevel level, BlockPos pos, BlockState state, Direction face, BlockPos neighborPos, BlockState neighbor) {
+        boolean connected = neighbor.getBlock() instanceof AirVentBlock;
+        BooleanProperty property = PROPERTY_BY_DIRECTION.get(face);
+        if (state.getValue(property) != connected) {
+            state = state.setValue(property, connected);
+            level.setBlock(pos, state, UPDATE_CLIENTS | UPDATE_KNOWN_SHAPE);
+        }
+        if (connected || neighbor.isAir() || !(level.getBlockEntity(pos) instanceof AirVentBlockEntity vent) || !vent.isLouverOpen(face)) {
+            return;
+        }
+
+        level.neighborShapeChanged(face.getOpposite(), state, neighborPos, pos, UPDATE_ALL, UPDATE_LIMIT);
+    }
+
+    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         BlockState rotated = state;
         for (Direction direction : Iterate.directions) {
@@ -181,7 +203,7 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
         }
 
         boolean hadLouver = airVent.hasLouver(targetedFace);
-        airVent.toggleLouver(targetedFace);
+        airVent.setLouverState(targetedFace, hadLouver ? VentState.EMPTY : VentState.CLOSED);
         if (hadLouver) {
             CCBSoundEvents.AIR_VENT_OUTLET_REMOVED.playOnServer(level, pos, 1, 1);
         }
@@ -197,11 +219,11 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
             return onWrenched(state, context);
         }
 
-        return IWrenchable.super.onSneakWrenched(state, context);
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
-    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, LivingEntity entity) {
+    public boolean isLadder(BlockState state, LevelReader level, BlockPos pos, @Nullable LivingEntity entity) {
         return entity instanceof Player;
     }
 
@@ -245,7 +267,7 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
         }
 
         boolean wasLouverOpen = airVent.isLouverOpen(targetedFace);
-        airVent.toggleLouverOpen(targetedFace);
+        airVent.setLouverState(targetedFace, wasLouverOpen ? VentState.CLOSED : VentState.OPENED);
         if (wasLouverOpen) {
             CCBSoundEvents.AIR_VENT_OUTLET_CLOSED.playOnServer(level, pos, 1, 1);
         }
@@ -294,12 +316,6 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         return withConnections(ProperWaterloggedBlock.withWater(level, defaultBlockState(), pos), level, pos);
-    }
-
-    @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity entity, ItemStack stack) {
-        super.setPlacedBy(level, pos, state, entity, stack);
-        CCBAdvancementBehaviour.setPlacedBy(level, pos, entity);
     }
 
     @Override

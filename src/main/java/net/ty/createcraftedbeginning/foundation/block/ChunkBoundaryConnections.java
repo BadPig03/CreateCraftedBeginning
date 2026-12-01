@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.opticalpower.opticalfiber;
+package net.ty.createcraftedbeginning.foundation.block;
 
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -10,7 +10,6 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
@@ -35,12 +34,12 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
-final class OpticalFiberChunkConnections {
+final class ChunkBoundaryConnections {
     private static final int ACCESSIBLE_LEVEL = ChunkLevel.byStatus(ChunkStatus.FULL);
-    private static final Predicate<BlockState> IS_FIBER = state -> state.getBlock() instanceof OpticalFiberBlock;
+    private static final Predicate<BlockState> HAS_BOUNDARY_CONNECTION = state -> state.getBlock() instanceof BoundaryConnectedBlock;
     private static final Map<ServerLevel, Set<ChunkPos>> PENDING = new IdentityHashMap<>();
 
-    private OpticalFiberChunkConnections() {
+    private ChunkBoundaryConnections() {
     }
 
     @SubscribeEvent
@@ -126,7 +125,7 @@ final class OpticalFiberChunkConnections {
         LevelChunkSection[] sections = chunk.getSections();
         for (int index = 0; index < sections.length; index++) {
             LevelChunkSection section = sections[index];
-            if (!section.maybeHas(IS_FIBER)) {
+            if (!section.maybeHas(HAS_BOUNDARY_CONNECTION)) {
                 continue;
             }
 
@@ -136,18 +135,13 @@ final class OpticalFiberChunkConnections {
                 int z = xEdge ? offset : edge;
                 for (int y = 0; y < SectionPos.SECTION_SIZE; y++) {
                     BlockState state = section.getBlockState(x, y, z);
-                    if (!IS_FIBER.test(state)) {
+                    if (!(state.getBlock() instanceof BoundaryConnectedBlock block)) {
                         continue;
                     }
 
                     BlockPos pos = new BlockPos(minX + x, minY + y, minZ + z);
                     BlockPos neighborPos = pos.relative(direction);
-                    BlockState updated = state.updateShape(direction, neighbor.getBlockState(neighborPos), level, pos, neighborPos);
-                    if (updated == state) {
-                        continue;
-                    }
-
-                    level.setBlock(pos, updated, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                    block.refreshBoundaryConnection(level, pos, state, direction, neighborPos, neighbor.getBlockState(neighborPos));
                 }
             }
         }

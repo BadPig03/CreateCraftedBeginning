@@ -21,12 +21,13 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerConsumer;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource;
+import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class OpticalFiberBlock extends PipeBlock implements IWrenchable {
+public class OpticalFiberBlock extends PipeBlock implements IWrenchable, BoundaryConnectedBlock {
     static final int CONNECTION_BITS = Iterate.directions.length;
 
     private static final int CONNECTION_MASK = (1 << CONNECTION_BITS) - 1;

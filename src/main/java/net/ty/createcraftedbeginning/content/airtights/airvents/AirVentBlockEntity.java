@@ -1,11 +1,16 @@
 package net.ty.createcraftedbeginning.content.airtights.airvents;
 
+import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.SyncedBlockEntity;
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentBlock.VentState;
@@ -16,7 +21,7 @@ import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirVentBlockEntity extends SyncedBlockEntity {
+public class AirVentBlockEntity extends SyncedBlockEntity implements TransformableBlockEntity {
     private final AirVentLouverState louvers = new AirVentLouverState();
 
     public AirVentBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -41,7 +46,7 @@ public class AirVentBlockEntity extends SyncedBlockEntity {
             return;
         }
 
-        level.setBlockAndUpdate(worldPosition, connectedState);
+        level.setBlock(worldPosition, connectedState, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
     }
 
     @Override
@@ -56,12 +61,35 @@ public class AirVentBlockEntity extends SyncedBlockEntity {
         louvers.save(compoundTag);
     }
 
+    @Override
+    public void readClient(CompoundTag tag, Provider registries) {
+        int visibleBefore = getVisibleLouverMask();
+        super.readClient(tag, registries);
+        if (level == null || !level.isClientSide || visibleBefore == getVisibleLouverMask()) {
+            return;
+        }
+
+        BlockState state = getBlockState();
+        level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+    }
+
+    @Override
+    public void transform(BlockEntity entity, StructureTransform transform) {
+        int openedBefore = louvers.getOpenedLouverMask();
+        if (!louvers.transform(direction -> transform.rotateFacing(transform.mirrorFacing(direction)))) {
+            return;
+        }
+
+        louversChanged(openedBefore);
+    }
+
     public void setLouverState(Direction direction, VentState state) {
+        int openedBefore = louvers.getOpenedLouverMask();
         if (!louvers.setLouverState(direction, state)) {
             return;
         }
 
-        notifyUpdate();
+        louversChanged(openedBefore);
     }
 
     VentState getLouverState(Direction direction) {
@@ -84,19 +112,30 @@ public class AirVentBlockEntity extends SyncedBlockEntity {
         return louvers.getOpenedLouverMask();
     }
 
-    void toggleLouver(Direction direction) {
-        if (!louvers.toggleLouver(direction)) {
+    private void louversChanged(int openedBefore) {
+        notifyUpdate();
+        if (level == null || level.isClientSide) {
             return;
         }
 
-        notifyUpdate();
-    }
-
-    void toggleLouverOpen(Direction direction) {
-        if (!louvers.toggleLouverOpen(direction)) {
+        int changed = openedBefore ^ louvers.getOpenedLouverMask();
+        if (changed == 0) {
             return;
         }
 
-        notifyUpdate();
+        BlockState state = getBlockState();
+        changed &= ~AirVentBlock.getConnectionMask(state);
+        for (Direction direction : Iterate.directions) {
+            if ((changed & 1 << direction.get3DDataValue()) == 0) {
+                continue;
+            }
+
+            BlockPos neighbor = worldPosition.relative(direction);
+            if (!level.isLoaded(neighbor)) {
+                continue;
+            }
+
+            level.neighborShapeChanged(direction.getOpposite(), state, neighbor, worldPosition, Block.UPDATE_ALL, Block.UPDATE_LIMIT);
+        }
     }
 }

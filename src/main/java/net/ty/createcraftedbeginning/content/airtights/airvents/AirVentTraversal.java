@@ -23,10 +23,6 @@ public final class AirVentTraversal {
     private AirVentTraversal() {
     }
 
-    public static boolean shouldCrawl(Player player) {
-        return shouldCrawl(player, false);
-    }
-
     public static boolean shouldCrawl(Player player, boolean wasVentCrawling) {
         if (player.isSpectator() || !player.isAlive() || player.isPassenger() || player.isSleeping() || player.isFallFlying() || player.isAutoSpinAttack() || player.getForcedPose() != null) {
             return false;

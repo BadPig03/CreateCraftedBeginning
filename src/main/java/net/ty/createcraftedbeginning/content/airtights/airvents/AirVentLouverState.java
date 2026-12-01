@@ -6,35 +6,29 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentBlock.VentState;
-import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@Internal
-public final class AirVentLouverState {
-    @Internal
-    public static final String COMPOUND_KEY_LOUVER_MASK = "LouverMask";
-    @Internal
-    public static final String COMPOUND_KEY_OPENED_MASK = "OpenedMask";
+final class AirVentLouverState {
+    private static final String COMPOUND_KEY_LOUVER_MASK = "LouverMask";
+    private static final String COMPOUND_KEY_OPENED_MASK = "OpenedMask";
     private static final int VALID_DIRECTION_MASK = (1 << Direction.values().length) - 1;
 
     private int louverMask;
     private int openedMask;
 
     static void transformNbt(CompoundTag tag, UnaryOperator<BlockPos> transform) {
-        AirVentLouverState original = new AirVentLouverState();
-        original.load(tag);
-        AirVentLouverState transformed = new AirVentLouverState();
+        AirVentLouverState louvers = new AirVentLouverState();
+        louvers.load(tag);
         BlockPos origin = transform.apply(BlockPos.ZERO);
-        for (Direction direction : Iterate.directions) {
+        louvers.transform(direction -> {
             BlockPos offset = transform.apply(BlockPos.ZERO.relative(direction)).subtract(origin);
-            Direction target = Direction.getNearest(offset.getX(), offset.getY(), offset.getZ());
-            transformed.setLouverState(target, original.getLouverState(direction));
-        }
-        transformed.save(tag);
+            return Direction.getNearest(offset.getX(), offset.getY(), offset.getZ());
+        });
+        louvers.save(tag);
     }
 
     private static int directionMask(Direction direction) {
@@ -84,24 +78,30 @@ public final class AirVentLouverState {
         return openedMask;
     }
 
-    boolean toggleLouver(Direction direction) {
-        if (hasLouver(direction)) {
-            return setLouverState(direction, VentState.EMPTY);
+    boolean transform(UnaryOperator<Direction> transform) {
+        int nextLouverMask = 0;
+        int nextOpenedMask = 0;
+        for (Direction direction : Iterate.directions) {
+            int bit = directionMask(direction);
+            if ((louverMask & bit) == 0) {
+                continue;
+            }
+
+            int target = directionMask(transform.apply(direction));
+            nextLouverMask |= target;
+            if ((openedMask & bit) == 0) {
+                continue;
+            }
+
+            nextOpenedMask |= target;
         }
-
-        return setLouverState(direction, VentState.CLOSED);
-    }
-
-    boolean toggleLouverOpen(Direction direction) {
-        if (!hasLouver(direction)) {
+        if (louverMask == nextLouverMask && openedMask == nextOpenedMask) {
             return false;
         }
 
-        if (isLouverOpen(direction)) {
-            return setLouverState(direction, VentState.CLOSED);
-        }
-
-        return setLouverState(direction, VentState.OPENED);
+        louverMask = nextLouverMask;
+        openedMask = nextOpenedMask;
+        return true;
     }
 
     boolean setLouverState(Direction direction, VentState louverState) {
