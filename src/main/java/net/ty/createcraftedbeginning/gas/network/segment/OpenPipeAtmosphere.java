@@ -81,13 +81,17 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
 
     @Override
     public long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt) {
+        return refill(now, inventory, destination, atmosphere, 1, connected, receipt);
+    }
+
+    long refill(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, long limit, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt) {
         long pressure = atmosphere.pressurePa();
         ObjLongConsumer<GasStack> settle = (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> receipt.accept(gas, filled), filled -> {
             GasStack moved = gas.copyWithAmount(filled);
             recordIntake(now, moved);
             transport.showMouthOutline(level, face, false, pressure, moved);
         });
-        return GasPressureTransferService.transferAtomically(AtmosphericSource.at(atmosphere, pressure), inventory, 1, () -> matchesExchangeAtmosphere(atmosphere, false) && connected.getAsBoolean(), null, custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
+        return GasPressureTransferService.transferAtomically(AtmosphericSource.at(atmosphere, pressure), inventory, limit, () -> matchesExchangeAtmosphere(atmosphere, false) && connected.getAsBoolean(), null, custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
     }
 
     boolean sampleChanged() {

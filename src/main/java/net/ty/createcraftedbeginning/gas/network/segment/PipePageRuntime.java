@@ -290,6 +290,9 @@ final class PipePageRuntime {
             attach(current, node, storage.origin.relative(axis, last + 1), opposite);
         }
 
+        for (GasTransferEdge edge : edges) {
+            edge.bindDirectTankIntake();
+        }
         return true;
     }
 

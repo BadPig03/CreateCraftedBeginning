@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
@@ -251,6 +252,29 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     void admitAtmosphericMouth(AtmosphericPipeMouth mouth) {
         atmosphericMouth = mouth;
+    }
+
+    boolean isOpenPipeMouth() {
+        return atmosphericMouth instanceof OpenPipeAtmosphere;
+    }
+
+    long refillForTank(long now, GasStack deliveredGas, long delivered, BooleanSupplier tankConnected) {
+        if (!(atmosphericMouth instanceof OpenPipeAtmosphere mouth) || pipeEnd == null) {
+            return 0;
+        }
+
+        long version = version();
+        AtmosphereState sample = sampleIntake();
+        if (sample == null || !GasStack.isSameGasSameComponents(deliveredGas, new GasStack(sample.gas(), 1))) {
+            return 0;
+        }
+
+        long remaining = GasPressure.amount(LocalGasExchange.LITERS_PER_PIPE, sample.pressurePa()) - delivered;
+        if (remaining <= 0 || !workQueue().allowsAtmosphericIntake(this, sample, now)) {
+            return 0;
+        }
+
+        return mouth.refill(now, target.inletAt(pipeEnd), pipeEnd.cell(), sample, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> recordDelivery(now, FlowDirection.IN, gas, amount));
     }
 
     void bindDriveOutputPressure(DriveOutputPressure pressure) {

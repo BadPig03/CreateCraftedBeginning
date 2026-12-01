@@ -52,6 +52,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     private @Nullable PipeEnd leftPipeEnd;
     private @Nullable PipeEnd rightPipeEnd;
     private @Nullable AtmosphericOutletDemand atmosphericDriveDemand;
+    private @Nullable GasBoundaryEdge directTankIntake;
 
     GasTransferEdge(LocalGasExchange owner, LocalGasNode left, LocalGasNode right, BooleanSupplier available, Runnable receipt, @Nullable Drive drive, @Nullable BiPredicate<LocalGasNode, GasStack> gate, @Nullable Recovery recovery, boolean sharedRightPort, @Nullable BooleanSupplier routeLive, @Nullable StraightPipeSpans seamSpans) {
         super(owner, routeLive);
@@ -262,12 +263,24 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 admission.reject();
             }
 
-            if (confirmed != 0 || !connection.isCurrent()) {
+            if (confirmed == 0 && connection.isCurrent()) {
+                queue.offerRemainder(this, source, target);
+                queue.offerRemainder(this, target, source);
+            }
+
+            if (confirmed == 0 || directTankIntake == null || target != left || !connection.isCurrent()) {
                 return;
             }
 
-            queue.offerRemainder(this, source, target);
-            queue.offerRemainder(this, target, source);
+            long refill = directTankIntake.refillForTank(now, target.contents().getGasStack(), confirmed, connection);
+            if (refill <= 0) {
+                return;
+            }
+
+            long additional = GasPressureTransferService.transferAtomically(source.access(), target.access(), refill, connection, accepted, retain, confirmDelivery, admission);
+            if (admission != null && admission.admitted > additional) {
+                admission.reject();
+            }
         }
         catch (RuntimeException | Error failure) {
             exchangeFailure = failure;
@@ -333,6 +346,21 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
 
     void observe(FlowObservation observation) {
         this.observation = observation;
+    }
+
+    void bindDirectTankIntake() {
+        if (!left.ordinaryTank || right.owner == null || right.cells() != 1 || right.edges.size() != 2) {
+            return;
+        }
+
+        for (ScheduledEdge edge : right.edges) {
+            if (!(edge instanceof GasBoundaryEdge boundary) || !boundary.isOpenPipeMouth()) {
+                continue;
+            }
+
+            directTankIntake = boundary;
+            return;
+        }
     }
 
     void observePipeEnds(@Nullable PipeEnd left, @Nullable PipeEnd right) {
