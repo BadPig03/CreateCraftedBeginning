@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpipe;
 
-import com.simibubi.create.api.contraption.transformable.TransformableBlockEntity;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.content.contraptions.StructureTransform;
@@ -26,7 +25,7 @@ import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity implements TransformableBlockEntity, IHaveGoggleInformation, IHaveHoveringInformation {
+public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation {
     private @Nullable UUID pendingPlacer;
     private @Nullable AirtightPipeInspection inspection;
 
@@ -36,7 +35,8 @@ public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity imp
 
     @Override
     public boolean addToTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return level != null && getBlockState().getValue(AirtightPipeBlock.CASED) && AirtightPipeTooltip.addTo(tooltip, level, worldPosition, getBlockState());
+        BlockState state = getBlockState();
+        return level != null && state.getValue(AirtightPipeBlock.CASED) && AirtightPipeTooltip.addTo(tooltip, level, worldPosition, state);
     }
 
     @Override
@@ -50,6 +50,8 @@ public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity imp
 
     @Override
     public void transform(BlockEntity entity, StructureTransform transform) {
+        super.transform(entity, transform);
+
         BracketedBlockEntityBehaviour bracket = getBehaviour(BracketedBlockEntityBehaviour.TYPE);
         if (bracket == null) {
             return;

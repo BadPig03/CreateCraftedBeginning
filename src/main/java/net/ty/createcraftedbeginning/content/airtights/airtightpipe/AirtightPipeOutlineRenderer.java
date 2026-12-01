@@ -62,7 +62,7 @@ public final class AirtightPipeOutlineRenderer {
             Vec3 halfSize = new Vec3(direction.getStepX() == 0 ? 0.4375 : 0.0078125, direction.getStepY() == 0 ? 0.4375 : 0.0078125, direction.getStepZ() == 0 ? 0.4375 : 0.0078125);
             AABB face = new AABB(center.subtract(halfSize), center.add(halfSize));
             int color = state.getValue(AirtightPipeBlock.PROPERTY_BY_DIRECTION.get(direction)) ? COLOR_OPEN : COLOR_CLOSED;
-            Outliner.getInstance().showAABB("airtightPipePort_" + direction.getName(), face).colored(color).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.03125f);
+            Outliner.getInstance().showAABB("airtightPipePort_" + direction.getName(), face).colored(color).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.03125F);
         }
     }
 }

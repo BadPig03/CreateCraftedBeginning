@@ -1,13 +1,17 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpipe;
 
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
@@ -55,10 +59,27 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
         outletEffects = new EnumMap<>(Direction.class);
         for (Direction face : Iterate.directions) {
             String name = face.getSerializedName();
-            if (outlets.contains(name, Tag.TAG_COMPOUND)) {
-                outletEffects.put(face, GasReleaseState.read(outlets.getCompound(name), provider));
+            if (!outlets.contains(name, Tag.TAG_COMPOUND)) {
+                continue;
             }
+
+            outletEffects.put(face, GasReleaseState.read(outlets.getCompound(name), provider));
         }
+    }
+
+    @Override
+    public final boolean canConnectOnFace(BlockState state, Direction direction) {
+        if (!isConnectionFaceEnabled(state, direction)) {
+            return false;
+        }
+
+        Level level = getWorld();
+        if (level == null) {
+            return false;
+        }
+
+        BlockPos adjacentPos = blockEntity.getBlockPos().relative(direction);
+        return level.isLoaded(adjacentPos) && isValidConnectionTarget(level, adjacentPos, level.getBlockState(adjacentPos), direction);
     }
 
     public void releaseToAtmosphere(ServerLevel server, GasReleaseRequest request) {
@@ -70,5 +91,15 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
         GasReleaseState effects = outletEffects.computeIfAbsent(face, ignored -> new GasReleaseState());
         blockEntity.setChanged();
         GasReleaseService.release(server, request, effects, false);
+    }
+
+    void transformOutlets(StructureTransform transform) {
+        if (outletEffects == null) {
+            return;
+        }
+
+        EnumMap<Direction, GasReleaseState> transformed = new EnumMap<>(Direction.class);
+        outletEffects.forEach((face, effects) -> transformed.put(transform.rotateFacing(transform.mirrorFacing(face)), effects));
+        outletEffects = transformed;
     }
 }

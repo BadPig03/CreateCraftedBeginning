@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.airtightpipe;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -38,7 +39,9 @@ public final class AirtightPipeEvents {
             return;
         }
 
-        SegmentGasNetworkRuntime.chunkChanged(level, event.getChunk().getPos().toLong());
+        ChunkPos chunk = event.getChunk().getPos();
+        AirtightPipeBoundaryShapes.enqueue(level, chunk);
+        SegmentGasNetworkRuntime.chunkChanged(level, chunk.toLong());
     }
 
     @SubscribeEvent
@@ -59,7 +62,12 @@ public final class AirtightPipeEvents {
             return;
         }
 
-        SegmentGasNetworkRuntime.chunkChanged(event.getLevel(), event.getChunkPos());
+        ServerLevel level = event.getLevel();
+        long chunk = event.getChunkPos();
+        if (isAccessible) {
+            AirtightPipeBoundaryShapes.enqueue(level, new ChunkPos(chunk));
+        }
+        SegmentGasNetworkRuntime.chunkChanged(level, chunk);
     }
 
     @SubscribeEvent
@@ -68,6 +76,7 @@ public final class AirtightPipeEvents {
             return;
         }
 
+        AirtightPipeBoundaryShapes.refresh(level);
         SegmentGasNetworkRuntime.tick(level);
     }
 
@@ -77,6 +86,7 @@ public final class AirtightPipeEvents {
             return;
         }
 
+        AirtightPipeBoundaryShapes.unload(level);
         SegmentGasNetworkRuntime.unload(level);
     }
 }

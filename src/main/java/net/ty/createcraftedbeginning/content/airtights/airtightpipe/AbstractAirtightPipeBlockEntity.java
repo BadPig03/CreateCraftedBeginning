@@ -20,7 +20,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity {
+public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity implements PipeOutletTransform {
     private CCBAdvancementBehaviour advancementBehaviour;
 
     protected AbstractAirtightPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {

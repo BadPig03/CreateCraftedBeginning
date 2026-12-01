@@ -49,7 +49,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.ticks.TickPriority;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -119,7 +118,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
         if (!state.getValue(CASED)) {
-            return IWrenchableWithBracket.super.onSneakWrenched(state, context);
+            return AirtightPipeRemoval.wrench(context, state);
         }
 
         Level level = context.getLevel();
@@ -270,21 +269,17 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         BlockState updated = AirtightPipeConnections.update(state, level, pos, Axis.Y);
-        if (updated != state) {
-            level.setBlockAndUpdate(pos, updated);
+        if (updated == state) {
+            return;
         }
+
+        level.setBlockAndUpdate(pos, updated);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
-            GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
-            if (transport != null) {
-                transport.finalizePendingTransfersBeforeBlockRemoval();
-            }
-        }
         if (!state.is(newState.getBlock()) && !isMoving) {
-            removeBracket(level, pos, true).ifPresent(stack -> popResource(level, pos, stack));
+            AirtightPipeRemoval.releaseContents(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

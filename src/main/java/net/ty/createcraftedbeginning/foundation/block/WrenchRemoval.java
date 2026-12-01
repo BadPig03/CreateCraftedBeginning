@@ -1,0 +1,209 @@
+package net.ty.createcraftedbeginning.foundation.block;
+
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.common.util.BlockSnapshot;
+import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+@Internal
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+public final class WrenchRemoval {
+    private static final ThreadLocal<WrenchRemoval> CURRENT = new ThreadLocal<>();
+
+    private final UseOnContext context;
+    private final List<Runnable> settlement = new ArrayList<>();
+    private @Nullable BlockSnapshot snapshot;
+    private @Nullable BlockState changedState;
+    private @Nullable BlockEntity changedEntity;
+    private @Nullable Runnable payout;
+
+    private WrenchRemoval(UseOnContext context) {
+        this.context = context;
+    }
+
+    public static InteractionResult useItem(UseOnContext context, Supplier<InteractionResult> use) {
+        Level level = context.getLevel();
+        boolean capturing = level.captureBlockSnapshots;
+        boolean restoring = level.restoringBlockSnapshots;
+        List<BlockSnapshot> outerSnapshots = List.copyOf(level.capturedBlockSnapshots);
+        WrenchRemoval previous = CURRENT.get();
+        WrenchRemoval removal = new WrenchRemoval(context);
+        level.capturedBlockSnapshots.clear();
+        CURRENT.set(removal);
+        InteractionResult result;
+        try {
+            result = use.get();
+        }
+        catch (RuntimeException | Error failure) {
+            try {
+                removal.rollback(level);
+            }
+            catch (RuntimeException | Error recoveryFailure) {
+                if (recoveryFailure != failure) {
+                    failure.addSuppressed(recoveryFailure);
+                }
+            }
+            throw failure;
+        }
+        finally {
+            level.capturedBlockSnapshots.clear();
+            level.capturedBlockSnapshots.addAll(outerSnapshots);
+            level.captureBlockSnapshots = capturing;
+            level.restoringBlockSnapshots = restoring;
+            if (previous == null) {
+                CURRENT.remove();
+            }
+            else {
+                CURRENT.set(previous);
+            }
+        }
+
+        if (!result.consumesAction()) {
+            return result;
+        }
+
+        if (removal.payout != null) {
+            removal.settlement.add(removal.payout);
+        }
+        removal.commit();
+        return result;
+    }
+
+    public static void captureTarget(UseOnContext context, ServerLevel level) {
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context || removal.snapshot != null) {
+            return;
+        }
+
+        removal.snapshot = BlockSnapshot.create(level.dimension(), level, context.getClickedPos().immutable());
+    }
+
+    public static boolean remove(UseOnContext context, ServerLevel level, Runnable payout) {
+        BlockPos pos = context.getClickedPos().immutable();
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context) {
+            if (!level.destroyBlock(pos, false)) {
+                return false;
+            }
+
+            payout.run();
+            return true;
+        }
+
+        captureTarget(context, level);
+        if (!level.destroyBlock(pos, false)) {
+            return false;
+        }
+
+        removal.payout = payout;
+        return true;
+    }
+
+    public static @Nullable WrenchRemoval capturingAt(Level level, BlockPos pos) {
+        if (!level.captureBlockSnapshots && !level.restoringBlockSnapshots) {
+            return null;
+        }
+
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.snapshot == null || removal.context.getLevel() != level || !removal.snapshot.getPos().equals(pos)) {
+            return null;
+        }
+
+        return removal;
+    }
+
+    public static void afterBlockRemoval(Level level, BlockPos pos, Runnable action) {
+        WrenchRemoval removal = capturingAt(level, pos);
+        if (removal == null) {
+            action.run();
+            return;
+        }
+
+        if (level.restoringBlockSnapshots) {
+            return;
+        }
+
+        removal.settlement.add(action);
+    }
+
+    public void blockChanged(BlockState state, Runnable notification) {
+        Level level = context.getLevel();
+        if (level.restoringBlockSnapshots) {
+            return;
+        }
+
+        changedState = state;
+        changedEntity = state.hasBlockEntity() ? level.getBlockEntity(context.getClickedPos()) : null;
+        settlement.add(notification);
+    }
+
+    private void rollback(Level level) {
+        BlockSnapshot original = snapshot;
+        if (original == null) {
+            return;
+        }
+
+        BlockPos pos = original.getPos();
+        BlockState current = level.getBlockState(pos);
+        boolean owned = changedState == current && level.getBlockEntity(pos) == changedEntity;
+        if (!owned && !(level.captureBlockSnapshots && level.capturedBlockSnapshots.stream().anyMatch(change -> change.getPos().equals(pos)))) {
+            snapshot = null;
+            commit();
+            return;
+        }
+
+        level.captureBlockSnapshots = false;
+        level.restoringBlockSnapshots = true;
+        if (current == original.getState()) {
+            original.restoreBlockEntity(level, pos);
+            return;
+        }
+
+        if (original.restore(Block.UPDATE_ALL)) {
+            return;
+        }
+
+        throw new IllegalStateException("Could not restore wrench target at " + pos);
+    }
+
+    private void commit() {
+        Throwable first = null;
+        for (Runnable action : settlement) {
+            try {
+                action.run();
+            }
+            catch (RuntimeException | Error failure) {
+                if (first == null) {
+                    first = failure;
+                    continue;
+                }
+
+                if (first == failure) {
+                    continue;
+                }
+
+                first.addSuppressed(failure);
+            }
+        }
+        if (first instanceof RuntimeException failure) {
+            throw failure;
+        }
+        if (first instanceof Error failure) {
+            throw failure;
+        }
+    }
+}

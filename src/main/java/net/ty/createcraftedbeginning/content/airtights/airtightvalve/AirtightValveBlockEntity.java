@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasTransportBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PipeOutletTransform;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.ValveState;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
@@ -22,7 +23,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightValveBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource {
+public class AirtightValveBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource, PipeOutletTransform {
     private static final String COMPOUND_KEY_VALVE_POSITION = "ValvePosition";
 
     private final AirtightValveDisplay display;

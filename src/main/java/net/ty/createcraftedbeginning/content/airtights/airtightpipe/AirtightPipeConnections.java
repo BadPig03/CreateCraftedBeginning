@@ -67,7 +67,8 @@ public final class AirtightPipeConnections {
         }
 
         for (Direction face : Iterate.directions) {
-            if (!level.isLoaded(pos.relative(face))) {
+            BlockPos neighbor = pos.relative(face);
+            if (!level.isOutsideBuildHeight(neighbor) && !level.isLoaded(neighbor)) {
                 return state;
             }
         }
@@ -85,6 +86,10 @@ public final class AirtightPipeConnections {
             }
 
             BlockPos adjacentPos = pos.relative(face);
+            if (level.isOutsideBuildHeight(adjacentPos)) {
+                continue;
+            }
+
             BlockState adjacent = level.getBlockState(adjacentPos);
             Direction opposite = face.getOpposite();
             Block adjacentBlock = adjacent.getBlock();
