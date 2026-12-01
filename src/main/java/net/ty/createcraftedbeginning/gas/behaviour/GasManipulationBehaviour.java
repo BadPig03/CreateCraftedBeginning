@@ -41,6 +41,8 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
     }
 
     public GasStack extractAny() {
+        GasAction action = simulateNext ? GasAction.SIMULATE : GasAction.EXECUTE;
+        simulateNext = false;
         GasHandler gasHandler = getInventory();
         if (gasHandler == null) {
             return GasStack.EMPTY;
@@ -55,7 +57,7 @@ public class GasManipulationBehaviour extends CapManipulationBehaviourBase<GasHa
                 continue;
             }
 
-            GasStack extractedGas = gasHandler.drain(gasInTank, simulateNext ? GasAction.SIMULATE : GasAction.EXECUTE);
+            GasStack extractedGas = gasHandler.drain(gasInTank, action);
             if (extractedGas.isEmpty()) {
                 continue;
             }
