@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:shaft_driven_airtight_pump"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcraftedbeginning:airtight_pump"
+  }
+}
