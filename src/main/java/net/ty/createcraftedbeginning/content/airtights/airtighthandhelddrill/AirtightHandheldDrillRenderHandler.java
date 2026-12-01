@@ -16,6 +16,8 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
+import net.ty.createcraftedbeginning.platform.client.FirstPersonItemRenderBridge;
+import net.ty.createcraftedbeginning.platform.client.FirstPersonItemRenderBridge.HandItems;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -52,6 +54,13 @@ public final class AirtightHandheldDrillRenderHandler {
         LocalPlayer player = minecraft.player;
         if (player == null) {
             return;
+        }
+
+        if (event.getHand() == InteractionHand.MAIN_HAND) {
+            HandItems hands = FirstPersonItemRenderBridge.getHandItems(minecraft);
+            if (hands != null && hands.offHandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM)) {
+                return;
+            }
         }
 
         PoseStack poseStack = event.getPoseStack();

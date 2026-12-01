@@ -17,6 +17,27 @@ public final class GasConsumptionMath {
     private GasConsumptionMath() {
     }
 
+    public static long roundUp(int baseAmount, float multiplier) {
+        if (baseAmount < 0 || !isNonNegativeFinite(multiplier)) {
+            return -1;
+        }
+
+        if (baseAmount == 0 || multiplier == 0) {
+            return 0;
+        }
+
+        if (multiplier == 1) {
+            return baseAmount;
+        }
+
+        BigDecimal charge = BigDecimal.valueOf(baseAmount).multiply(new BigDecimal(Float.toString(multiplier))).setScale(0, RoundingMode.CEILING);
+        if (charge.compareTo(BigDecimal.valueOf(MAX_SAFE_GAS_COST)) > 0) {
+            return -1;
+        }
+
+        return charge.longValueExact();
+    }
+
     public static long roundUp(double rawAmount) {
         if (!isNonNegativeFinite(rawAmount)) {
             return -1;

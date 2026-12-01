@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandler;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
+import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.AirtightArmPower.InteractionRange;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -59,10 +60,14 @@ final class AirtightArmAttributes {
         syncModifier(attributes.getInstance(Attributes.ATTACK_KNOCKBACK), KNOCKBACK_MODIFIER_ID, armHandler.getIncreasedKnockback());
     }
 
-    static void removeArmModifiers(Player player) {
+    static void removeArmModifiers(Player player, @Nullable InteractionRange retainedRange) {
         AttributeMap attributes = player.getAttributes();
-        removeModifier(attributes.getInstance(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_RANGE_MODIFIER_ID);
-        removeModifier(attributes.getInstance(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_RANGE_MODIFIER_ID);
+        if (retainedRange != InteractionRange.BLOCK) {
+            removeModifier(attributes.getInstance(Attributes.BLOCK_INTERACTION_RANGE), BLOCK_RANGE_MODIFIER_ID);
+        }
+        if (retainedRange != InteractionRange.ENTITY) {
+            removeModifier(attributes.getInstance(Attributes.ENTITY_INTERACTION_RANGE), ENTITY_RANGE_MODIFIER_ID);
+        }
         removeModifier(attributes.getInstance(Attributes.ATTACK_KNOCKBACK), KNOCKBACK_MODIFIER_ID);
     }
 

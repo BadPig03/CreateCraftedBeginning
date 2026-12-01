@@ -7,6 +7,7 @@ import dev.engine_room.flywheel.lib.transform.TransformStack;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,6 +20,7 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.MapItem;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.EventPriority;
@@ -29,6 +31,7 @@ import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 import net.ty.createcraftedbeginning.platform.client.FirstPersonItemRenderBridge;
 import net.ty.createcraftedbeginning.platform.client.FirstPersonItemRenderBridge.HandItems;
 import net.ty.createcraftedbeginning.registry.CCBItems;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -38,8 +41,14 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class AirtightExtendArmRenderHandler {
     public static final AirtightExtendArmRenderHandler INSTANCE = new AirtightExtendArmRenderHandler();
 
+    private static final float RETRACTION_FRACTION_PER_TICK = 0.35F;
+    private static final float MIN_RETRACTION_STEP = 0.05F;
+
     private float handAnimation;
     private float lastHandAnimation;
+    private int lastSwingTime = -1;
+    private @Nullable LocalPlayer animationPlayer;
+    private @Nullable ClientLevel animationLevel;
     private PartialModel pose = CCBPartialModels.AIRTIGHT_EXTEND_ARM_PUNCHING;
 
     private AirtightExtendArmRenderHandler() {
@@ -70,8 +79,33 @@ public class AirtightExtendArmRenderHandler {
     }
 
     public void tick() {
+        Minecraft minecraft = Minecraft.getInstance();
+        LocalPlayer player = minecraft.player;
+        boolean holdingArm = player != null && AirtightArmPower.isHoldingArms(player);
+        if (player != animationPlayer || minecraft.level != animationLevel || !holdingArm) {
+            animationPlayer = player;
+            animationLevel = minecraft.level;
+            handAnimation = 0;
+            lastHandAnimation = 0;
+            lastSwingTime = -1;
+            pose = CCBPartialModels.AIRTIGHT_EXTEND_ARM_PUNCHING;
+            if (!holdingArm) {
+                return;
+            }
+        }
+
         lastHandAnimation = handAnimation;
-        handAnimation *= Mth.clamp(handAnimation, 0.8F, 0.99F);
+        float retractionStep = Math.max(handAnimation * RETRACTION_FRACTION_PER_TICK, MIN_RETRACTION_STEP);
+        handAnimation = Mth.approach(handAnimation, 0, retractionStep);
+        if (player.swinging && player.swingingArm == InteractionHand.MAIN_HAND) {
+            if (lastSwingTime < 0 || player.swingTime < lastSwingTime) {
+                handAnimation = 0.95F;
+            }
+            lastSwingTime = Math.max(0, player.swingTime);
+        }
+        else {
+            lastSwingTime = -1;
+        }
         updatePose();
     }
 
@@ -101,6 +135,11 @@ public class AirtightExtendArmRenderHandler {
         }
 
         ItemStack mainHandItem = handItems.mainHandItem();
+        if (mainHandItem.is(CCBItems.AIRTIGHT_HANDHELD_DRILL)) {
+            pose = CCBPartialModels.AIRTIGHT_EXTEND_ARM_HOLDING;
+            return;
+        }
+
         if (mainHandItem.isEmpty() || !(mainHandItem.getItem() instanceof BlockItem) || !minecraft.getItemRenderer().getModel(mainHandItem, null, null, 0).isGui3d()) {
             return;
         }
@@ -123,6 +162,10 @@ public class AirtightExtendArmRenderHandler {
         ItemStack offhandItem = handItems.offHandItem();
         ItemStack heldItem = event.getItemStack();
         boolean isArmInOffhand = offhandItem.is(CCBItems.AIRTIGHT_EXTEND_ARM);
+        if (isArmInOffhand && handItems.mainHandItem().getItem() instanceof MapItem) {
+            return;
+        }
+
         if (!isArmInOffhand && !heldItem.is(CCBItems.AIRTIGHT_EXTEND_ARM)) {
             return;
         }
@@ -132,21 +175,15 @@ public class AirtightExtendArmRenderHandler {
             return;
         }
 
-        renderMainHand(event, minecraft, player, offhandItem, isArmInOffhand);
+        renderHand(event, minecraft, player, isArmInOffhand ? offhandItem : heldItem, isArmInOffhand ? heldItem : ItemStack.EMPTY);
         event.setCanceled(true);
     }
 
-    private void renderMainHand(RenderHandEvent event, Minecraft minecraft, LocalPlayer player, ItemStack offhandItem, boolean isArmInOffhand) {
+    private void renderHand(RenderHandEvent event, Minecraft minecraft, LocalPlayer player, ItemStack arm, ItemStack attachment) {
         boolean isRightHand = event.getHand() == InteractionHand.MAIN_HAND ^ player.getMainArm() == HumanoidArm.LEFT;
         float handSign = isRightHand ? 1 : -1;
-        float swingProgress = event.getSwingProgress();
-        ItemStack heldItem = event.getItemStack();
-        boolean isBlockItem = heldItem.getItem() instanceof BlockItem;
+        boolean isBlockItem = attachment.getItem() instanceof BlockItem;
         float equipProgress = isBlockItem ? 0 : event.getEquipProgress() / 4;
-
-        if (1 - swingProgress > handAnimation && swingProgress > 0) {
-            handAnimation = 0.95F;
-        }
 
         float extensionProgress = getAnimation(AnimationTickHolder.getPartialTicks());
         PoseStack poseStack = event.getPoseStack();
@@ -156,27 +193,34 @@ public class AirtightExtendArmRenderHandler {
 
         poseStack.pushPose();
         poseStack.translate(handSign * 0.54, -0.4 - 0.6 * equipProgress, -0.42);
-        renderPlayerArm(event, renderDispatcher, player, isRightHand, handSign);
+        if (!player.isInvisible()) {
+            renderPlayerArm(event, renderDispatcher, player, isRightHand, handSign);
+        }
 
         poseStack.pushPose();
         poseStack.translate(handSign * -0.1, 0, -0.3);
 
         ItemInHandRenderer firstPersonRenderer = renderDispatcher.getItemInHandRenderer();
         ItemDisplayContext displayContext = isRightHand ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-        firstPersonRenderer.renderItem(player, isArmInOffhand ? offhandItem : heldItem, displayContext, !isRightHand, poseStack, bufferSource, packedLight);
+        firstPersonRenderer.renderItem(player, arm, displayContext, !isRightHand, poseStack, bufferSource, packedLight);
 
-        if (isArmInOffhand) {
+        if (!attachment.isEmpty()) {
             ItemRenderer itemRenderer = minecraft.getItemRenderer();
-            ClientHooks.handleCameraTransforms(poseStack, itemRenderer.getModel(offhandItem, null, null, 0), displayContext, !isRightHand);
-            poseStack.translate(handSign * -0.05, 0.15, -1.2);
+            ClientHooks.handleCameraTransforms(poseStack, itemRenderer.getModel(arm, null, null, 0), displayContext, !isRightHand);
+            if (attachment.is(CCBItems.AIRTIGHT_HANDHELD_DRILL)) {
+                poseStack.translate(handSign * -0.125, 0, -1.375);
+            }
+            else {
+                poseStack.translate(handSign * -0.05, 0.15, -1.2);
+            }
             poseStack.translate(0, 0, -extensionProgress * 2.25);
-            if (isBlockItem && itemRenderer.getModel(heldItem, null, null, 0).isGui3d()) {
+            if (isBlockItem && itemRenderer.getModel(attachment, null, null, 0).isGui3d()) {
                 TransformStack.of(poseStack).rotateYDegrees(handSign * 45);
                 poseStack.translate(handSign * 0.15, -0.15, -0.05);
                 poseStack.scale(1.25F, 1.25F, 1.25F);
             }
 
-            firstPersonRenderer.renderItem(player, heldItem, displayContext, !isRightHand, poseStack, bufferSource, packedLight);
+            firstPersonRenderer.renderItem(player, attachment, displayContext, !isRightHand, poseStack, bufferSource, packedLight);
         }
 
         poseStack.popPose();

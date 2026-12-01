@@ -42,6 +42,7 @@ import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
+import java.util.function.ToLongFunction;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -86,6 +87,10 @@ public final class CanisterContainerConsumers {
     }
 
     public static Optional<AffordableFuel> findAffordableFuel(Player player, Gas selectedGas, ToDoubleFunction<GasUsageContext> rawCostFunction) {
+        return findAffordableFuelAtCost(player, selectedGas, context -> GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(context)));
+    }
+
+    public static Optional<AffordableFuel> findAffordableFuelAtCost(Player player, Gas selectedGas, ToLongFunction<GasUsageContext> costFunction) {
         if (selectedGas.isEmpty() || !selectedGas.isUsableInEquipment()) {
             return Optional.empty();
         }
@@ -98,7 +103,8 @@ public final class CanisterContainerConsumers {
                 }
 
                 long sourcePressurePa = container.getTankPressurePa(tankIndex);
-                return createAffordableFuel(player, storedGas, sourcePressurePa, rawCostFunction);
+                GasUsageContext context = new GasUsageContext(storedGas.copyWithAmount(1), sourcePressurePa);
+                return createAffordableFuel(player, storedGas, sourcePressurePa, costFunction.applyAsLong(context));
             }
         }
         return Optional.empty();
@@ -141,9 +147,12 @@ public final class CanisterContainerConsumers {
             return commitWithoutDrain(commit);
         }
 
-        if (batch != null) {
+        if (!simulate) {
             CanisterContainerSuppliers.invalidateCache(player);
-            containers = new ArrayList<>(CanisterContainerSuppliers.getAllSuppliers(player));
+            containers = CanisterContainerSuppliers.getAllSuppliers(player);
+        }
+        if (batch != null) {
+            containers = new ArrayList<>(containers);
             for (GasCanisterContainer container : containers) {
                 batch.supplierOrder.computeIfAbsent(container.getContainer(), stack -> batch.supplierOrder.size());
             }
@@ -171,7 +180,10 @@ public final class CanisterContainerConsumers {
 
     private static Optional<AffordableFuel> createAffordableFuel(Player player, GasStack storedGas, long sourcePressurePa, ToDoubleFunction<GasUsageContext> rawCostFunction) {
         GasUsageContext usageContext = new GasUsageContext(storedGas.copyWithAmount(1), sourcePressurePa);
-        long requiredAmount = GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(usageContext));
+        return createAffordableFuel(player, storedGas, sourcePressurePa, GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(usageContext)));
+    }
+
+    private static Optional<AffordableFuel> createAffordableFuel(Player player, GasStack storedGas, long sourcePressurePa, long requiredAmount) {
         if (requiredAmount < 0 || !interactContainer(player, storedGas.getGasType(), requiredAmount, () -> true, true, null, null)) {
             return Optional.empty();
         }

@@ -2,40 +2,46 @@ package net.ty.createcraftedbeginning.content.airtights.airtightextendarm;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BucketPickup;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.util.TriState;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerChangedDimensionEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteractSpecific;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillMining;
 import net.ty.createcraftedbeginning.api.canister.event.GasTypeChangedEvent;
 import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.AirtightArmPower.PowerUseResult;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillMining;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 final class AirtightExtendArmEvents {
-    private static final Map<Player, InteractionCharge> LAST_INTERACTION_CHARGES = new WeakHashMap<>();
-
-    private AirtightExtendArmEvents() {
-    }
+    private AirtightExtendArmEvents() {}
 
     @SubscribeEvent
     private static void onPlayerTick(Post event) {
@@ -44,12 +50,23 @@ final class AirtightExtendArmEvents {
             return;
         }
 
+        AirtightArmInteractions.tick(player);
         AirtightArmPower.tick(player);
         if (!Mth.isMultipleOf(player.tickCount, 20) || !player.getMainHandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM) || !player.getOffhandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM)) {
             return;
         }
 
         CCBAdvancements.THREE_WAY_HANDSHAKE.awardTo(player);
+    }
+
+    @SubscribeEvent
+    private static void onLogout(PlayerLoggedOutEvent event) {
+        AirtightArmInteractions.finish(event.getEntity());
+    }
+
+    @SubscribeEvent
+    private static void onDimensionChange(PlayerChangedDimensionEvent event) {
+        AirtightArmInteractions.finish(event.getEntity());
     }
 
     @SubscribeEvent
@@ -70,35 +87,53 @@ final class AirtightExtendArmEvents {
             return;
         }
 
-        PowerUseResult powerUseResult = AirtightArmPower.tryUseBlockPower(player, pos);
-        if (powerUseResult.allowed()) {
+        AirtightArmInteractions.finish(player);
+        PowerUseResult result = AirtightArmPower.tryUseBlockPower(player, pos);
+        if (result.allowed()) {
             return;
         }
 
         event.setCanceled(true);
-        displayInsufficientGasWarning(player, powerUseResult);
+        warn(player, result);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     private static void onRightClickBlock(RightClickBlock event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide || event.getUseBlock() == TriState.FALSE && event.getUseItem() == TriState.FALSE) {
             return;
         }
 
-        boolean isInteractionDenied = event.getUseBlock() == TriState.FALSE && event.getUseItem() == TriState.FALSE;
-        if (isInteractionDenied) {
-            return;
-        }
-
-        ChargeAttempt chargeAttempt = consumeInteractionOnce(player, InteractionType.BLOCK, event.getPos().asLong(), () -> AirtightArmPower.tryUseBlockPower(player, event.getPos()));
-        if (chargeAttempt.result().allowed()) {
+        if (AirtightArmInteractions.allowBlock(player, event.getHand(), event.getPos(), false)) {
             return;
         }
 
         event.setCancellationResult(InteractionResult.FAIL);
         event.setCanceled(true);
-        displayWarningOnFirstAttempt(player, chargeAttempt);
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    private static void onRightClickItem(RightClickItem event) {
+        Player player = event.getEntity();
+        Level level = player.level();
+        ItemStack stack = event.getItemStack();
+        if (level.isClientSide || !stack.is(Items.BUCKET) || !AirtightArmPower.isHoldingArms(player)) {
+            return;
+        }
+
+        BlockHitResult hit = Item.getPlayerPOVHitResult(level, player, Fluid.SOURCE_ONLY);
+        BlockPos pos = hit.getBlockPos();
+        Direction face = hit.getDirection();
+        if (hit.getType() != Type.BLOCK || !(level.getBlockState(pos).getBlock() instanceof BucketPickup) || !level.mayInteract(player, pos) || !player.mayUseItemAt(pos.relative(face), face, stack)) {
+            return;
+        }
+
+        if (AirtightArmInteractions.allowBlock(player, event.getHand(), pos, true)) {
+            return;
+        }
+
+        event.setCancellationResult(InteractionResult.FAIL);
+        event.setCanceled(true);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -108,90 +143,43 @@ final class AirtightExtendArmEvents {
             return;
         }
 
-        PowerUseResult powerUseResult = AirtightArmPower.tryUseAttackPower(player, event.getTarget());
-        if (powerUseResult.allowed()) {
+        AirtightArmInteractions.finish(player);
+        PowerUseResult result = AirtightArmPower.tryUseAttackPower(player, event.getTarget());
+        if (result.allowed()) {
             return;
         }
 
         event.setCanceled(true);
-        displayInsufficientGasWarning(player, powerUseResult);
+        warn(player, result);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     private static void onEntityInteractSpecific(EntityInteractSpecific event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide) {
-            return;
-        }
-
-        Entity targetEntity = event.getTarget();
-        ChargeAttempt chargeAttempt = consumeInteractionOnce(player, InteractionType.ENTITY, targetEntity.getId(), () -> AirtightArmPower.tryUseEntityPower(player, targetEntity));
-        if (chargeAttempt.result().allowed()) {
+        if (player.level().isClientSide || AirtightArmInteractions.allowEntity(player, event.getHand(), event.getTarget(), true)) {
             return;
         }
 
         event.setCancellationResult(InteractionResult.FAIL);
         event.setCanceled(true);
-        displayWarningOnFirstAttempt(player, chargeAttempt);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     private static void onEntityInteract(EntityInteract event) {
         Player player = event.getEntity();
-        if (player.level().isClientSide) {
-            return;
-        }
-
-        Entity targetEntity = event.getTarget();
-        ChargeAttempt chargeAttempt = consumeInteractionOnce(player, InteractionType.ENTITY, targetEntity.getId(), () -> AirtightArmPower.tryUseEntityPower(player, targetEntity));
-        if (chargeAttempt.result().allowed()) {
+        if (player.level().isClientSide || AirtightArmInteractions.allowEntity(player, event.getHand(), event.getTarget(), false)) {
             return;
         }
 
         event.setCancellationResult(InteractionResult.FAIL);
         event.setCanceled(true);
-        displayWarningOnFirstAttempt(player, chargeAttempt);
     }
 
-    private static ChargeAttempt consumeInteractionOnce(Player player, InteractionType interactionType, long targetKey, PowerUseSupplier powerUseSupplier) {
-        long gameTime = player.level().getGameTime();
-        InteractionCharge previousCharge = LAST_INTERACTION_CHARGES.get(player);
-        if (previousCharge != null && previousCharge.gameTime() == gameTime && previousCharge.type() == interactionType && previousCharge.targetKey() == targetKey) {
-            return new ChargeAttempt(previousCharge.result(), false);
-        }
-
-        PowerUseResult powerUseResult = powerUseSupplier.get();
-        LAST_INTERACTION_CHARGES.put(player, new InteractionCharge(gameTime, interactionType, targetKey, powerUseResult));
-        return new ChargeAttempt(powerUseResult, true);
-    }
-
-    private static void displayWarningOnFirstAttempt(Player player, ChargeAttempt chargeAttempt) {
-        if (!chargeAttempt.firstAttempt()) {
+    private static void warn(Player player, PowerUseResult result) {
+        if (!result.shouldWarn()) {
             return;
         }
 
-        displayInsufficientGasWarning(player, chargeAttempt.result());
+        GasInteractionFeedback.sendInsufficientGasWarning(player, result.attemptedGas());
     }
-
-    private static void displayInsufficientGasWarning(Player player, PowerUseResult powerUseResult) {
-        if (!powerUseResult.shouldWarn()) {
-            return;
-        }
-
-        GasInteractionFeedback.sendInsufficientGasWarning(player, powerUseResult.attemptedGas());
-    }
-
-    private enum InteractionType {
-        BLOCK,
-        ENTITY
-    }
-
-    @FunctionalInterface
-    private interface PowerUseSupplier {
-        PowerUseResult get();
-    }
-
-    private record InteractionCharge(long gameTime, InteractionType type, long targetKey, PowerUseResult result) {}
-
-    private record ChargeAttempt(PowerUseResult result, boolean firstAttempt) {}
 }

@@ -134,6 +134,7 @@ public class CCBClientEvents {
             return;
         }
 
+        AirtightExtendArmRenderHandler.INSTANCE.tick();
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.level == null || minecraft.player == null) {
             return;
@@ -144,8 +145,6 @@ public class CCBClientEvents {
         AirtightHandheldDrillOutlineRenderer.tick();
 
         AirtightCannonRenderHandler.INSTANCE.tick();
-        AirtightExtendArmRenderHandler.INSTANCE.tick();
-
     }
 
 }

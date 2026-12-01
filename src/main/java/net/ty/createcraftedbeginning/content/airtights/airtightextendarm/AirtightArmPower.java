@@ -7,7 +7,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandler;
 import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandlers;
-import net.ty.createcraftedbeginning.api.gas.Gas;
+import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
@@ -15,18 +15,17 @@ import net.ty.createcraftedbeginning.content.airtights.gascanister.container.Can
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
 import net.ty.createcraftedbeginning.registry.CCBItems;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Map;
 import java.util.Optional;
-import java.util.WeakHashMap;
 import java.util.function.BooleanSupplier;
+import java.util.function.DoubleSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightArmPower {
     private static final int POWER_REFRESH_INTERVAL = 5;
-    private static final Map<Player, AffordableFuel> ACTIVE_FUELS = new WeakHashMap<>();
 
     private AirtightArmPower() {
     }
@@ -37,7 +36,7 @@ final class AirtightArmPower {
         }
 
         if (!isHoldingArms(player)) {
-            removeArmModifiers(player);
+            AirtightArmAttributes.removeArmModifiers(player, null);
             return;
         }
 
@@ -48,28 +47,8 @@ final class AirtightArmPower {
         refreshArmModifiers(player);
     }
 
-    static void refreshArmModifiers(Player player) {
-        if (player.level().isClientSide) {
-            return;
-        }
-
-        if (!isHoldingArms(player)) {
-            removeArmModifiers(player);
-            return;
-        }
-
-        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableFuel(player, getSelectedGasType(player), context -> {
-            AirtightArmHandler armHandler = AirtightArmHandlers.resolveForEquipment(context.gasType());
-            return CCBConfig.server().equipment.airtightExtendArm.gasPerPoweredAction.get() * armHandler.getGasConsumptionMultiplier();
-        });
-        if (affordableFuel.isEmpty()) {
-            removeArmModifiers(player);
-            return;
-        }
-
-        AffordableFuel selectedFuel = affordableFuel.get();
-        ACTIVE_FUELS.put(player, selectedFuel);
-        AirtightArmAttributes.applyArmModifiers(player, AirtightArmHandlers.resolveForEquipment(selectedFuel.gasType()));
+    static Optional<AffordableFuel> refreshArmModifiers(Player player) {
+        return refreshArmModifiers(player, AirtightArmInteractions.retainedRange(player));
     }
 
     static boolean isHoldingArms(Player player) {
@@ -77,30 +56,59 @@ final class AirtightArmPower {
     }
 
     static PowerUseResult tryUseBlockPower(Player player, BlockPos blockPos) {
-        return tryUsePower(player, () -> player.canInteractWithBlock(blockPos, 0), () -> AirtightArmAttributes.requiresExtendedBlockRange(player, blockPos), true);
+        return tryUseBlockPower(player, blockPos, false);
+    }
+
+    static PowerUseResult tryUseBlockPower(Player player, BlockPos blockPos, boolean retainRange) {
+        return tryUsePower(player, () -> player.canInteractWithBlock(blockPos, 0), () -> AirtightArmAttributes.requiresExtendedBlockRange(player, blockPos), player::blockInteractionRange, true, retainRange ? InteractionRange.BLOCK : null);
     }
 
     static PowerUseResult tryUseEntityPower(Player player, Entity targetEntity) {
-        return tryUsePower(player, () -> player.canInteractWithEntity(targetEntity, 0), () -> AirtightArmAttributes.requiresExtendedEntityRange(player, targetEntity), true);
+        return tryUsePower(player, () -> player.canInteractWithEntity(targetEntity, 0), () -> AirtightArmAttributes.requiresExtendedEntityRange(player, targetEntity), player::entityInteractionRange, true, InteractionRange.ENTITY);
     }
 
     static PowerUseResult tryUseAttackPower(Player player, Entity targetEntity) {
-        return tryUsePower(player, () -> player.canInteractWithEntity(targetEntity, 0), () -> AirtightArmAttributes.requiresPoweredAttack(player, targetEntity), false);
+        return tryUsePower(player, () -> player.canInteractWithEntity(targetEntity, 0), () -> AirtightArmAttributes.requiresPoweredAttack(player, targetEntity), player::entityInteractionRange, false, null);
     }
 
-    private static PowerUseResult tryUsePower(Player player, BooleanSupplier canReachWithCurrentPower, BooleanSupplier requiresCurrentPower, boolean refreshAfterSuccess) {
+    private static Optional<AffordableFuel> refreshArmModifiers(Player player, @Nullable InteractionRange retainedRange) {
+        if (player.level().isClientSide) {
+            return Optional.empty();
+        }
+
+        if (!isHoldingArms(player)) {
+            AirtightArmAttributes.removeArmModifiers(player, null);
+            return Optional.empty();
+        }
+
+        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableFuelAtCost(player, CanisterContainerClients.getStoredGasType(player), context -> {
+            AirtightArmHandler armHandler = AirtightArmHandlers.resolveForEquipment(context.gasType());
+            return GasConsumptionMath.roundUp(CCBConfig.server().equipment.airtightExtendArm.gasPerPoweredAction.get(), armHandler.getGasConsumptionMultiplier());
+        });
+        if (affordableFuel.isEmpty()) {
+            AirtightArmAttributes.removeArmModifiers(player, retainedRange);
+            return Optional.empty();
+        }
+
+        AffordableFuel selectedFuel = affordableFuel.get();
+        AirtightArmAttributes.applyArmModifiers(player, AirtightArmHandlers.resolveForEquipment(selectedFuel.gasType()));
+        return affordableFuel;
+    }
+
+    private static PowerUseResult tryUsePower(Player player, BooleanSupplier canReachWithCurrentPower, BooleanSupplier requiresCurrentPower, DoubleSupplier currentRange, boolean refreshAfterSuccess, @Nullable InteractionRange retainedRange) {
         if (player.level().isClientSide) {
             return PowerUseResult.pass();
         }
 
         if (!isHoldingArms(player)) {
-            removeArmModifiers(player);
+            AirtightArmAttributes.removeArmModifiers(player, null);
             return PowerUseResult.pass();
         }
 
-        refreshArmModifiers(player);
+        CanisterContainerSuppliers.invalidateCache(player);
+        Optional<AffordableFuel> fuel = refreshArmModifiers(player, null);
         if (!canReachWithCurrentPower.getAsBoolean()) {
-            if (ACTIVE_FUELS.containsKey(player)) {
+            if (fuel.isPresent()) {
                 return PowerUseResult.outOfRange();
             }
 
@@ -111,41 +119,27 @@ final class AirtightArmPower {
             return PowerUseResult.pass();
         }
 
-        ConsumptionResult consumptionResult = consumeCurrentFuel(player, refreshAfterSuccess);
-        if (!consumptionResult.success()) {
-            return PowerUseResult.insufficient(consumptionResult.attemptedGas());
+        if (fuel.isEmpty()) {
+            return PowerUseResult.insufficient(CanisterContainerSuppliers.getFirstAvailableGasContent(player));
         }
 
-        return PowerUseResult.consumed();
-    }
-
-    private static ConsumptionResult consumeCurrentFuel(Player player, boolean refreshAfterSuccess) {
-        AffordableFuel selectedFuel = ACTIVE_FUELS.get(player);
-        if (selectedFuel == null) {
-            return new ConsumptionResult(false, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
-        }
-
-        GasStack attemptedGas = selectedFuel.gasContent().copy();
+        AffordableFuel selectedFuel = fuel.get();
+        double paidRange = currentRange.getAsDouble();
         boolean fuelConsumed = CanisterContainerConsumers.interactContainer(player, selectedFuel, () -> true, false);
         if (!fuelConsumed || refreshAfterSuccess) {
-            refreshArmModifiers(player);
+            refreshArmModifiers(player, fuelConsumed ? retainedRange : null);
         }
 
-        return new ConsumptionResult(fuelConsumed, attemptedGas);
-    }
-
-    private static Gas getSelectedGasType(Player player) {
-        if (player.level().isClientSide) {
-            return CanisterContainerClients.getDisplayedGasContent().getGasType();
+        if (!fuelConsumed) {
+            return PowerUseResult.insufficient(selectedFuel.gasContent());
         }
 
-        return CanisterContainerClients.getStoredGasType(player);
+        return PowerUseResult.consumed(paidRange);
     }
 
-    private static void removeArmModifiers(Player player) {
-        ACTIVE_FUELS.remove(player);
-
-        AirtightArmAttributes.removeArmModifiers(player);
+    enum InteractionRange {
+        BLOCK,
+        ENTITY
     }
 
     private enum PowerUseOutcome {
@@ -155,25 +149,9 @@ final class AirtightArmPower {
         OUT_OF_RANGE
     }
 
-    record PowerUseResult(PowerUseOutcome outcome, GasStack attemptedGas) {
+    record PowerUseResult(PowerUseOutcome outcome, GasStack attemptedGas, double paidRange) {
         PowerUseResult {
             attemptedGas = attemptedGas.copy();
-        }
-
-        private static PowerUseResult pass() {
-            return new PowerUseResult(PowerUseOutcome.PASS, GasStack.EMPTY);
-        }
-
-        private static PowerUseResult consumed() {
-            return new PowerUseResult(PowerUseOutcome.CONSUMED, GasStack.EMPTY);
-        }
-
-        private static PowerUseResult insufficient(GasStack attemptedGas) {
-            return new PowerUseResult(PowerUseOutcome.INSUFFICIENT_GAS, attemptedGas);
-        }
-
-        private static PowerUseResult outOfRange() {
-            return new PowerUseResult(PowerUseOutcome.OUT_OF_RANGE, GasStack.EMPTY);
         }
 
         boolean allowed() {
@@ -183,11 +161,21 @@ final class AirtightArmPower {
         boolean shouldWarn() {
             return outcome == PowerUseOutcome.INSUFFICIENT_GAS;
         }
-    }
 
-    private record ConsumptionResult(boolean success, GasStack attemptedGas) {
-        private ConsumptionResult {
-            attemptedGas = attemptedGas.copy();
+        private static PowerUseResult pass() {
+            return new PowerUseResult(PowerUseOutcome.PASS, GasStack.EMPTY, 0);
+        }
+
+        private static PowerUseResult consumed(double paidRange) {
+            return new PowerUseResult(PowerUseOutcome.CONSUMED, GasStack.EMPTY, paidRange);
+        }
+
+        private static PowerUseResult insufficient(GasStack attemptedGas) {
+            return new PowerUseResult(PowerUseOutcome.INSUFFICIENT_GAS, attemptedGas, 0);
+        }
+
+        private static PowerUseResult outOfRange() {
+            return new PowerUseResult(PowerUseOutcome.OUT_OF_RANGE, GasStack.EMPTY, 0);
         }
     }
 }
