@@ -247,7 +247,7 @@ public final class AmethystSoundSuppressorScenes {
 
         OpticalEnergyStorage storage = new OpticalEnergyStorage(AmethystSoundSuppressorController.CAPACITY_LUMEN_SECONDS);
 
-        scene.idle(20);
+        scene.idle(23);
         scene.world().showSection(suppressorSelection, Direction.DOWN);
 
         scene.idle(3);
@@ -255,9 +255,6 @@ public final class AmethystSoundSuppressorScenes {
 
         scene.idle(3);
         scene.world().showSection(supportSelection, Direction.DOWN);
-
-        scene.idle(3);
-        scene.world().showSection(waterBasinSelection, Direction.DOWN);
 
         scene.idle(3);
         scene.world().showSection(emitterSelection, Direction.DOWN);
@@ -283,15 +280,21 @@ public final class AmethystSoundSuppressorScenes {
         advanceQuantity(scene, suppressorPos, storage, 16, 80);
         storage.extract(64);
         setQuantity(scene, suppressorPos, storage);
-        scene.world().setBlock(crystalPos, CCBBlocks.EXPERIENCE_CLUSTER.getDefaultState(), false);
+        scene.world().setBlock(crystalPos, CCBBlocks.LARGE_EXPERIENCE_BUD.getDefaultState(), false);
         scene.addInstruction(ponder -> AmethystSoundSuppressorClient.showGrowthParticles(ponder.getWorld(), crystalVec, suppressorTipVec));
 
         scene.overlay().showText(60).text("Keep supplying light to grow small buds into mature clusters").pointAt(crystalVec).placeNearTarget().attachKeyFrame();
         advanceQuantity(scene, suppressorPos, storage, 16, 80);
+        storage.extract(64);
+        setQuantity(scene, suppressorPos, storage);
+        scene.world().setBlock(crystalPos, CCBBlocks.EXPERIENCE_CLUSTER.getDefaultState(), false);
+        scene.addInstruction(ponder -> AmethystSoundSuppressorClient.showGrowthParticles(ponder.getWorld(), crystalVec, suppressorTipVec));
 
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, growthObject, crystalArea, 60);
         scene.overlay().showText(60).text("When no immature crystals remain, the suppressor will try to grow new buds").colored(PonderPalette.GREEN).pointAt(crystalVec).placeNearTarget().attachKeyFrame();
-        advanceQuantity(scene, suppressorPos, storage, 16, 80);
+        advanceQuantity(scene, suppressorPos, storage, 16, 60);
+        scene.world().showSection(waterBasinSelection, Direction.DOWN);
+        advanceQuantity(scene, suppressorPos, storage, 16, 20);
 
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, secondGrowthObject, secondCrystalArea, 60);
         scene.overlay().showText(60).text("New buds can grow in air or source water on Sculk surfaces").colored(PonderPalette.GREEN).pointAt(secondCrystalVec).placeNearTarget().attachKeyFrame();
@@ -300,12 +303,15 @@ public final class AmethystSoundSuppressorScenes {
         setQuantity(scene, suppressorPos, storage);
         scene.world().setBlock(secondCrystalPos, CCBBlocks.SMALL_EXPERIENCE_BUD.getDefaultState().setValue(BlockStateProperties.WATERLOGGED, true), false);
         scene.addInstruction(ponder -> AmethystSoundSuppressorClient.showGrowthParticles(ponder.getWorld(), secondCrystalVec, suppressorTipVec));
-        advanceQuantity(scene, suppressorPos, storage, 16, 80);
+        advanceQuantity(scene, suppressorPos, storage, 16, 40);
+        scene.world().hideSection(crystalSelection, Direction.UP);
+        scene.world().hideSection(supportSelection, Direction.UP);
+        scene.world().hideSection(waterBasinSelection, Direction.UP);
+        advanceQuantity(scene, suppressorPos, storage, 16, 40);
 
         scene.overlay().showText(60).text("With nowhere to grow crystals, the suppressor can save enough light for up to two growth steps").colored(PonderPalette.BLUE).pointAt(suppressorVec).placeNearTarget().attachKeyFrame();
+        advanceQuantity(scene, suppressorPos, storage, 16, 60);
         setReceivedPower(scene, suppressorPos, 0);
-
-        scene.idle(60);
         scene.markAsFinished();
     }
 

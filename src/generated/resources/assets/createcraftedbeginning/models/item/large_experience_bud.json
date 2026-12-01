@@ -1,0 +1,15 @@
+{
+  "parent": "minecraft:item/generated",
+  "display": {
+    "gui": {
+      "translation": [
+        0,
+        2,
+        0
+      ]
+    }
+  },
+  "textures": {
+    "layer0": "createcraftedbeginning:block/experience_crystal/large_experience_bud"
+  }
+}

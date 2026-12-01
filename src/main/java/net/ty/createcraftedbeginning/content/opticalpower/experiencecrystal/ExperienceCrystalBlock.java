@@ -27,17 +27,23 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public final class ExperienceCrystalBlock extends AmethystClusterBlock {
     public static final int SMALL_STAGE = 0;
     public static final int MEDIUM_STAGE = 1;
-    public static final int MATURE_STAGE = 2;
+    public static final int LARGE_STAGE = 2;
+    public static final int MATURE_STAGE = 3;
 
     private final int stage;
 
     public ExperienceCrystalBlock(int stage, Properties properties) {
         super(switch (stage) {
-            case SMALL_STAGE -> 7;
-            case MEDIUM_STAGE -> 11;
+            case SMALL_STAGE -> 5;
+            case MEDIUM_STAGE -> 7;
+            case LARGE_STAGE -> 11;
             case MATURE_STAGE -> 15;
-            default -> throw new IllegalArgumentException("Experience crystal stage must be " + SMALL_STAGE + ", " + MEDIUM_STAGE + ", or " + MATURE_STAGE + "; got " + stage + '.');
-        }, stage == MATURE_STAGE ? 2 : 3, properties);
+            default -> throw new IllegalArgumentException("Experience crystal stage must be " + SMALL_STAGE + ", " + MEDIUM_STAGE + ", " + LARGE_STAGE + ", or " + MATURE_STAGE + "; got " + stage + '.');
+        }, switch (stage) {
+            case SMALL_STAGE -> 4;
+            case MATURE_STAGE -> 2;
+            default -> 3;
+        }, properties);
         this.stage = stage;
     }
 
@@ -75,6 +81,7 @@ public final class ExperienceCrystalBlock extends AmethystClusterBlock {
         BlockState next = switch (nextStage) {
             case SMALL_STAGE -> CCBBlocks.SMALL_EXPERIENCE_BUD.getDefaultState();
             case MEDIUM_STAGE -> CCBBlocks.MEDIUM_EXPERIENCE_BUD.getDefaultState();
+            case LARGE_STAGE -> CCBBlocks.LARGE_EXPERIENCE_BUD.getDefaultState();
             default -> CCBBlocks.EXPERIENCE_CLUSTER.getDefaultState();
         };
         return level.setBlockAndUpdate(pos, next.setValue(FACING, facing).setValue(WATERLOGGED, waterlogged));

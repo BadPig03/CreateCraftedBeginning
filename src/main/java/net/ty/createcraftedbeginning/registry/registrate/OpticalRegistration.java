@@ -16,6 +16,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.storage.loot.functions.SetItemCountFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.neoforged.neoforge.client.model.generators.BlockModelProvider;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
+import net.neoforged.neoforge.client.model.generators.ItemModelBuilder;
 import net.neoforged.neoforge.client.model.generators.ModelFile;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder.PartBuilder;
@@ -185,7 +187,12 @@ public final class OpticalRegistration {
             }
 
             loot.add(block, loot.createSilkTouchDispatchTable(block, loot.applyExplosionDecay(block, LootItem.lootTableItem(AllItems.EXP_NUGGET.get()).apply(SetItemCountFunction.setCount(ConstantValue.exactly(4))).apply(ApplyBonusCount.addOreBonusCount(loot.getRegistries().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.FORTUNE))))));
-        }).item().model((context, provider) -> provider.generated(context, provider.modLoc("block/experience_crystal/" + context.getName()))).build();
+        }).item().model((context, provider) -> {
+            ItemModelBuilder model = provider.generated(context, provider.modLoc("block/experience_crystal/" + context.getName()));
+            if (!mature) {
+                model.transforms().transform(ItemDisplayContext.GUI).translation(0, 2, 0);
+            }
+        }).build();
     }
 
     @Contract(pure = true)
