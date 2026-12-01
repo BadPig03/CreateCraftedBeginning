@@ -27,7 +27,7 @@ public class CreativeAirtightTankMountedStorage extends WrapperMountedGasStorage
         super(type, tank);
     }
 
-    static CreativeAirtightTankMountedStorage fromTank(CreativeAirtightTankBlockEntity tank) {
+    public static CreativeAirtightTankMountedStorage fromTank(CreativeAirtightTankBlockEntity tank) {
         CreativeGasReservoir tankInventory = tank.getTankInventory();
         CreativeGasReservoir tankCopy = new CreativeGasReservoir(tankInventory.getLimits(), tankInventory.getFixedPressurePa(), () -> {});
         tankCopy.setContainedGas(tankInventory.getGasStack());

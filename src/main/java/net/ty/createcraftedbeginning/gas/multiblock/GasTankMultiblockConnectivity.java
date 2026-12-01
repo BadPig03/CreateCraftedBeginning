@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
@@ -341,7 +342,13 @@ public final class GasTankMultiblockConnectivity {
         boolean tankPhysicallyRemoved = releaseRemovedTankGas && removedPos != null && removedPos.equals(tankEntity.getBlockPos()) && tankPart.hasTank();
         BlockEntityType<?> type = tankEntity.getType();
         if (!tankPart.isController()) {
-            tankPart = resolvePart(type, level, tankPart.getController());
+            BlockPos controllerPos = tankPart.getController();
+            if (tankPart instanceof DeferredGasTankSplit deferred && level instanceof ServerLevel world && !world.isLoaded(controllerPos)) {
+                deferred.deferSplit(world, controllerPos);
+                return;
+            }
+
+            tankPart = resolvePart(type, level, controllerPos);
             if (tankPart == null || !tankPart.isController()) {
                 return;
             }
@@ -367,6 +374,11 @@ public final class GasTankMultiblockConnectivity {
                         if (cache != null) {
                             cache.putEmpty(partPos);
                         }
+                        continue;
+                    }
+
+                    if (tankPart instanceof DeferredGasTankSplit deferred && level instanceof ServerLevel world && !world.isLoaded(partPos)) {
+                        deferred.deferSplit(world, partPos);
                         continue;
                     }
 

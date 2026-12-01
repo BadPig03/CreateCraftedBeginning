@@ -7,7 +7,11 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
+import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankBlock;
+import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankMountedStorage;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorage;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockConnectivity;
 
@@ -24,28 +28,40 @@ public final class AirtightTankContraption {
     private AirtightTankContraption() {
     }
 
-    public static Map<BlockPos, MountedGasStorage> splitPartialCaptures(ServerLevel level, BlockPos origin, Multimap<BlockPos, StructureBlockInfo> groups, BiConsumer<BlockPos, AirtightTankBlockEntity> recapture) {
+    public static Map<BlockPos, MountedGasStorage> splitPartialCaptures(ServerLevel level, BlockPos origin, Multimap<BlockPos, StructureBlockInfo> groups, BiConsumer<BlockPos, AbstractAirtightTankBlockEntity> recapture) {
         Map<BlockPos, MountedGasStorage> replacements = new HashMap<>();
         for (BlockPos key : List.copyOf(groups.keySet())) {
             Collection<StructureBlockInfo> parts = groups.get(key);
-            if (!(parts.iterator().next().state().getBlock() instanceof AirtightTankBlock)) {
+            Block block = parts.iterator().next().state().getBlock();
+            if (!(block instanceof AirtightTankBlock) && !(block instanceof CreativeAirtightTankBlock)) {
                 continue;
             }
 
             BlockPos controllerPos = origin.offset(key);
-            if (!(level.getBlockEntity(controllerPos) instanceof AirtightTankBlockEntity controller) || !controller.isController() || parts.size() >= controller.getTotalTankSize()) {
+            if (!(level.getBlockEntity(controllerPos) instanceof AbstractAirtightTankBlockEntity controller) || !controller.isController() || parts.size() >= controller.getTotalTankSize()) {
                 continue;
             }
 
             GasTankMultiblockConnectivity.splitMultiblock(controller);
             for (StructureBlockInfo part : groups.removeAll(key)) {
                 BlockPos localPos = part.pos();
-                if (!(level.getBlockEntity(origin.offset(localPos)) instanceof AirtightTankBlockEntity tank) || !tank.isController()) {
+                if (!(level.getBlockEntity(origin.offset(localPos)) instanceof AbstractAirtightTankBlockEntity tank) || !tank.isController()) {
+                    continue;
+                }
+
+                MountedGasStorage replacement;
+                if (tank instanceof AirtightTankBlockEntity ordinary) {
+                    replacement = AirtightTankMountedStorage.fromTank(ordinary);
+                }
+                else if (tank instanceof CreativeAirtightTankBlockEntity creative) {
+                    replacement = CreativeAirtightTankMountedStorage.fromTank(creative);
+                }
+                else {
                     continue;
                 }
 
                 recapture.accept(localPos, tank);
-                replacements.put(localPos, AirtightTankMountedStorage.fromTank(tank));
+                replacements.put(localPos, replacement);
             }
         }
         return replacements;

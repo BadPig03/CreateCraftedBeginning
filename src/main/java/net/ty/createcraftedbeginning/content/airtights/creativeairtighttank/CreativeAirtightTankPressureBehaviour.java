@@ -32,6 +32,7 @@ final class CreativeAirtightTankPressureBehaviour extends ScrollValueBehaviour {
         withCallback(pressureStep -> applyPressureSetting(tank, pressureStep));
         withFormatter(CreativeAirtightTankPressureBehaviour::formatPressureStep);
         requiresWrench();
+        onlyActiveWhen(() -> tank.getControllerBE() != null);
         value = MAX_PRESSURE_STEPS;
     }
 
@@ -42,8 +43,9 @@ final class CreativeAirtightTankPressureBehaviour extends ScrollValueBehaviour {
     private static void applyPressureSetting(CreativeAirtightTankBlockEntity tank, int pressureStep) {
         CreativeAirtightTankBlockEntity controller = tank.getControllerBE();
         if (controller == null) {
-            controller = tank;
+            return;
         }
+
         controller.setLocalFixedPressurePa(pressurePaForStep(pressureStep));
     }
 
@@ -64,6 +66,15 @@ final class CreativeAirtightTankPressureBehaviour extends ScrollValueBehaviour {
     public void tick() {
         super.tick();
         syncFromController();
+    }
+
+    @Override
+    public void setValueSettings(Player player, ValueSettings settings, boolean ctrlDown) {
+        if (!isActive()) {
+            return;
+        }
+
+        super.setValueSettings(player, settings, ctrlDown);
     }
 
     @Override

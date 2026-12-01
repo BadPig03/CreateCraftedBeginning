@@ -54,13 +54,8 @@ public final class AirtightTankSerializationSupport {
         compoundTag.put(COMPOUND_KEY_LAST_KNOWN_POS, NbtUtils.writeBlockPos(lastKnownPos));
     }
 
-    public static void writeSafeMultiblock(AbstractAirtightTankBlockEntity tank, CompoundTag compoundTag) {
-        if (!tank.isController()) {
-            return;
-        }
-
-        compoundTag.putInt(COMPOUND_KEY_WIDTH, tank.getWidth());
-        compoundTag.putInt(COMPOUND_KEY_HEIGHT, tank.getHeight());
+    public static boolean hasSavedStructure(CompoundTag compoundTag) {
+        return compoundTag.contains(COMPOUND_KEY_UPDATE_CONNECTIVITY) || compoundTag.contains(COMPOUND_KEY_LAST_KNOWN_POS);
     }
 
     public static boolean readMultiblock(AbstractAirtightTankBlockEntity tank, CompoundTag compoundTag, boolean clientPacket) {

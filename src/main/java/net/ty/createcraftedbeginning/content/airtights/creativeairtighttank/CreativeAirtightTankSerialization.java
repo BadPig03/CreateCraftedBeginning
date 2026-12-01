@@ -11,6 +11,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class CreativeAirtightTankSerialization {
     private static final String COMPOUND_KEY_FIXED_PRESSURE = "FixedPressure";
+    private static final String COMPOUND_KEY_SCHEMATIC_PLACEMENT = "SchematicPlacement";
 
     private final CreativeAirtightTankBlockEntity owner;
     private final CreativeAirtightTankStorageController storage;
@@ -31,8 +32,25 @@ final class CreativeAirtightTankSerialization {
     }
 
     void writeSafe(CompoundTag compoundTag) {
-        AirtightTankSerializationSupport.writeSafeMultiblock(owner, compoundTag);
+        compoundTag.putBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT, true);
         compoundTag.putLong(COMPOUND_KEY_FIXED_PRESSURE, owner.getFixedPressurePa());
+    }
+
+    boolean applySchematicSettings(CompoundTag compoundTag, boolean clientPacket) {
+        if (clientPacket) {
+            return false;
+        }
+
+        boolean marked = compoundTag.getBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT);
+        if (!marked && (!compoundTag.contains(COMPOUND_KEY_FIXED_PRESSURE) || AirtightTankSerializationSupport.hasSavedStructure(compoundTag) || compoundTag.contains(AirtightTankSerializationSupport.COMPOUND_KEY_TANK_CONTENT))) {
+            return false;
+        }
+
+        CreativeAirtightTankBlockEntity controller = owner.getControllerBE();
+        if (controller != null && compoundTag.contains(COMPOUND_KEY_FIXED_PRESSURE)) {
+            controller.setLocalFixedPressurePa(compoundTag.getLong(COMPOUND_KEY_FIXED_PRESSURE));
+        }
+        return true;
     }
 
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {

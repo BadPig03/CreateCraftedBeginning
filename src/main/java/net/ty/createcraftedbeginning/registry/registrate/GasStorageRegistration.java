@@ -89,6 +89,6 @@ public final class GasStorageRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> creativeAirtightTankProperties() {
-        return builder -> AirtightBlockProperties.applyComponent(builder).transform(MountedGasStorageType.mountedGasStorage(CCBMountedStorage.CREATIVE_AIRTIGHT_TANK)).onRegister(MovementBehaviour.movementBehaviour(new CreativeAirtightTankMovementBehaviour()));
+        return builder -> AirtightBlockProperties.applyComponent(builder).transform(MountedGasStorageType.mountedGasStorage(CCBMountedStorage.CREATIVE_AIRTIGHT_TANK)).onRegister(MovementBehaviour.movementBehaviour(new CreativeAirtightTankMovementBehaviour())).onRegister(CreativeAirtightTankMovementBehaviour::registerMovementCheck);
     }
 }

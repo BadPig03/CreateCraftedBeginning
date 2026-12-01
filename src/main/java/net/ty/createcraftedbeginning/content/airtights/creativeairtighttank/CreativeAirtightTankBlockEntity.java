@@ -5,11 +5,11 @@ import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObser
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -20,6 +20,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AbstractAirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.ChamberGasTank;
+import net.ty.createcraftedbeginning.gas.multiblock.DeferredGasTankSplit;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockPart;
 import net.ty.createcraftedbeginning.gas.storage.CreativeGasReservoir;
 import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
@@ -33,7 +34,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEntity implements IHaveGoggleInformation, ChamberGasTank, CreativeGasContainer, ThresholdSwitchObservable, GasStorageReadoutSource {
+public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEntity implements IHaveGoggleInformation, ChamberGasTank, CreativeGasContainer, ThresholdSwitchObservable, GasStorageReadoutSource, DeferredGasTankSplit {
     private final CreativeAirtightTankStorageController storageController;
     private final CreativeAirtightTankDisplay display;
     private final CreativeAirtightTankSerialization serialization;
@@ -73,47 +74,21 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    public void removeController(boolean keepFluids) {
-        super.removeController(keepFluids);
+    public void initialize() {
+        if (level instanceof ServerLevel world) {
+            CreativeAirtightTankPendingSplits.restore(world, this);
+        }
+        super.initialize();
     }
 
     @Override
-    protected void updateMultiBlockState() {
-        if (level == null) {
-            return;
-        }
-
-        BlockState tankState = getBlockState();
-        if (!(tankState.getBlock() instanceof CreativeAirtightTankBlock)) {
-            return;
-        }
-
-        Axis connectionAxis = getMainConnectionAxis();
-        int controllerCoordinate = calculateCoords(getController(), connectionAxis);
-        int blockCoordinate = calculateCoords(getBlockPos(), connectionAxis);
-        tankState = tankState.setValue(CreativeAirtightTankBlock.BOTTOM, controllerCoordinate == blockCoordinate);
-        tankState = tankState.setValue(CreativeAirtightTankBlock.TOP, controllerCoordinate + getHeight() - 1 == blockCoordinate);
-        level.setBlock(worldPosition, tankState, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE);
+    public void deferSplit(ServerLevel world, BlockPos unavailable) {
+        CreativeAirtightTankPendingSplits.defer(world, this, unavailable);
     }
 
     @Override
     protected void resetTankBeforeControllerRemoval(boolean keepFluids) {
         storageController.resetReservoirLimits();
-    }
-
-    @Override
-    protected void resetStandaloneBlockState() {
-        if (level == null) {
-            return;
-        }
-
-        BlockState tankState = getBlockState();
-        if (!(tankState.getBlock() instanceof CreativeAirtightTankBlock)) {
-            return;
-        }
-
-        tankState = tankState.setValue(CreativeAirtightTankBlock.TOP, true).setValue(CreativeAirtightTankBlock.BOTTOM, true);
-        level.setBlock(worldPosition, tankState, Block.UPDATE_CLIENTS | Block.UPDATE_INVISIBLE | Block.UPDATE_KNOWN_SHAPE);
     }
 
     @Override
@@ -129,6 +104,10 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        if (serialization.applySchematicSettings(compoundTag, clientPacket)) {
+            return;
+        }
+
         super.read(compoundTag, provider, clientPacket);
         serialization.read(compoundTag, provider, clientPacket);
     }
@@ -220,10 +199,10 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     long getFixedPressurePa() {
         CreativeAirtightTankBlockEntity controller = getControllerBE();
         if (controller == null) {
-            return localReservoir().getFixedPressurePa();
+            return getTankInventory().getFixedPressurePa();
         }
 
-        return controller.localReservoir().getFixedPressurePa();
+        return controller.getTankInventory().getFixedPressurePa();
     }
 
     void syncPressureBehaviour() {
@@ -235,30 +214,31 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     void setLocalFixedPressurePa(long pressurePa) {
-        localReservoir().setFixedPressurePa(CreativeAirtightTankPressureBehaviour.normalizePressurePa(pressurePa));
+        getTankInventory().setFixedPressurePa(CreativeAirtightTankPressureBehaviour.normalizePressurePa(pressurePa));
         syncPressureBehaviour();
     }
 
     void loadLocalFixedPressurePa(long pressurePa) {
-        localReservoir().restoreFixedPressurePa(CreativeAirtightTankPressureBehaviour.normalizePressurePa(pressurePa));
+        getTankInventory().restoreFixedPressurePa(CreativeAirtightTankPressureBehaviour.normalizePressurePa(pressurePa));
         syncPressureBehaviour();
     }
 
     void mirrorLocalFixedPressurePa(long pressurePa) {
-        localReservoir().restoreFixedPressurePa(pressurePa);
+        CreativeGasReservoir reservoir = getTankInventory();
+        if (reservoir.getFixedPressurePa() == pressurePa) {
+            return;
+        }
+
+        reservoir.restoreFixedPressurePa(pressurePa);
     }
 
     void updateClientStructureState() {
         if (level != null) {
-            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), 16);
+            level.sendBlockUpdated(getBlockPos(), getBlockState(), getBlockState(), Block.UPDATE_KNOWN_SHAPE);
         }
         if (isController()) {
             storageController.resetReservoirLimits();
         }
         invalidateRenderBounds();
-    }
-
-    private CreativeGasReservoir localReservoir() {
-        return getTankInventory();
     }
 }
