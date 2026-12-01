@@ -12,7 +12,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AbstractAirt
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.OutletPressureSetting;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedGasTransport;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
-import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.OutletLimit;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
@@ -78,9 +77,7 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
             return false;
         }
 
-        CCBLang.translate("gui.airtight_pressure_reducing_valve").forGoggles(tooltip);
-        GasPipeTooltips.addOutletSetPressure(tooltip, getOutletSetPressurePa());
-        return true;
+        return GasPipeTooltips.addReadings(tooltip, lines -> GasPipeTooltips.addOutletSetPressure(lines, getOutletSetPressurePa()));
     }
 
     public long getOutletSetPressurePa() {
