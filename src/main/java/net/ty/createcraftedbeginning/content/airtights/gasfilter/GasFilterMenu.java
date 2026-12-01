@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.gasfilter;
 
-import com.simibubi.create.foundation.gui.menu.IClearableMenu;
 import com.simibubi.create.foundation.gui.menu.MenuBase;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.RegistryFriendlyByteBuf;
@@ -15,8 +14,9 @@ import net.neoforged.neoforge.items.SlotItemHandler;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket.Action;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBMenuTypes;
 import org.jetbrains.annotations.Contract;
@@ -27,22 +27,22 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu {
+public class GasFilterMenu extends MenuBase<ItemStack> {
     private static final int PLAYER_INVENTORY_SLOTS = Inventory.INVENTORY_SIZE;
+    private final int sourceSlot;
+    private GasFilterData openingRule;
     boolean blacklist;
     boolean respectData;
     private ItemStackHandler filterInventory;
 
     public GasFilterMenu(int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        this(CCBMenuTypes.GAS_FILTER_MENU.get(), id, inv, extraData);
-    }
-
-    private GasFilterMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        super(type, id, inv, extraData);
+        super(CCBMenuTypes.GAS_FILTER_MENU.get(), id, inv, extraData);
+        sourceSlot = inv.selected;
     }
 
     private GasFilterMenu(MenuType<?> type, int id, Inventory inv, ItemStack stack) {
         super(type, id, inv, stack);
+        sourceSlot = inv.selected;
     }
 
     @Contract("_, _, _ -> new")
@@ -57,10 +57,14 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
 
     @Override
     protected void initAndReadInventory(ItemStack filter) {
-        GasFilterData filterData = GasFilterItem.getFilterData(filter);
-        filterInventory = GasFilterItem.createFilterInventory(filterData);
-        blacklist = filterData.blacklist();
-        respectData = filterData.respectData();
+        openingRule = GasFilterItem.getFilterData(filter);
+        blacklist = openingRule.blacklist();
+        respectData = openingRule.respectData();
+        filterInventory = new ItemStackHandler(GasFilterData.MAX_ENTRIES);
+        List<GasStack> samples = openingRule.gases();
+        for (int slot = 0; slot < samples.size(); slot++) {
+            filterInventory.setStackInSlot(slot, VirtualGasItems.createVirtualItem(samples.get(slot)));
+        }
     }
 
     @Override
@@ -75,6 +79,10 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
 
     @Override
     protected void saveData(ItemStack filter) {
+        if (player.level().isClientSide || !stillValid(player)) {
+            return;
+        }
+
         int slotCount = filterInventory.getSlots();
         List<GasStack> configuredGases = new ArrayList<>(slotCount);
         for (int slotIndex = 0; slotIndex < slotCount; slotIndex++) {
@@ -87,6 +95,20 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
         }
 
         GasFilterData filterData = new GasFilterData(blacklist, respectData, configuredGases);
+        if (filterData.equals(openingRule)) {
+            return;
+        }
+
+        GasFilterData currentRule = GasFilterItem.getFilterData(filter);
+        if (filterData.equals(currentRule)) {
+            return;
+        }
+
+        if (!currentRule.equals(openingRule)) {
+            player.displayClientMessage(CCBLang.translateDirect("gui.gas_filter.edit_conflict"), true);
+            return;
+        }
+
         if (filterData.isDefault()) {
             filter.remove(CCBDataComponents.GAS_FILTER_DATA);
             return;
@@ -97,14 +119,17 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
 
     @Override
     public boolean stillValid(Player player) {
-        return ItemStack.matches(playerInventory.getSelected(), contentHolder);
-    }
-
-    @Override
-    public void clearContents() {
-        for (int slotIndex = 0; slotIndex < filterInventory.getSlots(); slotIndex++) {
-            filterInventory.setStackInSlot(slotIndex, ItemStack.EMPTY);
+        Inventory inventory = player.getInventory();
+        ItemStack held = inventory.getSelected();
+        if (inventory.selected != sourceSlot || held.isEmpty()) {
+            return false;
         }
+
+        if (player.level().isClientSide) {
+            return ItemStack.isSameItem(held, contentHolder);
+        }
+
+        return held == contentHolder;
     }
 
     @Override
@@ -119,12 +144,7 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
             return ItemStack.EMPTY;
         }
 
-        ItemStack sourceStack = slots.get(index).getItem();
-        if (!CanisterContainerSuppliers.isValidCanisterContainer(sourceStack)) {
-            return ItemStack.EMPTY;
-        }
-
-        tryToInsert(sourceStack);
+        tryToInsert(slots.get(index).getItem());
         return ItemStack.EMPTY;
     }
 
@@ -187,11 +207,21 @@ public class GasFilterMenu extends MenuBase<ItemStack> implements IClearableMenu
         getSlot(slotIndex + PLAYER_INVENTORY_SLOTS).setChanged();
     }
 
-    private void tryToInsert(ItemStack canisterStack) {
-        if (!CanisterContainerSuppliers.isValidCanisterContainer(canisterStack)) {
-            return;
+    void applyAction(Action action) {
+        switch (action) {
+            case WHITELIST -> blacklist = false;
+            case BLACKLIST -> blacklist = true;
+            case RESPECT_DATA -> respectData = true;
+            case IGNORE_DATA -> respectData = false;
+            case CLEAR -> {
+                for (int slot = 0; slot < filterInventory.getSlots(); slot++) {
+                    filterInventory.setStackInSlot(slot, ItemStack.EMPTY);
+                }
+            }
         }
+    }
 
+    private void tryToInsert(ItemStack canisterStack) {
         GasCanisterContainer canisterContainer = canisterStack.getCapability(CanisterCapabilities.ITEM);
         if (canisterContainer == null) {
             return;

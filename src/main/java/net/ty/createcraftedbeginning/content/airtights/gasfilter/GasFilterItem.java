@@ -21,7 +21,6 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -42,15 +41,6 @@ public class GasFilterItem extends Item implements MenuProvider, SupportsItemCop
 
     static GasFilterData getFilterData(ItemStack filter) {
         return filter.getOrDefault(CCBDataComponents.GAS_FILTER_DATA, GasFilterData.EMPTY);
-    }
-
-    static ItemStackHandler createFilterInventory(GasFilterData filterData) {
-        ItemStackHandler filterInventory = new ItemStackHandler(GasFilterData.MAX_ENTRIES);
-        List<GasStack> configuredGases = filterData.gases();
-        for (int slotIndex = 0; slotIndex < configuredGases.size(); slotIndex++) {
-            filterInventory.setStackInSlot(slotIndex, VirtualGasItems.createVirtualItem(configuredGases.get(slotIndex)));
-        }
-        return filterInventory;
     }
 
     @Override
@@ -107,7 +97,8 @@ public class GasFilterItem extends Item implements MenuProvider, SupportsItemCop
                 return;
             }
 
-            tooltips.add(CCBLang.text("- ").add(Component.translatable(configuredGas.getGasType().getTranslationKey())).style(ChatFormatting.GRAY).component());
+            Component name = filterData.respectData() ? configuredGas.getHoverName() : Component.translatable(configuredGas.getTranslationKey());
+            tooltips.add(CCBLang.text("- ").add(name).style(ChatFormatting.GRAY).component());
             displayedEntryCount++;
         }
     }

@@ -20,6 +20,7 @@ import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.client.gui.CCBGUITextures;
 import net.ty.createcraftedbeginning.client.gui.CCBIcons;
 import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestTooltips;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket.Action;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
@@ -68,7 +69,9 @@ public class GasFilterScreen extends AbstractSimiContainerScreen<GasFilterMenu> 
         Player player = menu.player;
         if (!menu.stillValid(player)) {
             player.closeContainer();
+            return;
         }
+
         super.containerTick();
         updateStates();
     }
@@ -109,33 +112,23 @@ public class GasFilterScreen extends AbstractSimiContainerScreen<GasFilterMenu> 
         IconButton confirmButton = new IconButton(leftPos + BACKGROUND.getWidth() - 33, topPos + BACKGROUND.getHeight() - 29, AllIcons.I_CONFIRM).withCallback(() -> menu.player.closeContainer());
         addRenderableWidget(confirmButton);
 
-        blacklistButton = new IconButton(leftPos + 18, topPos + 75, CCBIcons.I_BLACKLIST).withCallback(() -> {
-            menu.blacklist = true;
-            CatnipServices.NETWORK.sendToServer(new GasFilterScreenPacket(true, menu.respectData));
-        });
+        blacklistButton = new IconButton(leftPos + 18, topPos + 75, CCBIcons.I_BLACKLIST).withCallback(() -> sendAction(Action.BLACKLIST));
         addRenderableWidget(blacklistButton);
-        whitelistButton = new IconButton(leftPos + 36, topPos + 75, CCBIcons.I_WHITELIST).withCallback(() -> {
-            menu.blacklist = false;
-            CatnipServices.NETWORK.sendToServer(new GasFilterScreenPacket(false, menu.respectData));
-        });
+        whitelistButton = new IconButton(leftPos + 36, topPos + 75, CCBIcons.I_WHITELIST).withCallback(() -> sendAction(Action.WHITELIST));
         addRenderableWidget(whitelistButton);
 
-        respectDataButton = new IconButton(leftPos + 60, topPos + 75, CCBIcons.I_RESPECT_NBT).withCallback(() -> {
-            menu.respectData = true;
-            CatnipServices.NETWORK.sendToServer(new GasFilterScreenPacket(menu.blacklist, true));
-        });
+        respectDataButton = new IconButton(leftPos + 60, topPos + 75, CCBIcons.I_RESPECT_NBT).withCallback(() -> sendAction(Action.RESPECT_DATA));
         addRenderableWidget(respectDataButton);
-        ignoreDataButton = new IconButton(leftPos + 78, topPos + 75, CCBIcons.I_IGNORE_NBT).withCallback(() -> {
-            menu.respectData = false;
-            CatnipServices.NETWORK.sendToServer(new GasFilterScreenPacket(menu.blacklist, false));
-        });
+        ignoreDataButton = new IconButton(leftPos + 78, topPos + 75, CCBIcons.I_IGNORE_NBT).withCallback(() -> sendAction(Action.IGNORE_DATA));
         addRenderableWidget(ignoreDataButton);
 
-        IconButton resetButton = new IconButton(leftPos + BACKGROUND.getWidth() - 62, topPos + BACKGROUND.getHeight() - 29, AllIcons.I_TRASH).withCallback(() -> {
-            menu.clearContents();
-            menu.sendClearPacket();
-        });
+        IconButton resetButton = new IconButton(leftPos + BACKGROUND.getWidth() - 62, topPos + BACKGROUND.getHeight() - 29, AllIcons.I_TRASH).withCallback(() -> sendAction(Action.CLEAR));
         addRenderableWidget(resetButton);
+    }
+
+    private void sendAction(Action action) {
+        menu.applyAction(action);
+        CatnipServices.NETWORK.sendToServer(new GasFilterScreenPacket(menu.containerId, action));
     }
 
     private void updateStates() {

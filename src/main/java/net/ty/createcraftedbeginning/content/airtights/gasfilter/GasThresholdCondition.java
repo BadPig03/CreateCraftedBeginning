@@ -35,18 +35,10 @@ public class GasThresholdCondition extends CargoThresholdCondition {
 
     private ItemStack filterItem = ItemStack.EMPTY;
 
-    private static boolean testLong(Ops operator, long currentAmount, long targetAmount) {
-        return switch (operator) {
-            case GREATER -> currentAmount > targetAmount;
-            case EQUAL -> currentAmount == targetAmount;
-            case LESS -> currentAmount < targetAmount;
-        };
-    }
-
     @Override
     protected boolean test(Level level, Train train, CompoundTag context) {
         Ops operator = getOperator();
-        long targetAmount = Math.max(0, getThreshold() * GasUnits.GU_PER_KGU);
+        long targetAmount = getThreshold() * GasUnits.GU_PER_KGU;
         long totalAmount = 0;
         for (Carriage carriage : train.carriages) {
             if (!(carriage.storage instanceof MountedGasStorageAccess gasStorageManager)) {
@@ -68,7 +60,11 @@ public class GasThresholdCondition extends CargoThresholdCondition {
         if (displayAmount != getLastDisplaySnapshot(context)) {
             requestStatusToUpdate(displayAmount, context);
         }
-        return testLong(operator, totalAmount, targetAmount);
+        return switch (operator) {
+            case GREATER -> totalAmount > targetAmount;
+            case EQUAL -> totalAmount == targetAmount;
+            case LESS -> totalAmount < targetAmount;
+        };
     }
 
     @Override
@@ -78,7 +74,7 @@ public class GasThresholdCondition extends CargoThresholdCondition {
 
     @Override
     protected ItemStack getIcon() {
-        return filterItem;
+        return filterItem.copy();
     }
 
     @Override
@@ -111,12 +107,12 @@ public class GasThresholdCondition extends CargoThresholdCondition {
             return Component.empty();
         }
 
-        int thresholdOffset = switch (getOperator()) {
-            case LESS -> -1;
-            case GREATER -> 1;
-            case EQUAL -> 0;
-        };
-        return CCBLang.translateDirect("schedule.condition.threshold.status", lastDisplaySnapshot, Math.max(0, getThreshold() + thresholdOffset), CCBLang.translateDirect("gui.unit.kilo_gas_units"));
+        return CCBLang.translateDirect("schedule.condition.threshold.status", lastDisplaySnapshot, getThreshold(), CCBLang.translateDirect("gui.unit.kilo_gas_units"), getOperator().formatted);
+    }
+
+    @Override
+    public int getThreshold() {
+        return Math.max(0, super.getThreshold());
     }
 
     @Override

@@ -13,12 +13,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record GasFilterGhostItemSubmitPacket(GasStack gas, int slot) implements ServerboundPacketPayload {
-    public static final StreamCodec<RegistryFriendlyByteBuf, GasFilterGhostItemSubmitPacket> STREAM_CODEC = StreamCodec.composite(GasStack.OPTIONAL_STREAM_CODEC, GasFilterGhostItemSubmitPacket::gas, ByteBufCodecs.VAR_INT, GasFilterGhostItemSubmitPacket::slot, GasFilterGhostItemSubmitPacket::new);
+public record GasFilterGhostItemSubmitPacket(int containerId, GasStack gas, int slot) implements ServerboundPacketPayload {
+    public static final StreamCodec<RegistryFriendlyByteBuf, GasFilterGhostItemSubmitPacket> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, GasFilterGhostItemSubmitPacket::containerId, GasStack.OPTIONAL_STREAM_CODEC, GasFilterGhostItemSubmitPacket::gas, ByteBufCodecs.VAR_INT, GasFilterGhostItemSubmitPacket::slot, GasFilterGhostItemSubmitPacket::new);
 
     @Override
     public void handle(ServerPlayer player) {
-        if (!(player.containerMenu instanceof GasFilterMenu menu) || !menu.stillValid(player)) {
+        if (!(player.containerMenu instanceof GasFilterMenu menu) || menu.containerId != containerId || !menu.stillValid(player)) {
             return;
         }
 

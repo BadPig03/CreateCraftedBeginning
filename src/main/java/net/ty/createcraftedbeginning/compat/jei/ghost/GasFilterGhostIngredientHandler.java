@@ -64,7 +64,7 @@ public class GasFilterGhostIngredientHandler implements IGhostIngredientHandler<
 
             GasStack normalizedGas = gasStack.copyWithAmount(1);
             screen.getMenu().setGas(slotIndex, normalizedGas);
-            CatnipServices.NETWORK.sendToServer(new GasFilterGhostItemSubmitPacket(normalizedGas, slotIndex));
+            CatnipServices.NETWORK.sendToServer(new GasFilterGhostItemSubmitPacket(screen.getMenu().containerId, normalizedGas, slotIndex));
         }
     }
 }
