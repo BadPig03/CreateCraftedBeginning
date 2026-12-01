@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump;
 
-import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -11,9 +10,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.OutletPressureSetting;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedGasTransport;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
@@ -22,14 +21,13 @@ import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntim
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.RegulatorConfiguration;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity implements GasPipeReadoutSource, RegulatedOutlet {
+public class AirtightRegulatorPumpBlockEntity extends AbstractAirtightPumpBlockEntity implements GasPipeReadoutSource, RegulatedOutlet {
     private final AirtightRegulatorPumpDisplay display;
     private RegulatedGasTransport transport;
     private OutletPressureSetting pressureBehaviour;
@@ -48,7 +46,6 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
 
-        behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.TAKE_A_DEEP_BREATH, CCBAdvancements.GASEOUS_VARIATIONS));
         transport = new RegulatedGasTransport(this);
         behaviours.add(transport);
 
@@ -67,7 +64,11 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
     @Override
     public void onSpeedChanged(float previousSpeed) {
         super.onSpeedChanged(previousSpeed);
-        wakeGasPorts();
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
+
+        SegmentGasNetworkRuntime.deviceControlChanged(server, worldPosition);
     }
 
     @Override
@@ -100,6 +101,11 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
         return Math.max(1, Math.round(configuredMaximum * getSpeedProgress()));
     }
 
+    @Override
+    protected boolean canDrivePressureDifference() {
+        return getMaxPressureRisePa() > 0 && getFlowRateLimit() > 0;
+    }
+
     public long getOutletSetPressurePa() {
         return pressureBehaviour.pressurePa();
     }
@@ -111,14 +117,6 @@ public class AirtightRegulatorPumpBlockEntity extends KineticBlockEntity impleme
 
     public void setOutletSetPressurePa(long pressurePa) {
         pressureBehaviour.setPressurePa(pressurePa);
-    }
-
-    private void wakeGasPorts() {
-        if (!(level instanceof ServerLevel server)) {
-            return;
-        }
-
-        SegmentGasNetworkRuntime.deviceControlChanged(server, worldPosition);
     }
 
     private boolean hasRequiredSpeed() {

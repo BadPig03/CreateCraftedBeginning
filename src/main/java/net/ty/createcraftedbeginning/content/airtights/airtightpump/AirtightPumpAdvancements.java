@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.Gas;
@@ -23,9 +24,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class AirtightPumpAdvancements extends CCBAdvancementBehaviour {
     private static final long NO_PRESSURE_READING = -1;
-    private final AirtightPumpBlockEntity pump;
+    private final AbstractAirtightPumpBlockEntity pump;
 
-    AirtightPumpAdvancements(AirtightPumpBlockEntity pump) {
+    AirtightPumpAdvancements(AbstractAirtightPumpBlockEntity pump) {
         super(pump, CCBAdvancements.TAKE_A_DEEP_BREATH, CCBAdvancements.GASEOUS_VARIATIONS);
         this.pump = pump;
     }
@@ -38,11 +39,11 @@ final class AirtightPumpAdvancements extends CCBAdvancementBehaviour {
         }
 
         Player owner = getPlayerAwaiting(CCBAdvancements.TAKE_A_DEEP_BREATH);
-        if (owner == null || owner instanceof FakePlayer || owner.isSpectator() || pump.getPumpMaxPressureBoostPa() <= 0 || pump.getPumpFlowRateLimit() <= 0 || pump.getBehaviour(GasTransportBehaviour.TYPE).getPendingFaces() != 0) {
+        if (owner == null || owner instanceof FakePlayer || owner.isSpectator() || !pump.canDrivePressureDifference() || pump.getBehaviour(GasTransportBehaviour.TYPE).getPendingFaces() != 0) {
             return;
         }
 
-        Direction outlet = pump.getBlockState().getValue(AirtightPumpBlock.FACING);
+        Direction outlet = pump.getBlockState().getValue(BlockStateProperties.FACING);
         long inletPa = portPressurePa(level, outlet.getOpposite());
         if (inletPa < 0) {
             return;

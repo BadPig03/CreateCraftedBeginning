@@ -12,6 +12,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
@@ -227,7 +228,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         BlockPos terminalPos = terminal.pos();
         if (!exhaust) {
             GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
-            if (terminal.entity() instanceof AirtightPumpBlockEntity pump) {
+            if (terminal.entity() instanceof AbstractAirtightPumpBlockEntity pump) {
                 pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
             }
             else if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
@@ -245,7 +246,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             return;
         }
 
-        if (terminal.entity() instanceof AirtightPumpBlockEntity pump) {
+        if (terminal.entity() instanceof AbstractAirtightPumpBlockEntity pump) {
             pump.releaseExhaust(level, request);
             return;
         }

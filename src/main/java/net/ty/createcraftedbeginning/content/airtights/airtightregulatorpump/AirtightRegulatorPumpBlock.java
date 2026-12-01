@@ -39,6 +39,7 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
@@ -68,10 +69,6 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     static Axis getShaftAxis(BlockState state) {
         Axis axis = getOutputDirection(state).getAxis();
         return GasPipeOrientation.shaft(axis, GasPipeOrientation.panel(state, axis));
-    }
-
-    private static boolean isGasFace(BlockState state, Direction direction) {
-        return direction.getAxis() == getOutputDirection(state).getAxis();
     }
 
     @Override
@@ -142,6 +139,11 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     }
 
     @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
+    }
+
+    @Override
     public Axis getAxis(BlockState state) {
         return getOutputDirection(state).getAxis();
     }
@@ -158,7 +160,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
 
     @Override
     public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
-        return isGasFace(currentState, localFace);
+        return localFace.getAxis() == getOutputDirection(currentState).getAxis();
     }
 
     @Override
@@ -167,7 +169,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         if (state.getValue(WATERLOGGED)) {
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
@@ -175,7 +177,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     }
 
     @Override
-    public FluidState getFluidState(BlockState state) {
+    protected FluidState getFluidState(BlockState state) {
         if (!state.getValue(WATERLOGGED)) {
             return super.getFluidState(state);
         }
@@ -199,7 +201,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos blockPos, CollisionContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos blockPos, CollisionContext context) {
         Axis axis = getOutputDirection(state).getAxis();
         return GasPipeOrientation.shape(axis, GasPipeOrientation.panel(state, axis));
     }
@@ -209,7 +211,7 @@ public class AirtightRegulatorPumpBlock extends KineticBlock implements IBE<Airt
         if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
-                transport.finalizePendingTransfersBeforeBlockRemoval();
+                WrenchRemoval.afterBlockRemoval(level, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);
