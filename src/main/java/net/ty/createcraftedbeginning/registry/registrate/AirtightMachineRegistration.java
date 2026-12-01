@@ -1,7 +1,10 @@
 package net.ty.createcraftedbeginning.registry.registrate;
 
 import com.simibubi.create.AllTags.AllBlockTags;
+import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.processing.AssemblyOperatorBlockItem;
+import com.simibubi.create.content.processing.basin.BasinGenerator;
+import com.simibubi.create.content.processing.basin.BasinMovementBehaviour;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.builders.BlockBuilder;
@@ -182,6 +185,11 @@ public final class AirtightMachineRegistration {
             String modelPath = String.format("block/airtight_forging_press/%s", position);
             return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc(modelPath))).build();
         })).lang("Airtight Forging Press");
+    }
+
+    @Contract(pure = true)
+    public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightBasin() {
+        return builder -> builder.blockstate(new BasinGenerator()::generate).onRegister(MovementBehaviour.movementBehaviour(new BasinMovementBehaviour())).item().properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).model((context, provider) -> provider.withExistingParent(context.getName(), provider.modLoc("block/airtight_basin/block"))).build();
     }
 
     @Contract(pure = true)

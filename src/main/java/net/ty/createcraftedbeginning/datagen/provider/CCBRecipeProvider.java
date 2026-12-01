@@ -16,7 +16,7 @@ import net.ty.createcraftedbeginning.datagen.recipe.CCBForgingPressRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBFractionationTowerRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBGasInjectionRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBReactorKettleRecipes;
-import net.ty.createcraftedbeginning.datagen.recipe.CCBResidueGenerationRecipes;
+import net.ty.createcraftedbeginning.datagen.recipe.CCBAirflowPrecipitationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBWindChargingRecipes;
 import net.ty.createcraftedbeginning.recipe.gas.processing.GasProcessingRecipeGen;
 
@@ -59,7 +59,7 @@ public class CCBRecipeProvider extends RecipeProvider {
         GAS_PROCESSING_GENERATORS.add(new CCBGasInjectionRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBReactorKettleRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBFractionationTowerRecipes(output, registries));
-        GAS_PROCESSING_GENERATORS.add(new CCBResidueGenerationRecipes(output, registries));
+        GAS_PROCESSING_GENERATORS.add(new CCBAirflowPrecipitationRecipes(output, registries));
 
         generator.addProvider(true, new DataProvider() {
             @Override

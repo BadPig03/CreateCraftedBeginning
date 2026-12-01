@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.registry;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.AirtightEngineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlockEntity;
@@ -79,6 +80,7 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<CreativeAirtightTankBlockEntity> CREATIVE_AIRTIGHT_TANK = CCB_REGISTRATE.blockEntity("creative_airtight_tank", CreativeAirtightTankBlockEntity::new).validBlock(CCBBlocks.CREATIVE_AIRTIGHT_TANK_BLOCK).register();
 
     public static final BlockEntityEntry<AirtightHatchBlockEntity> AIRTIGHT_HATCH = CCB_REGISTRATE.blockEntity("airtight_hatch", AirtightHatchBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_HATCH_BLOCK).register();
+    public static final BlockEntityEntry<AirtightBasinBlockEntity> AIRTIGHT_BASIN = CCB_REGISTRATE.blockEntity("airtight_basin", AirtightBasinBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_BASIN_BLOCK).register();
     public static final BlockEntityEntry<GasInjectionChamberBlockEntity> GAS_INJECTION_CHAMBER = CCB_REGISTRATE.blockEntity("gas_injection_chamber", GasInjectionChamberBlockEntity::new).validBlock(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK).register();
     public static final BlockEntityEntry<PortableGasInterfaceBlockEntity> PORTABLE_GAS_INTERFACE = CCB_REGISTRATE.blockEntity("portable_gas_interface", PortableGasInterfaceBlockEntity::new).validBlock(CCBBlocks.PORTABLE_GAS_INTERFACE_BLOCK).register();
 

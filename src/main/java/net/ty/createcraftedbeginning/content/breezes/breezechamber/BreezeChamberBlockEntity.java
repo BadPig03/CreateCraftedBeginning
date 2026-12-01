@@ -103,6 +103,7 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.GOLDEN_DELIGHT, CCBAdvancements.BAD_APPLE, CCBAdvancements.IS_THIS_EVEN_SCIENTIFIC);
         behaviours.add(advancementBehaviour);
+        behaviours.add(new AirflowPrecipitationBehaviour(this));
 
         tankBehaviour = SmartGasTankBehaviour.single(this, CCBConfig.server().machines.breezeChamber.gasVolume.get() * GasUnits.LITERS_PER_KILOLITER, GasPressureLimits.SAFE_PRESSURE_PA).forbidInsertion().allowExtraction();
         behaviours.add(tankBehaviour);

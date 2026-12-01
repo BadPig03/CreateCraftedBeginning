@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "S S",
+    "AAA"
+  ],
+  "key": {
+    "A": {
+      "item": "create:andesite_alloy"
+    },
+    "S": {
+      "item": "createcraftedbeginning:airtight_sheet"
+    }
+  },
+  "result": {
+    "id": "createcraftedbeginning:airtight_basin",
+    "count": 1
+  }
+}

@@ -35,6 +35,7 @@ import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanist
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.platform.client.CreativeInventoryBridge;
 import net.ty.createcraftedbeginning.platform.client.CreativeInventoryBridge.View;
+import net.ty.createcraftedbeginning.ponder.AirtightBasinCreatePonderPlugin;
 import net.ty.createcraftedbeginning.ponder.CCBPonderPlugin;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout;
@@ -53,6 +54,7 @@ public class CCBClientEvents {
     public static void onClientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(() -> {
             PonderIndex.addPlugin(new CCBPonderPlugin());
+            PonderIndex.addPlugin(new AirtightBasinCreatePonderPlugin());
             GasCanisterPackClientOverrides.register(CCBItems.GAS_CANISTER_PACK.get());
         });
     }

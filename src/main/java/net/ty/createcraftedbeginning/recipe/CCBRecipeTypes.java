@@ -38,7 +38,7 @@ public enum CCBRecipeTypes implements IRecipeTypeInfo, StringRepresentable {
     FRACTIONATION_TOWER(FractionationTowerRecipe.Serializer::new),
     GAS_INJECTION(() -> new StandardGasProcessingRecipe.Serializer<>(GasInjectionRecipe::new)),
     REACTOR_KETTLE(() -> new ReactorKettleRecipe.Serializer<>(ReactorKettleRecipe::new)),
-    RESIDUE_GENERATION(() -> new StandardGasProcessingRecipe.Serializer<>(ResidueGenerationRecipe::new)),
+    AIRFLOW_PRECIPITATION(() -> new StandardGasProcessingRecipe.Serializer<>(AirflowPrecipitationRecipe::new)),
     WIND_CHARGING(WindChargingRecipe.Serializer::new);
 
     private final ResourceLocation id;

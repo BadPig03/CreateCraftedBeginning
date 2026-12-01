@@ -53,7 +53,7 @@ import net.ty.createcraftedbeginning.compat.jei.category.ForgingPressCrushingCat
 import net.ty.createcraftedbeginning.compat.jei.category.FractionationTowerCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.GasInjectionCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.ReactorKettleCategory;
-import net.ty.createcraftedbeginning.compat.jei.category.ResidueGenerationCategory;
+import net.ty.createcraftedbeginning.compat.jei.category.AirflowPrecipitationCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.WindChargingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackHelper;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackRenderer;
@@ -84,7 +84,7 @@ import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleBrewingRecipes;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleMixingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleRecipe;
-import net.ty.createcraftedbeginning.recipe.ResidueGenerationRecipe;
+import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationRecipe;
 import net.ty.createcraftedbeginning.recipe.WindChargingFoodValue;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipe;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipeLookup.WindChargingData;
@@ -260,7 +260,7 @@ public class CCBJEIPlugin implements IModPlugin {
             recipes.addAll(ReactorKettleBrewingRecipes.getRecipes(level));
         }).catalyst(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK::get).doubleItemIcon(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK, Blocks.BREWING_STAND).emptyBackground(177, 103).build("reactor_kettle_auto_brewing", ReactorKettleCategory::new);
         builder(ReactorKettleRecipe.class).enableWhen(CCBConfig.server().machines.airtightReactorKettle.enableAutomaticShapelessRecipes).addAllRecipesIf(CCBJEIPlugin::isAutomatableMixingRecipe, ReactorKettleRecipeConversion::convertToReactorKettleRecipe).catalyst(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK::get).doubleItemIcon(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK, Blocks.CRAFTING_TABLE).emptyBackground(177, 103).build("reactor_kettle_auto_mixing", ReactorKettleCategory::new);
-        builder(ResidueGenerationRecipe.class).addTypedRecipes(CCBRecipeTypes.RESIDUE_GENERATION).itemIcon(CCBItems.CHORUS_FLOWER_POWDER).emptyBackground(177, 52).build("residue_generation", ResidueGenerationCategory::new);
+        builder(AirflowPrecipitationRecipe.class).addTypedRecipes(CCBRecipeTypes.AIRFLOW_PRECIPITATION).catalyst(CCBBlocks.BREEZE_CHAMBER_BLOCK::get).catalyst(CCBBlocks.AIRTIGHT_BASIN_BLOCK::get).doubleItemIcon(CCBBlocks.BREEZE_CHAMBER_BLOCK, CCBBlocks.AIRTIGHT_BASIN_BLOCK).emptyBackground(177, 103).build("airflow_precipitation", AirflowPrecipitationCategory::new);
         builder(WindChargingRecipe.class).addTypedRecipes(CCBRecipeTypes.WIND_CHARGING).addRecipeListConsumer(CCBJEIPlugin::addAutomaticWindChargingRecipes).catalyst(CCBBlocks.BREEZE_CHAMBER_BLOCK::get).itemIcon(CCBBlocks.BREEZE_CHAMBER_BLOCK).emptyBackground(177, 50).build("wind_charging", WindChargingCategory::new);
     }
 

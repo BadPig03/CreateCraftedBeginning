@@ -52,6 +52,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtighttank.ChamberGasTa
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
@@ -204,7 +205,8 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
 
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockEntity(pos.below()) instanceof ChamberGasTank;
+        BlockPos support = pos.below();
+        return CCBBlocks.AIRTIGHT_BASIN_BLOCK.has(level.getBlockState(support)) || level.getBlockEntity(support) instanceof ChamberGasTank;
     }
 
     @Override

@@ -1,13 +1,14 @@
 {
-  "type": "createcraftedbeginning:residue_generation",
+  "type": "createcraftedbeginning:airflow_precipitation",
   "gas_ingredients": [
     {
-      "amount": 1,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:steam"
       }
     }
   ],
   "ingredients": [],
+  "processing_time": 40,
   "results": []
 }

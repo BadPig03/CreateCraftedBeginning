@@ -19,12 +19,18 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.api.gas.GasAction;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock.WindLevel;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.InactiveChamberState;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import net.ty.createcraftedbeginning.registry.CCBItems;
+import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -87,7 +93,7 @@ public class BreezeChamberScenes {
 
         scene.idle(20);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, supportObject, supportStartArea, 3);
-        scene.overlay().showText(60).text("Breeze Chambers must be placed atop Airtight Tanks").colored(PonderPalette.RED).pointAt(tankVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Airtight Tanks and Airtight Basins can both support a Breeze Chamber").colored(PonderPalette.RED).pointAt(tankVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, supportObject, supportOutlineArea, 57);
@@ -272,6 +278,81 @@ public class BreezeChamberScenes {
         scene.world().hideSection(outputPipeSelection, Direction.EAST);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, chamberObject, chamberArea, 60);
         scene.overlay().showText(60).text("If its internal output buffer cannot accept more product, processing pauses until enough output is extracted").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(60);
+        scene.markAsFinished();
+    }
+
+    public static void precipitation(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+
+        scene.title("airflow_precipitation", "Airflow Precipitation in an Airtight Basin");
+        scene.configureBasePlate(0, 0, 7);
+        scene.scaleSceneView(1.2F);
+        scene.showBasePlate();
+
+        BlockPos basinPos = util.grid().at(3, 1, 3);
+        BlockPos chamberPos = basinPos.above();
+        BlockPos pipePos = basinPos.east();
+        BlockPos pipeEndPos = basinPos.east(2);
+
+        Selection basinSelection = util.select().position(basinPos);
+        Selection pipeSelection = util.select().fromTo(pipePos, pipeEndPos);
+        Selection chamberSelection = util.select().position(chamberPos);
+
+        Vec3 inletVec = util.vector().blockSurface(basinPos, Direction.EAST);
+        Vec3 pipeVec = util.vector().topOf(pipeEndPos);
+        Vec3 rimVec = util.vector().topOf(basinPos).add(0, -1 / 16.0, 0);
+        Vec3 chamberVec = util.vector().centerOf(chamberPos);
+        Vec3 feedVec = util.vector().topOf(chamberPos);
+        Vec3 outletVec = util.vector().blockSurface(basinPos, Direction.WEST);
+        Vec3 productVec = util.vector().blockSurface(basinPos, Direction.NORTH).add(0, -0.25, 0);
+
+        GasStack naturalAir = new GasStack(CCBGases.NATURAL_AIR.get(), 500);
+        ItemStack canister = new ItemStack(CCBItems.GAS_CANISTER.get());
+        canister.set(CCBDataComponents.CANISTER_CONTAINER_CONTENTS, naturalAir.copy());
+        ItemStack bread = new ItemStack(Items.BREAD);
+        ItemStack clay = new ItemStack(Items.CLAY_BALL);
+
+        scene.world().showSection(basinSelection, Direction.DOWN);
+
+        scene.idle(3);
+        scene.world().showSection(pipeSelection, Direction.WEST);
+
+        scene.idle(20);
+        scene.overlay().showControls(pipeVec, Pointing.DOWN, 16).withItem(canister.copy());
+
+        scene.idle(17);
+        scene.world().modifyBlockEntity(basinPos, AirtightBasinBlockEntity.class, basin -> basin.findGasPortHandler().fill(naturalAir.copy(), GasAction.EXECUTE));
+
+        scene.idle(5);
+        scene.overlay().showText(60).text("Gas can enter an Airtight Basin from the side").colored(PonderPalette.INPUT).pointAt(inletVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(80);
+        scene.overlay().showText(60).text("An aerogel film seals the opening while the basin contains gas").pointAt(rimVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(60);
+        scene.world().showSection(chamberSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.overlay().showControls(feedVec, Pointing.DOWN, 16).rightClick().withItem(bread.copy());
+
+        scene.idle(6);
+        setWindLevel(scene, chamberPos, WindLevel.GALE);
+
+        scene.idle(17);
+        scene.overlay().showText(60).text("Only a Breeze Chamber in Gale state can precipitate products from the gas below").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(23);
+        scene.world().modifyBlockEntity(basinPos, AirtightBasinBlockEntity.class, basin -> {
+            basin.findGasPortHandler().drain(naturalAir.copy(), GasAction.EXECUTE);
+            basin.getOutputInventory().setStackInSlot(0, clay.copy());
+        });
+        scene.effects().indicateSuccess(basinPos);
+
+        scene.idle(57);
+        scene.overlay().showText(60).text("The resulting item or fluid stays in the basin").colored(PonderPalette.OUTPUT).pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(productVec, Pointing.UP, 60).withItem(clay.copy());
 
         scene.idle(60);
         scene.markAsFinished();

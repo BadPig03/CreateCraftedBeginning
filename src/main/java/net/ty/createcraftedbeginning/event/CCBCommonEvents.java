@@ -18,6 +18,7 @@ import net.neoforged.neoforge.registries.RegisterEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.CCBCompatBootstrap;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressStructuralBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressStructuralShaftBlockEntity;
@@ -78,6 +79,7 @@ public class CCBCommonEvents {
         CreativeAirtightTankBlockEntity.registerCapabilities(event);
         CreativeGasCanisterBlockEntity.registerCapabilities(event);
         GasCanisterBlockEntity.registerCapabilities(event);
+        AirtightBasinBlockEntity.registerCapabilities(event);
         GasInjectionChamberBlockEntity.registerCapabilities(event);
         GasPackagerBlockEntity.registerCapabilities(event);
         GasUnpackagerBlockEntity.registerCapabilities(event);

@@ -1,14 +1,15 @@
 {
-  "type": "createcraftedbeginning:residue_generation",
+  "type": "createcraftedbeginning:airflow_precipitation",
   "gas_ingredients": [
     {
-      "amount": 1,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:sculk_air"
       }
     }
   ],
   "ingredients": [],
+  "processing_time": 40,
   "results": [
     {
       "id": "minecraft:sculk_vein"

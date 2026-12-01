@@ -1,11 +1,11 @@
-package net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle;
+package net.ty.createcraftedbeginning.gas.storage.handler;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressurePrediction;
 import net.ty.createcraftedbeginning.gas.storage.GasPressureCompartmentView;
 import org.jetbrains.annotations.Nullable;
@@ -15,7 +15,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-record AirtightReactorKettleGasPortHandler(GasStorageHandler input, GasStorageHandler output) implements GasStorageHandler {
+public record InputOutputGasPort(GasStorageHandler input, GasStorageHandler output) implements GasStorageHandler {
     @Override
     public GasPressureCompartment getPressureCompartment(int tank) {
         GasStorageHandler handler = getHandler(tank);

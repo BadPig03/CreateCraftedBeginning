@@ -1,17 +1,18 @@
 {
-  "type": "createcraftedbeginning:residue_generation",
+  "type": "createcraftedbeginning:airflow_precipitation",
   "gas_ingredients": [
     {
-      "amount": 1,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:moist_air"
       }
     }
   ],
   "ingredients": [],
+  "processing_time": 40,
   "results": [
     {
-      "amount": 1,
+      "amount": 125,
       "id": "minecraft:water"
     }
   ]

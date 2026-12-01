@@ -12,6 +12,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.AirtightBootsScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.AirtightHelmetScreen;
@@ -151,6 +152,7 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.SHAFT_DRIVEN_AIRTIGHT_PUMP.get(), ShaftDrivenAirtightPumpRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_REGULATOR_PUMP.get(), AirtightRegulatorPumpRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_VALVE.get(), AirtightValveRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_BASIN.get(), AirtightBasinRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_INJECTION_CHAMBER.get(), GasInjectionChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.PORTABLE_GAS_INTERFACE.get(), PortableGasInterfaceRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_COOLER.get(), BreezeCoolerRenderer::new);

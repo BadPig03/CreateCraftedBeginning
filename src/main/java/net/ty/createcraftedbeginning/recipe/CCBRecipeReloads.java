@@ -33,7 +33,7 @@ public final class CCBRecipeReloads {
         }
 
         BreezeChamberRecipeIndex.rebuild(manager);
-        ResidueRecipeLookup.invalidateCaches();
+        AirflowPrecipitationLookup.invalidateCaches();
         GasInjectionRecipeLookup.invalidateRecipeCaches();
         AirtightRecipeTrieFinder.invalidateCaches();
         AirtightReactorKettleRecipeLookup.invalidateRecipeCaches();

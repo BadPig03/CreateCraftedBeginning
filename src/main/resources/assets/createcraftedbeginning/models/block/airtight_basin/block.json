@@ -1,0 +1,7 @@
+{
+  "parent": "create:block/basin/block",
+  "render_type": "minecraft:cutout_mipped",
+  "textures": {
+    "12": "createcraftedbeginning:block/airtight_basin/basin"
+  }
+}

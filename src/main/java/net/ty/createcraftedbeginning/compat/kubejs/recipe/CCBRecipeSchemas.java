@@ -41,9 +41,10 @@ public final class CCBRecipeSchemas {
     static final RecipeKey<List<Either<FluidStack, ProcessingOutput>>> OPTIONAL_OUTPUTS = FluidStackComponent.FLUID_STACK.instance().or(CCBRecipeComponents.ITEM_OUTPUT.instance()).asList().withBounds(IntBounds.OPTIONAL).outputKey("results").optional(List.of()).alwaysWrite();
     private static final RecipeKey<List<GasStack>> GAS_OUTPUTS = CCBRecipeComponents.GAS_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("gas_results").optional(List.of()).functionNames("gasOutputs");
     private static final RecipeKey<Integer> COOLING_DURATION = NumberComponent.intRange(1, Integer.MAX_VALUE).otherKey("processing_time").functionNames("processingTime");
+    private static final RecipeKey<Integer> PRECIPITATION_DURATION = NumberComponent.intRange(1, Integer.MAX_VALUE).otherKey("processing_time").optional(40).alwaysWrite().functionNames("processingTime");
     private static final RecipeKey<Integer> OPTIONAL_DURATION = NumberComponent.intRange(0, Integer.MAX_VALUE).otherKey("processing_time").optional(0).functionNames("processingTime");
     private static final KubeRecipeFactory MACHINE = new KubeRecipeFactory(CCBAPI.asResource("machine"), MachineKubeRecipe.class, MachineKubeRecipe::new);
-    private static final KubeRecipeFactory RESIDUE = new KubeRecipeFactory(CCBAPI.asResource("residue"), ResidueKubeRecipe.class, ResidueKubeRecipe::new);
+    private static final KubeRecipeFactory PRECIPITATION = new KubeRecipeFactory(CCBAPI.asResource("airflow_precipitation"), PrecipitationKubeRecipe.class, PrecipitationKubeRecipe::new);
 
     private CCBRecipeSchemas() {
     }
@@ -57,7 +58,7 @@ public final class CCBRecipeSchemas {
         registry.register(CCBRecipeTypes.COOLING.getId(), new RecipeSchema(INPUTS, COOLING_DURATION, EMPTY_OUTPUTS).factory(MACHINE).constructor(INPUTS, COOLING_DURATION));
         registry.register(CCBRecipeTypes.DISSIPATION.getId(), new RecipeSchema(GAS_OUTPUTS, GAS_INPUTS, EMPTY_INPUTS, EMPTY_OUTPUTS).factory(MACHINE).constructor(GAS_OUTPUTS, GAS_INPUTS));
         registry.register(CCBRecipeTypes.ENERGIZATION.getId(), new RecipeSchema(GAS_OUTPUTS, GAS_INPUTS, EMPTY_INPUTS, EMPTY_OUTPUTS).factory(MACHINE).constructor(GAS_OUTPUTS, GAS_INPUTS));
-        registry.register(CCBRecipeTypes.RESIDUE_GENERATION.getId(), new RecipeSchema(OPTIONAL_OUTPUTS, GAS_INPUTS, EMPTY_INPUTS).factory(RESIDUE).constructor(ResidueKubeRecipe.mappingConstructor()));
+        registry.register(CCBRecipeTypes.AIRFLOW_PRECIPITATION.getId(), new RecipeSchema(OPTIONAL_OUTPUTS, GAS_INPUTS, EMPTY_INPUTS, PRECIPITATION_DURATION).factory(PRECIPITATION).constructor(PrecipitationKubeRecipe.batchConstructor()));
         registry.register(CCBRecipeTypes.REACTOR_KETTLE.getId(), ReactorKettleKubeRecipe.schema());
         registry.register(CCBRecipeTypes.WIND_CHARGING.getId(), WindChargingKubeRecipe.schema());
         registry.register(CCBRecipeTypes.FRACTIONATION_TOWER.getId(), FractionationTowerKubeRecipe.schema());

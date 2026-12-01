@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.WallBlock;
 import net.ty.createcraftedbeginning.client.render.CCBSpriteShifts;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.AirtightEngineBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlock;
@@ -126,6 +127,7 @@ public class CCBBlocks {
     public static final BlockEntry<CreativeAirtightTankBlock> CREATIVE_AIRTIGHT_TANK_BLOCK = CCB_REGISTRATE.block("creative_airtight_tank", CreativeAirtightTankBlock::new).transform(GasStorageRegistration.creativeAirtightTank()).transform(GasStorageRegistration.creativeAirtightTankProperties()).register();
 
     public static final BlockEntry<AirtightHatchBlock> AIRTIGHT_HATCH_BLOCK = CCB_REGISTRATE.block("airtight_hatch", AirtightHatchBlock::new).transform(GasStorageRegistration.airtightHatch()).transform(AirtightBlockProperties.airtightComponent()).register();
+    public static final BlockEntry<AirtightBasinBlock> AIRTIGHT_BASIN_BLOCK = CCB_REGISTRATE.block("airtight_basin", AirtightBasinBlock::new).transform(AirtightMachineRegistration.airtightBasin()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<GasInjectionChamberBlock> GAS_INJECTION_CHAMBER_BLOCK = CCB_REGISTRATE.block("gas_injection_chamber", GasInjectionChamberBlock::new).transform(AirtightMachineRegistration.gasInjectionChamber()).transform(AirtightBlockProperties.airtightComponent()).register();
     public static final BlockEntry<PortableGasInterfaceBlock> PORTABLE_GAS_INTERFACE_BLOCK = CCB_REGISTRATE.block("portable_gas_interface", PortableGasInterfaceBlock::new).transform(GasLogisticsRegistration.portableGasInterface()).transform(GasLogisticsRegistration.portableGasInterfaceProperties()).register();
 
