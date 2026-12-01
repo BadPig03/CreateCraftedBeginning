@@ -89,28 +89,6 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
         return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
     }
 
-    public void recordThroughput(long tick, long amount) {
-        if (receiptTick != tick) {
-            receiptTick = tick;
-            received = 0;
-        }
-
-        received += amount;
-    }
-
-    public void setPreviewFlowRate(long rate) {
-        if (isVirtual()) {
-            acceptFlowTelemetry(rate);
-            averageFlowRate = flowRate;
-        }
-    }
-
-    private void acceptFlowTelemetry(long flowRate) {
-        long previous = this.flowRate;
-        this.flowRate = Math.max(0, flowRate);
-        syncChangedRate(previous, this.flowRate);
-    }
-
     @Override
     protected void updateDisplayReading() {
         if (isVirtual() || level == null) {
@@ -158,12 +136,44 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
         averageFlowRate = Math.max(0, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_AVERAGE_FLOW_RATE, 0));
     }
 
+    public void recordThroughput(long tick, long amount) {
+        if (receiptTick != tick) {
+            receiptTick = tick;
+            received = 0;
+        }
+
+        received += amount;
+    }
+
+    public void setPreviewFlowRate(long rate) {
+        if (!isVirtual()) {
+            return;
+        }
+
+        acceptFlowTelemetry(rate);
+        averageFlowRate = flowRate;
+    }
+
     public long getFlowRate() {
-        return sampleExpired() ? 0 : flowRate;
+        if (sampleExpired()) {
+            return 0;
+        }
+
+        return flowRate;
     }
 
     long getAverageFlowRate() {
-        return sampleExpired() ? 0 : averageFlowRate;
+        if (sampleExpired()) {
+            return 0;
+        }
+
+        return averageFlowRate;
+    }
+
+    private void acceptFlowTelemetry(long flowRate) {
+        long previous = this.flowRate;
+        this.flowRate = Math.max(0, flowRate);
+        syncChangedRate(previous, this.flowRate);
     }
 
     private boolean sampleExpired() {

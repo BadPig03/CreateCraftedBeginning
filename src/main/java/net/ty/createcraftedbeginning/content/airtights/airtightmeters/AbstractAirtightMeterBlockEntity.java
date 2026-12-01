@@ -135,7 +135,7 @@ public abstract class AbstractAirtightMeterBlockEntity extends AbstractAirtightP
             return;
         }
 
-        notifyUpdate();
+        sendData();
         telemetryDirty = false;
         telemetryImmediate = false;
     }

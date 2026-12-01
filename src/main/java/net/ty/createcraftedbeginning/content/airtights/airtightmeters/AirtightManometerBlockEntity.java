@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.airtightmeters;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -38,6 +39,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
     private final AirtightManometerDisplay display;
     private final MeterReadingWindow maxWindow = new MeterReadingWindow();
     private final MeterReadingWindow differenceWindow = new MeterReadingWindow();
+    private long sampleTick = Long.MIN_VALUE;
     private long averageMaxPressurePa = NO_PRESSURE_READING;
     private long averageDifferencePa = NO_PRESSURE_READING;
     private long minPressurePa = NO_PRESSURE_READING;
@@ -67,7 +69,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
     private static long roundNonNegative(long value) {
         long quotient = value / PRESSURE_DISPLAY_STEP_PA;
         long remainder = value % PRESSURE_DISPLAY_STEP_PA;
-        if (remainder >= 500L) {
+        if (remainder >= (PRESSURE_DISPLAY_STEP_PA + 1) / 2) {
             return quotient + 1;
         }
 
@@ -94,80 +96,31 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
         return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
     }
 
-    public void setPreviewPressure(long minimumPa, long maximumPa) {
-        if (isVirtual()) {
-            acceptPressureTelemetry(minimumPa, maximumPa);
-            averageMaxPressurePa = maxPressurePa;
-            averageDifferencePa = maxPressurePa - minPressurePa;
-        }
-    }
-
-    private void acceptPressureTelemetry(long minPressurePa, long maxPressurePa) {
-        long nextMinPressure = Math.max(GasPressure.VACUUM_PA, minPressurePa);
-        long nextMaxPressure = Math.max(nextMinPressure, maxPressurePa);
-        if (this.minPressurePa == nextMinPressure && this.maxPressurePa == nextMaxPressure) {
-            return;
-        }
-
-        boolean hadReading = hasPressureReading();
-        boolean wasOverpressure = GasPressureLimits.isOverpressure(this.maxPressurePa);
-        long previousMinDisplay = pressureDisplayBucket(this.minPressurePa);
-        long previousMaxDisplay = pressureDisplayBucket(this.maxPressurePa);
-        long previousDifferenceDisplay = pressureDifferenceDisplayBucket(this.minPressurePa, this.maxPressurePa);
-        this.minPressurePa = nextMinPressure;
-        this.maxPressurePa = nextMaxPressure;
-        if (!hadReading) {
-            averageMaxPressurePa = nextMaxPressure;
-            averageDifferencePa = nextMaxPressure - nextMinPressure;
-        }
-        if (wasOverpressure != GasPressureLimits.isOverpressure(nextMaxPressure)) {
-            markTelemetryDirty(true);
-        }
-
-        if (!(previousMinDisplay != pressureDisplayBucket(nextMinPressure) || previousMaxDisplay != pressureDisplayBucket(nextMaxPressure) || previousDifferenceDisplay != pressureDifferenceDisplayBucket(nextMinPressure, nextMaxPressure))) {
-            return;
-        }
-
-        markTelemetryDirty(!hadReading);
-    }
-
-    private void clearPressureTelemetry() {
-        if (!hasPressureReading()) {
-            return;
-        }
-
-        minPressurePa = NO_PRESSURE_READING;
-        maxPressurePa = NO_PRESSURE_READING;
-        averageMaxPressurePa = NO_PRESSURE_READING;
-        averageDifferencePa = NO_PRESSURE_READING;
-        maxWindow.clear();
-        differenceWindow.clear();
-        markTelemetryDirty(true);
-    }
-
     @Override
     protected void updateDisplayReading() {
-        if (isVirtual()) {
+        if (isVirtual() || !(level instanceof ServerLevel server)) {
             return;
         }
 
-        if (level instanceof ServerLevel server) {
-            Direction face = Direction.fromAxisAndDirection(getBlockState().getValue(AxisGasPipeBlock.AXIS), Direction.AxisDirection.POSITIVE);
-            long first = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face), face.getOpposite());
-            long second = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face.getOpposite()), face);
-            if (first < 0 && second < 0) {
-                clearPressureTelemetry();
-                return;
-            }
-
-            long maximum = Math.max(first, second);
-            acceptPressureTelemetry(first < 0 || second < 0 ? maximum : Math.min(first, second), maximum);
-        }
-
-        if (!hasPressureReading()) {
+        Direction face = Direction.fromAxisAndDirection(getBlockState().getValue(AxisGasPipeBlock.AXIS), AxisDirection.POSITIVE);
+        Direction opposite = face.getOpposite();
+        long first = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face), opposite);
+        long second = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(opposite), face);
+        if (first < 0 && second < 0) {
+            clearPressureTelemetry();
             return;
         }
 
+        long maximum = Math.max(first, second);
+        long minimum = first < 0 || second < 0 ? maximum : Math.min(first, second);
+        acceptPressureTelemetry(minimum, maximum);
+        long now = server.getGameTime();
+        if (sampleTick != now && sampleTick != now - 1) {
+            maxWindow.clear();
+            differenceWindow.clear();
+        }
+
+        sampleTick = now;
         long previousMax = averageMaxPressurePa;
         long previousDifference = averageDifferencePa;
         averageMaxPressurePa = maxWindow.sample(maxPressurePa);
@@ -215,6 +168,16 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
         averageDifferencePa = NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_AVERAGE_PRESSURE_DIFFERENCE, NO_PRESSURE_READING);
     }
 
+    public void setPreviewPressure(long minimumPa, long maximumPa) {
+        if (!isVirtual()) {
+            return;
+        }
+
+        acceptPressureTelemetry(minimumPa, maximumPa);
+        averageMaxPressurePa = maxPressurePa;
+        averageDifferencePa = maxPressurePa - minPressurePa;
+    }
+
     public boolean hasPressureReading() {
         return minPressurePa >= GasPressure.VACUUM_PA && maxPressurePa >= minPressurePa;
     }
@@ -237,6 +200,49 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
 
     long getAverageDifferencePa() {
         return averageDifferencePa;
+    }
+
+    private void acceptPressureTelemetry(long minPressurePa, long maxPressurePa) {
+        long nextMinPressure = Math.max(GasPressure.VACUUM_PA, minPressurePa);
+        long nextMaxPressure = Math.max(nextMinPressure, maxPressurePa);
+        if (this.minPressurePa == nextMinPressure && this.maxPressurePa == nextMaxPressure) {
+            return;
+        }
+
+        boolean hadReading = hasPressureReading();
+        boolean wasOverpressure = GasPressureLimits.isOverpressure(this.maxPressurePa);
+        long previousMinDisplay = pressureDisplayBucket(this.minPressurePa);
+        long previousMaxDisplay = pressureDisplayBucket(this.maxPressurePa);
+        long previousDifferenceDisplay = pressureDifferenceDisplayBucket(this.minPressurePa, this.maxPressurePa);
+        this.minPressurePa = nextMinPressure;
+        this.maxPressurePa = nextMaxPressure;
+        if (!hadReading) {
+            averageMaxPressurePa = nextMaxPressure;
+            averageDifferencePa = nextMaxPressure - nextMinPressure;
+        }
+        if (wasOverpressure != GasPressureLimits.isOverpressure(nextMaxPressure)) {
+            markTelemetryDirty(true);
+        }
+
+        if (previousMinDisplay == pressureDisplayBucket(nextMinPressure) && previousMaxDisplay == pressureDisplayBucket(nextMaxPressure) && previousDifferenceDisplay == pressureDifferenceDisplayBucket(nextMinPressure, nextMaxPressure)) {
+            return;
+        }
+
+        markTelemetryDirty(!hadReading);
+    }
+
+    private void clearPressureTelemetry() {
+        if (!hasPressureReading()) {
+            return;
+        }
+
+        minPressurePa = NO_PRESSURE_READING;
+        maxPressurePa = NO_PRESSURE_READING;
+        averageMaxPressurePa = NO_PRESSURE_READING;
+        averageDifferencePa = NO_PRESSURE_READING;
+        maxWindow.clear();
+        differenceWindow.clear();
+        markTelemetryDirty(true);
     }
 
     private float getPressureProgress() {
