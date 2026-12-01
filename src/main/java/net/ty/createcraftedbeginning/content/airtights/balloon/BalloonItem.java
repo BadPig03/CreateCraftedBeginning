@@ -38,7 +38,9 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.lang.ref.WeakReference;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -63,7 +65,7 @@ public class BalloonItem extends PackageItem {
     }
 
     public static boolean containsGas(ItemStack stack) {
-        return !getGas(stack).isEmpty();
+        return getGasAmount(stack) > 0;
     }
 
     public static boolean isBalloon(ItemStack stack) {
@@ -110,6 +112,14 @@ public class BalloonItem extends PackageItem {
         }
 
         return 0.6875F + (balloonItem.style.width() - 12) / 32.0F;
+    }
+
+    static long getGasAmount(ItemStack stack) {
+        if (!isBalloon(stack)) {
+            return 0;
+        }
+
+        return stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY).getAmount();
     }
 
     private static void awardRelease(@Nullable Player player, Level level, ItemStack balloon) {
@@ -173,16 +183,29 @@ public class BalloonItem extends PackageItem {
         }
 
         ItemStack balloon = context.getItemInHand();
-        Vec3 clickPoint = context.getClickLocation();
-        float scale = BalloonWorldPhysics.of(balloon, level, BlockPos.containing(clickPoint)).linearScale();
-        float height = getHeight(balloon) * scale;
-        float radius = getWidth(balloon) * scale / 2;
-        Vec3 point = placementPoint(context, height, radius);
-        float finalScale = BalloonWorldPhysics.of(balloon, level, BlockPos.containing(point)).linearScale();
-        if (scale != finalScale) {
-            height = getHeight(balloon) * finalScale;
-            radius = getWidth(balloon) * finalScale / 2;
+        long gasAmount = getGasAmount(balloon);
+        float baseHeight = getHeight(balloon);
+        float baseRadius = getWidth(balloon) / 2;
+        Set<BlockPos> sampled = new HashSet<>();
+        BlockPos samplePos = BlockPos.containing(context.getClickLocation());
+        float height;
+        float radius;
+        Vec3 point;
+        while (true) {
+            if (!sampled.add(samplePos)) {
+                return InteractionResult.FAIL;
+            }
+
+            float scale = BalloonWorldPhysics.of(gasAmount, BalloonPressureSemantics.ambientPressurePa(level, samplePos)).linearScale();
+            height = baseHeight * scale;
+            radius = baseRadius * scale;
             point = placementPoint(context, height, radius);
+            BlockPos landingPos = BlockPos.containing(point);
+            if (landingPos.equals(samplePos)) {
+                break;
+            }
+
+            samplePos = landingPos;
         }
 
         AABB scanBox = new AABB(point, point).inflate(radius, 0, radius).expandTowards(0, height, 0);
@@ -195,7 +218,7 @@ public class BalloonItem extends PackageItem {
         }
 
         PackageEntity entity = new PackageEntity(level, point.x, point.y, point.z);
-        entity.setBox(balloon.copy());
+        entity.setBox(balloon.copyWithCount(1));
         if (!level.addFreshEntity(entity)) {
             return InteractionResult.FAIL;
         }
@@ -223,7 +246,7 @@ public class BalloonItem extends PackageItem {
 
         Vec3 motion = entity.getLookAngle().scale(velocity * 2);
         Vec3 point = entity.position().add(0, entity.getBoundingBox().getYsize() / 2, 0).add(motion);
-        ItemStack released = stack.copy();
+        ItemStack released = stack.copyWithCount(1);
         PackageEntity balloon = new PackageEntity(level, point.x, point.y, point.z);
         balloon.setBox(released);
         balloon.setDeltaMovement(motion);

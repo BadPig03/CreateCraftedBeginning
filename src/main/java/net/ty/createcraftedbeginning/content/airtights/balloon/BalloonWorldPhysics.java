@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -24,8 +23,7 @@ public record BalloonWorldPhysics(long ambientPressurePa, long localStandardAmou
     private static final double GAS_AIR_RISE_SPEED_LIMIT_SCALE = 0.04;
 
     public static BalloonWorldPhysics of(ItemStack balloon, Level level, BlockPos pos) {
-        GasStack gas = BalloonItem.getGas(balloon);
-        return of(gas.getAmount(), BalloonPressureSemantics.ambientPressurePa(level, pos));
+        return of(BalloonItem.getGasAmount(balloon), BalloonPressureSemantics.ambientPressurePa(level, pos));
     }
 
     public static BalloonWorldPhysics of(long gasAmount, long ambientPressurePa) {

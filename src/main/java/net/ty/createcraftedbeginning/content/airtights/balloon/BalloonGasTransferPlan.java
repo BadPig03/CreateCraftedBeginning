@@ -6,7 +6,6 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
-import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureFillService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 
@@ -135,12 +134,16 @@ public final class BalloonGasTransferPlan {
                 break;
             }
 
+            GasPressureTransferEndpoint endpoint = plannedFill.endpoint();
             long requestedAmount = Math.min(remainingAmount, plannedFill.amount());
-            long filledAmount = plannedFill.endpoint().executeFill(gas, requestedAmount, sourcePressurePa);
-            transferredAmount = BoundedMath.saturatedAdd(transferredAmount, Mth.clamp(filledAmount, 0L, requestedAmount));
+            long transferableAmount = GasPressureFillService.getTransferableAmount(endpoint, gas, requestedAmount, sourcePressurePa);
+            if (transferableAmount <= 0) {
+                continue;
+            }
+
+            transferredAmount += endpoint.executeFill(gas, transferableAmount, sourcePressurePa);
         }
 
-        transferredAmount = Mth.clamp(transferredAmount, 0L, gas.getAmount());
         if (transferredAmount <= 0) {
             return ExecutionResult.NONE;
         }
