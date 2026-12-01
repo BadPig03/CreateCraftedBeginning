@@ -69,9 +69,7 @@ final class AirtightForgingPressInteraction {
             return ItemInteractionResult.SUCCESS;
         }
 
-        player.setItemInHand(hand, pressHeadInventory.getStackInSlot(0));
-        pressHeadInventory.setStackInSlot(0, remainingStack.copyWithCount(1));
-        ItemHandlerHelper.giveItemToPlayer(player, remainingStack.copyWithCount(remainingStack.getCount() - 1));
+        swapMaterial(pressHeadInventory, player, hand, remainingStack);
         level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
         return ItemInteractionResult.SUCCESS;
     }
@@ -119,8 +117,7 @@ final class AirtightForgingPressInteraction {
         SmartInventory inputInventory = press.getInputInventory();
         ItemStack remainingStack = ItemHandlerHelper.insertItemStacked(inputInventory, stack, false);
         if (ItemStack.matches(stack, remainingStack)) {
-            player.setItemInHand(hand, inputInventory.getStackInSlot(0));
-            inputInventory.setStackInSlot(0, remainingStack);
+            swapMaterial(inputInventory, player, hand, remainingStack);
             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
@@ -164,8 +161,7 @@ final class AirtightForgingPressInteraction {
         SmartInventory processingInventory = press.getAdditionInventory();
         ItemStack remainingStack = ItemHandlerHelper.insertItemStacked(processingInventory, stack, false);
         if (ItemStack.matches(stack, remainingStack)) {
-            player.setItemInHand(hand, processingInventory.getStackInSlot(0));
-            processingInventory.setStackInSlot(0, remainingStack);
+            swapMaterial(processingInventory, player, hand, remainingStack);
             level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
@@ -187,5 +183,14 @@ final class AirtightForgingPressInteraction {
         }
 
         press.setRecipeFilter(filterStack);
+    }
+
+    private static void swapMaterial(SmartInventory inventory, Player player, InteractionHand hand, ItemStack stack) {
+        int accepted = Math.min(stack.getCount(), inventory.getStackLimit(0, stack));
+        player.setItemInHand(hand, inventory.getStackInSlot(0));
+        inventory.setStackInSlot(0, stack.copyWithCount(accepted));
+        if (accepted < stack.getCount()) {
+            ItemHandlerHelper.giveItemToPlayer(player, stack.copyWithCount(stack.getCount() - accepted));
+        }
     }
 }

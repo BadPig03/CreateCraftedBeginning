@@ -64,18 +64,18 @@ public final class AirtightForgingPressAutomationPlanner {
         return findLargestPressingBatch(press, recipe, inputStack) > 0;
     }
 
-    static Optional<Plan> planSmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe) {
+    static Optional<SmithingPlan> planSmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe) {
         Level level = press.getLevel();
         if (level == null) {
             return Optional.empty();
         }
 
         SmithingRecipeInput smithingInput = createSmithingInput(press);
-        if (!canApplySmithingRecipe(press, recipe, smithingInput)) {
+        List<ItemStack> outputStacks = getSmithingOutputs(press, recipe, smithingInput, level);
+        if (outputStacks.isEmpty()) {
             return Optional.empty();
         }
 
-        List<ItemStack> outputStacks = getSmithingOutputs(recipe, smithingInput, level);
         Optional<OutputPlan> plannedOutput = press.planOutputs(outputStacks);
         if (plannedOutput.isEmpty()) {
             return Optional.empty();
@@ -92,7 +92,7 @@ public final class AirtightForgingPressAutomationPlanner {
         int[] fluidAmounts = new int[press.getFluidCapability().getTanks()];
         GasConsumptionPlan gasPlan = GasConsumptionPlan.empty(press.getGasCapability().getTanks());
         ConsumptionPlan consumptionPlan = press.createConsumptionPlan(simulatedProcessingStack, 1, simulatedInputStack, 1, fluidAmounts, gasPlan);
-        return Optional.of(new Plan(consumptionPlan, plannedOutput.get()));
+        return Optional.of(new SmithingPlan(consumptionPlan, plannedOutput.get(), outputStacks.getFirst()));
     }
 
     static SmithingRecipeInput createSmithingInput(AirtightForgingPressBlockEntity press) {
@@ -104,12 +104,12 @@ public final class AirtightForgingPressAutomationPlanner {
 
     static boolean canApplySmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe, SmithingRecipeInput smithingInput) {
         Level level = press.getLevel();
-        if (level == null || !recipe.matches(smithingInput, level)) {
+        if (level == null) {
             return false;
         }
 
-        List<ItemStack> outputStacks = getSmithingOutputs(recipe, smithingInput, level);
-        return !outputStacks.isEmpty() && press.testRecipeFilter(outputStacks.getFirst()) && press.acceptOutputs(outputStacks, true);
+        List<ItemStack> outputStacks = getSmithingOutputs(press, recipe, smithingInput, level);
+        return !outputStacks.isEmpty() && press.acceptOutputs(outputStacks, true);
     }
 
     private static int findLargestPressingBatch(AirtightForgingPressBlockEntity press, AirtightForgingPressPressingRecipe recipe, ItemStack inputStack) {
@@ -140,13 +140,17 @@ public final class AirtightForgingPressAutomationPlanner {
         return largestBatch;
     }
 
-    private static List<ItemStack> getSmithingOutputs(SmithingRecipe recipe, SmithingRecipeInput smithingInput, Level level) {
-        List<ItemStack> outputStacks = new ArrayList<>();
-        ItemStack smithingResult = recipe.assemble(smithingInput, level.registryAccess());
-        if (smithingResult.isEmpty()) {
-            return outputStacks;
+    private static List<ItemStack> getSmithingOutputs(AirtightForgingPressBlockEntity press, SmithingRecipe recipe, SmithingRecipeInput smithingInput, Level level) {
+        if (!recipe.matches(smithingInput, level)) {
+            return List.of();
         }
 
+        ItemStack smithingResult = recipe.assemble(smithingInput, level.registryAccess());
+        if (smithingResult.isEmpty() || !press.testRecipeFilter(smithingResult)) {
+            return List.of();
+        }
+
+        List<ItemStack> outputStacks = new ArrayList<>();
         outputStacks.add(smithingResult.copy());
         NonNullList<ItemStack> remainingItems = recipe.getRemainingItems(smithingInput);
         addConsumedSlotRemainder(outputStacks, remainingItems, SMITHING_BASE_SLOT);
@@ -165,5 +169,8 @@ public final class AirtightForgingPressAutomationPlanner {
         }
 
         outputStacks.add(remainingStack.copy());
+    }
+
+    record SmithingPlan(ConsumptionPlan consumption, OutputPlan output, ItemStack result) {
     }
 }

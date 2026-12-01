@@ -32,24 +32,6 @@ class AirtightForgingPressStructureManager {
         this.press = press;
     }
 
-    private static float getSpeed(BlockPos pressPos, Level level) {
-        BlockPos shaftPos = pressPos.offset(AirtightForgingPressStructuralPosition.TOP_CENTER.getStructureOffset());
-        if (!(level.getBlockEntity(shaftPos) instanceof AirtightForgingPressStructuralShaftBlockEntity shaft)) {
-            return 0;
-        }
-
-        return shaft.getSpeed();
-    }
-
-    private static float getTheoreticalSpeed(BlockPos pressPos, Level level) {
-        AirtightForgingPressStructuralShaftBlockEntity shaft = getKineticTooltipSource(pressPos, level);
-        if (shaft == null) {
-            return 0;
-        }
-
-        return Mth.abs(shaft.getTheoreticalSpeed());
-    }
-
     private static @Nullable AirtightForgingPressStructuralShaftBlockEntity getKineticTooltipSource(BlockPos pressPos, Level level) {
         BlockPos shaftPos = pressPos.offset(AirtightForgingPressStructuralPosition.TOP_CENTER.getStructureOffset());
         if (!(level.getBlockEntity(shaftPos) instanceof AirtightForgingPressStructuralShaftBlockEntity shaft)) {
@@ -57,11 +39,6 @@ class AirtightForgingPressStructureManager {
         }
 
         return shaft;
-    }
-
-    private static boolean isOverstressed(BlockPos pressPos, Level level) {
-        BlockPos shaftPos = pressPos.offset(AirtightForgingPressStructuralPosition.TOP_CENTER.getStructureOffset());
-        return level.getBlockEntity(shaftPos) instanceof AirtightForgingPressStructuralShaftBlockEntity shaft && shaft.getOverstressed();
     }
 
     void tick() {
@@ -103,7 +80,12 @@ class AirtightForgingPressStructureManager {
             return 0;
         }
 
-        return getSpeed(press.getBlockPos(), level);
+        AirtightForgingPressStructuralShaftBlockEntity shaft = getKineticTooltipSource(press.getBlockPos(), level);
+        if (shaft == null) {
+            return 0;
+        }
+
+        return shaft.getSpeed();
     }
 
     boolean getOverstressed() {
@@ -126,12 +108,13 @@ class AirtightForgingPressStructureManager {
         }
 
         BlockPos pressPos = press.getBlockPos();
+        AirtightForgingPressStructuralShaftBlockEntity shaft = getKineticTooltipSource(pressPos, level);
         previousSpeed = speed;
-        speed = getSpeed(pressPos, level);
         previousTheoreticalSpeed = theoreticalSpeed;
-        theoreticalSpeed = getTheoreticalSpeed(pressPos, level);
         previousOverstressed = overstressed;
-        overstressed = isOverstressed(pressPos, level);
+        speed = shaft == null ? 0 : shaft.getSpeed();
+        theoreticalSpeed = shaft == null ? 0 : Mth.abs(shaft.getTheoreticalSpeed());
+        overstressed = shaft != null && shaft.getOverstressed();
 
         boolean speedChanged = previousSpeed != speed;
         boolean theoreticalSpeedChanged = previousTheoreticalSpeed != theoreticalSpeed;

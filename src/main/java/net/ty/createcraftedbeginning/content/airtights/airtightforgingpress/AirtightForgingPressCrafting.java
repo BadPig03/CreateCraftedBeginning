@@ -53,7 +53,14 @@ public final class AirtightForgingPressCrafting {
 
     @Internal
     public static boolean applySmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe) {
-        return AirtightForgingPressAutomationPlanner.planSmithingRecipe(press, recipe).map(plan -> press.commitCraft(plan.consumption(), plan.output())).orElse(false);
+        return !commitSmithingRecipe(press, recipe).isEmpty();
+    }
+
+    static ItemStack commitSmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe) {
+        return AirtightForgingPressAutomationPlanner.planSmithingRecipe(press, recipe)
+                .filter(plan -> press.commitCraft(plan.consumption(), plan.output()))
+                .map(AirtightForgingPressAutomationPlanner.SmithingPlan::result)
+                .orElse(ItemStack.EMPTY);
     }
 
     private static boolean insertOutputs(IItemHandler inventory, List<ItemStack> outputItems) {

@@ -28,11 +28,13 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class AirtightForgingPress extends ConfigBase {
+        private static final int MAX_FLUID_CAPACITY = 2147483;
+
         public final ConfigBool enableAutomaticPressingRecipes = b(true, "enable_automatic_pressing_recipes", "Allow the Airtight Forging Press to process eligible Create pressing recipes in addition to its native recipes.");
         public final ConfigBool enableAutomaticCrushingRecipes = b(true, "enable_automatic_crushing_recipes", "Allow the Airtight Forging Press to process eligible Create crushing recipes with a Heavy Core installed as the press head and an empty addition slot. Items without a matching recipe are kept. Disabling this option leaves native forging recipes available.");
         public final ConfigBool enableAutomaticSmithingRecipes = b(true, "enable_automatic_smithing_recipes", "Allow the Airtight Forging Press to process eligible smithing recipes in addition to its native recipes.");
         public final ConfigBool requireSmithingTemplateForComponentCopy = b(true, "require_smithing_template_for_component_copy", "Require a smithing upgrade or armor trim template as the press head to copy input item components to the primary output. Disable to allow component copying with other press heads.");
-        public final ConfigInt fluidCapacity = i(3, 1, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Airtight Forging Press input tank.");
+        public final ConfigInt fluidCapacity = i(3, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Airtight Forging Press input tank.");
         public final ConfigInt gasVolume = i(30, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Airtight Forging Press input tank. Gas amount at a given pressure scales with this volume.");
 
         @Override

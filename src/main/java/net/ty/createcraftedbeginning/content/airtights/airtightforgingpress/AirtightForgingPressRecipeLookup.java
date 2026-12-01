@@ -194,9 +194,11 @@ public final class AirtightForgingPressRecipeLookup {
 
     private static Optional<ForgingPressRecipe> findMatchingLinearRecipe(AirtightForgingPressBlockEntity press, Level level) {
         for (RecipeHolder<? extends Recipe<?>> holder : RecipeCandidateCache.get(FORGING_PRESS_RECIPE_CACHE_KEY, level.getRecipeManager(), recipeHolder -> recipeHolder.value() instanceof ForgingPressRecipe)) {
-            if (holder.value() instanceof ForgingPressRecipe forgingRecipe && new ForgingPressCraftPlanner(press, forgingRecipe).matches()) {
-                return Optional.of(forgingRecipe);
+            if (!(holder.value() instanceof ForgingPressRecipe forgingRecipe) || !new ForgingPressCraftPlanner(press, forgingRecipe).matches()) {
+                continue;
             }
+
+            return Optional.of(forgingRecipe);
         }
         return Optional.empty();
     }

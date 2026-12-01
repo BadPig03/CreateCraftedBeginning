@@ -12,7 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingRecipe;
-import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.config.CCBConfig;
@@ -21,16 +20,14 @@ import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
 import net.ty.createcraftedbeginning.recipe.ForgingPressCraftPlanner;
 import net.ty.createcraftedbeginning.recipe.ForgingPressRecipe;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
 
-@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightForgingPressController {
+final class AirtightForgingPressController {
     private static final int CYCLE_DURATION = 30;
     @SuppressWarnings("ConstantExpression")
     private static final float PRESS_HEAD_IDLE_OFFSET = -0.625F;
@@ -56,8 +53,7 @@ public final class AirtightForgingPressController {
     private @Nullable Generation observedRecipeGeneration;
     private @Nullable Generation operationRecipeGeneration;
 
-    @Internal
-    public AirtightForgingPressController(AirtightForgingPressBlockEntity press) {
+    AirtightForgingPressController(AirtightForgingPressBlockEntity press) {
         this.press = press;
         observedAutomaticPressingEnabled = CCBConfig.server().machines.airtightForgingPress.enableAutomaticPressingRecipes.get();
         observedAutomaticCrushingEnabled = CCBConfig.server().machines.airtightForgingPress.enableAutomaticCrushingRecipes.get();
@@ -80,8 +76,7 @@ public final class AirtightForgingPressController {
         return Mth.clamp(speed, 1, 16);
     }
 
-    @Internal
-    public void tick() {
+    void tick() {
         Level level = press.getLevel();
         if (level == null) {
             return;
@@ -96,8 +91,7 @@ public final class AirtightForgingPressController {
         press.scheduleUpdate();
     }
 
-    @Internal
-    public void lazyTick() {
+    void lazyTick() {
         Level level = press.getLevel();
         if (level == null || level.isClientSide) {
             return;
@@ -124,8 +118,7 @@ public final class AirtightForgingPressController {
         press.scheduleUpdate();
     }
 
-    @Internal
-    public boolean updateForgingPress() {
+    boolean updateForgingPress() {
         Level level = press.getLevel();
         if (level == null) {
             return false;
@@ -193,8 +186,7 @@ public final class AirtightForgingPressController {
         return true;
     }
 
-    @Internal
-    public boolean isOperating() {
+    boolean isOperating() {
         return operating;
     }
 
@@ -337,12 +329,8 @@ public final class AirtightForgingPressController {
                 return;
             }
 
-            SmithingRecipeInput smithingInput = AirtightForgingPressAutomationPlanner.createSmithingInput(press);
-            ItemStack smithingResult = smithingRecipe.assemble(smithingInput, level.registryAccess());
-            if (!smithingResult.isEmpty()) {
-                particleStack = smithingResult.copy();
-            }
-            craftSucceeded = AirtightForgingPressCrafting.applySmithingRecipe(press, smithingRecipe);
+            particleStack = AirtightForgingPressCrafting.commitSmithingRecipe(press, smithingRecipe);
+            craftSucceeded = !particleStack.isEmpty();
         }
         if (!craftSucceeded) {
             return;

@@ -135,7 +135,7 @@ public class AirtightForgingPressStructuralBlockEntity extends SmartBlockEntity 
 
     @Nullable AirtightForgingPressBlockEntity getMasterBlockEntity() {
         BlockPos masterPos = AirtightForgingPressStructural.getMaster(getBlockPos(), getBlockState());
-        if (level == null || !(level.getBlockEntity(masterPos) instanceof AirtightForgingPressBlockEntity press)) {
+        if (level == null || !level.isLoaded(masterPos) || !(level.getBlockEntity(masterPos) instanceof AirtightForgingPressBlockEntity press)) {
             return null;
         }
 
