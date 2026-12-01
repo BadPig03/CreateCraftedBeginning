@@ -27,7 +27,7 @@ public class AirtightHelmetEvents {
 
     @SubscribeEvent
     public static void onMobEffectApplicable(Applicable event) {
-        if (!(event.getEntity() instanceof Player player) || !EffectsProtectionUpgrade.INSTANCE.canApply(player, event.getEffectInstance())) {
+        if (!(event.getEntity() instanceof Player player) || !EffectsProtectionUpgrade.INSTANCE.tryBlockEffect(player, event.getEffectInstance())) {
             return;
         }
 

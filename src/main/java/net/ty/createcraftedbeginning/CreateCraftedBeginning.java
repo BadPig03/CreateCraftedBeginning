@@ -32,6 +32,7 @@ import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.gas.ingredient.GasIngredientTypes;
 import net.ty.createcraftedbeginning.registry.CCBArmInteractionPointTypes;
 import net.ty.createcraftedbeginning.registry.CCBArmorMaterials;
+import net.ty.createcraftedbeginning.registry.CCBAttachmentTypes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabs;
@@ -74,6 +75,7 @@ public class CreateCraftedBeginning {
         CCBSoundEvents.prepare();
         CCBArmInteractionPointTypes.register(modEventBus);
         CCBArmorMaterials.register(modEventBus);
+        CCBAttachmentTypes.register(modEventBus);
         CCBCreativeTabs.register(modEventBus);
         CCBDataComponents.register(modEventBus);
         CCBFanProcessingTypes.register(modEventBus);

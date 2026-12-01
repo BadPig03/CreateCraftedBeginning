@@ -81,7 +81,7 @@ enum QuickSwimmingUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public Couple<Integer> getOffset() {
-        return OFFSET;
+        return OFFSET.copy();
     }
 
     @Override

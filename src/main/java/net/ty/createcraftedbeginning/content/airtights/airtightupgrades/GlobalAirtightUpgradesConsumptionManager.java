@@ -47,6 +47,21 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         syncToClient(player, true);
     }
 
+    public static Optional<AffordableFuel> findAffordableFuel(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float gasConsumption, Predicate<AirtightArmorsHandler> armorHandlerPredicate) {
+        if (!GasConsumptionMath.isNonNegativeFinite(gasConsumption)) {
+            return Optional.empty();
+        }
+
+        return CanisterContainerConsumers.findAffordableFuel(player, context -> {
+            AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
+            if (!armorHandlerPredicate.test(armorHandler)) {
+                return -1;
+            }
+
+            return getRawGasConsumption(player, upgrade, equipmentSlot, gasConsumption, armorHandler);
+        });
+    }
+
     public static boolean canConsumeGas(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float gasConsumption, Predicate<AirtightArmorsHandler> armorHandlerPredicate) {
         return findAffordableFuel(player, upgrade, equipmentSlot, gasConsumption, armorHandlerPredicate).isPresent();
     }
@@ -211,21 +226,6 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         List<ResourceLocation> sortedPoweredIds = poweredUpgradeIds.stream().sorted(Comparator.comparing(ResourceLocation::toString)).toList();
         CatnipServices.NETWORK.sendToClient(serverPlayer, new AirtightUpgradeSyncPacket(sortedPoweredIds));
         LAST_SYNCED_POWERED_UPGRADES.put(playerId, poweredUpgradeIds);
-    }
-
-    private static Optional<AffordableFuel> findAffordableFuel(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float gasConsumption, Predicate<AirtightArmorsHandler> armorHandlerPredicate) {
-        if (!GasConsumptionMath.isNonNegativeFinite(gasConsumption)) {
-            return Optional.empty();
-        }
-
-        return CanisterContainerConsumers.findAffordableFuel(player, context -> {
-            AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
-            if (!armorHandlerPredicate.test(armorHandler)) {
-                return -1;
-            }
-
-            return getRawGasConsumption(player, upgrade, equipmentSlot, gasConsumption, armorHandler);
-        });
     }
 
     private static Optional<AffordableFuel> findAffordableFuel(Player player, List<RequestedUpgrade> requestedUpgrades) {

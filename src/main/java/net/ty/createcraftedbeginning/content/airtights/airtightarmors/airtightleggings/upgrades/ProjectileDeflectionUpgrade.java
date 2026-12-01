@@ -6,22 +6,26 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.GlobalAirtightUpgradesConsumptionManager;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -74,7 +78,7 @@ public enum ProjectileDeflectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Couple<Integer> getOffset() {
-        return OFFSET;
+        return OFFSET.copy();
     }
 
     @Override
@@ -106,16 +110,20 @@ public enum ProjectileDeflectionUpgrade implements AirtightUpgrade {
         return item.is(CCBItems.AIRTIGHT_LEGGINGS) && AirtightUpgrade.super.isActive(player, item);
     }
 
-    public boolean canApply(Player player, Vec3 projectileMovement) {
-        if (!isActive(player, player.getItemBySlot(EquipmentSlot.LEGS))) {
+    public boolean tryDeflect(Player player, Projectile projectile) {
+        if (!canApply(player)) {
             return false;
         }
 
-        float gasConsumption = (float) projectileMovement.length();
-        if (player.level().isClientSide) {
-            return GlobalAirtightUpgradesConsumptionManager.canConsumeGas(player, this, EquipmentSlot.LEGS, gasConsumption, handler -> true);
+        Optional<AffordableFuel> fuel = GlobalAirtightUpgradesConsumptionManager.findAffordableFuel(player, this, EquipmentSlot.LEGS, (float) projectile.getDeltaMovement().length(), handler -> true);
+        if (fuel.isEmpty()) {
+            return false;
         }
 
-        return GlobalAirtightUpgradesConsumptionManager.tryConsumeGas(player, this, EquipmentSlot.LEGS, gasConsumption);
+        if (player.level().isClientSide) {
+            return projectile.deflect(ProjectileDeflection.REVERSE, player, projectile.getOwner(), true);
+        }
+
+        return CanisterContainerConsumers.executeWithFuel(player, fuel.get(), () -> projectile.deflect(ProjectileDeflection.REVERSE, player, projectile.getOwner(), true));
     }
 }

@@ -5,10 +5,8 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
-import net.minecraft.world.entity.projectile.ProjectileDeflection;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult.Type;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
@@ -31,16 +29,15 @@ public class AirtightLeggingsEvents {
 
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || hit.getType() != Type.ENTITY || !(hit.getEntity() instanceof Player player)) {
+        if (!(event.getRayTraceResult() instanceof EntityHitResult hit) || !(hit.getEntity() instanceof Player player)) {
             return;
         }
 
         Projectile projectile = event.getProjectile();
-        if (!ProjectileDeflectionUpgrade.INSTANCE.canApply(player, projectile.getDeltaMovement())) {
+        if (!ProjectileDeflectionUpgrade.INSTANCE.tryDeflect(player, projectile)) {
             return;
         }
 
-        projectile.deflect(ProjectileDeflection.MOMENTUM_DEFLECT, player, projectile.getOwner(), true);
         event.setCanceled(true);
     }
 

@@ -94,6 +94,10 @@ public final class ResourceTransaction {
     }
 
     public boolean commit() {
+        return commit(() -> true);
+    }
+
+    public boolean commit(BooleanSupplier finish) {
         for (TransactionParticipant<?> participant : participants) {
             if (participant.validate()) {
                 continue;
@@ -120,8 +124,8 @@ public final class ResourceTransaction {
                 return false;
             }
 
-            committed = true;
-            return true;
+            committed = finish.getAsBoolean();
+            return committed;
         }
         catch (RuntimeException | Error throwable) {
             failure = throwable;

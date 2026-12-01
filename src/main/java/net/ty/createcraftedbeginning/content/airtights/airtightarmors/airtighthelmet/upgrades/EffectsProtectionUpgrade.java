@@ -11,17 +11,21 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
+import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
-import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.GlobalAirtightUpgradesConsumptionManager;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -29,6 +33,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
     private static final float BASE_GAS_MULTIPLIER = 0.5F;
+    private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 1 << 24;
 
     private static final ResourceLocation ID = CCBAPI.asResource("effects_protection");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);
@@ -74,7 +79,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Couple<Integer> getOffset() {
-        return OFFSET;
+        return OFFSET.copy();
     }
 
     @Override
@@ -106,16 +111,35 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
         return item.is(CCBItems.AIRTIGHT_HELMET) && AirtightUpgrade.super.isActive(player, item);
     }
 
-    public boolean canApply(Player player, MobEffectInstance incomingEffect) {
+    public boolean tryBlockEffect(Player player, MobEffectInstance incomingEffect) {
         if (!canApply(player)) {
             return false;
         }
 
-        int gasConsumption = (incomingEffect.getAmplifier() + 1) * incomingEffect.getDuration();
-        if (player.level().isClientSide) {
-            return GlobalAirtightUpgradesConsumptionManager.canConsumeGas(player, this, EquipmentSlot.HEAD, gasConsumption, armorHandler -> armorHandler.canCureEffect(incomingEffect));
+        boolean infinite = incomingEffect.isInfiniteDuration();
+        long durationCost = infinite ? 0 : (incomingEffect.getAmplifier() + 1L) * incomingEffect.getDuration();
+        if (durationCost < 0) {
+            return false;
         }
 
-        return GlobalAirtightUpgradesConsumptionManager.tryConsumeGas(player, this, EquipmentSlot.HEAD, gasConsumption, armorHandler -> armorHandler.canCureEffect(incomingEffect));
+        float costMultiplier = getGasConsumptionMultiplier(player);
+        Optional<AffordableFuel> fuel = CanisterContainerConsumers.findAffordableFuel(player, context -> {
+            AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
+            float headMultiplier = handler.getConsumptionMultiplier(EquipmentSlot.HEAD);
+            if (!handler.canCureEffect(incomingEffect) || infinite && costMultiplier != 0 && headMultiplier != 0) {
+                return -1;
+            }
+
+            if (durationCost <= MAX_CONSECUTIVE_FLOAT_INTEGER) {
+                return (float) durationCost * headMultiplier * costMultiplier;
+            }
+
+            return (double) durationCost * headMultiplier * costMultiplier;
+        });
+        if (fuel.isEmpty()) {
+            return false;
+        }
+
+        return player.level().isClientSide || CanisterContainerConsumers.interactContainer(player, fuel.get(), () -> true, false);
     }
 }

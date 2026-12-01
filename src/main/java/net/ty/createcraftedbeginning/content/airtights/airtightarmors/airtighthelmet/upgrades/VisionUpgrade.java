@@ -75,7 +75,7 @@ public enum VisionUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public Couple<Integer> getOffset() {
-        return OFFSET;
+        return OFFSET.copy();
     }
 
     @Override

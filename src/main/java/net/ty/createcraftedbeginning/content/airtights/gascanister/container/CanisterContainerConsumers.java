@@ -38,6 +38,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToDoubleFunction;
 
@@ -52,7 +54,11 @@ public final class CanisterContainerConsumers {
     }
 
     public static boolean executeWithFuel(Player player, AffordableFuel fuel, TransactionParticipant<?> operation) {
-        return !player.level().isClientSide && interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, operation, null);
+        return !player.level().isClientSide && interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, transaction -> transaction.add(operation).commit(), null);
+    }
+
+    public static boolean executeWithFuel(Player player, AffordableFuel fuel, BooleanSupplier finish) {
+        return !player.level().isClientSide && interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, transaction -> transaction.commit(finish), null);
     }
 
     public static Optional<AffordableFuel> findAffordableFuel(Player player, ToDoubleFunction<GasUsageContext> rawCostFunction) {
@@ -98,13 +104,13 @@ public final class CanisterContainerConsumers {
         return Optional.empty();
     }
 
-    private static boolean interactContainer(Player player, Gas gasType, long amount, Supplier<Boolean> executeSupplier, boolean simulate, @Nullable TransactionParticipant<?> operation, @Nullable ConsumptionBatch batch) {
+    private static boolean interactContainer(Player player, Gas gasType, long amount, Supplier<Boolean> executeSupplier, boolean simulate, @Nullable Predicate<ResourceTransaction> commit, @Nullable ConsumptionBatch batch) {
         if (!gasType.isUsableInEquipment()) {
             return false;
         }
 
         if (player.isCreative() || gasType.isEmpty() || amount <= 0) {
-            return commitWithoutDrain(operation);
+            return commitWithoutDrain(commit);
         }
 
         if (player.level().isClientSide && !simulate) {
@@ -127,12 +133,12 @@ public final class CanisterContainerConsumers {
         CanisterContainerEvent containerEvent = new CanisterContainerEvent(player, gasType, amount, executeSupplier, simulate);
         NeoForge.EVENT_BUS.post(containerEvent);
         if (containerEvent.isCanceled()) {
-            return commitWithoutDrain(operation);
+            return commitWithoutDrain(commit);
         }
 
         long adjustedAmount = containerEvent.getAmount();
         if (adjustedAmount <= 0) {
-            return commitWithoutDrain(operation);
+            return commitWithoutDrain(commit);
         }
 
         if (batch != null) {
@@ -143,7 +149,7 @@ public final class CanisterContainerConsumers {
             }
             containers.sort(Comparator.comparingInt(container -> batch.supplierOrder.get(container.getContainer())));
         }
-        Optional<List<InventoryStackSync>> drainResult = drainContainer(containers, gasType, adjustedAmount, simulate, player, operation, batch);
+        Optional<List<InventoryStackSync>> drainResult = drainContainer(containers, gasType, adjustedAmount, simulate, player, commit, batch);
         if (drainResult.isEmpty()) {
             return false;
         }
@@ -159,8 +165,8 @@ public final class CanisterContainerConsumers {
         return true;
     }
 
-    private static boolean commitWithoutDrain(@Nullable TransactionParticipant<?> operation) {
-        return operation == null || new ResourceTransaction().add(operation).commit();
+    private static boolean commitWithoutDrain(@Nullable Predicate<ResourceTransaction> commit) {
+        return commit == null || commit.test(new ResourceTransaction());
     }
 
     private static Optional<AffordableFuel> createAffordableFuel(Player player, GasStack storedGas, long sourcePressurePa, ToDoubleFunction<GasUsageContext> rawCostFunction) {
@@ -173,7 +179,7 @@ public final class CanisterContainerConsumers {
         return Optional.of(new AffordableFuel(storedGas, sourcePressurePa, requiredAmount));
     }
 
-    private static Optional<List<InventoryStackSync>> drainContainer(List<GasCanisterContainer> containers, Gas gasType, long amount, boolean simulate, Player player, @Nullable TransactionParticipant<?> operation, @Nullable ConsumptionBatch batch) {
+    private static Optional<List<InventoryStackSync>> drainContainer(List<GasCanisterContainer> containers, Gas gasType, long amount, boolean simulate, Player player, @Nullable Predicate<ResourceTransaction> commit, @Nullable ConsumptionBatch batch) {
         if (gasType.isEmpty() || amount <= 0) {
             return Optional.of(List.of());
         }
@@ -214,7 +220,7 @@ public final class CanisterContainerConsumers {
         }
 
         Map<Integer, ItemStack> inventorySnapshot = snapshotPlannedInventory(player.getInventory(), drainPlan.keySet());
-        if (!executeDrainPlan(drainPlan, player, operation)) {
+        if (!executeDrainPlan(drainPlan, player, commit)) {
             return Optional.empty();
         }
 
@@ -319,13 +325,11 @@ public final class CanisterContainerConsumers {
         return remainingAmount;
     }
 
-    private static boolean executeDrainPlan(Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan, Player player, @Nullable TransactionParticipant<?> operation) {
+    private static boolean executeDrainPlan(Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan, Player player, @Nullable Predicate<ResourceTransaction> commit) {
         ResourceTransaction transaction = new ResourceTransaction();
         drainPlan.forEach((container, plannedDrains) -> plannedDrains.forEach(plannedDrain -> transaction.add(ResourceTransaction.participant(() -> GasStack.matches(container.drain(plannedDrain.tankIndex(), plannedDrain.drainedGas(), GasAction.SIMULATE), plannedDrain.drainedGas()), () -> container.getGasInTank(plannedDrain.tankIndex()).copy(), () -> executePlannedDrain(container, plannedDrain), tankSnapshot -> restoreContainerTank(container, plannedDrain.tankIndex(), tankSnapshot)))));
-        if (operation != null) {
-            transaction.add(operation);
-        }
-        if (!transaction.commit()) {
+        boolean committed = commit == null ? transaction.commit() : commit.test(transaction);
+        if (!committed) {
             return false;
         }
 
@@ -519,7 +523,7 @@ public final class CanisterContainerConsumers {
             }
 
             CanisterContainerSuppliers.invalidateCache(player);
-            return interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, operation, this);
+            return interactContainer(player, fuel.gasType(), fuel.amount(), () -> true, false, transaction -> transaction.add(operation).commit(), this);
         }
 
         private long planDrain(GasCanisterContainer container, Gas gasType, long remainingAmount, Map<GasCanisterContainer, List<PlannedContainerDrain>> drainPlan, Map<ContainerTank, EconomizedConsumption> pendingConsumption) {

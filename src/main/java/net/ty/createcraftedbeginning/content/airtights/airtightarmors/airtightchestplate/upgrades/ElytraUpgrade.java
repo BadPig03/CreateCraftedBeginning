@@ -61,57 +61,56 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         return !player.getCooldowns().isOnCooldown(chestplate.getItem());
     }
 
-    public static boolean applyClientSpeedBoost(Player player) {
+    public static float predictSpeedBoost(Player player) {
         if (!player.level().isClientSide || !canRequestBoost(player)) {
-            return false;
+            return 0;
         }
 
-        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        Optional<AffordableFuel> boostFuel = findBoostFuel(player, chestplate);
+        Optional<AffordableFuel> boostFuel = findBoostFuel(player);
         if (boostFuel.isEmpty()) {
-            return false;
+            return 0;
         }
 
         AffordableFuel selectedFuel = boostFuel.get();
         float boostMultiplier = AirtightArmorsHandlers.resolveForEquipment(selectedFuel.gasType()).getMultiplierForBoostingElytra();
         Vec3 nextMovement = calculateBoostMovement(player.getDeltaMovement(), player.getLookAngle(), boostMultiplier);
         if (nextMovement == null) {
-            return false;
+            return 0;
         }
 
         player.setDeltaMovement(nextMovement);
         player.hasImpulse = true;
-        player.getCooldowns().addCooldown(chestplate.getItem(), BOOST_COOLDOWN_TICKS);
-        return true;
+        return boostMultiplier;
     }
 
-    public static void tryApplySpeedBoost(Player player) {
+    public static float tryApplySpeedBoost(Player player) {
         if (player.level().isClientSide || !canRequestBoost(player)) {
-            return;
+            return 0;
         }
 
         ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        Optional<AffordableFuel> boostFuel = findBoostFuel(player, chestplate);
+        Optional<AffordableFuel> boostFuel = findBoostFuel(player);
         if (boostFuel.isEmpty()) {
             GasInteractionFeedback.sendInsufficientGasWarning(player, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
-            return;
+            return 0;
         }
 
         AffordableFuel selectedFuel = boostFuel.get();
         float boostMultiplier = AirtightArmorsHandlers.resolveForEquipment(selectedFuel.gasType()).getMultiplierForBoostingElytra();
-        Vec3 nextMovement = calculateBoostMovement(player.getDeltaMovement(), player.getLookAngle(), boostMultiplier);
+        Vec3 nextMovement = calculateBoostMovement(player.getKnownMovement(), player.getLookAngle(), boostMultiplier);
         if (nextMovement == null) {
-            return;
+            return 0;
         }
 
         if (!CanisterContainerConsumers.interactContainer(player, selectedFuel, () -> true, false)) {
             GasInteractionFeedback.sendInsufficientGasWarning(player, selectedFuel.gasContent());
-            return;
+            return 0;
         }
 
         player.setDeltaMovement(nextMovement);
         player.hasImpulse = true;
         player.getCooldowns().addCooldown(chestplate.getItem(), BOOST_COOLDOWN_TICKS);
+        return boostMultiplier;
     }
 
     private static @Nullable Vec3 calculateBoostMovement(Vec3 currentMovement, Vec3 lookDirection, float boostMultiplier) {
@@ -148,8 +147,8 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         return nextMovement;
     }
 
-    private static Optional<AffordableFuel> findBoostFuel(Player player, ItemStack chestplate) {
-        int baseGasCost = INSTANCE.getGasConsumptionPerSecond(player, chestplate);
+    private static Optional<AffordableFuel> findBoostFuel(Player player) {
+        int baseGasCost = CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
         return CanisterContainerConsumers.findAffordableFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             float boostMultiplier = armorHandler.getMultiplierForBoostingElytra();
@@ -163,7 +162,7 @@ public enum ElytraUpgrade implements AirtightUpgrade {
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        int gasCost = getGasConsumptionPerSecond(player, item);
+        int gasCost = CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
@@ -203,17 +202,12 @@ public enum ElytraUpgrade implements AirtightUpgrade {
 
     @Override
     public Couple<Integer> getOffset() {
-        return OFFSET;
+        return OFFSET.copy();
     }
 
     @Override
     public AirtightUpgradePowerMode getPowerMode() {
         return AirtightUpgradePowerMode.ON_DEMAND;
-    }
-
-    @Override
-    public int getGasConsumptionPerSecond(Player player, ItemStack item) {
-        return CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
     }
 
     @Override

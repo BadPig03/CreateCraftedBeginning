@@ -18,11 +18,7 @@ public class AirtightLeggingsMenu extends AirtightArmorMenu {
     private static final UpgradeRegistryAccess UPGRADES = upgradeRegistry(AirtightLeggingsUpgradeRegistry::getById, AirtightLeggingsUpgradeRegistry::getDefaultUpgradeList, AirtightLeggingsUpgradeRegistry::getAll);
 
     public AirtightLeggingsMenu(int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        this(CCBMenuTypes.AIRTIGHT_LEGGINGS_MENU.get(), id, inv, extraData);
-    }
-
-    private AirtightLeggingsMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        super(type, id, inv, extraData, UPGRADES);
+        super(CCBMenuTypes.AIRTIGHT_LEGGINGS_MENU.get(), id, inv, extraData, UPGRADES);
     }
 
     AirtightLeggingsMenu(MenuType<?> type, int id, Inventory inv, ItemStack contentHolder, InteractionHand sourceHand) {

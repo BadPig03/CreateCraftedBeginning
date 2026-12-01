@@ -23,7 +23,6 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.CCBCreativeTabBanners.BannerLayout;
 import net.ty.createcraftedbeginning.client.gas.GasFilteringRenderer;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateFirstPersonRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateLayer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.AirtightLeggingsLayer;
 import net.ty.createcraftedbeginning.content.airtights.airtightcannon.AirtightCannonItemRenderer;
@@ -143,7 +142,6 @@ public class CCBClientEvents {
         GasFilteringRenderer.tick();
         AirtightPipeOutlineRenderer.tick();
         AirtightHandheldDrillOutlineRenderer.tick();
-        AirtightChestplateFirstPersonRenderer.tick();
 
         AirtightCannonRenderHandler.INSTANCE.tick();
         AirtightExtendArmRenderHandler.INSTANCE.tick();

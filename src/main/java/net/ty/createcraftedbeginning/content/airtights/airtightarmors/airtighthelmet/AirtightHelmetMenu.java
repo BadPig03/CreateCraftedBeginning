@@ -18,11 +18,7 @@ public class AirtightHelmetMenu extends AirtightArmorMenu {
     private static final UpgradeRegistryAccess UPGRADES = upgradeRegistry(AirtightHelmetUpgradeRegistry::getById, AirtightHelmetUpgradeRegistry::getDefaultUpgradeList, AirtightHelmetUpgradeRegistry::getAll);
 
     public AirtightHelmetMenu(int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        this(CCBMenuTypes.AIRTIGHT_HELMET_MENU.get(), id, inv, extraData);
-    }
-
-    private AirtightHelmetMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        super(type, id, inv, extraData, UPGRADES);
+        super(CCBMenuTypes.AIRTIGHT_HELMET_MENU.get(), id, inv, extraData, UPGRADES);
     }
 
     AirtightHelmetMenu(MenuType<?> type, int id, Inventory inv, ItemStack contentHolder, InteractionHand sourceHand) {

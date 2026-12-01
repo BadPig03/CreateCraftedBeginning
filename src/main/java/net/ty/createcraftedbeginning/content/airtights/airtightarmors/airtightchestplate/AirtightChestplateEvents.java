@@ -13,10 +13,13 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.upgrades.AirtightChestplateUpgradeRegistry;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.upgrades.CreativeFlightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.upgrades.ElytraUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.upgrades.InvisibilityUpgrade;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
+import net.ty.createcraftedbeginning.registry.CCBAttachmentTypes;
 import net.ty.createcraftedbeginning.registry.CCBItems;
+import net.ty.createcraftedbeginning.registry.CCBMobEffects;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -55,18 +58,25 @@ public class AirtightChestplateEvents {
     @SubscribeEvent
     public static void onPlayerTick(Post event) {
         Player player = event.getEntity();
-        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
-        if (!chestplate.is(CCBItems.AIRTIGHT_CHESTPLATE)) {
-            return;
-        }
-
         Level level = player.level();
         if (level.isClientSide) {
             return;
         }
 
-        AirtightChestplateUpgradeRegistry.tick(player, chestplate);
-        if (level.getGameTime() % ADVANCEMENT_CHECK_INTERVAL != 0 || player.getY() < level.getMaxBuildHeight() || player.onGround() || !player.isFallFlying() && !player.getAbilities().flying) {
+        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
+        boolean wearing = chestplate.is(CCBItems.AIRTIGHT_CHESTPLATE);
+        if (wearing) {
+            AirtightChestplateUpgradeRegistry.tick(player, chestplate);
+        }
+        boolean exhaust = wearing && !player.isCreative() && !player.isSpectator() && player.getAbilities().flying && CreativeFlightUpgrade.INSTANCE.isActive(player, chestplate) && player.hasEffect(CCBMobEffects.JETPACK_FLIGHT);
+        if (exhaust && !player.hasData(CCBAttachmentTypes.CHESTPLATE_EXHAUST)) {
+            player.setData(CCBAttachmentTypes.CHESTPLATE_EXHAUST, true);
+        }
+        else if (!exhaust && player.hasData(CCBAttachmentTypes.CHESTPLATE_EXHAUST)) {
+            player.removeData(CCBAttachmentTypes.CHESTPLATE_EXHAUST);
+        }
+
+        if (!wearing || level.getGameTime() % ADVANCEMENT_CHECK_INTERVAL != 0 || player.getY() < level.getMaxBuildHeight() || player.onGround() || !player.isFallFlying() && !player.getAbilities().flying) {
             return;
         }
 

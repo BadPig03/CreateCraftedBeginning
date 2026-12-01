@@ -5,7 +5,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
@@ -29,25 +28,19 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @EventBusSubscriber(Dist.CLIENT)
 public class AirtightChestplateFirstPersonRenderer {
     private static final ResourceLocation CHESTPLATE_ARM_LOCATION = CCBAPI.asResource("textures/models/armor/airtight_chestplate_arm.png");
-    private static boolean rendererActive;
 
     private AirtightChestplateFirstPersonRenderer() {
     }
 
-    public static void tick() {
-        Minecraft client = Minecraft.getInstance();
-        rendererActive = client.player != null && client.player.getItemBySlot(EquipmentSlot.CHEST).is(CCBItems.AIRTIGHT_CHESTPLATE);
-    }
-
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onChestplateFirstPersonRender(RenderArmEvent event) {
-        if (!CCBConfig.client().equipmentRendering.showChestplateFirstPersonArm.get() || !rendererActive) {
+        AbstractClientPlayer player = event.getPlayer();
+        if (!CCBConfig.client().equipmentRendering.showChestplateFirstPersonArm.get() || !player.getItemBySlot(EquipmentSlot.CHEST).is(CCBItems.AIRTIGHT_CHESTPLATE)) {
             return;
         }
 
         Minecraft client = Minecraft.getInstance();
-        LocalPlayer player = client.player;
-        if (player == null || !(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
+        if (!(client.getEntityRenderDispatcher().getRenderer(player) instanceof PlayerRenderer renderer)) {
             return;
         }
 
@@ -58,7 +51,14 @@ public class AirtightChestplateFirstPersonRenderer {
         model.swimAmount = 0;
         model.setupAnim(player, 0, 0, 0, 0, 0);
         sleeve.xRot = 0;
-        sleeve.render(event.getPoseStack(), event.getMultiBufferSource().getBuffer(RenderType.entitySolid(CHESTPLATE_ARM_LOCATION)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        boolean wasVisible = sleeve.visible;
+        try {
+            sleeve.visible = true;
+            sleeve.render(event.getPoseStack(), event.getMultiBufferSource().getBuffer(RenderType.entitySolid(CHESTPLATE_ARM_LOCATION)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        }
+        finally {
+            sleeve.visible = wasVisible;
+        }
         event.setCanceled(true);
     }
 }
