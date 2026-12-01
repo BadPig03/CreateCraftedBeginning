@@ -221,13 +221,21 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
     }
 
     public void transformConnections(StructureTransform transform) {
+        transformConnections(transform, null);
+    }
+
+    public void transformConnections(StructureTransform transform, @Nullable ServerLevel stationaryOrigin) {
         if (savedConnections == null && retiredConnections == null) {
             return;
         }
 
         if (retiredConnections != null) {
             for (int index = 0; index < retiredConnections.size(); index++) {
-                GasPipeConnection.preventUnboundRefund(retiredConnections.getCompound(index));
+                CompoundTag retired = retiredConnections.getCompound(index);
+                if (stationaryOrigin != null) {
+                    GasPipeConnection.captureRetiredSource(retired, stationaryOrigin, getPos());
+                }
+                GasPipeConnection.preventUnboundRefund(retired);
             }
         }
 
@@ -236,7 +244,11 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
             int pending = 0;
             for (Entry<Direction, GasPipeConnection> entry : savedConnections.entrySet()) {
                 Direction target = transform.rotateFacing(transform.mirrorFacing(entry.getKey()));
-                GasPipeConnection connection = entry.getValue().onTransformedSide(target);
+                GasPipeConnection original = entry.getValue();
+                if (stationaryOrigin != null) {
+                    original.captureExternalSource(stationaryOrigin, getPos());
+                }
+                GasPipeConnection connection = original.onTransformedSide(target);
                 transformed.put(target, connection);
                 if (connection.hasNoPendingTransfer()) {
                     continue;

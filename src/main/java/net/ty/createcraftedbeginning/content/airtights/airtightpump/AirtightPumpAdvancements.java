@@ -8,6 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.advancement.GasIntakeAdvancement;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
@@ -16,7 +17,6 @@ import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
-import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -58,16 +58,7 @@ final class AirtightPumpAdvancements extends CCBAdvancementBehaviour {
     }
 
     void awardIntake(Gas gas) {
-        if (gas != CCBGases.SPORE_AIR.get()) {
-            return;
-        }
-
-        Player owner = getPlayer();
-        if (owner == null || owner instanceof FakePlayer || owner.isSpectator()) {
-            return;
-        }
-
-        awardPlayer(CCBAdvancements.GASEOUS_VARIATIONS);
+        GasIntakeAdvancement.award(this, gas);
     }
 
     private long portPressurePa(ServerLevel level, Direction side) {

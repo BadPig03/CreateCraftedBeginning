@@ -14,10 +14,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -39,6 +42,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
@@ -67,8 +71,14 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
         return GasPipeOrientation.shaft(axis, GasPipeOrientation.panel(state, axis));
     }
 
-    private static boolean isGasFace(BlockState state, Direction direction) {
-        return direction.getAxis() == state.getValue(AXIS);
+    private static boolean hasAdjacentShaft(Level level, BlockPos pos, Direction side) {
+        BlockPos neighborPos = pos.relative(side);
+        if (!level.isLoaded(neighborPos)) {
+            return false;
+        }
+
+        BlockState neighbor = level.getBlockState(neighborPos);
+        return neighbor.getBlock() instanceof IRotate rotating && rotating.hasShaftTowards(level, neighborPos, neighbor, side.getOpposite());
     }
 
     @Override
@@ -94,22 +104,20 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
             Direction perpendicular = faceAxis == Axis.X ? Direction.SOUTH : Direction.EAST;
             boolean verticalShaft = false;
             for (Direction side : Iterate.directionsInAxis(Axis.Y)) {
-                BlockPos neighborPos = pos.relative(side);
-                BlockState neighbor = level.getBlockState(neighborPos);
-                if (neighbor.getBlock() instanceof IRotate rotating && rotating.hasShaftTowards(level, neighborPos, neighbor, side.getOpposite())) {
-                    verticalShaft = true;
+                if (!hasAdjacentShaft(level, pos, side)) {
+                    continue;
                 }
+
+                verticalShaft = true;
+                break;
             }
             gasAxis = verticalShaft || connections.contains(perpendicular) || connections.contains(perpendicular.getOpposite()) ? perpendicular.getAxis() : Axis.Y;
         }
         else {
-            Axis shaftAxis = context.getHorizontalDirection().getAxis() == Axis.X ? Axis.X : Axis.Z;
+            Axis shaftAxis = context.getHorizontalDirection().getAxis();
             Direction preferred = null;
             for (Direction side : Iterate.horizontalDirections) {
-                BlockPos neighborPos = pos.relative(side);
-                BlockState neighbor = level.getBlockState(neighborPos);
-                boolean shaft = neighbor.getBlock() instanceof IRotate rotating && rotating.hasShaftTowards(level, neighborPos, neighbor, side.getOpposite());
-                if (!shaft && !connections.contains(side.getClockWise())) {
+                if (!hasAdjacentShaft(level, pos, side) && !connections.contains(side.getClockWise())) {
                     continue;
                 }
 
@@ -147,7 +155,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
 
     @Override
     public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
-        return isGasFace(currentState, localFace);
+        return localFace.getAxis() == currentState.getValue(AXIS);
     }
 
     @Override
@@ -156,7 +164,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
     }
 
     @Override
-    public BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbourState, LevelAccessor level, BlockPos pos, BlockPos neighbourPos) {
         if (state.getValue(WATERLOGGED)) {
             level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
         }
@@ -164,7 +172,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
     }
 
     @Override
-    public FluidState getFluidState(BlockState state) {
+    protected FluidState getFluidState(BlockState state) {
         if (!state.getValue(WATERLOGGED)) {
             return super.getFluidState(state);
         }
@@ -179,6 +187,30 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
         Direction pipe = Direction.fromAxisAndDirection(axis, AxisDirection.POSITIVE).getClockWise(rotationAxis);
         Direction panel = GasPipeOrientation.panel(state, axis).getClockWise(rotationAxis);
         return state.setValue(AXIS, pipe.getAxis()).setValue(GasPipeOrientation.PANEL_FACING, panel);
+    }
+
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        if (!(context.getLevel() instanceof ServerLevel server)) {
+            return super.onWrenched(state, context);
+        }
+
+        BlockPos pos = context.getClickedPos();
+        AirtightValveBlockEntity valve = getBlockEntity(server, pos);
+        Direction face = context.getClickedFace();
+        BlockState target = getRotatedBlockState(state, face);
+        InteractionResult result = super.onWrenched(state, context);
+        if (valve == null || target.getValue(AXIS) == state.getValue(AXIS) || server.getBlockEntity(pos) != valve || server.getBlockState(pos) != target) {
+            return result;
+        }
+
+        valve.transformPorts(new StructureTransform(BlockPos.ZERO, face.getAxis(), Rotation.CLOCKWISE_90, Mirror.NONE), server);
+        return result;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
@@ -205,7 +237,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos blockPos, CollisionContext context) {
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos blockPos, CollisionContext context) {
         return CCBShapes.AIRTIGHT_VALVE.get(state.getValue(AXIS));
     }
 
@@ -214,7 +246,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
         if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
-                transport.finalizePendingTransfersBeforeBlockRemoval();
+                WrenchRemoval.afterBlockRemoval(level, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);

@@ -37,9 +37,4 @@ public class AirtightValveRenderer extends KineticBlockEntityRenderer<AirtightVa
         }
     }
 
-    @Override
-    protected SuperByteBuffer getRotatedModel(AirtightValveBlockEntity blockEntity, BlockState state) {
-        Direction shaftDirection = Direction.fromAxisAndDirection(AirtightValveBlock.getShaftAxis(state), AxisDirection.POSITIVE);
-        return CachedBuffers.partialFacing(AllPartialModels.SHAFT_HALF, state, shaftDirection);
-    }
 }

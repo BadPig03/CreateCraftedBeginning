@@ -207,6 +207,10 @@ public final class GasPipeConnection {
         return !data.contains(COMPOUND_KEY_PENDING);
     }
 
+    public void captureExternalSource(ServerLevel level, BlockPos ownerPos) {
+        captureExternalSource(data, level, ownerPos, side);
+    }
+
     public GasPipeConnection onTransformedSide(Direction target) {
         preventUnboundRefund(data);
         if (target == side) {

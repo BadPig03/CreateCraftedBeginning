@@ -4,6 +4,8 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.advancement.GasIntakeAdvancement;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -14,6 +16,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.Airtig
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
@@ -233,6 +236,9 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             }
             else if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
                 valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
+            }
+            else if (terminal.entity() instanceof AirtightValveBlockEntity valve) {
+                GasIntakeAdvancement.award(valve.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
             }
 
             terminal.transport().showMouthOutline(level, face, false, pressurePa, gas);
