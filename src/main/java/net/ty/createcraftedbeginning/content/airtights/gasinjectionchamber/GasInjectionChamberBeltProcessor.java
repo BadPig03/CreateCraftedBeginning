@@ -85,7 +85,7 @@ public final class GasInjectionChamberBeltProcessor {
         }
 
         transported.stack.shrink(plan.batchSize());
-        FanProcessingType completedFanProcessing = plan.type() == FAN_PROCESSING && plan.fanProcessingTypeId() != null ? FilterMeshItem.getFanProcessingType(plan.fanProcessingTypeId()).orElse(null) : null;
+        FanProcessingType completedFanProcessing = plan.type() == FAN_PROCESSING && plan.fanProcessingTypeId() != null ? FilterMeshItem.findFanProcessingType(plan.fanProcessingTypeId()).orElse(null) : null;
         TransportedItemStack heldRemainder = null;
         List<TransportedItemStack> transportedResults = new ArrayList<>(resultStacks.size());
         for (ItemStack resultStack : resultStacks) {

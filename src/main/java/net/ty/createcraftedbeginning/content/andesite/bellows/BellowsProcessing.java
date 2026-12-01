@@ -256,6 +256,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
 
         input = item.stack.copy();
         workpiece = item;
+        stroke.reset();
         progress = 0;
         animationStep = 0;
         lastContact = level.getGameTime();
@@ -302,8 +303,8 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
             return PASS;
         }
 
-        ItemStack stack = item.stack.copy();
-        List<ItemStack> outputs = FilterMeshItem.isFilter(stack) ? List.of(FilterMeshItem.create(stack, type)) : type.process(stack, level);
+        ItemStack stack = item.stack;
+        List<ItemStack> outputs = FilterMeshItem.isFilter(stack) ? List.of(FilterMeshItem.create(stack, type)) : type.process(stack.copy(), level);
         if (outputs == null) {
             return PASS;
         }
@@ -317,7 +318,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
             }
 
             TransportedItemStack output = item.getSimilar();
-            output.stack = result;
+            output.stack = result.copy();
             converted.add(output);
         }
         handler.handleProcessingOnItem(item, TransportedResult.convertTo(converted));

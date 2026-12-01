@@ -38,7 +38,7 @@ public final class FilterMeshItem extends Item {
         return Optional.ofNullable(stack.get(CCBDataComponents.FILTER_MESH_FAN_PROCESSING_TYPE));
     }
 
-    public static Optional<FanProcessingType> getFanProcessingType(ResourceLocation typeId) {
+    public static Optional<FanProcessingType> findFanProcessingType(ResourceLocation typeId) {
         return Optional.ofNullable(CreateBuiltInRegistries.FAN_PROCESSING_TYPE.get(typeId));
     }
 
@@ -52,7 +52,7 @@ public final class FilterMeshItem extends Item {
         }
 
         filterStack.set(CCBDataComponents.FILTER_MESH_FAN_PROCESSING_TYPE, typeId);
-        int filterColor = FilterMeshColors.getColor(typeId, type);
+        int filterColor = FilterMeshColors.resolveColor(typeId, type);
         filterStack.set(CCBDataComponents.FILTER_MESH_COLOR, filterColor);
         return filterStack;
     }

@@ -91,7 +91,7 @@ public final class FilterMeshRecipes {
     }
 
     private static ItemStack createProcessedFilter(ResourceLocation fanProcessingTypeId) {
-        return FilterMeshItem.getFanProcessingType(fanProcessingTypeId).map(type -> FilterMeshItem.create(new ItemStack(CCBItems.FILTER_MESH.get()), type)).orElse(ItemStack.EMPTY);
+        return FilterMeshItem.findFanProcessingType(fanProcessingTypeId).map(type -> FilterMeshItem.create(new ItemStack(CCBItems.FILTER_MESH.get()), type)).orElse(ItemStack.EMPTY);
     }
 
     private static ResourceLocation displayRecipeId(ResourceLocation fanProcessingTypeId) {

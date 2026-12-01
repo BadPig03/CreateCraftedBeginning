@@ -36,7 +36,7 @@ public final class FilterMeshColors {
         COLORS.put(typeId, color);
     }
 
-    static int getColor(ResourceLocation typeId, FanProcessingType processingType) {
+    static int resolveColor(ResourceLocation typeId, FanProcessingType processingType) {
         Integer preset = COLORS.get(typeId);
         if (preset != null) {
             return preset;

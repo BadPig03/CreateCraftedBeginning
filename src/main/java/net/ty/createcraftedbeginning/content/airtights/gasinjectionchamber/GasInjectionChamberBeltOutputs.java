@@ -85,7 +85,7 @@ public final class GasInjectionChamberBeltOutputs {
                     return Optional.empty();
                 }
 
-                Optional<FanProcessingType> processingType = FilterMeshItem.getFanProcessingType(fanProcessingTypeId);
+                Optional<FanProcessingType> processingType = FilterMeshItem.findFanProcessingType(fanProcessingTypeId);
                 if (processingType.isEmpty()) {
                     return Optional.empty();
                 }

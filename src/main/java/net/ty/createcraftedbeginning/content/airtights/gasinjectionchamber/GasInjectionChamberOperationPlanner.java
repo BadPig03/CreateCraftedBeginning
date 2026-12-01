@@ -77,7 +77,7 @@ public final class GasInjectionChamberOperationPlanner {
     }
 
     boolean wasProcessedByInstalledFilter(TransportedItemStack transported) {
-        return transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingTypeId().flatMap(FilterMeshItem::getFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
+        return transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingTypeId().flatMap(FilterMeshItem::findFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
     }
 
     private @Nullable BeltPlan createCanisterPlan(ItemStack itemStack, GasStack tankGas) {
@@ -130,7 +130,7 @@ public final class GasInjectionChamberOperationPlanner {
             return null;
         }
 
-        Optional<FanProcessingType> processingType = FilterMeshItem.getFanProcessingType(fanProcessingTypeId.get());
+        Optional<FanProcessingType> processingType = FilterMeshItem.findFanProcessingType(fanProcessingTypeId.get());
         if (processingType.isEmpty() || !processingType.get().canProcess(itemStack, level)) {
             return null;
         }

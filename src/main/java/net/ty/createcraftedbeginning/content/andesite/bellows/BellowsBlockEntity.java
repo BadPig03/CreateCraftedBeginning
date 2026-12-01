@@ -113,6 +113,6 @@ public final class BellowsBlockEntity extends KineticBlockEntity implements Filt
 
     @Nullable
     FanProcessingType findProcessingType() {
-        return filter.getFanProcessingTypeId().flatMap(FilterMeshItem::getFanProcessingType).orElse(null);
+        return filter.getFanProcessingTypeId().flatMap(FilterMeshItem::findFanProcessingType).orElse(null);
     }
 }
