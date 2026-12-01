@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightextendarm;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClick
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillMining;
 import net.ty.createcraftedbeginning.api.canister.event.GasTypeChangedEvent;
 import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.AirtightArmPower.PowerUseResult;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
@@ -63,11 +65,12 @@ final class AirtightExtendArmEvents {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     private static void onBreakBlocks(BreakEvent event) {
         Player player = event.getPlayer();
-        if (player.level().isClientSide) {
+        BlockPos pos = event.getPos();
+        if (player.level().isClientSide || AirtightHandheldDrillMining.isAdditionalBlockBreak(player, pos)) {
             return;
         }
 
-        PowerUseResult powerUseResult = AirtightArmPower.tryUseBlockPower(player, event.getPos());
+        PowerUseResult powerUseResult = AirtightArmPower.tryUseBlockPower(player, pos);
         if (powerUseResult.allowed()) {
             return;
         }

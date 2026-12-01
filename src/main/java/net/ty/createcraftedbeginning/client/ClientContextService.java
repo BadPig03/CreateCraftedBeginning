@@ -3,7 +3,10 @@ package net.ty.createcraftedbeginning.client;
 import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.config.CCBConfig;
@@ -19,6 +22,26 @@ public final class ClientContextService implements Service {
     @Override
     public @Nullable Player getClientPlayer() {
         return Minecraft.getInstance().player;
+    }
+
+    @Override
+    public @Nullable GameType getGameMode(Player player) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (player == minecraft.player && minecraft.gameMode != null) {
+            return minecraft.gameMode.getPlayerMode();
+        }
+
+        ClientPacketListener connection = minecraft.getConnection();
+        if (connection == null) {
+            return null;
+        }
+
+        PlayerInfo info = connection.getPlayerInfo(player.getUUID());
+        if (info == null) {
+            return null;
+        }
+
+        return info.getGameMode();
     }
 
     @Override

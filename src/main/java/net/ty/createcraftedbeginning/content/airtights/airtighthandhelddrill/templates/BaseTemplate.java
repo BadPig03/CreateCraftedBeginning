@@ -74,8 +74,30 @@ public abstract class BaseTemplate {
     public Set<BlockPos> getTargetPositions(ItemStack drill, BlockPos basePos, Level level, BlockState baseState, Direction miningDirection, BiPredicate<BlockPos, BlockState> canTraverse) {
         int[] miningSize = AirtightHandheldDrillSettings.getMiningSizeParams(drill);
         int[] relativePosition = AirtightHandheldDrillSettings.getRelativePositionParams(drill);
+        if (!areParametersInRange(miningSize, relativePosition)) {
+            return Set.of();
+        }
+
         BlockPos relativeOffset = getRelativeOffset(miningDirection, relativePosition);
-        return getBaseAreaStream(miningSize).map(position -> applyOffset(position, miningDirection, relativeOffset)).map(basePos::offset).collect(Collectors.toCollection(LinkedHashSet::new));
+        Set<BlockPos> targets = getBaseAreaStream(miningSize).map(position -> applyOffset(position, miningDirection, relativeOffset)).map(basePos::offset).collect(Collectors.toCollection(LinkedHashSet::new));
+        if (!targets.contains(basePos)) {
+            return Set.of();
+        }
+
+        return targets;
+    }
+
+    public boolean areParametersInRange(int[] size, int[] relativePosition) {
+        if (size.length != 3 || relativePosition.length != 3) {
+            return false;
+        }
+
+        for (int index = 0; index < size.length; index++) {
+            if (size[index] < getMinValue(index) || size[index] > getMaxValue(index) || relativePosition[index] < 0 || relativePosition[index] >= size[index]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public boolean usesSpatialParameters() {
@@ -87,6 +109,10 @@ public abstract class BaseTemplate {
     public abstract int getMaxValue(int index);
 
     public Set<BlockPos> getOffset(int[] miningSize, Direction direction, int[] relativePosition) {
+        if (!areParametersInRange(miningSize, relativePosition)) {
+            return Set.of();
+        }
+
         BlockPos relativeOffset = getRelativeOffset(direction, relativePosition);
         return getBaseAreaStream(miningSize).map(position -> applyOffset(position, direction, relativeOffset)).collect(Collectors.toCollection(LinkedHashSet::new));
     }

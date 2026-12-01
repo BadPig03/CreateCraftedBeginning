@@ -26,16 +26,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightHandheldDrillMenu extends AirtightUpgradableMenu {
-    public static final int UPGRADE_SLOT_INDEX = 0;
     public static final int MAX_SLOTS = 2;
     static final int FILTER_SLOT_INDEX = 1;
 
     public AirtightHandheldDrillMenu(int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        this(CCBMenuTypes.AIRTIGHT_HANDHELD_DRILL_MENU.get(), id, inv, extraData);
-    }
-
-    private AirtightHandheldDrillMenu(MenuType<?> type, int id, Inventory inv, RegistryFriendlyByteBuf extraData) {
-        super(type, id, inv, extraData);
+        super(CCBMenuTypes.AIRTIGHT_HANDHELD_DRILL_MENU.get(), id, inv, extraData);
     }
 
     AirtightHandheldDrillMenu(MenuType<?> type, int id, Inventory inv, ItemStack contentHolder, InteractionHand sourceHand) {
@@ -191,5 +186,9 @@ public class AirtightHandheldDrillMenu extends AirtightUpgradableMenu {
                 getSlot(slotIndex).setChanged();
             }
         }
+    }
+
+    public Slot getFilterSlot() {
+        return getSlot(PLAYER_INVENTORY_SLOTS + FILTER_SLOT_INDEX);
     }
 }

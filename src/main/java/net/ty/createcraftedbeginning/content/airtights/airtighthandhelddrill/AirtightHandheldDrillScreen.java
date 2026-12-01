@@ -15,6 +15,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,6 +25,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.client.gui.CCBGUITextures;
 import net.ty.createcraftedbeginning.client.gui.CCBIcons;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.AirtightHandheldDrillMiningTemplates;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.BaseTemplate;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.AirtightHandheldDrillUpgradeRegistry;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableMenu;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableScreen;
@@ -130,9 +132,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
     @Override
     protected void initWidgets() {
         initMiningTemplate();
-        initMiningSize();
-        initMiningRelativePosition();
-        initMiningDirection();
+        refreshSpatialInputs();
     }
 
     @Override
@@ -214,12 +214,21 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
 
         miningTemplateInput = new SelectionScrollInput(leftPos + 40, topPos + 25, 58, 18).forOptions(AirtightHandheldDrillMiningTemplates.TEMPLATE_OPTIONS).withShiftStep(1).titled(TEMPLATE_TITLE.plainCopy()).writingTo(miningTemplateLabel).calling(templateIndex -> {
             miningTemplate = AirtightHandheldDrillMiningTemplates.values()[templateIndex];
-            initMiningSize();
-            initMiningDirection();
+            refreshSpatialInputs();
         });
         miningTemplateInput.setState(miningTemplate.ordinal());
-        miningTemplateInput.onChanged();
         addRenderableWidget(miningTemplateInput);
+    }
+
+    private void refreshSpatialInputs() {
+        BaseTemplate template = miningTemplate.getTemplate();
+        for (int index = 0; index < PARAMETER_COUNT; index++) {
+            miningSize[index] = Mth.clamp(miningSize[index], template.getMinValue(index), template.getMaxValue(index));
+            relativePosition[index] = Mth.clamp(relativePosition[index], 0, miningSize[index] - 1);
+        }
+        initMiningSize();
+        initMiningRelativePosition();
+        initMiningDirection();
     }
 
     private void initMiningSize() {
@@ -235,11 +244,12 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
             int parameterIndex = index;
             ScrollInput input = new ScrollInput(leftPos + 40 + 20 * index, topPos + 45, 18, 18).withRange(miningTemplate.getTemplate().getMinValue(index), miningTemplate.getTemplate().getMaxValue(index) + 1).withShiftStep(3).writingTo(label).titled(miningTemplate.getSizeLabel(index, miningDirection.resolve(menu.player.getLookAngle())).plainCopy()).calling(sizeValue -> {
                 miningSize[parameterIndex] = sizeValue;
+                relativePosition[parameterIndex] = Math.min(relativePosition[parameterIndex], sizeValue - 1);
                 label.setX(leftPos + 49 + 20 * parameterIndex - font.width(label.text) / 2);
                 initMiningRelativePosition();
             });
             input.setState(miningSize[index]);
-            input.onChanged();
+            label.setX(leftPos + 49 + 20 * index - font.width(label.text) / 2);
             input.active = miningTemplate.getTemplate().usesSpatialParameters();
             if (!input.active) {
                 label.colored(COLOR_DISABLED);
@@ -264,19 +274,26 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
             ScrollInput input = new ScrollInput(leftPos + 40 + 20 * index, topPos + 65, 18, 18).withRange(0, miningSize[index]).withShiftStep(3).writingTo(label).titled(miningTemplate.getRelativeLabel(index, miningDirection.resolve(menu.player.getLookAngle())).plainCopy()).calling(relativePositionValue -> {
                 relativePosition[parameterIndex] = relativePositionValue;
                 label.setX(leftPos + 49 + 20 * parameterIndex - font.width(label.text) / 2);
-                boolean isRelativePositionValid = AirtightHandheldDrillSettings.isRelativePositionValid(miningTemplate, miningSize, relativePosition);
-                relativePositionLabels.forEach(positionLabel -> positionLabel.colored(isRelativePositionValid ? COLOR_VALID : COLOR_INVALID));
+                updateRelativePositionColor();
             });
             input.setState(relativePosition[index]);
-            input.onChanged();
+            label.setX(leftPos + 49 + 20 * index - font.width(label.text) / 2);
             input.active = miningTemplate.getTemplate().usesSpatialParameters();
             relativePositionInputs.add(input);
         }
-        if (!miningTemplate.getTemplate().usesSpatialParameters()) {
-            relativePositionLabels.forEach(label -> label.colored(COLOR_DISABLED));
-        }
+        updateRelativePositionColor();
         addRenderableWidgets(relativePositionLabels);
         addRenderableWidgets(relativePositionInputs);
+    }
+
+    private void updateRelativePositionColor() {
+        int color = COLOR_DISABLED;
+        if (miningTemplate.getTemplate().usesSpatialParameters()) {
+            color = AirtightHandheldDrillSettings.isRelativePositionValid(miningTemplate, miningSize, relativePosition) ? COLOR_VALID : COLOR_INVALID;
+        }
+        for (Label label : relativePositionLabels) {
+            label.colored(color);
+        }
     }
 
     private void initMiningDirection() {

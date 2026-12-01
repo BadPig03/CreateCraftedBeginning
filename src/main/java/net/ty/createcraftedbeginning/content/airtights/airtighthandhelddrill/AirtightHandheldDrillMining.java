@@ -24,6 +24,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.ExperienceConversionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HandheldDrillContainerProtectionButton;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HarvestOptimizationUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.LiquidReplacementUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.MagnetUpgrade;
@@ -34,9 +35,11 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BooleanSupplier;
+import java.util.function.BiPredicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -48,21 +51,33 @@ public final class AirtightHandheldDrillMining {
     private AirtightHandheldDrillMining() {
     }
 
-    public static boolean removeBlock(ItemStack drill, ServerLevel level, BlockState baseState, BlockPos basePos, ServerPlayer player, BooleanSupplier removal) {
+    public static boolean mineBlock(ItemStack drill, ServerLevel level, BlockState baseState, BlockPos basePos, ServerPlayer player, BiPredicate<BlockState, Boolean> removal) {
+        if (!canMineNow(drill, level, player, basePos, baseState)) {
+            return false;
+        }
+
+        AirtightHandheldDrillHarvest harvest = new AirtightHandheldDrillHarvest(drill, level, player, basePos, baseState, removal);
         MiningStep step = ADDITIONAL_BLOCK_BREAK.get();
+        if (step != null && !step.matches(player, basePos)) {
+            step = null;
+        }
+        if (step != null && (step.drill() != drill || step.level() != level || step.state() != baseState)) {
+            return false;
+        }
+
         MiningPlan plan = step == null ? prepareMining(drill, level, baseState, basePos, player) : null;
-        boolean removed;
+        boolean paid;
         if (step != null) {
-            removed = step.consumption().execute(step.rawCost(), removal);
+            paid = step.consumption().execute(step.rawCost(), harvest::execute);
         }
         else if (plan != null) {
             double rawCost = AirtightHandheldDrillFuel.calculateRawGasConsumption(plan.baseConsumption(), plan.fuel().gasType());
-            removed = plan.consumption().execute(rawCost, removal);
+            paid = plan.consumption().execute(rawCost, harvest::execute);
         }
         else {
             return false;
         }
-        if (!removed) {
+        if (!paid || !harvest.wasRemoved()) {
             return false;
         }
 
@@ -72,11 +87,25 @@ public final class AirtightHandheldDrillMining {
         if (plan != null && plan.areaMining()) {
             mineAreaBlocks(drill, level, basePos, player, plan);
         }
+        harvest.finish();
         return true;
     }
 
-    static boolean isAdditionalBlockBreak() {
-        return ADDITIONAL_BLOCK_BREAK.get() != null;
+    public static boolean isAdditionalBlockBreak(Player player, BlockPos pos) {
+        MiningStep step = ADDITIONAL_BLOCK_BREAK.get();
+        return step != null && step.matches(player, pos);
+    }
+
+    static boolean canMineNow(ItemStack drill, ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
+        if (!hasDrill(player, level, drill) || !level.isLoaded(pos) || !AirtightHandheldDrillMiningContext.mayMine(level, player, pos, player.gameMode.getGameModeForPlayer()) || level.getBlockState(pos) != state || state.isAir() || state.getDestroySpeed(level, pos) < 0) {
+            return false;
+        }
+
+        if (state.getBlock() instanceof LiquidBlock && !LiquidReplacementUpgrade.INSTANCE.canApply(drill)) {
+            return false;
+        }
+
+        return !AirtightHandheldDrillMiningContext.isProtected(level, pos, state, AirtightHandheldDrillMiningContext.getFilter(drill), null, HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill));
     }
 
     static ItemStack createDrillUsedTool(ItemStack drill, ServerLevel level) {
@@ -133,10 +162,23 @@ public final class AirtightHandheldDrillMining {
         level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
     }
 
+    private static boolean hasDrill(ServerPlayer player, ServerLevel level, ItemStack drill) {
+        return player.level() == level && player.isAlive() && !player.isSpectator() && !player.isCreative() && player.getMainHandItem() == drill && drill.is(CCBItems.AIRTIGHT_HANDHELD_DRILL);
+    }
+
     private static @Nullable MiningPlan prepareMining(ItemStack drill, ServerLevel level, BlockState baseState, BlockPos basePos, ServerPlayer player) {
         AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.of(drill, basePos, level, baseState, player);
         if (context.isEmpty() || !context.isValidBaseTarget()) {
             return null;
+        }
+
+        Map<BlockPos, BlockState> targets = new HashMap<>();
+        for (BlockPos pos : context.destructionPos()) {
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+
+            targets.put(pos, level.getBlockState(pos));
         }
 
         Optional<AffordableFuel> affordableFuel = AirtightHandheldDrillFuel.findAffordableDrillFuel(player, drill, context);
@@ -153,7 +195,7 @@ public final class AirtightHandheldDrillMining {
         boolean experienceConversion = ExperienceConversionUpgrade.INSTANCE.canApply(drill);
         boolean liquidReplacement = LiquidReplacementUpgrade.INSTANCE.canApply(drill);
         double baseConsumption = AirtightHandheldDrillFuel.calculateGasConsumptionForBlock(level, basePos, silkTouch, magnet, experienceConversion, liquidReplacement);
-        return new MiningPlan(context, selectedFuel, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, baseConsumption, silkTouch, magnet, experienceConversion, liquidReplacement);
+        return new MiningPlan(context, targets, selectedFuel, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, baseConsumption, silkTouch, magnet, experienceConversion, liquidReplacement);
     }
 
     private static void mineAreaBlocks(ItemStack drill, ServerLevel level, BlockPos basePos, ServerPlayer player, MiningPlan plan) {
@@ -168,11 +210,20 @@ public final class AirtightHandheldDrillMining {
                 continue;
             }
 
+            if (!hasDrill(player, level, drill)) {
+                break;
+            }
+
+            BlockState expected = plan.targets().get(targetPos);
+            if (expected == null || !canMineNow(drill, level, player, targetPos, expected)) {
+                continue;
+            }
+
             boolean showBreakParticles = shouldSpawnAdditionalBreakParticles(additionalTargetIndex, additionalTargetCount);
             additionalTargetIndex++;
             double targetBlockConsumption = AirtightHandheldDrillFuel.calculateGasConsumptionForBlock(level, targetPos, plan.silkTouch(), plan.magnet(), plan.experienceConversion(), liquidReplacement);
             double rawCost = AirtightHandheldDrillFuel.calculateRawGasConsumption(targetBlockConsumption, selectedFuel.gasType());
-            if (!destroyAdditionalBlock(level, targetPos, player, liquidReplacement, showBreakParticles, new MiningStep(plan.consumption(), rawCost))) {
+            if (!destroyAdditionalBlock(level, targetPos, player, liquidReplacement, showBreakParticles, new MiningStep(player, level, drill, expected, targetPos.immutable(), plan.consumption(), rawCost))) {
                 if (plan.consumption().hasFailed()) {
                     break;
                 }
@@ -183,7 +234,7 @@ public final class AirtightHandheldDrillMining {
             successfulBreakCount++;
         }
 
-        if (!plan.consumption().hasFailed()) {
+        if (!plan.consumption().hasFailed() && hasDrill(player, level, drill)) {
             HandheldDrillAerogelProtection.apply(player, drill, context.totalPos());
         }
 
@@ -282,8 +333,12 @@ public final class AirtightHandheldDrillMining {
         return currentParticleBucket > previousParticleBucket;
     }
 
-    private record MiningStep(AirtightHandheldDrillConsumption consumption, double rawCost) {}
+    private record MiningStep(ServerPlayer player, ServerLevel level, ItemStack drill, BlockState state, BlockPos pos, AirtightHandheldDrillConsumption consumption, double rawCost) {
+        private boolean matches(Player miner, BlockPos target) {
+            return player == miner && pos.equals(target);
+        }
+    }
 
-    private record MiningPlan(AirtightHandheldDrillMiningContext context, AffordableFuel fuel, AirtightHandheldDrillConsumption consumption, boolean areaMining, double baseConsumption, boolean silkTouch, boolean magnet, boolean experienceConversion, boolean liquidReplacement) {
+    private record MiningPlan(AirtightHandheldDrillMiningContext context, Map<BlockPos, BlockState> targets, AffordableFuel fuel, AirtightHandheldDrillConsumption consumption, boolean areaMining, double baseConsumption, boolean silkTouch, boolean magnet, boolean experienceConversion, boolean liquidReplacement) {
     }
 }

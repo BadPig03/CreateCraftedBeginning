@@ -1,10 +1,8 @@
 package net.ty.createcraftedbeginning.mixin.common.minecraft;
 
-import com.llamalad7.mixinextras.injector.ModifyReturnValue;
-import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
-import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
-import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
+import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -25,6 +23,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -87,22 +86,29 @@ public abstract class ServerPlayerGameModeMixin implements DrillMiningProgressAc
         ccb$requiresNewMiningStart = false;
     }
 
-    @WrapOperation(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;removeBlock(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Z)Z"))
-    private boolean ccb$destroyBlock$remove(ServerPlayerGameMode gameMode, BlockPos pos, BlockState state, boolean canHarvest, Operation<Boolean> original, @Share("ccb$drillMining") LocalBooleanRef drillMining, @Share("ccb$removed") LocalBooleanRef removed) {
+    @Inject(method = "destroyBlock", at = @At("HEAD"))
+    private void ccb$destroyBlock$capture(BlockPos pos, CallbackInfoReturnable<Boolean> callback, @Share("ccb$drill") LocalRef<ItemStack> held, @Share("ccb$level") LocalRef<ServerLevel> source) {
         ItemStack drill = player.getMainHandItem();
         if (player.isCreative() || !drill.is(CCBItems.AIRTIGHT_HANDHELD_DRILL)) {
-            return original.call(gameMode, pos, state, canHarvest);
+            return;
         }
 
-        drillMining.set(true);
-        boolean wasRemoved = AirtightHandheldDrillMining.removeBlock(drill, level, state, pos, player, () -> original.call(gameMode, pos, state, canHarvest));
-        removed.set(wasRemoved);
-        return wasRemoved;
+        held.set(drill);
+        source.set(level);
     }
 
-    @SuppressWarnings("MethodMayBeStatic")
-    @ModifyReturnValue(method = "destroyBlock", at = @At("RETURN"))
-    private boolean ccb$destroyBlock$return(boolean result, @Share("ccb$drillMining") LocalBooleanRef drillMining, @Share("ccb$removed") LocalBooleanRef removed) {
-        return result && (!drillMining.get() || removed.get());
+    @Inject(method = "destroyBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;playerWillDestroy(Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/entity/player/Player;)Lnet/minecraft/world/level/block/state/BlockState;"), cancellable = true)
+    private void ccb$destroyBlock$harvest(BlockPos pos, CallbackInfoReturnable<Boolean> callback, @Local(ordinal = 0) BlockState state, @Share("ccb$drill") LocalRef<ItemStack> held, @Share("ccb$level") LocalRef<ServerLevel> source) {
+        ItemStack drill = held.get();
+        if (drill == null) {
+            return;
+        }
+
+        callback.setReturnValue(AirtightHandheldDrillMining.mineBlock(drill, source.get(), state, pos, player, (actual, canHarvest) -> removeBlock(pos, actual, canHarvest)));
+    }
+
+    @Shadow
+    private boolean removeBlock(BlockPos pos, BlockState state, boolean canHarvest) {
+        throw new AssertionError();
     }
 }

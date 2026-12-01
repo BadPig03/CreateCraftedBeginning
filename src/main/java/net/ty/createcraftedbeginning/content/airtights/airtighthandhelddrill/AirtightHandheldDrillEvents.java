@@ -8,6 +8,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,7 +51,7 @@ final class AirtightHandheldDrillEvents {
             return;
         }
 
-        if (AirtightHandheldDrillMining.isAdditionalBlockBreak()) {
+        if (AirtightHandheldDrillMining.isAdditionalBlockBreak(player, event.getPos())) {
             return;
         }
 
@@ -104,6 +105,10 @@ final class AirtightHandheldDrillEvents {
         }
 
         ServerLevel level = event.getLevel();
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) || level.restoringBlockSnapshots) {
+            return;
+        }
+
         BlockPos blockPos = event.getPos();
         BlockState blockState = event.getState();
         ItemStack usedTool = AirtightHandheldDrillMining.createDrillUsedTool(drill, level);
@@ -136,6 +141,11 @@ final class AirtightHandheldDrillEvents {
             return;
         }
 
+        ServerLevel level = event.getLevel();
+        if (!level.getGameRules().getBoolean(GameRules.RULE_DOBLOCKDROPS) || level.restoringBlockSnapshots) {
+            return;
+        }
+
         if (ExperienceConversionUpgrade.INSTANCE.canApply(drill)) {
             BlockState blockState = event.getState();
             if (new ItemStack(blockState.getBlock().asItem()).canFitInsideContainerItems()) {
@@ -145,9 +155,11 @@ final class AirtightHandheldDrillEvents {
         }
 
         if (!MagnetUpgrade.INSTANCE.canApply(drill) || !(event.getBreaker() instanceof Player player)) {
+            AirtightHandheldDrillHarvest.observeDrops(event, false);
             return;
         }
 
+        AirtightHandheldDrillHarvest.observeDrops(event, true);
         for (ItemEntity dropEntity : event.getDrops()) {
             ItemStack dropStack = dropEntity.getItem();
             if (dropStack.isEmpty()) {

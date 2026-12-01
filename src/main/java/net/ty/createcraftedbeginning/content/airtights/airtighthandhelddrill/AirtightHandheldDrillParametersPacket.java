@@ -49,16 +49,6 @@ public record AirtightHandheldDrillParametersPacket(int containerId, AirtightHan
         int[] relativePosition = {relativeParams.getX(), relativeParams.getY(), relativeParams.getZ()};
         BaseTemplate miningTemplate = template.getTemplate();
 
-        for (int index = 0; index < miningSize.length; index++) {
-            if (miningSize[index] < miningTemplate.getMinValue(index) || miningSize[index] > miningTemplate.getMaxValue(index)) {
-                return false;
-            }
-
-            if (relativePosition[index] < 0 || relativePosition[index] >= miningSize[index]) {
-                return false;
-            }
-        }
-
-        return AirtightHandheldDrillSettings.isRelativePositionValid(template, miningSize, relativePosition);
+        return miningTemplate.areParametersInRange(miningSize, relativePosition) && AirtightHandheldDrillSettings.isRelativePositionValid(template, miningSize, relativePosition);
     }
 }

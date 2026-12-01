@@ -203,6 +203,11 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
 
     @Override
     public @Nullable AbstractContainerMenu createMenu(int containerId, Inventory playerInventory, Player player) {
-        return new AirtightHandheldDrillMenu(CCBMenuTypes.AIRTIGHT_HANDHELD_DRILL_MENU.get(), containerId, playerInventory, player.getMainHandItem(), InteractionHand.MAIN_HAND);
+        ItemStack drill = player.getMainHandItem();
+        if (!drill.is(this)) {
+            return null;
+        }
+
+        return new AirtightHandheldDrillMenu(CCBMenuTypes.AIRTIGHT_HANDHELD_DRILL_MENU.get(), containerId, playerInventory, drill, InteractionHand.MAIN_HAND);
     }
 }
