@@ -1,14 +1,17 @@
 package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
 
+import com.simibubi.create.content.processing.basin.BasinBlock;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBasinPlanner.BasinInputs;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBasinPlanner.BasinPlan;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
+import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -18,6 +21,18 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class GasInjectionChamberBasinOutputs {
+    static boolean canAccept(BasinBlockEntity basin, List<ItemStack> items, List<FluidStack> fluids) {
+        if (!basin.canContinueProcessing()) {
+            return false;
+        }
+
+        if (items.size() > 1 && basin.getBlockState().getOptionalValue(BasinBlock.FACING).orElse(Direction.DOWN) == Direction.DOWN && !BasinItemOutputCapacity.canFit(basin.getOutputInventory(), items)) {
+            return false;
+        }
+
+        return basin.acceptOutputs(items, fluids, true);
+    }
+
     static List<ItemStack> createPotentialItemResults(GasInjectionRecipe recipe, int batchSize) {
         List<ItemStack> resultStacks = new ArrayList<>();
         if (!recipe.hasItemOutput() || batchSize <= 0) {
@@ -31,40 +46,10 @@ final class GasInjectionChamberBasinOutputs {
             }
 
             for (int batch = 0; batch < batchSize; batch++) {
-                addResultStack(resultStacks, resultPerBatch);
+                GasInjectionItemOutputs.add(resultStacks, resultPerBatch);
             }
         }
         return resultStacks;
-    }
-
-    private static void addResultStack(List<ItemStack> resultStacks, ItemStack stackToAdd) {
-        if (stackToAdd.isEmpty()) {
-            return;
-        }
-
-        ItemStack remainingStack = stackToAdd.copy();
-        for (ItemStack existingStack : resultStacks) {
-            if (!ItemStack.isSameItemSameComponents(existingStack, remainingStack)) {
-                continue;
-            }
-
-            int availableSpace = existingStack.getMaxStackSize() - existingStack.getCount();
-            if (availableSpace <= 0) {
-                continue;
-            }
-
-            int movedCount = Math.min(availableSpace, remainingStack.getCount());
-            existingStack.grow(movedCount);
-            remainingStack.shrink(movedCount);
-            if (remainingStack.isEmpty()) {
-                return;
-            }
-        }
-
-        while (!remainingStack.isEmpty()) {
-            int splitCount = Math.min(remainingStack.getCount(), remainingStack.getMaxStackSize());
-            resultStacks.add(remainingStack.split(splitCount));
-        }
     }
 
     private static List<ItemStack> rollItemResults(GasInjectionRecipe recipe, Level level, int batchSize) {
@@ -75,7 +60,7 @@ final class GasInjectionChamberBasinOutputs {
 
         for (int batch = 0; batch < batchSize; batch++) {
             for (ItemStack resultStack : recipe.rollResults(level.random)) {
-                addResultStack(resultStacks, resultStack);
+                GasInjectionItemOutputs.add(resultStacks, resultStack);
             }
         }
         return resultStacks;
@@ -117,7 +102,7 @@ final class GasInjectionChamberBasinOutputs {
         }
 
         List<FluidStack> fluidResults = fluidResult.isEmpty() ? List.of() : List.of(fluidResult);
-        if (!basin.acceptOutputs(itemResults, fluidResults, true)) {
+        if (!canAccept(basin, itemResults, fluidResults)) {
             return Optional.empty();
         }
 

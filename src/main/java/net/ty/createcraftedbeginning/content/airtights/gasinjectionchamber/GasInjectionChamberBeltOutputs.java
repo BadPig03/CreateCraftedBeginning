@@ -1,14 +1,18 @@
 package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
 
 import com.simibubi.create.content.kinetics.fan.processing.FanProcessingType;
+import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
+import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,36 +34,6 @@ public final class GasInjectionChamberBeltOutputs {
         this.filter = filter;
     }
 
-    private static void addResultStack(List<ItemStack> resultStacks, ItemStack stackToAdd) {
-        if (stackToAdd.isEmpty()) {
-            return;
-        }
-
-        ItemStack remainingStack = stackToAdd.copy();
-        for (ItemStack existingStack : resultStacks) {
-            if (!ItemStack.isSameItemSameComponents(existingStack, remainingStack)) {
-                continue;
-            }
-
-            int availableSpace = existingStack.getMaxStackSize() - existingStack.getCount();
-            if (availableSpace <= 0) {
-                continue;
-            }
-
-            int movedCount = Math.min(availableSpace, remainingStack.getCount());
-            existingStack.grow(movedCount);
-            remainingStack.shrink(movedCount);
-            if (remainingStack.isEmpty()) {
-                return;
-            }
-        }
-
-        while (!remainingStack.isEmpty()) {
-            int splitCount = Math.min(remainingStack.getCount(), remainingStack.getMaxStackSize());
-            resultStacks.add(remainingStack.split(splitCount));
-        }
-    }
-
     @Internal
     public Optional<List<ItemStack>> createResults(BeltPlan plan) {
         Level level = chamber.getLevel();
@@ -70,13 +44,18 @@ public final class GasInjectionChamberBeltOutputs {
         List<ItemStack> resultStacks = new ArrayList<>();
         switch (plan.type()) {
             case ITEM_RECIPE -> {
-                GasInjectionRecipe recipe = plan.recipe();
-                if (recipe == null) {
+                RecipeMatch match = plan.recipeMatch();
+                if (match == null) {
+                    return Optional.empty();
+                }
+
+                GasInjectionRecipe recipe = match.recipe();
+                if (match.sequencedAssembly() && SequencedAssemblyRecipe.getRecipe(level, new SingleRecipeInput(plan.input()), CCBRecipeTypes.GAS_INJECTION.getType(), GasInjectionRecipe.class, holder -> holder.value() == recipe).isEmpty()) {
                     return Optional.empty();
                 }
 
                 for (int resultIndex = 0; resultIndex < plan.batchSize(); resultIndex++) {
-                    addResultStack(resultStacks, recipe.rollFirstResult(level));
+                    GasInjectionItemOutputs.add(resultStacks, recipe.rollFirstResult(level));
                 }
             }
             case FAN_PROCESSING -> {
@@ -95,7 +74,7 @@ public final class GasInjectionChamberBeltOutputs {
                     return Optional.empty();
                 }
 
-                processedStacks.forEach(resultStack -> addResultStack(resultStacks, resultStack));
+                processedStacks.forEach(resultStack -> GasInjectionItemOutputs.add(resultStacks, resultStack));
             }
             case CANISTER, BASIN_RECIPE, NONE -> {
                 return Optional.of(resultStacks);

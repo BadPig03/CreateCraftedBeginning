@@ -36,6 +36,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -168,7 +169,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
             return;
         }
 
-        Block.popResource(level, worldPosition, filter.remove());
+        WrenchRemoval.afterBlockRemoval(level, worldPosition, () -> Block.popResource(level, worldPosition, filter.remove()));
     }
 
     @Override
@@ -215,15 +216,6 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return new MultiFace(worldPosition, Set.of(Direction.UP));
     }
 
-    @Internal
-    public SmartGasTankBehaviour getGasTankBehaviour() {
-        return tankBehaviour;
-    }
-
-    float getRenderedProcessingTicks(float partialTicks) {
-        return display.getRenderedProcessingTicks(partialTicks);
-    }
-
     @Override
     public void onFilterInstalledBy(Player player) {
         CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
@@ -232,10 +224,6 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     @Override
     public boolean hasInstalledFilter() {
         return filter.hasInstalledFilter();
-    }
-
-    ItemStack getInstalledFilter() {
-        return filter.getInstalledFilter();
     }
 
     @Override
@@ -268,6 +256,19 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         setChanged();
         notifyUpdate();
         return removedFilter;
+    }
+
+    @Internal
+    public SmartGasTankBehaviour getGasTankBehaviour() {
+        return tankBehaviour;
+    }
+
+    float getRenderedProcessingTicks(float partialTicks) {
+        return display.getRenderedProcessingTicks(partialTicks);
+    }
+
+    ItemStack getInstalledFilter() {
+        return filter.getInstalledFilter();
     }
 
     void scheduleBasinCheck() {

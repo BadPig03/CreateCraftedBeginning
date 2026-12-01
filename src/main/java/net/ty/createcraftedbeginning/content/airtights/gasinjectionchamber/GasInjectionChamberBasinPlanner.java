@@ -143,7 +143,7 @@ public final class GasInjectionChamberBasinPlanner {
         long matchingCount = 0;
         for (int slot = 0; slot < items.getSlots(); slot++) {
             ItemStack itemStack = items.getStackInSlot(slot);
-            if (!(!itemStack.isEmpty() && ingredient.test(itemStack))) {
+            if (itemStack.isEmpty() || !ingredient.test(itemStack)) {
                 continue;
             }
 
@@ -200,7 +200,7 @@ public final class GasInjectionChamberBasinPlanner {
         }
 
         List<FluidStack> fluidResults = fluidResult.isEmpty() ? List.of() : List.of(fluidResult);
-        return basin.acceptOutputs(itemResults, fluidResults, true);
+        return GasInjectionChamberBasinOutputs.canAccept(basin, itemResults, fluidResults);
     }
 
     @Internal
@@ -210,7 +210,7 @@ public final class GasInjectionChamberBasinPlanner {
 
     Optional<BasinPlan> createPlan(BasinBlockEntity basin) {
         Level level = chamber.getLevel();
-        if (level == null || basin.inputTank == null) {
+        if (level == null || basin.inputTank == null || !basin.canContinueProcessing()) {
             return Optional.empty();
         }
 

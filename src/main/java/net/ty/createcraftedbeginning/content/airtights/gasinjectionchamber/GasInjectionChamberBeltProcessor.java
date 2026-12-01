@@ -166,7 +166,7 @@ public final class GasInjectionChamberBeltProcessor {
             return HOLD;
         }
 
-        operation.startProcessing(plan.type(), plan.pressureSpeedMultiplier(), plan.recipe(), level.getRecipeManager());
+        operation.startBeltProcessing(plan, level.getRecipeManager());
         chamber.setChanged();
         chamber.notifyUpdate();
         return HOLD;
@@ -178,7 +178,7 @@ public final class GasInjectionChamberBeltProcessor {
             return;
         }
 
-        Optional<BeltPlan> planOptional = operation.type == OperationType.ITEM_RECIPE ? planner.createRecipePlan(transported.stack, operation.getRecipe()) : planner.createPlan(transported.stack);
+        Optional<BeltPlan> planOptional = operation.type == OperationType.ITEM_RECIPE ? planner.createRecipePlan(transported.stack, operation.getBeltRecipeMatch(transported.stack)) : planner.createPlan(transported.stack);
         if (planOptional.isEmpty()) {
             return;
         }
@@ -211,13 +211,13 @@ public final class GasInjectionChamberBeltProcessor {
 
     private boolean executePlan(BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         return switch (plan.type()) {
-            case CANISTER -> executeCanisterPlan(plan, transported);
+            case CANISTER -> executeCanisterPlan(plan, transported, handler);
             case ITEM_RECIPE, FAN_PROCESSING -> executeItemPlan(chamber, filter, plan, transported, handler);
             case BASIN_RECIPE, NONE -> false;
         };
     }
 
-    private boolean executeCanisterPlan(BeltPlan plan, TransportedItemStack transported) {
+    private boolean executeCanisterPlan(BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         if (chamber.getLevel() == null) {
             return false;
         }
@@ -227,16 +227,25 @@ public final class GasInjectionChamberBeltProcessor {
             return false;
         }
 
-        GasCanisterContainer canisterContents = transported.stack.getCapability(CanisterCapabilities.ITEM);
+        boolean splitStack = transported.stack.getCount() > 1;
+        ItemStack target = splitStack ? transported.stack.copyWithCount(1) : transported.stack;
+        GasCanisterContainer canisterContents = target.getCapability(CanisterCapabilities.ITEM);
         if (canisterContents == null || canisterContents.getInjectionMode() == InjectionMode.DENY) {
             return false;
         }
 
-        ResourceTransaction transaction = new ResourceTransaction().add(ResourceTransaction.participant(() -> GasInjectionChamberCanisterTransfer.canTransferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()), () -> new CanisterTransferSnapshot(MachineResourceSnapshots.snapshotGasTanks(chamber.getGasTankBehaviour()), transported.stack.copy()), () -> GasInjectionChamberCanisterTransfer.transferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()), snapshot -> {
+        ResourceTransaction transaction = new ResourceTransaction().add(ResourceTransaction.participant(() -> matchesPlanInput(plan, transported.stack) && GasInjectionChamberCanisterTransfer.canTransferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()), () -> new CanisterTransferSnapshot(MachineResourceSnapshots.snapshotGasTanks(chamber.getGasTankBehaviour()), transported.stack.copy()), () -> GasInjectionChamberCanisterTransfer.transferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()) && (!splitStack || replaceTransportedStack(plan, List.of(target), transported, handler)), snapshot -> {
             MachineResourceSnapshots.restoreGasTanks(snapshot.gasTankSnapshot(), chamber.getGasTankBehaviour());
             transported.stack = snapshot.itemStack().copy();
         }));
-        return transaction.commit();
+        if (!transaction.commit()) {
+            return false;
+        }
+
+        if (!splitStack) {
+            handler.blockEntity.notifyUpdate();
+        }
+        return true;
     }
 
     private record CanisterTransferSnapshot(GasTankSnapshot gasTankSnapshot, ItemStack itemStack) {}

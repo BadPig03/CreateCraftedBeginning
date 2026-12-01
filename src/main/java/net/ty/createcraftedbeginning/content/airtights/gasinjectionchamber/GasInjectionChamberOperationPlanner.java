@@ -43,13 +43,13 @@ public final class GasInjectionChamberOperationPlanner {
     }
 
     @Internal
-    public Optional<BeltPlan> createRecipePlan(ItemStack itemStack, @Nullable GasInjectionRecipe recipe) {
-        if (recipe == null) {
+    public Optional<BeltPlan> createRecipePlan(ItemStack itemStack, @Nullable RecipeMatch match) {
+        if (match == null) {
             return Optional.empty();
         }
 
         GasStack tankGas = chamber.getGasInTank();
-        return Optional.ofNullable(createRecipePlan(itemStack, tankGas, recipe));
+        return Optional.ofNullable(createRecipePlan(itemStack, tankGas, match));
     }
 
     @Internal
@@ -81,7 +81,8 @@ public final class GasInjectionChamberOperationPlanner {
     }
 
     private @Nullable BeltPlan createCanisterPlan(ItemStack itemStack, GasStack tankGas) {
-        GasCanisterContainer canisterContents = itemStack.getCapability(CanisterCapabilities.ITEM);
+        ItemStack single = itemStack.copyWithCount(1);
+        GasCanisterContainer canisterContents = single.getCapability(CanisterCapabilities.ITEM);
         if (canisterContents == null) {
             return null;
         }
@@ -91,7 +92,7 @@ public final class GasInjectionChamberOperationPlanner {
             return null;
         }
 
-        return new BeltPlan(CANISTER, itemStack.copyWithCount(1), tankGas.copy(), injectableAmount, -1, null, null, null);
+        return new BeltPlan(CANISTER, single, tankGas.copy(), injectableAmount, -1, null, null, null);
     }
 
     private @Nullable BeltPlan createRecipePlan(ItemStack itemStack, GasStack tankGas) {
@@ -101,11 +102,12 @@ public final class GasInjectionChamberOperationPlanner {
         }
 
         Optional<RecipeMatch> recipeMatch = new GasInjectionRecipeLookup(level, chamber.getGasTank()).findRecipeMatch(itemStack);
-        return recipeMatch.map(match -> createRecipePlan(itemStack, tankGas, match.recipe())).orElse(null);
+        return recipeMatch.map(match -> createRecipePlan(itemStack, tankGas, match)).orElse(null);
     }
 
-    private @Nullable BeltPlan createRecipePlan(ItemStack itemStack, GasStack tankGas, GasInjectionRecipe recipe) {
+    private @Nullable BeltPlan createRecipePlan(ItemStack itemStack, GasStack tankGas, RecipeMatch match) {
         Level level = chamber.getLevel();
+        GasInjectionRecipe recipe = match.recipe();
         if (level == null || itemStack.isEmpty() || tankGas.isEmpty() || !recipe.canProcessOnBelt() || !recipe.matches(new SingleRecipeInput(itemStack), level)) {
             return null;
         }
@@ -116,7 +118,7 @@ public final class GasInjectionChamberOperationPlanner {
             return null;
         }
 
-        return GasConsumptionPlanner.plan(recipe.getGasRequirement(), chamber.getGasTank(), batchSize).map(plan -> new BeltPlan(ITEM_RECIPE, itemStack.copyWithCount(batchSize), tankGas.copy(), 0, -1, plan, recipe, null)).orElse(null);
+        return GasConsumptionPlanner.plan(recipe.getGasRequirement(), chamber.getGasTank(), batchSize).map(plan -> new BeltPlan(ITEM_RECIPE, itemStack.copyWithCount(batchSize), tankGas.copy(), 0, -1, plan, match, null)).orElse(null);
     }
 
     private @Nullable BeltPlan createFanProcessingPlan(ItemStack itemStack, GasStack tankGas) {
@@ -144,7 +146,7 @@ public final class GasInjectionChamberOperationPlanner {
     }
 
     @Internal
-    public record BeltPlan(OperationType type, ItemStack input, GasStack gas, long requiredGas, long sourcePressurePa, @Nullable GasConsumptionPlan recipeGasPlan, @Nullable GasInjectionRecipe recipe, @Nullable ResourceLocation fanProcessingTypeId) {
+    public record BeltPlan(OperationType type, ItemStack input, GasStack gas, long requiredGas, long sourcePressurePa, @Nullable GasConsumptionPlan recipeGasPlan, @Nullable RecipeMatch recipeMatch, @Nullable ResourceLocation fanProcessingTypeId) {
         int batchSize() {
             return input.getCount();
         }

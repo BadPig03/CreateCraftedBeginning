@@ -94,7 +94,7 @@ public final class GasInjectionChamberBasinProcessor {
         }
 
         Provider registryProvider = level.registryAccess();
-        ResourceTransaction transaction = new ResourceTransaction().add(GasInjectionChamberTransactions.gasParticipant(chamber, plan.gasPlan())).add(ResourceTransaction.participant(() -> GasInjectionChamberBasinPlanner.canDrainItems(inputItems, plan.itemInputs()) && GasInjectionChamberBasinPlanner.canDrainFluids(inputFluids, plan.fluidInputs()) && basin.acceptOutputs(plan.itemResults(), plan.fluidResults(), true), () -> transactionView.snapshot(registryProvider), () -> consumeBasinItems(inputItems, plan.itemInputs()) && consumeBasinFluids(inputFluids, plan.fluidInputs()) && basin.acceptOutputs(plan.itemResults(), plan.fluidResults(), false), snapshot -> transactionView.restore(registryProvider, snapshot)));
+        ResourceTransaction transaction = new ResourceTransaction().add(GasInjectionChamberTransactions.gasParticipant(chamber, plan.gasPlan())).add(ResourceTransaction.participant(() -> GasInjectionChamberBasinPlanner.canDrainItems(inputItems, plan.itemInputs()) && GasInjectionChamberBasinPlanner.canDrainFluids(inputFluids, plan.fluidInputs()) && GasInjectionChamberBasinOutputs.canAccept(basin, plan.itemResults(), plan.fluidResults()), () -> transactionView.snapshot(registryProvider), () -> consumeBasinItems(inputItems, plan.itemInputs()) && consumeBasinFluids(inputFluids, plan.fluidInputs()) && basin.acceptOutputs(plan.itemResults(), plan.fluidResults(), false), snapshot -> transactionView.restore(registryProvider, snapshot)));
         if (!transaction.commit()) {
             return false;
         }

@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
-import com.simibubi.create.content.processing.basin.BasinInventory;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
 import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
@@ -23,7 +22,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -46,6 +44,7 @@ import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
 import net.ty.createcraftedbeginning.mixin.common.accessor.SmartInventoryAccessor;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
+import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
@@ -168,7 +167,7 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
     public boolean finishPrecipitation(GasStack cost, List<ItemStack> items, List<FluidStack> fluids) {
         ResourceTransaction transaction = new ResourceTransaction();
         if (!items.isEmpty()) {
-            transaction.add(ResourceTransaction.participant(() -> canDepositItems(items), () -> MachineResourceSnapshots.copyItems(outputInventory), () -> depositItems(items), snapshot -> MachineResourceSnapshots.restoreItems(outputInventory, snapshot)));
+            transaction.add(ResourceTransaction.participant(() -> BasinItemOutputCapacity.canFit(outputInventory, items), () -> MachineResourceSnapshots.copyItems(outputInventory), () -> depositItems(items), snapshot -> MachineResourceSnapshots.restoreItems(outputInventory, snapshot)));
         }
         if (!fluids.isEmpty()) {
             InternalFluidHandler tank = (InternalFluidHandler) outputTank.getCapability();
@@ -205,42 +204,6 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         finally {
             releaseTank(level, outputGas.getPrimaryHandler());
         }
-    }
-
-    private boolean canDepositItems(List<ItemStack> items) {
-        int slots = outputInventory.getSlots();
-        ItemStackHandler simulated = new ItemStackHandler(slots);
-        for (int i = 0; i < slots; i++) {
-            simulated.setStackInSlot(i, outputInventory.getStackInSlot(i).copy());
-        }
-        for (ItemStack item : items) {
-            if (outputInventory instanceof BasinInventory inventory && inventory.packagerMode) {
-                if (!ItemHandlerHelper.insertItemStacked(simulated, item, false).isEmpty()) {
-                    return false;
-                }
-
-                continue;
-            }
-
-            int target = -1;
-            for (int i = 0; i < slots; i++) {
-                ItemStack stored = simulated.getStackInSlot(i);
-                if (ItemStack.isSameItemSameComponents(stored, item)) {
-                    target = i;
-                    break;
-                }
-
-                if (target >= 0 || !stored.isEmpty()) {
-                    continue;
-                }
-
-                target = i;
-            }
-            if (target < 0 || !simulated.insertItem(target, item, false).isEmpty()) {
-                return false;
-            }
-        }
-        return true;
     }
 
     private void releaseTank(ServerLevel level, SmartGasTank tank) {

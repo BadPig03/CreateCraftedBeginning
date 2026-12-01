@@ -8,10 +8,13 @@ import dev.engine_room.flywheel.lib.model.Models;
 import dev.engine_room.flywheel.lib.visual.AbstractBlockEntityVisual;
 import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.Vec3i;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import org.jetbrains.annotations.Nullable;
+import org.joml.FrustumIntersection;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
@@ -19,6 +22,7 @@ import java.util.function.Consumer;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasInjectionChamberVisual extends AbstractBlockEntityVisual<GasInjectionChamberBlockEntity> implements SimpleDynamicVisual {
+    private final AABB renderBounds;
     private final TransformedInstance nozzle;
     private final TransformedInstance nozzleTop;
     private final TransformedInstance nozzleBottom;
@@ -35,10 +39,17 @@ public class GasInjectionChamberVisual extends AbstractBlockEntityVisual<GasInje
     public GasInjectionChamberVisual(VisualizationContext context, GasInjectionChamberBlockEntity blockEntity, float partialTick) {
         super(context, blockEntity, partialTick);
 
+        Vec3i origin = context.renderOrigin();
+        renderBounds = blockEntity.getRenderBoundingBox().move(-origin.getX(), -origin.getY(), -origin.getZ());
         nozzle = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_NOZZLE)).createInstance();
         nozzleTop = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_NOZZLE_TOP)).createInstance();
         nozzleBottom = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_INJECTION_CHAMBER_NOZZLE_BOTTOM)).createInstance();
         animate(partialTick);
+    }
+
+    @Override
+    public boolean isVisible(FrustumIntersection frustum) {
+        return frustum.testAab((float) renderBounds.minX, (float) renderBounds.minY, (float) renderBounds.minZ, (float) renderBounds.maxX, (float) renderBounds.maxY, (float) renderBounds.maxZ);
     }
 
     @Override
