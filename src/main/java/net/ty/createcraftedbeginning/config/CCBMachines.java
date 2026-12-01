@@ -79,8 +79,8 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class AirtightPump extends ConfigBase {
-        public final ConfigFloat maxPressureBoost = f(4, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure_boost", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum pressure boost in the pumping direction at Create's configured maximum rotation speed. Boost scales with absolute speed; forward flow stops when the opposing pressure difference reaches the available boost. Set to 0 to disable pressure boost.");
-        public final ConfigInt maxFlowPerTick = i(4000, 0, 1000000, "max_flow_per_tick", "[Unit: GU/t]", "Target assisted flow at Create's maximum rotation speed. The pump helps reach this total when its available boost is sufficient. Faster natural flow is not capped. Set to 0 to block all pump flow.");
+        public final ConfigFloat maxPressureBoost = f(8, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure_boost", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum pressure boost in the pumping direction at Create's configured maximum rotation speed. Boost scales with absolute speed; forward flow stops when the opposing pressure difference reaches the available boost. Set to 0 to disable pressure boost.");
+        public final ConfigInt maxFlowPerTick = i(8000, 0, 1000000, "max_flow_per_tick", "[Unit: GU/t]", "Target assisted flow at Create's maximum rotation speed. The pump helps reach this total when its available boost is sufficient. Faster natural flow is not capped. Set to 0 to block all pump flow.");
 
         @Override
         public String getName() {
@@ -89,7 +89,7 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class AirtightRegulatorPump extends ConfigBase {
-        public final ConfigFloat maxPressureRise = f(8, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure_rise", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum pressure rise in one pump stage, independent of rotation speed. Supply is limited by inlet pressure plus this rise; active exhaust cannot lower the outlet below atmospheric pressure minus this rise.");
+        public final ConfigFloat maxPressureRise = f(16, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure_rise", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum pressure rise in one pump stage, independent of rotation speed. Supply is limited by inlet pressure plus this rise; active exhaust cannot lower the outlet below atmospheric pressure minus this rise.");
         public final ConfigInt maxFlowPerTick = i(4000, 0, 1000000, "max_flow_per_tick", "[Unit: GU/t]", "Shared supply and exhaust budget at Create's configured maximum rotation speed. The budget scales with absolute speed. Gas network pressure, resistance, and available gas determine actual flow. Set to 0 to disable both supply and exhaust.");
 
         @Override

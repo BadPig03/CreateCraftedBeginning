@@ -8,13 +8,13 @@
   ],
   "key": {
     "A": {
-      "tag": "c:plates/amethyst_crystal"
+      "item": "createcraftedbeginning:airtight_pressure_reducing_valve"
     },
     "B": {
       "item": "createcraftedbeginning:shaft_driven_airtight_pump"
     },
     "C": {
-      "item": "create:precision_mechanism"
+      "item": "create:electron_tube"
     }
   },
   "result": {

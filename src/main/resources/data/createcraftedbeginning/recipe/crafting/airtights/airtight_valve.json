@@ -9,7 +9,7 @@
       "item": "create:cogwheel"
     },
     {
-      "item": "createcraftedbeginning:airtight_sheet"
+      "tag": "c:plates/iron"
     }
   ],
   "result": {
