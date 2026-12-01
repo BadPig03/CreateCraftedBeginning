@@ -20,11 +20,10 @@ import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 import net.neoforged.neoforge.client.model.generators.ConfiguredModel;
 import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHatchBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankCTBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankItem;
+import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankModel;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankMovementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.HorizontalAirtightTankBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtighttank.HorizontalAirtightTankCTBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.HorizontalAirtightTankItem;
 import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankCTBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankItem;
@@ -47,7 +46,7 @@ public final class GasStorageRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> airtightTank() {
-        return builder -> builder.blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/airtight_tanks/vertical")))).onRegister(CreateRegistrate.connectedTextures(AirtightTankCTBehaviour::new)).item(AirtightTankItem::new).model(AssetLookup.customBlockItemModel("airtight_tanks", "vertical")).properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).build();
+        return builder -> builder.blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/airtight_tanks/vertical")))).onRegister(CreateRegistrate.blockModel(() -> AirtightTankModel::vertical)).item(AirtightTankItem::new).model(AssetLookup.customBlockItemModel("airtight_tanks", "vertical")).properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).build();
     }
 
     @Contract(pure = true)
@@ -55,7 +54,7 @@ public final class GasStorageRegistration {
         return builder -> builder.blockstate((context, provider) -> provider.getVariantBuilder(context.get()).forAllStates(state -> {
             int rotationY = state.getValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS) == Axis.X ? 90 : 0;
             return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc("block/airtight_tanks/horizontal"))).rotationY(rotationY).build();
-        })).onRegister(CreateRegistrate.connectedTextures(HorizontalAirtightTankCTBehaviour::new)).item(HorizontalAirtightTankItem::new).model(AssetLookup.customBlockItemModel("airtight_tanks", "horizontal")).properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).build();
+        })).onRegister(CreateRegistrate.blockModel(() -> AirtightTankModel::horizontal)).item(HorizontalAirtightTankItem::new).model(AssetLookup.customBlockItemModel("airtight_tanks", "horizontal")).properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).build();
     }
 
     @Contract(pure = true)
