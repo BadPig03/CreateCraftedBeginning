@@ -21,6 +21,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.client.render.LitModelBuffer;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock.FrostLevel;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import org.jetbrains.annotations.Nullable;
@@ -52,7 +53,7 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
             }
             breezeBuffer.translate(0, headY, 0);
             breezeBuffer.rotateCentered(horizontalAngle, Direction.UP);
-            renderBuffer(breezeBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
+            LitModelBuffer.render(breezeBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
 
             if (shouldDrawGoggles) {
                 SuperByteBuffer gogglesBuffer = CachedBuffers.partial(active ? CCBPartialModels.BREEZE_COOLER_GOGGLES : CCBPartialModels.BREEZE_COOLER_GOGGLES_SMALL, blockState);
@@ -61,7 +62,7 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
                 }
                 gogglesBuffer.translate(0, headY + 0.5, 0);
                 gogglesBuffer.rotateCentered(horizontalAngle, Direction.UP);
-                renderBuffer(gogglesBuffer, poseStack, bufferSource, RenderType.solid(), level, light, matrixWorld);
+                LitModelBuffer.render(gogglesBuffer, poseStack, bufferSource, RenderType.solid(), level, light, matrixWorld);
             }
 
             if (hatModel != null) {
@@ -77,7 +78,7 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
                     hatBuffer.translateY(0.75F);
                 }
                 hatBuffer.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5, 0, 0.5);
-                renderBuffer(hatBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
+                LitModelBuffer.render(hatBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
             }
 
             if (shouldDrawWind) {
@@ -87,7 +88,7 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
                 }
                 windBuffer.translate(0, headY, 0);
                 windBuffer.translate(0.5, 0.5, 0.5).rotateY(horizontalAngle + AngleHelper.rad(renderTime * windSpeed % 360)).translate(-0.5, -0.5, -0.5);
-                renderBuffer(windBuffer, poseStack, bufferSource, RenderType.cutout(), level, light, matrixWorld);
+                LitModelBuffer.render(windBuffer, poseStack, bufferSource, RenderType.cutout(), level, light, matrixWorld);
             }
         }
         finally {
@@ -112,18 +113,6 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
         }
 
         return CCBPartialModels.BREEZE_RIMING;
-    }
-
-    private static void renderBuffer(SuperByteBuffer buffer, PoseStack poseStack, MultiBufferSource bufferSource, RenderType renderType, Level level, int light, @Nullable Matrix4f matrixWorld) {
-        try {
-            if (matrixWorld != null) {
-                buffer.useLevelLight(level, matrixWorld);
-            }
-            buffer.light(light).renderInto(poseStack, bufferSource.getBuffer(renderType));
-        }
-        finally {
-            buffer.reset();
-        }
     }
 
     @Override

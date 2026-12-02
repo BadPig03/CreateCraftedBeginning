@@ -1,7 +1,5 @@
 package net.ty.createcraftedbeginning.content.breezes.breezechamber;
 
-
-
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.instance.InstancerProvider;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
@@ -109,6 +107,7 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
         boolean hasGoggles = blockEntity.hasGoggles();
         if (hasGoggles && goggles == null) {
             goggles = instances.instancer(InstanceTypes.TRANSFORMED, Models.partial(desiredGogglesModel)).createInstance();
+            relight(goggles);
             gogglesModel = desiredGogglesModel;
         }
         else if (hasGoggles && gogglesModel != desiredGogglesModel) {
@@ -124,6 +123,7 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
         boolean hasHat = blockEntity.hasTrainHat();
         if (hasHat && hat == null) {
             hat = instances.instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.BREEZE_TRAIN_HAT)).createInstance();
+            relight(hat);
         }
         else if (!hasHat && hat != null) {
             hat.delete();
@@ -133,6 +133,7 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
         boolean hasWind = blockEntity.getWindLevel().isActive();
         if (hasWind && wind == null) {
             wind = instances.instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.BREEZE_CHAMBER_WIND)).createInstance();
+            relight(wind);
         }
         else if (!hasWind && wind != null) {
             wind.delete();
@@ -161,6 +162,6 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
             return;
         }
 
-        wind.setIdentityTransform().translate(visualPos).translateY(headY).translate(Translate.CENTER).rotateY(horizontalAngle + AngleHelper.rad(renderTime * (hasWind ? 24 : 0) % 360)).translateBack(Translate.CENTER).setChanged();
+        wind.setIdentityTransform().translate(visualPos).translateY(headY).translate(Translate.CENTER).rotateY(horizontalAngle + AngleHelper.rad(renderTime * 24 % 360)).translateBack(Translate.CENTER).setChanged();
     }
 }
