@@ -95,7 +95,7 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        tankBehaviour = SmartFluidTankBehaviour.single(this, Math.max(1, CCBConfig.server().machines.breezeCooler.fluidCapacity.get()) * FluidType.BUCKET_VOLUME);
+        tankBehaviour = new BreezeCoolerTankBehaviour(this, Math.max(1, CCBConfig.server().machines.breezeCooler.fluidCapacity.get()) * FluidType.BUCKET_VOLUME);
         advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.A_MURDER, CCBAdvancements.FROZEN_AMBROSIA);
         behaviours.add(tankBehaviour);
         behaviours.add(advancementBehaviour);
@@ -123,6 +123,12 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         serialization.read(this, compoundTag);
         super.read(compoundTag, provider, clientPacket);
+        Level level = getLevel();
+        if (clientPacket || level == null || level.isClientSide || !level.isLoaded(worldPosition) || level.getBlockEntity(worldPosition) != this) {
+            return;
+        }
+
+        controller.syncFrostLevelBlockState();
     }
 
     @Override
@@ -197,7 +203,7 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
     }
 
     public FrostLevel getFrostLevelFromBlock() {
-        return BreezeCoolerBlock.getFrostLevelOf(getBlockState());
+        return getBlockState().getValue(BreezeCoolerBlock.FROST_LEVEL);
     }
 
     public int getCoolRemainingTime() {
@@ -289,10 +295,6 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
         }
 
         clientCoolingSyncGameTime = level.getGameTime();
-    }
-
-    void setGogglesFromSerialization(boolean goggles) {
-        this.goggles = goggles;
     }
 
     void setTrainHatFromSerialization(boolean trainHat) {

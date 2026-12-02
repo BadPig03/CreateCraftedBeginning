@@ -38,6 +38,8 @@ import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbine
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock;
+import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock;
+import net.ty.createcraftedbeginning.content.breezes.breezecooler.EmptyBreezeCoolerBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -78,7 +80,7 @@ public abstract class CommonHooksMixin {
         if (block instanceof TeslaTurbineBlock || block instanceof TeslaTurbineStructuralBlock || block instanceof TeslaTurbineNozzleBlock) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
-        if (block instanceof PortableGasInterfaceBlock || block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasPackageMachineBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof BellowsBlock || block instanceof BreezeChamberBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
+        if (block instanceof PortableGasInterfaceBlock || block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasPackageMachineBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof BellowsBlock || block instanceof BreezeChamberBlock || block instanceof BreezeCoolerBlock || block instanceof EmptyBreezeCoolerBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
 

@@ -1,11 +1,13 @@
 package net.ty.createcraftedbeginning.content.breezes.breezecooler;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
-import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
+import net.createmod.catnip.data.Iterate;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -17,6 +19,7 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.coolerstates.I
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBTags.CCBItemTags;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -31,6 +34,26 @@ public final class BreezeCoolerController {
 
     BreezeCoolerController(BreezeCoolerBlockEntity cooler) {
         this.cooler = cooler;
+    }
+
+    static @Nullable StockTickerBlockEntity findStockTicker(@Nullable Level level, BlockPos pos) {
+        if (level == null) {
+            return null;
+        }
+
+        for (Direction direction : Iterate.horizontalDirections) {
+            BlockPos neighbor = pos.relative(direction);
+            if (!level.isLoaded(neighbor) || !AllBlocks.STOCK_TICKER.has(level.getBlockState(neighbor))) {
+                continue;
+            }
+
+            if (!(level.getBlockEntity(neighbor) instanceof StockTickerBlockEntity ticker)) {
+                continue;
+            }
+
+            return ticker;
+        }
+        return null;
     }
 
     void tick() {
@@ -52,7 +75,7 @@ public final class BreezeCoolerController {
     }
 
     void lazyTick() {
-        stockKeeper = BlazeBurnerBlockEntity.getStockTicker(cooler.getLevel(), cooler.getBlockPos()) != null;
+        stockKeeper = findStockTicker(cooler.getLevel(), cooler.getBlockPos()) != null;
     }
 
     void onLoad() {
@@ -112,7 +135,6 @@ public final class BreezeCoolerController {
 
     void onCoolingTimeChanged(CoolingSyncMode syncMode) {
         if (syncMode == CoolingSyncMode.IMMEDIATE) {
-            cooler.setChanged();
             cooler.notifyUpdate();
             return;
         }
@@ -149,22 +171,7 @@ public final class BreezeCoolerController {
         return stockKeeper;
     }
 
-    private void syncCoolingProgress() {
-        Level level = cooler.getLevel();
-        if (level == null || level.isClientSide) {
-            return;
-        }
-
-        cooler.setChanged();
-        long syncPhase = level.getGameTime() + cooler.getBlockPos().asLong();
-        if (Mth.positiveModulo(syncPhase, COOLING_STATE_SYNC_INTERVAL) != 0) {
-            return;
-        }
-
-        cooler.notifyUpdate();
-    }
-
-    private void syncFrostLevelBlockState() {
+    void syncFrostLevelBlockState() {
         Level level = cooler.getLevel();
         if (level == null) {
             return;
@@ -183,6 +190,21 @@ public final class BreezeCoolerController {
         }
 
         basin.notifyChangeOfContents();
+    }
+
+    private void syncCoolingProgress() {
+        Level level = cooler.getLevel();
+        if (level == null || level.isClientSide) {
+            return;
+        }
+
+        cooler.setChanged();
+        long syncPhase = level.getGameTime() + cooler.getBlockPos().asLong();
+        if (syncPhase % COOLING_STATE_SYNC_INTERVAL != 0) {
+            return;
+        }
+
+        cooler.sendData();
     }
 
     public enum CoolingSyncMode {

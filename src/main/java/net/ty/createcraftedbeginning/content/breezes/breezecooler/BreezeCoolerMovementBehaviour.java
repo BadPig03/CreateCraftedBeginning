@@ -71,11 +71,10 @@ public class BreezeCoolerMovementBehaviour implements MovementBehaviour {
 
     private static boolean shouldRenderHat(MovementContext context) {
         CompoundTag movementData = context.data;
-        if (movementData.contains(COMPOUND_KEY_CONDUCTOR)) {
-            return movementData.getBoolean(COMPOUND_KEY_CONDUCTOR) && context.contraption.entity instanceof CarriageContraptionEntity carriage && carriage.hasSchedule();
+        if (!movementData.contains(COMPOUND_KEY_CONDUCTOR)) {
+            movementData.putBoolean(COMPOUND_KEY_CONDUCTOR, determineIfConducting(context));
         }
 
-        movementData.putBoolean(COMPOUND_KEY_CONDUCTOR, determineIfConducting(context));
         return movementData.getBoolean(COMPOUND_KEY_CONDUCTOR) && context.contraption.entity instanceof CarriageContraptionEntity carriage && carriage.hasSchedule();
     }
 

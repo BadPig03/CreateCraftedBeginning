@@ -61,7 +61,7 @@ public final class BreezeCoolerSerialization {
             cooler.setCoolerStateFromSerialization(readState(compoundTag));
         }
         if (compoundTag.contains(COMPOUND_KEY_GOGGLES, Tag.TAG_BYTE)) {
-            cooler.setGogglesFromSerialization(compoundTag.getBoolean(COMPOUND_KEY_GOGGLES));
+            cooler.setGoggles(compoundTag.getBoolean(COMPOUND_KEY_GOGGLES));
         }
         if (!compoundTag.contains(COMPOUND_KEY_TRAIN_HAT, Tag.TAG_BYTE)) {
             return;

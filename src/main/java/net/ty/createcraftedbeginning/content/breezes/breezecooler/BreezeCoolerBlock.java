@@ -5,7 +5,6 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerInteractionHandler;
-import com.simibubi.create.content.processing.burner.BlazeBurnerBlockEntity;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.createmod.catnip.lang.Lang;
@@ -23,10 +22,12 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.DispensibleContainerItem;
+import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SolidBucketItem;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -50,6 +51,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
@@ -60,15 +62,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE<BreezeCoolerBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
     public static final EnumProperty<FrostLevel> FROST_LEVEL = EnumProperty.create("frost_level", FrostLevel.class);
+    static final int EVENT_COOLING_BURST = 1;
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
 
     public BreezeCoolerBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(WATERLOGGED, false).setValue(FROST_LEVEL, FrostLevel.RIMING));
-    }
-
-    static FrostLevel getFrostLevelOf(BlockState blockState) {
-        return blockState.getValue(FROST_LEVEL);
     }
 
     static InteractionResultHolder<ItemStack> tryInsert(BlockState state, Level level, BlockPos pos, ItemStack stack, boolean doNotConsume, boolean forceOverflow, boolean simulate) {
@@ -89,11 +88,14 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
         }
 
         ItemStack returnedContainer;
-        if (stack.getItem() instanceof DispensibleContainerItem) {
+        if (stack.hasCraftingRemainingItem()) {
+            returnedContainer = stack.getCraftingRemainingItem();
+        }
+        else if (stack.getItem() instanceof SolidBucketItem || stack.getItem() instanceof BucketItem bucket && bucket.content != Fluids.EMPTY) {
             returnedContainer = new ItemStack(Items.BUCKET);
         }
         else {
-            returnedContainer = stack.hasCraftingRemainingItem() ? stack.getCraftingRemainingItem() : ItemStack.EMPTY;
+            returnedContainer = ItemStack.EMPTY;
         }
         if (simulate || level.isClientSide) {
             return InteractionResultHolder.success(returnedContainer);
@@ -111,6 +113,23 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
         cooler.setGoggles(goggles);
         cooler.notifyUpdate();
         return ItemInteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
+    }
+
+    @Override
+    protected boolean triggerEvent(BlockState state, Level level, BlockPos pos, int eventId, int eventData) {
+        if (eventId != EVENT_COOLING_BURST) {
+            return super.triggerEvent(state, level, pos, eventId, eventData);
+        }
+
+        if (level.isClientSide && level.getBlockEntity(pos) instanceof BreezeCoolerBlockEntity cooler) {
+            cooler.spawnParticleBurst();
+        }
+        return true;
     }
 
     @Override
@@ -132,12 +151,9 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
             return onBlockEntityUseItemOn(level, pos, cooler -> setGoggles(cooler, true));
         }
 
-        BreezeCoolerBlockEntity cooler = getBlockEntity(level, pos);
-        if (cooler != null && cooler.isStockKeeper()) {
-            StockTickerBlockEntity stockTicker = BlazeBurnerBlockEntity.getStockTicker(level, pos);
-            if (stockTicker != null) {
-                StockTickerInteractionHandler.interactWithLogisticsManagerAt(player, level, stockTicker.getBlockPos());
-            }
+        StockTickerBlockEntity stockTicker = BreezeCoolerController.findStockTicker(level, pos);
+        if (stockTicker != null) {
+            StockTickerInteractionHandler.interactWithLogisticsManagerAt(player, level, stockTicker.getBlockPos());
             return ItemInteractionResult.SUCCESS;
         }
 

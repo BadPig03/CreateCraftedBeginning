@@ -64,7 +64,13 @@ final class BreezeCoolerEffects {
             return;
         }
 
-        Vec3 center = VecHelper.getCenterOf(cooler.getBlockPos());
+        BlockPos pos = cooler.getBlockPos();
+        if (!level.isClientSide) {
+            level.blockEvent(pos, cooler.getBlockState().getBlock(), BreezeCoolerBlock.EVENT_COOLING_BURST, 0);
+            return;
+        }
+
+        Vec3 center = VecHelper.getCenterOf(pos);
         RandomSource random = level.random;
         for (int i = 0; i < 20; i++) {
             Vec3 offset = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5F).multiply(1, 0.25, 1).normalize();
