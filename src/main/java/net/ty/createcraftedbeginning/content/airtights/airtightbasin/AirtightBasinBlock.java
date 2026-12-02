@@ -29,16 +29,7 @@ public final class AirtightBasinBlock extends BasinBlock {
         }
 
         level.removeBlockEntity(pos);
-        WrenchRemoval.afterBlockRemoval(level, pos, () -> {
-            try {
-                if (!isMoving) {
-                    basin.releaseStoredGases(server);
-                }
-            }
-            finally {
-                basin.destroy();
-            }
-        });
+        basin.settleRemoval(server, isMoving);
     }
 
     @Override

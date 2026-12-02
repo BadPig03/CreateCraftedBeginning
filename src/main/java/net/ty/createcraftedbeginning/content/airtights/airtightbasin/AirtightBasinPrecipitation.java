@@ -1,0 +1,87 @@
+package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
+
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
+import com.simibubi.create.foundation.item.SmartInventory;
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
+import net.ty.createcraftedbeginning.mixin.common.accessor.SmartInventoryAccessor;
+import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
+import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+final class AirtightBasinPrecipitation {
+    private AirtightBasinPrecipitation() {
+    }
+
+    static void addOutputs(ResourceTransaction transaction, SmartInventory outputInventory, SmartFluidTankBehaviour outputTank, List<ItemStack> items, List<FluidStack> fluids) {
+        if (!items.isEmpty()) {
+            transaction.add(ResourceTransaction.participant(() -> BasinItemOutputCapacity.canFit(outputInventory, items), () -> MachineResourceSnapshots.copyItems(outputInventory), () -> depositItems(outputInventory, items), snapshot -> MachineResourceSnapshots.restoreItems(outputInventory, snapshot)));
+        }
+        if (fluids.isEmpty()) {
+            return;
+        }
+
+        InternalFluidHandler tank = (InternalFluidHandler) outputTank.getCapability();
+        transaction.add(ResourceTransaction.participant(() -> canDepositFluids(tank, fluids), () -> MachineResourceSnapshots.snapshotFluidTanks(outputTank.getWorld().registryAccess(), outputTank), () -> depositFluids(tank, fluids, FluidAction.EXECUTE), snapshot -> MachineResourceSnapshots.restoreFluidTanks(outputTank.getWorld().registryAccess(), snapshot, outputTank)));
+    }
+
+    private static boolean canDepositFluids(InternalFluidHandler tank, List<FluidStack> fluids) {
+        if (fluids.size() == 1) {
+            return depositFluids(tank, fluids, FluidAction.SIMULATE);
+        }
+
+        FluidTank[] segments = new FluidTank[tank.getTanks()];
+        for (int i = 0; i < segments.length; i++) {
+            segments[i] = new FluidTank(tank.getTankCapacity(i));
+            segments[i].setFluid(tank.getFluidInTank(i).copy());
+        }
+        IFluidHandler simulated = new CombinedTankWrapper(segments).enforceVariety();
+        for (FluidStack fluid : fluids) {
+            if (simulated.fill(fluid, FluidAction.EXECUTE) != fluid.getAmount()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean depositFluids(InternalFluidHandler tank, List<FluidStack> fluids, FluidAction action) {
+        for (FluidStack fluid : fluids) {
+            if (tank.forceFill(fluid, action) != fluid.getAmount()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean depositItems(SmartInventory outputInventory, List<ItemStack> items) {
+        boolean wasOpen = ((SmartInventoryAccessor) outputInventory).ccb$isInsertionAllowed();
+        if (!wasOpen) {
+            outputInventory.allowInsertion();
+        }
+        try {
+            for (ItemStack item : items) {
+                if (!ItemHandlerHelper.insertItemStacked(outputInventory, item, false).isEmpty()) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        finally {
+            if (!wasOpen) {
+                outputInventory.forbidInsertion();
+            }
+        }
+    }
+}

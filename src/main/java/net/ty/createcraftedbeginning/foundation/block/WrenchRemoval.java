@@ -84,7 +84,7 @@ public final class WrenchRemoval {
         if (removal.payout != null) {
             removal.settlement.add(removal.payout);
         }
-        removal.commit();
+        settle(removal.settlement);
         return result;
     }
 
@@ -176,6 +176,11 @@ public final class WrenchRemoval {
         removal.settlement.add(action);
     }
 
+    public static void afterBlockRemoval(Level level, BlockPos pos, List<Runnable> actions) {
+        List<Runnable> steps = List.copyOf(actions);
+        afterBlockRemoval(level, pos, () -> settle(steps));
+    }
+
     private static boolean remove(UseOnContext context, ServerLevel level, BlockPos pos, Runnable payout) {
         WrenchRemoval removal = CURRENT.get();
         if (removal == null || removal.context != context) {
@@ -194,6 +199,33 @@ public final class WrenchRemoval {
 
         removal.payout = payout;
         return true;
+    }
+
+    private static void settle(List<Runnable> actions) {
+        Throwable first = null;
+        for (Runnable action : actions) {
+            try {
+                action.run();
+            }
+            catch (RuntimeException | Error failure) {
+                if (first == null) {
+                    first = failure;
+                    continue;
+                }
+
+                if (first == failure) {
+                    continue;
+                }
+
+                first.addSuppressed(failure);
+            }
+        }
+        if (first instanceof RuntimeException failure) {
+            throw failure;
+        }
+        if (first instanceof Error failure) {
+            throw failure;
+        }
     }
 
     public void blockChanged(BlockState state, Runnable notification) {
@@ -218,7 +250,7 @@ public final class WrenchRemoval {
         boolean owned = changedState == current && level.getBlockEntity(pos) == changedEntity;
         if (!owned && !(level.captureBlockSnapshots && level.capturedBlockSnapshots.stream().anyMatch(change -> change.getPos().equals(pos)))) {
             snapshot = null;
-            commit();
+            settle(settlement);
             return;
         }
 
@@ -234,32 +266,5 @@ public final class WrenchRemoval {
         }
 
         throw new IllegalStateException("Could not restore wrench target at " + pos);
-    }
-
-    private void commit() {
-        Throwable first = null;
-        for (Runnable action : settlement) {
-            try {
-                action.run();
-            }
-            catch (RuntimeException | Error failure) {
-                if (first == null) {
-                    first = failure;
-                    continue;
-                }
-
-                if (first == failure) {
-                    continue;
-                }
-
-                first.addSuppressed(failure);
-            }
-        }
-        if (first instanceof RuntimeException failure) {
-            throw failure;
-        }
-        if (first instanceof Error failure) {
-            throw failure;
-        }
     }
 }

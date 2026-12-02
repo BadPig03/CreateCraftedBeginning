@@ -1,15 +1,14 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
+import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
-import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
-import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
-import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,10 +17,6 @@ import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -29,7 +24,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
-import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
@@ -39,17 +34,10 @@ import net.ty.createcraftedbeginning.gas.storage.SmartGasTank;
 import net.ty.createcraftedbeginning.gas.storage.handler.InputOutputGasPort;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
-import net.ty.createcraftedbeginning.mixin.common.accessor.SmartInventoryAccessor;
-import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
-import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
-import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
@@ -87,34 +75,6 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         return airtightBasin.inputTank.getTanks().length * FLUID_TANK_CAPACITY_MB;
     }
 
-    private static boolean canDepositFluids(InternalFluidHandler tank, List<FluidStack> fluids) {
-        if (fluids.size() == 1) {
-            return depositFluids(tank, fluids, FluidAction.SIMULATE);
-        }
-
-        FluidTank[] segments = new FluidTank[tank.getTanks()];
-        for (int i = 0; i < segments.length; i++) {
-            segments[i] = new FluidTank(tank.getTankCapacity(i));
-            segments[i].setFluid(tank.getFluidInTank(i).copy());
-        }
-        IFluidHandler simulated = new CombinedTankWrapper(segments).enforceVariety();
-        for (FluidStack fluid : fluids) {
-            if (simulated.fill(fluid, FluidAction.EXECUTE) != fluid.getAmount()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    private static boolean depositFluids(InternalFluidHandler tank, List<FluidStack> fluids, FluidAction action) {
-        for (FluidStack fluid : fluids) {
-            if (tank.forceFill(fluid, action) != fluid.getAmount()) {
-                return false;
-            }
-        }
-        return true;
-    }
-
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
@@ -137,42 +97,35 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        List<Component> contents = new ArrayList<>();
-        boolean handled = super.addToGoggleTooltip(contents, isPlayerSneaking);
-        if (!contents.isEmpty()) {
-            contents.removeFirst();
+        AirtightBasinDisplay.append(tooltip, itemCapability, fluidCapability, gasPort, getGasStorageReadout());
+        return true;
+    }
+
+    @Override
+    public void onEmptied() {
+        Level world = getLevel();
+        if (!isRemoved() || world == null || WrenchRemoval.capturingAt(world, worldPosition) == null) {
+            super.onEmptied();
+            return;
         }
 
-        if (GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
-            for (int tank = 0; tank < gasPort.getTanks(); tank++) {
-                GasStack gas = gasPort.getGasInTank(tank);
-                if (gas.isEmpty()) {
-                    continue;
-                }
+        BlockPos headPos = worldPosition.above(2);
+        if (!world.isLoaded(headPos) || !(world.getBlockEntity(headPos) instanceof BasinOperatingBlockEntity operator)) {
+            return;
+        }
 
-                CCBLang.gasName(gas).space().style(ChatFormatting.GRAY).add(GasUnitFormat.amount(gas.getAmount()).style(ChatFormatting.AQUA)).forGoggles(contents, 1);
-                GasUnitsTooltips.addPressureReading(contents, gasPort, tank, 2, getGasStorageReadout());
+        WrenchRemoval.afterBlockRemoval(world, worldPosition, () -> {
+            if (operator.isRemoved()) {
+                return;
             }
-        }
 
-        if (contents.isEmpty()) {
-            return handled;
-        }
-
-        CCBLang.translate("gui.airtight_basin.contents").forGoggles(tooltip);
-        tooltip.addAll(contents);
-        return handled;
+            operator.basinRemoved = true;
+        });
     }
 
     public boolean finishPrecipitation(GasStack cost, List<ItemStack> items, List<FluidStack> fluids) {
         ResourceTransaction transaction = new ResourceTransaction();
-        if (!items.isEmpty()) {
-            transaction.add(ResourceTransaction.participant(() -> BasinItemOutputCapacity.canFit(outputInventory, items), () -> MachineResourceSnapshots.copyItems(outputInventory), () -> depositItems(items), snapshot -> MachineResourceSnapshots.restoreItems(outputInventory, snapshot)));
-        }
-        if (!fluids.isEmpty()) {
-            InternalFluidHandler tank = (InternalFluidHandler) outputTank.getCapability();
-            transaction.add(ResourceTransaction.participant(() -> canDepositFluids(tank, fluids), () -> MachineResourceSnapshots.snapshotFluidTanks(level.registryAccess(), outputTank), () -> depositFluids(tank, fluids, FluidAction.EXECUTE), snapshot -> MachineResourceSnapshots.restoreFluidTanks(level.registryAccess(), snapshot, outputTank)));
-        }
+        AirtightBasinPrecipitation.addOutputs(transaction, outputInventory, outputTank, items, fluids);
         addRecipeGasTo(transaction, cost, GasStack.EMPTY);
         return transaction.commit();
     }
@@ -194,16 +147,16 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
     }
 
     boolean hasGas() {
-        return !inputGas.isEmpty() || !outputGas.isEmpty();
+        return !inputGas.getPrimaryHandler().isEmpty() || !outputGas.getPrimaryHandler().isEmpty();
     }
 
-    void releaseStoredGases(ServerLevel level) {
-        try {
-            releaseTank(level, inputGas.getPrimaryHandler());
+    void settleRemoval(ServerLevel level, boolean moving) {
+        if (moving) {
+            WrenchRemoval.afterBlockRemoval(level, worldPosition, this::destroy);
+            return;
         }
-        finally {
-            releaseTank(level, outputGas.getPrimaryHandler());
-        }
+
+        WrenchRemoval.afterBlockRemoval(level, worldPosition, List.of(() -> releaseTank(level, inputGas.getPrimaryHandler()), () -> releaseTank(level, outputGas.getPrimaryHandler()), this::destroy));
     }
 
     private void releaseTank(ServerLevel level, SmartGasTank tank) {
@@ -214,25 +167,5 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         }
 
         GasReleaseService.release(level, GasReleaseRequest.radial(gas, worldPosition, GasReleaseCause.TANK_REMOVAL, sourcePressurePa));
-    }
-
-    private boolean depositItems(List<ItemStack> items) {
-        boolean wasOpen = ((SmartInventoryAccessor) outputInventory).ccb$isInsertionAllowed();
-        if (!wasOpen) {
-            outputInventory.allowInsertion();
-        }
-        try {
-            for (ItemStack item : items) {
-                if (!ItemHandlerHelper.insertItemStacked(outputInventory, item, false).isEmpty()) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        finally {
-            if (!wasOpen) {
-                outputInventory.forbidInsertion();
-            }
-        }
     }
 }
