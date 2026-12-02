@@ -57,10 +57,11 @@ public class FilterMeshSlot {
 
     public void readInstalledFilter(CompoundTag compoundTag, Provider provider) {
         installedFilter = compoundTag.contains(COMPOUND_KEY_INSTALLED_FILTER) ? ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_INSTALLED_FILTER)) : ItemStack.EMPTY;
-        if (FilterMeshItem.isFilter(installedFilter)) {
+        if (!FilterMeshItem.isFilter(installedFilter)) {
+            installedFilter = ItemStack.EMPTY;
             return;
         }
 
-        installedFilter = ItemStack.EMPTY;
+        installedFilter.setCount(1);
     }
 }

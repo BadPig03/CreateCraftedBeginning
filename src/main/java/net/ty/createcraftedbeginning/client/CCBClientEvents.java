@@ -99,7 +99,7 @@ public class CCBClientEvents {
                 return 0xFFFFFFFF;
             }
 
-            return FilterMeshItem.getColor(stack);
+            return 0xFF000000 | FilterMeshItem.getColor(stack);
         }, CCBItems.FILTER_MESH.get());
     }
 

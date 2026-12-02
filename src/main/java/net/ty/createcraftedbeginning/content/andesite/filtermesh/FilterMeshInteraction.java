@@ -27,18 +27,18 @@ public final class FilterMeshInteraction {
         if (FilterMeshItem.isFilter(stack)) {
             if (level.isClientSide) {
                 if (mount.hasInstalledFilter()) {
-                    return ItemInteractionResult.FAIL;
+                    return ItemInteractionResult.CONSUME_PARTIAL;
                 }
 
                 return ItemInteractionResult.SUCCESS;
             }
 
             if (!mount.installFilter(stack)) {
-                return ItemInteractionResult.FAIL;
+                return ItemInteractionResult.CONSUME_PARTIAL;
             }
 
+            stack.consume(1, player);
             mount.onFilterInstalledBy(player);
-            stack.shrink(1);
             level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
             return ItemInteractionResult.SUCCESS;
         }
