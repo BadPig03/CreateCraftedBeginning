@@ -17,7 +17,10 @@ final class SturdyCratePortableStorage {
     }
 
     static void saveToItem(SturdyCrateBlockEntity crate, ItemStack crateItem) {
-        SturdyCrateContents contents = new SturdyCrateContents(crate.getStoredItem(), crate.getStoredCount(), crate.getFilterItem());
+        saveToItem(new SturdyCrateContents(crate.getStoredItem(), crate.getStoredCount(), crate.getFilterItem()), crateItem);
+    }
+
+    static void saveToItem(SturdyCrateContents contents, ItemStack crateItem) {
         if (contents.hasData()) {
             crateItem.set(CCBDataComponents.STURDY_CRATE_CONTENTS, contents);
             return;

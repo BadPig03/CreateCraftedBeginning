@@ -1,9 +1,7 @@
 package net.ty.createcraftedbeginning.content.crates;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -12,16 +10,10 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class CrateUnpacking {
-
     private CrateUnpacking() {
     }
 
-    static boolean defaultUnpack(Level level, BlockPos pos, List<ItemStack> items, boolean simulate) {
-        if (!(level.getBlockEntity(pos) instanceof CratesBlockEntity crate)) {
-            return false;
-        }
-
-        CrateItemStackHandler handler = crate.getHandler();
+    static boolean defaultUnpack(CrateItemStackHandler handler, List<ItemStack> items, boolean simulate) {
         ItemStack originalContent = handler.getStoredItem(0);
         int originalCount = handler.getCountInSlot(0);
         int remainingCapacity = handler.getRemainingCapacity();
@@ -53,7 +45,7 @@ final class CrateUnpacking {
 
         ItemStack expectedStoredContent = expectedContent.copy();
         int expectedStoredCount = originalCount + addedCount;
-        return handler.runInBatch(() -> new ResourceTransaction().add(ResourceTransaction.participant(() -> matchesCrateState(handler, originalContent, originalCount), () -> new CrateSnapshot(handler.getStoredItem(0).copy(), handler.getCountInSlot(0)), () -> {
+        return handler.runInBatch(() -> new ResourceTransaction().add(ResourceTransaction.participant(() -> matchesCrateState(handler, originalContent, originalCount), () -> new CrateSnapshot(handler.getStoredItem(0), handler.getCountInSlot(0)), () -> {
             for (ItemStack stack : items) {
                 if (stack.isEmpty()) {
                     continue;
@@ -65,7 +57,7 @@ final class CrateUnpacking {
             }
 
             return matchesCrateState(handler, expectedStoredContent, expectedStoredCount);
-        }, snapshot -> handler.setStoredItems(0, snapshot.content().copy(), snapshot.count()))).commit());
+        }, snapshot -> handler.setStoredItems(0, snapshot.content(), snapshot.count()))).commit());
     }
 
     private static boolean matchesCrateState(CrateItemStackHandler handler, ItemStack expectedContent, int expectedCount) {

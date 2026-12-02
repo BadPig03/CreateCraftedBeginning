@@ -42,11 +42,11 @@ public final class CrateUnpackingHandler<B extends CratesBlockEntity> implements
             return false;
         }
 
+        CrateItemStackHandler handler = blockEntityClass.cast(blockEntity).getHandler();
         if (!discarding) {
-            return CrateUnpacking.defaultUnpack(level, pos, items, simulate);
+            return CrateUnpacking.defaultUnpack(handler, items, simulate);
         }
 
-        CrateItemStackHandler handler = blockEntityClass.cast(blockEntity).getHandler();
         return handler.runInBatch(() -> {
             for (ItemStack stack : items) {
                 if (!handler.insertItem(0, stack, simulate).isEmpty()) {

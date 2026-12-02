@@ -4,13 +4,16 @@ import com.simibubi.create.api.contraption.storage.item.MountedItemStorage;
 import com.simibubi.create.api.contraption.storage.item.MountedItemStorageType;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 import java.util.function.Predicate;
 
@@ -80,6 +83,11 @@ public class CrateMountedItemStorage<B extends CratesBlockEntity> extends Mounte
     @Override
     public void setStackInSlot(int slot, ItemStack stack) {
         handler.setStackInSlot(slot, stack);
+    }
+
+    protected void collectDrops(ServerLevel level, BlockPos pos, BlockState state, Consumer<ItemStack> drop) {
+        Block.getDrops(state, level, pos, null).forEach(drop);
+        CrateDrops.split(handler.getStackInSlot(0), drop);
     }
 
     protected void afterUnmount(B crate) {

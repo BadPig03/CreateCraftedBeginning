@@ -34,12 +34,8 @@ public class BrassCrateBlock extends CrateBlock<BrassCrateBlockEntity> {
     }
 
     @Override
-    protected void onCrateRemoved(Level level, BlockPos pos, BrassCrateBlockEntity crate, boolean isMoving) {
-        if (isMoving || level.isClientSide) {
-            return;
-        }
-
-        super.onCrateRemoved(level, pos, crate, false);
+    protected void onCrateRemoved(Level level, BlockPos pos, BrassCrateBlockEntity crate) {
+        super.onCrateRemoved(level, pos, crate);
         crate.destroy();
     }
 }

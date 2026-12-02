@@ -21,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 @Internal
@@ -102,37 +103,11 @@ public final class WrenchRemoval {
     }
 
     public static InteractionResult pickUp(UseOnContext context, BlockState state, BlockPos target) {
-        if (!(context.getLevel() instanceof ServerLevel level)) {
-            return InteractionResult.SUCCESS;
-        }
+        return pickUp(context, state, target, ignored -> false);
+    }
 
-        BlockPos pos = target.immutable();
-        Player player = context.getPlayer();
-        BlockEntity original = level.getBlockEntity(pos);
-        captureTarget(context, level, pos);
-        BreakEvent event = new BreakEvent(level, pos, state, player);
-        NeoForge.EVENT_BUS.post(event);
-        if (event.isCanceled() || level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
-            return InteractionResult.SUCCESS;
-        }
-
-        List<ItemStack> drops = player == null || player.isCreative() ? List.of() : Block.getDrops(state, level, pos, original, player, context.getItemInHand());
-        if (level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
-            return InteractionResult.SUCCESS;
-        }
-
-        boolean removed = remove(context, level, pos, () -> {
-            if (player != null) {
-                drops.forEach(player.getInventory()::placeItemBackInInventory);
-            }
-            state.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
-            IWrenchable.playRemoveSound(level, pos);
-        });
-        if (!removed) {
-            return InteractionResult.FAIL;
-        }
-
-        return InteractionResult.SUCCESS;
+    public static InteractionResult pickUp(UseOnContext context, BlockState state, Predicate<BlockEntity> keepCreativeDrop) {
+        return pickUp(context, state, context.getClickedPos(), keepCreativeDrop);
     }
 
     public static boolean remove(UseOnContext context, ServerLevel level, Runnable payout) {
@@ -179,6 +154,40 @@ public final class WrenchRemoval {
     public static void afterBlockRemoval(Level level, BlockPos pos, List<Runnable> actions) {
         List<Runnable> steps = List.copyOf(actions);
         afterBlockRemoval(level, pos, () -> settle(steps));
+    }
+
+    private static InteractionResult pickUp(UseOnContext context, BlockState state, BlockPos target, Predicate<BlockEntity> keepCreativeDrop) {
+        if (!(context.getLevel() instanceof ServerLevel level)) {
+            return InteractionResult.SUCCESS;
+        }
+
+        BlockPos pos = target.immutable();
+        Player player = context.getPlayer();
+        BlockEntity original = level.getBlockEntity(pos);
+        captureTarget(context, level, pos);
+        BreakEvent event = new BreakEvent(level, pos, state, player);
+        NeoForge.EVENT_BUS.post(event);
+        if (event.isCanceled() || level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
+            return InteractionResult.SUCCESS;
+        }
+
+        List<ItemStack> drops = player == null || player.isCreative() && (original == null || !keepCreativeDrop.test(original)) ? List.of() : Block.getDrops(state, level, pos, original, player, context.getItemInHand());
+        if (level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
+            return InteractionResult.SUCCESS;
+        }
+
+        boolean removed = remove(context, level, pos, () -> {
+            if (player != null) {
+                drops.forEach(player.getInventory()::placeItemBackInInventory);
+            }
+            state.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
+            IWrenchable.playRemoveSound(level, pos);
+        });
+        if (!removed) {
+            return InteractionResult.FAIL;
+        }
+
+        return InteractionResult.SUCCESS;
     }
 
     private static boolean remove(UseOnContext context, ServerLevel level, BlockPos pos, Runnable payout) {

@@ -4,9 +4,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
-import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.util.INBTSerializable;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -59,7 +57,6 @@ class CrateItemStackHandler implements IItemHandler, IItemHandlerModifiable, INB
             storedContent = ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_CONTENT));
         }
         applyStoredItems(storedContent, storedCount, false);
-        onLoad();
     }
 
     @Override
@@ -146,7 +143,7 @@ class CrateItemStackHandler implements IItemHandler, IItemHandlerModifiable, INB
     @Override
     public boolean isItemValid(int slot, ItemStack stack) {
         validateSlotIndex(slot);
-        return isCompatibleItem(stack);
+        return passesItemValidator(stack);
     }
 
     @Override
@@ -204,27 +201,11 @@ class CrateItemStackHandler implements IItemHandler, IItemHandlerModifiable, INB
             return action.get();
         }
         finally {
-
             batchDepth--;
             if (batchDepth == 0 && batchChanged) {
                 batchChanged = false;
                 onContentsChanged();
             }
-        }
-    }
-
-    void dropContents(Level level, double x, double y, double z) {
-        ItemStack content = getStackInSlot(0);
-        int count = getCountInSlot(0);
-        if (content.isEmpty() || count <= 0) {
-            return;
-        }
-
-        int maxStackSize = content.getMaxStackSize();
-        while (count > 0) {
-            int dropCount = Math.min(count, maxStackSize);
-            Containers.dropItemStack(level, x, y, z, content.copyWithCount(dropCount));
-            count -= dropCount;
         }
     }
 
@@ -240,9 +221,6 @@ class CrateItemStackHandler implements IItemHandler, IItemHandlerModifiable, INB
         }
 
         return Mth.clamp(Mth.floor((double) storedCount / capacity * 14) + 1, 0, 15);
-    }
-
-    private void onLoad() {
     }
 
     private boolean isCompatibleItem(ItemStack stack) {

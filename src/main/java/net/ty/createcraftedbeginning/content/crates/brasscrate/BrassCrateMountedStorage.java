@@ -3,14 +3,19 @@ package net.ty.createcraftedbeginning.content.crates.brasscrate;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.api.contraption.storage.item.MountedItemStorageType;
+import com.simibubi.create.content.logistics.filter.FilterItem;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage;
 import net.ty.createcraftedbeginning.registry.CCBMountedStorage;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -29,5 +34,16 @@ public class BrassCrateMountedStorage extends FilteredCrateMountedItemStorage<Br
         BrassCrateMountedStorage storage = new BrassCrateMountedStorage(crate.getStoredItem(), crate.getStoredCount(), crate.getFilterItem());
         storage.setLevel(crate.getLevel());
         return storage;
+    }
+
+    @Override
+    protected void collectDrops(ServerLevel level, BlockPos pos, BlockState state, Consumer<ItemStack> drop) {
+        super.collectDrops(level, pos, state, drop);
+        ItemStack filter = getFilterItem();
+        if (!(filter.getItem() instanceof FilterItem)) {
+            return;
+        }
+
+        drop.accept(filter);
     }
 }

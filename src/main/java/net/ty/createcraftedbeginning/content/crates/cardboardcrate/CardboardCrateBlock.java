@@ -34,11 +34,7 @@ public class CardboardCrateBlock extends CrateBlock<CardboardCrateBlockEntity> {
     }
 
     @Override
-    protected void onCrateRemoved(Level level, BlockPos pos, CardboardCrateBlockEntity crate, boolean isMoving) {
-        if (isMoving || level.isClientSide) {
-            return;
-        }
-
-        crate.awardStoredPackageDisposal();
+    protected void onCrateRemoved(Level level, BlockPos pos, CardboardCrateBlockEntity crate) {
+        crate.awardStoredPackageDisposal(level, pos);
     }
 }

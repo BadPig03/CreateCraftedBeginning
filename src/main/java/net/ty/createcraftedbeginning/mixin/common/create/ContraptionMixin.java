@@ -3,6 +3,8 @@ package net.ty.createcraftedbeginning.mixin.common.create;
 import com.google.common.collect.Multimap;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.MountedStorageManager;
 import com.simibubi.create.content.contraptions.StructureTransform;
@@ -12,9 +14,13 @@ import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankContraption;
+import net.ty.createcraftedbeginning.content.crates.CrateBlock;
+import net.ty.createcraftedbeginning.content.crates.CrateDrops;
 import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkContraptions;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
@@ -90,7 +96,7 @@ public abstract class ContraptionMixin {
 
     @WrapMethod(method = "addBlocksToWorld")
     @SuppressWarnings("DataFlowIssue")
-    private void ccb$addBlocksToWorld(Level world, StructureTransform transform, Operation<Void> original) {
+    private void ccb$addBlocksToWorld$placement(Level world, StructureTransform transform, Operation<Void> original) {
         if (!(world instanceof ServerLevel level)) {
             original.call(world, transform);
             return;
@@ -106,6 +112,15 @@ public abstract class ContraptionMixin {
             gasState.setLandingSources(previousSources);
             LoadingNetworkContraptions.finishPlacement(level, placements);
         }
+    }
+
+    @WrapOperation(method = "addBlocksToWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/block/Block;dropResources(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/LevelAccessor;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/entity/BlockEntity;)V"))
+    private void ccb$addBlocksToWorld$blockedCrate(BlockState state, LevelAccessor world, BlockPos pos, @Nullable BlockEntity blockEntity, Operation<Void> original, @Local StructureBlockInfo info) {
+        if (state.getBlock() instanceof CrateBlock<?> && world instanceof ServerLevel level && CrateDrops.dropMounted(storage, info.pos(), state, level, pos)) {
+            return;
+        }
+
+        original.call(state, world, pos, blockEntity);
     }
 
     @Inject(method = "translateMultiblockControllers", at = @At("RETURN"))

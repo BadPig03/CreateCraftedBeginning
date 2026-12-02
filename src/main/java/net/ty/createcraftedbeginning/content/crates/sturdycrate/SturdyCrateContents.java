@@ -8,7 +8,6 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
-import net.ty.createcraftedbeginning.content.crates.CrateInventoryState;
 import org.jetbrains.annotations.Contract;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -21,9 +20,13 @@ public record SturdyCrateContents(ItemStack content, int count, ItemStack filter
     public static final StreamCodec<RegistryFriendlyByteBuf, SturdyCrateContents> STREAM_CODEC = StreamCodec.composite(ItemStack.OPTIONAL_STREAM_CODEC, SturdyCrateContents::content, ByteBufCodecs.VAR_INT, SturdyCrateContents::count, ItemStack.OPTIONAL_STREAM_CODEC, SturdyCrateContents::filterItem, SturdyCrateContents::new);
 
     public SturdyCrateContents {
-        CrateInventoryState normalizedInventory = CrateInventoryState.normalize(content, count, Integer.MAX_VALUE);
-        content = normalizedInventory.content();
-        count = normalizedInventory.count();
+        if (content.isEmpty() || count <= 0) {
+            content = ItemStack.EMPTY;
+            count = 0;
+        }
+        else {
+            content = content.copyWithCount(1);
+        }
         filterItem = filterItem.isEmpty() ? ItemStack.EMPTY : filterItem.copyWithCount(1);
     }
 

@@ -4,13 +4,17 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.simibubi.create.api.contraption.storage.item.MountedItemStorageType;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage;
 import net.ty.createcraftedbeginning.registry.CCBMountedStorage;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -29,6 +33,13 @@ public class SturdyCrateMountedStorage extends FilteredCrateMountedItemStorage<S
         SturdyCrateMountedStorage storage = new SturdyCrateMountedStorage(crate.getStoredItem(), crate.getStoredCount(), crate.getFilterItem());
         storage.setLevel(crate.getLevel());
         return storage;
+    }
+
+    @Override
+    protected void collectDrops(ServerLevel level, BlockPos pos, BlockState state, Consumer<ItemStack> drop) {
+        ItemStack crateItem = new ItemStack(state.getBlock());
+        SturdyCratePortableStorage.saveToItem(new SturdyCrateContents(getStoredItem(), getStoredCount(), getFilterItem()), crateItem);
+        drop.accept(crateItem);
     }
 
     @Override
