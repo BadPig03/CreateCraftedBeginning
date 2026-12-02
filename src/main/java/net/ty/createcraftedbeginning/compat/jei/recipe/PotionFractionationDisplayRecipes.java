@@ -36,7 +36,7 @@ public final class PotionFractionationDisplayRecipes {
         List<RecipeHolder<FractionationTowerRecipe>> recipes = new ArrayList<>();
         for (Reference<Potion> potion : level.registryAccess().lookupOrThrow(Registries.POTION).listElements().toList()) {
             PotionContents contents = new PotionContents(potion);
-            if (PotionGas.findReleaseEffect(contents) == null) {
+            if (!PotionGas.hasReleaseEffect(contents)) {
                 continue;
             }
 

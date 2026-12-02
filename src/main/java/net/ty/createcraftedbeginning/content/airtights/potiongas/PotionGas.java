@@ -2,21 +2,26 @@ package net.ty.createcraftedbeginning.content.airtights.potiongas;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FastColor.ARGB32;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.alchemy.Potion;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasBuilder;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.mixin.common.accessor.MobEffectInstanceAccessor;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Optional;
+import java.util.stream.StreamSupport;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -32,7 +37,33 @@ public final class PotionGas extends Gas {
         super(builder);
     }
 
-    public static PotionContents getContents(GasStack stack) {
+    public static @Nullable MobEffectInstance findReleaseEffect(GasStack stack) {
+        return findReleaseEffect(getContents(stack));
+    }
+
+    public static @Nullable MobEffectInstance findReleaseEffect(PotionContents contents) {
+        MobEffectInstance effect = singleReleaseEffect(contents);
+        if (effect == null) {
+            return null;
+        }
+
+        return copyEffect(effect);
+    }
+
+    public static boolean hasReleaseEffect(PotionContents contents) {
+        return singleReleaseEffect(contents) != null;
+    }
+
+    public static boolean hasInstantReleaseEffect(GasStack stack) {
+        MobEffectInstance effect = singleReleaseEffect(getContents(stack));
+        return effect != null && effect.getEffect().value().isInstantenous();
+    }
+
+    public static boolean isSupportedEffect(MobEffectInstance effect) {
+        return effect.getAmplifier() >= 0 && (effect.getEffect().value().isInstantenous() || !effect.isInfiniteDuration() && effect.getDuration() > 0);
+    }
+
+    private static PotionContents getContents(GasStack stack) {
         if (!(stack.getGasType() instanceof PotionGas)) {
             return PotionContents.EMPTY;
         }
@@ -40,11 +71,7 @@ public final class PotionGas extends Gas {
         return stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
     }
 
-    public static @Nullable MobEffectInstance findReleaseEffect(GasStack stack) {
-        return findReleaseEffect(getContents(stack));
-    }
-
-    public static @Nullable MobEffectInstance findReleaseEffect(PotionContents contents) {
+    private static @Nullable MobEffectInstance singleReleaseEffect(PotionContents contents) {
         Iterator<MobEffectInstance> effects = contents.getAllEffects().iterator();
         if (!effects.hasNext()) {
             return null;
@@ -58,13 +85,21 @@ public final class PotionGas extends Gas {
         return effect;
     }
 
-    public static boolean isSupportedEffect(MobEffectInstance effect) {
-        return effect.getAmplifier() >= 0 && (effect.getEffect().value().isInstantenous() || !effect.isInfiniteDuration() && effect.getDuration() > 0);
+    private static MobEffectInstance copyEffect(MobEffectInstance effect) {
+        MobEffectInstance copy = new MobEffectInstance(effect);
+        copy.copyBlendState(effect);
+        MobEffectInstance hidden = ((MobEffectInstanceAccessor) effect).ccb$getHiddenEffect();
+        if (hidden == null) {
+            return copy;
+        }
+
+        ((MobEffectInstanceAccessor) copy).ccb$setHiddenEffect(copyEffect(hidden));
+        return copy;
     }
 
     @Override
     public int getTint(GasStack stack) {
-        MobEffectInstance effect = findReleaseEffect(stack);
+        MobEffectInstance effect = singleReleaseEffect(getContents(stack));
         if (effect == null) {
             return super.getTint(stack);
         }
@@ -102,11 +137,12 @@ public final class PotionGas extends Gas {
 
     @Override
     public List<Component> getTooltip(GasStack stack) {
-        if (stack.isEmpty() || !getContents(stack).hasEffects()) {
+        PotionContents contents = getContents(stack);
+        if (!contents.hasEffects()) {
             return List.of();
         }
 
-        if (findReleaseEffect(stack) == null) {
+        if (!hasReleaseEffect(contents)) {
             return List.of(CCBLang.translateDirect("potion_gas.unsupported_effect").withStyle(ChatFormatting.RED));
         }
 
@@ -118,8 +154,11 @@ public final class PotionGas extends Gas {
             return GasStack.EMPTY;
         }
 
+        Optional<Holder<Potion>> basePotion = contents.potion();
+        int baseEffectCount = basePotion.map(potion -> potion.value().getEffects().size()).orElse(0);
+        List<MobEffectInstance> customEffects = StreamSupport.stream(contents.getAllEffects().spliterator(), false).skip(baseEffectCount).map(PotionGas::copyEffect).toList();
         GasStack stack = new GasStack(this, amount);
-        stack.set(DataComponents.POTION_CONTENTS, contents);
+        stack.set(DataComponents.POTION_CONTENTS, new PotionContents(basePotion, contents.customColor(), customEffects));
         return stack;
     }
 }

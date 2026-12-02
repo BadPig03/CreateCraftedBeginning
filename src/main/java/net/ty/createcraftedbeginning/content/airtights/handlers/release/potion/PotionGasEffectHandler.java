@@ -52,8 +52,7 @@ public final class PotionGasEffectHandler implements GasReleaseHandler {
 
     @Override
     public long getEffectInterval(GasStack gas) {
-        MobEffectInstance effect = PotionGas.findReleaseEffect(gas);
-        if (effect != null && effect.getEffect().value().isInstantenous()) {
+        if (PotionGas.hasInstantReleaseEffect(gas)) {
             return PotionGas.INSTANT_GAS_PER_APPLICATION;
         }
 
@@ -62,8 +61,7 @@ public final class PotionGasEffectHandler implements GasReleaseHandler {
 
     @Override
     public int getEffectCooldown(GasStack gas) {
-        MobEffectInstance effect = PotionGas.findReleaseEffect(gas);
-        if (effect != null && effect.getEffect().value().isInstantenous()) {
+        if (PotionGas.hasInstantReleaseEffect(gas)) {
             return PotionGas.INSTANT_COOLDOWN_TICKS;
         }
 
@@ -83,27 +81,33 @@ public final class PotionGasEffectHandler implements GasReleaseHandler {
         }
 
         List<LivingEntity> targets = context.findEntities(LivingEntity.class, entity -> entity.isAlive() && !entity.isSpectator() && entity.isAffectedByPotions());
-        if (source.getEffect().value().isInstantenous()) {
+        Holder<MobEffect> effect = source.getEffect();
+        if (effect.value().isInstantenous()) {
             applyInstantEffects(level, targets, source);
             return;
         }
 
-        targets.sort(Comparator.comparingInt((LivingEntity entity) -> {
-            MobEffectInstance current = entity.getEffect(source.getEffect());
+        targets.sort(Comparator.comparingLong((LivingEntity entity) -> {
+            MobEffectInstance current = entity.getEffect(effect);
             if (current == null) {
-                return 0;
+                return Long.MIN_VALUE;
+            }
+
+            if (current.isInfiniteDuration()) {
+                return Long.MAX_VALUE;
             }
 
             return current.getDuration();
         }).thenComparingInt(LivingEntity::getId));
         int applied = 0;
+        int amplifier = source.getAmplifier();
         for (LivingEntity target : targets) {
-            MobEffectInstance current = target.getEffect(source.getEffect());
-            if (current != null && (current.getAmplifier() > source.getAmplifier() || current.getAmplifier() == source.getAmplifier() && (current.isInfiniteDuration() || current.getDuration() > REFRESH_THRESHOLD))) {
+            MobEffectInstance current = target.getEffect(effect);
+            if (current != null && (current.getAmplifier() > amplifier || current.getAmplifier() == amplifier && (current.isInfiniteDuration() || current.getDuration() > REFRESH_THRESHOLD))) {
                 continue;
             }
 
-            if (!target.addEffect(new MobEffectInstance(source.getEffect(), PotionGas.EFFECT_DURATION, source.getAmplifier()))) {
+            if (!target.addEffect(new MobEffectInstance(effect, PotionGas.EFFECT_DURATION, amplifier))) {
                 continue;
             }
 

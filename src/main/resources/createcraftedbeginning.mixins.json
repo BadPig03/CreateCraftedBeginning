@@ -16,6 +16,7 @@
     "common.accessor.FactoryPanelConfigurationPacketAccessor",
     "common.accessor.HoglinAccessor",
     "common.accessor.LevelChunkAccessor",
+    "common.accessor.MobEffectInstanceAccessor",
     "common.accessor.PotionMixingRecipesAccessor",
     "common.accessor.SchematicPrinterAccessor",
     "common.accessor.ServerGamePacketListenerImplAccessor",
