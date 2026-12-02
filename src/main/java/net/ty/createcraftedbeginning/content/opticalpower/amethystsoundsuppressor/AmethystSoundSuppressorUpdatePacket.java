@@ -27,6 +27,10 @@ public record AmethystSoundSuppressorUpdatePacket(AmethystSoundSuppressorIdentit
             return;
         }
 
+        if (range != AmethystSoundSuppressorBlockEntity.BASE_WORKING_RANGE) {
+            return;
+        }
+
         ClientAmethystSoundSuppressorCache.INSTANCE.add(identity, effectCenter, dimension, range);
     }
 

@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder.Reference;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -23,21 +22,16 @@ final class AmethystSoundSuppressorSounds {
     private AmethystSoundSuppressorSounds() {
     }
 
-    static boolean canSuppress(ResourceLocation soundId, SoundSource source, boolean relative) {
-        if (relative || source == SoundSource.MUSIC) {
-            return false;
-        }
+    static boolean isWorldSound(SoundSource source, boolean relative) {
+        return !relative && source != SoundSource.MUSIC;
+    }
 
+    static boolean isExempt(ResourceLocation soundId) {
         Optional<Reference<SoundEvent>> sound = BuiltInRegistries.SOUND_EVENT.getHolder(ResourceKey.create(Registries.SOUND_EVENT, soundId));
-        return sound.isEmpty() || !sound.get().is(SOUND_SUPPRESSION_EXEMPT);
+        return sound.isPresent() && sound.get().is(SOUND_SUPPRESSION_EXEMPT);
     }
 
-    static boolean shouldMute(ResourceLocation soundId, SoundSource source, boolean relative, ResourceLocation dimension, BlockPos sourcePos, BlockPos listenerPos) {
-        return canSuppress(soundId, source, relative) && shouldMute(dimension, sourcePos, listenerPos);
-    }
-
-    static boolean shouldMute(ResourceLocation dimension, BlockPos sourcePos, BlockPos listenerPos) {
-        ClientAmethystSoundSuppressorCache cache = ClientAmethystSoundSuppressorCache.INSTANCE;
-        return cache.checkWithinRange(sourcePos, dimension) || cache.checkWithinRange(listenerPos, dimension);
+    static boolean canSuppress(ResourceLocation soundId, SoundSource source, boolean relative) {
+        return isWorldSound(source, relative) && !isExempt(soundId);
     }
 }

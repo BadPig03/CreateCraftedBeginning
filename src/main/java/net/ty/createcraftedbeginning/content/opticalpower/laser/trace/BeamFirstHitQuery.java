@@ -104,7 +104,8 @@ final class BeamFirstHitQuery implements Query {
         geometry.includeBounds(bounds);
         float partialTick = collision.getPartialTick();
         List<LaserQuerySpace> spaces = new ArrayList<>();
-        for (LocalRegion region : SubLevelBridge.localRegions(level, bounds, partialTick, rendering)) {
+        AABB hostBounds = rendering && level.isClientSide ? bounds : bounds.inflate(LaserBlockClip.NEIGHBOR_REACH);
+        for (LocalRegion region : SubLevelBridge.localRegions(level, hostBounds, partialTick, rendering)) {
             spaces.add(LaserQuerySpace.world(level, region));
         }
         AABB touchingBounds = bounds.inflate(BeamSweepSection.CONTACT_TOLERANCE);

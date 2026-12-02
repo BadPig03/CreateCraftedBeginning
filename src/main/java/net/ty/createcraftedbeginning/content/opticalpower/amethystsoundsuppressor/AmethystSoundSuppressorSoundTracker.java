@@ -26,10 +26,9 @@ final class AmethystSoundSuppressorSoundTracker {
     }
 
     static boolean handlePlayback(SoundInstance sound) {
-        ResourceLocation soundId = sound.getLocation();
         SoundSource soundSource = sound.getSource();
         boolean relative = sound.isRelative();
-        if (!AmethystSoundSuppressorSounds.canSuppress(soundId, soundSource, relative)) {
+        if (!AmethystSoundSuppressorSounds.isWorldSound(soundSource, relative)) {
             return false;
         }
 
@@ -38,7 +37,7 @@ final class AmethystSoundSuppressorSoundTracker {
             return false;
         }
 
-        if (shouldMute(level, sound)) {
+        if (!AmethystSoundSuppressorSounds.isExempt(sound.getLocation()) && shouldMute(level, sound)) {
             TRACKED_LOOPING_SOUNDS.remove(sound);
             return true;
         }
@@ -72,11 +71,6 @@ final class AmethystSoundSuppressorSoundTracker {
         while (soundIterator.hasNext()) {
             Entry<SoundInstance, Integer> soundEntry = soundIterator.next();
             SoundInstance sound = soundEntry.getKey();
-            if (!AmethystSoundSuppressorSounds.canSuppress(sound.getLocation(), sound.getSource(), sound.isRelative())) {
-                soundIterator.remove();
-                continue;
-            }
-
             if (!soundManager.isActive(sound)) {
                 int inactiveTicks = soundEntry.getValue() + 1;
                 if (inactiveTicks > INACTIVE_SOUND_GRACE_TICKS) {
@@ -89,7 +83,7 @@ final class AmethystSoundSuppressorSoundTracker {
             }
 
             soundEntry.setValue(0);
-            if (!hasCoverage) {
+            if (!hasCoverage || !AmethystSoundSuppressorSounds.canSuppress(sound.getLocation(), sound.getSource(), sound.isRelative())) {
                 continue;
             }
 

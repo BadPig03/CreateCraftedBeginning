@@ -131,7 +131,12 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
     @Override
     public void setLevel(Level level) {
         super.setLevel(level);
-        controller.refresh();
+        controller.bind(level);
+    }
+
+    void commitPlacement(ServerLevel level) {
+        controller.commitPlacement();
+        placementAdvancement.commit(level);
     }
 
     double getReceivedFluxLm() {
@@ -168,7 +173,6 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
 
     void toggleShowOutline() {
         showOutline = !showOutline;
-        setChanged();
         notifyUpdate();
     }
 

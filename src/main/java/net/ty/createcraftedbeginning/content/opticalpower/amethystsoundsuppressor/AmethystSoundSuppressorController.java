@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppress
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorSerialization.ClientSnapshot;
 import net.ty.createcraftedbeginning.content.opticalpower.energy.OpticalEnergyStorage;
@@ -10,6 +11,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.Optical
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement.Receipt;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalIllumination;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
@@ -27,6 +29,8 @@ public final class AmethystSoundSuppressorController {
     private final AmethystSoundSuppressorIdentity identity;
     private final OpticalExposureSettlement settlement;
     private final OpticalEnergyStorage storage = new OpticalEnergyStorage(CAPACITY_LUMEN_SECONDS);
+    private boolean placementPending;
+    private boolean storageSyncPending;
     private double receivedFluxLm;
     private double qualifiedFluxLm;
     private long lastCrystalGrowthTick = -1;
@@ -37,8 +41,26 @@ public final class AmethystSoundSuppressorController {
         settlement = new OpticalExposureSettlement(suppressor);
     }
 
+    void bind(Level level) {
+        if (level.captureBlockSnapshots && level.capturedBlockSnapshots.stream().anyMatch(snapshot -> snapshot.getPos().equals(identity.blockPos()) && !snapshot.getState().is(suppressor.getBlockState().getBlock()))) {
+            placementPending = true;
+            return;
+        }
+
+        refresh();
+    }
+
+    void commitPlacement() {
+        if (!placementPending) {
+            return;
+        }
+
+        placementPending = false;
+        refresh();
+    }
+
     void refresh() {
-        if (!(suppressor.getLevel() instanceof ServerLevel serverLevel)) {
+        if (placementPending || !(suppressor.getLevel() instanceof ServerLevel serverLevel)) {
             return;
         }
 
@@ -46,7 +68,11 @@ public final class AmethystSoundSuppressorController {
     }
 
     void tickServer(ServerLevel serverLevel) {
-        AmethystSoundSuppressorManager.update(serverLevel, identity, SubLevelBridge.resolve(serverLevel, suppressor.getBlockPos()).blockPos(), suppressor);
+        if (placementPending) {
+            return;
+        }
+
+        refresh();
         Receipt receipt = settlement.settle(Double.MAX_VALUE, exposure -> exposure.hit().target().contraptionId() == null);
         if (receipt == null) {
             return;
@@ -67,16 +93,21 @@ public final class AmethystSoundSuppressorController {
         storage.receive(qualifiedFluxLm * OpticalExposureSettlement.TICK_SECONDS);
         if (canGrowCrystal(gameTime)) {
             AmethystSoundSuppressorCrystalGrowth.tryGrow(serverLevel, suppressor);
+            if (lastCrystalGrowthTick == gameTime) {
+                return;
+            }
         }
         double quantity = storage.getQuantityLumenSeconds();
         if (previousQuantity != quantity) {
+            storageSyncPending = true;
             suppressor.setChanged();
         }
-        if (receivedFluxLm == previousReceivedFluxLm && qualifiedFluxLm == previousQualifiedFluxLm && (previousQuantity == quantity || gameTime % STORAGE_SYNC_INTERVAL_TICKS != 0)) {
+        if (receivedFluxLm == previousReceivedFluxLm && qualifiedFluxLm == previousQualifiedFluxLm && (!storageSyncPending || gameTime % STORAGE_SYNC_INTERVAL_TICKS != 0)) {
             return;
         }
 
         suppressor.sendData();
+        storageSyncPending = false;
     }
 
     void write(CompoundTag tag, boolean clientPacket) {
@@ -120,6 +151,7 @@ public final class AmethystSoundSuppressorController {
         lastCrystalGrowthTick = gameTime;
         suppressor.setChanged();
         suppressor.sendData();
+        storageSyncPending = false;
     }
 
     void remove() {
@@ -129,6 +161,6 @@ public final class AmethystSoundSuppressorController {
             return;
         }
 
-        AmethystSoundSuppressorManager.remove(serverLevel, identity, suppressor);
+        WrenchRemoval.afterBlockRemoval(serverLevel, identity.blockPos(), () -> AmethystSoundSuppressorManager.remove(serverLevel, identity, suppressor));
     }
 }
