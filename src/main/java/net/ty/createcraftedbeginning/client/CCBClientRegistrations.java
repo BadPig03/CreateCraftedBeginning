@@ -1,11 +1,15 @@
 package net.ty.createcraftedbeginning.client;
 
+import com.google.common.collect.ImmutableSet;
 import com.simibubi.create.CreateClient;
 import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.foundation.block.render.CustomBlockModels;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
 import dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
@@ -90,10 +94,21 @@ import net.ty.createcraftedbeginning.registry.CCBFluids;
 import net.ty.createcraftedbeginning.registry.CCBMenuTypes;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBClientRegistrations {
+    private static final Set<ResourceLocation> PIPE_ATTACHMENT_MODELS = ImmutableSet.of(
+            CCBAPI.asResource("airtight_pipe"),
+            CCBAPI.asResource("airtight_check_valve"),
+            CCBAPI.asResource("smart_airtight_pipe"),
+            CCBAPI.asResource("airtight_pump"),
+            CCBAPI.asResource("shaft_driven_airtight_pump"),
+            CCBAPI.asResource("airtight_regulator_pump"),
+            CCBAPI.asResource("airtight_pressure_reducing_valve"),
+            CCBAPI.asResource("airtight_valve"));
+
     private CCBClientRegistrations() {
     }
 
@@ -101,17 +116,17 @@ public final class CCBClientRegistrations {
         CCBPartialModels.register();
 
         CustomBlockModels models = CreateClient.MODEL_SWAPPER.getCustomBlockModels();
-        models.register(CCBAPI.asResource("airtight_pipe"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("airtight_check_valve"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("smart_airtight_pipe"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("airtight_pump"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("shaft_driven_airtight_pump"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("airtight_regulator_pump"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("airtight_pressure_reducing_valve"), AirtightPipeAttachmentModel::withAO);
-        models.register(CCBAPI.asResource("airtight_valve"), AirtightPipeAttachmentModel::withAO);
+        for (ResourceLocation id : PIPE_ATTACHMENT_MODELS) {
+            models.register(id, AirtightPipeAttachmentModel::withAO);
+        }
+
         models.register(CCBAPI.asResource("gas_factory_gauge"), GasFactoryGaugeModel::new);
         models.register(CCBAPI.asResource("amethyst_collector_panel"), AmethystCollectorPanelModel::new);
         models.register(CCBAPI.asResource("optical_fiber"), OpticalFiberModel::new);
+    }
+
+    public static boolean hasPipeAttachmentModel(BlockState state) {
+        return PIPE_ATTACHMENT_MODELS.contains(BuiltInRegistries.BLOCK.getKey(state.getBlock()));
     }
 
     public static void registerClientExtensions(RegisterClientExtensionsEvent event) {

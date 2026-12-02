@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.client.model.data.ModelData;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.client.CCBClientRegistrations;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -33,7 +33,7 @@ public abstract class SableSubLevelRenderPlatformMixin {
     }
 
     private static ModelData ccb$preparePipeModelData(ModelData original, BlockAndTintGetter level, BakedModel model, BlockState state, BlockPos pos) {
-        if (!state.is(CCBBlocks.AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_CHECK_VALVE_BLOCK.get()) && !state.is(CCBBlocks.SMART_AIRTIGHT_PIPE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.SHAFT_DRIVEN_AIRTIGHT_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_REGULATOR_PUMP_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_PRESSURE_REDUCING_VALVE_BLOCK.get()) && !state.is(CCBBlocks.AIRTIGHT_VALVE_BLOCK.get())) {
+        if (!CCBClientRegistrations.hasPipeAttachmentModel(state)) {
             return original;
         }
 

@@ -6,7 +6,7 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.gen.Accessor;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -16,10 +16,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @Mixin(targets = "dev.ryanhcode.sable.api.math.OrientedBoundingBox3d", remap = false)
 public interface OrientedBoundingBox3dAccessor extends SableOrientedBoxAccess {
     @Override
-    @Accessor("orientation")
+    @Invoker("getOrientation")
     Quaterniond ccb$getOrientation();
 
     @Override
-    @Accessor("dimensions")
+    @Invoker("getDimensions")
     Vector3d ccb$getDimensions();
 }
