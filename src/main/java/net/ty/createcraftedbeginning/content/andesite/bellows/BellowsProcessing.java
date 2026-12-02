@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.andesite.bellows;
 
+import com.simibubi.create.content.kinetics.belt.BeltBlockEntity;
 import com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
 import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour;
 import com.simibubi.create.content.kinetics.belt.behaviour.TransportedItemStackHandlerBehaviour.TransportedResult;
@@ -322,6 +323,10 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
             converted.add(output);
         }
         handler.handleProcessingOnItem(item, TransportedResult.convertTo(converted));
+        if (handler.blockEntity instanceof BeltBlockEntity) {
+            return HOLD;
+        }
+
         return PASS;
     }
 }

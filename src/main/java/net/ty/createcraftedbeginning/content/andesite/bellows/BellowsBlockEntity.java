@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,6 +16,7 @@ import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -71,11 +73,12 @@ public final class BellowsBlockEntity extends KineticBlockEntity implements Filt
     @Override
     public void destroy() {
         super.destroy();
-        if (level == null || level.isClientSide || !hasInstalledFilter()) {
+        Level world = level;
+        if (world == null || world.isClientSide || !hasInstalledFilter()) {
             return;
         }
 
-        Block.popResource(level, worldPosition, filter.remove());
+        WrenchRemoval.afterBlockRemoval(world, worldPosition, () -> Block.popResource(world, worldPosition, filter.remove()));
     }
 
     @Override
