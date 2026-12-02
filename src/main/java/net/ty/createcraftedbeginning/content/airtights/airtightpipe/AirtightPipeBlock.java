@@ -12,8 +12,8 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -137,7 +137,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             preferredAxis = face.getAxis();
             break;
         }
-        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, Block.getId(state));
+        level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, pos, getId(state));
         BlockState bare = AirtightPipeConnections.update(state.setValue(CASED, false), level, pos, preferredAxis);
         level.setBlockAndUpdate(pos, bare);
         CCBSoundEvents.SHEET_REMOVED.playOnServer(level, pos, 1, 1);

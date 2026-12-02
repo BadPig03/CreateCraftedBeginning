@@ -12,7 +12,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Internal
 public final class AirtightHandheldDrillAnimationState {
-
     private final LerpedFloat speedProgress = LerpedFloat.linear().startWithValue(0);
     private final LerpedFloat rotationAngle = LerpedFloat.angular().startWithValue(0);
 
