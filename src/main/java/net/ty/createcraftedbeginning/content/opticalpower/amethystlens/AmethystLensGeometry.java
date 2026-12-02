@@ -10,6 +10,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.BitSetDiscreteVoxelShape;
+import net.minecraft.world.phys.shapes.DiscreteVoxelShape;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalApertureFrame;
@@ -26,7 +27,7 @@ import java.util.Map;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystLensGeometry {
-    static final double LENS_HALF_THICKNESS = 0.03125;
+    private static final double LENS_HALF_THICKNESS = 0.03125;
     private static final double APERTURE_HALF_SIZE = 0.375;
     private static final double FRAME_HALF_SIZE = 0.5;
     private static final double FRAME_HALF_THICKNESS = 0.125;
@@ -51,7 +52,7 @@ final class AmethystLensGeometry {
         double thickness = FRAME_HALF_THICKNESS;
         VoxelShape frame = Shapes.or(box(-outer, -outer, -thickness, -aperture, outer, thickness), box(aperture, -outer, -thickness, outer, outer, thickness), box(-aperture, -outer, -thickness, aperture, -aperture, thickness), box(-aperture, aperture, -thickness, aperture, outer, thickness));
         physicalShape = Shapes.or(frame, box(-aperture, -aperture, -LENS_HALF_THICKNESS, aperture, aperture, LENS_HALF_THICKNESS));
-        opticalShape = new LensPlaneShape(this, frame);
+        opticalShape = new LensPlaneShape(this, facing.getAxis(), frame);
     }
 
     static AmethystLensGeometry forFacing(Direction facing) {
@@ -96,25 +97,74 @@ final class AmethystLensGeometry {
         private static final double PARALLEL_PLANE_TOLERANCE = 1.0E-12;
 
         private final AmethystLensGeometry geometry;
+        private final Axis depthAxis;
+        private final Vec3 center;
+        private final Map<Axis, DoubleList> coordinates;
         private final List<AABB> frame;
-        private final VoxelShape bounds;
         private final List<AABB> boxes;
 
-        private LensPlaneShape(AmethystLensGeometry geometry, VoxelShape frame) {
-            super(new BitSetDiscreteVoxelShape(1, 1, 1));
-            shape.fill(0, 0, 0);
+        private LensPlaneShape(AmethystLensGeometry geometry, Axis depthAxis, VoxelShape frame) {
+            this(geometry, depthAxis, lensCells(depthAxis), new Vec3(0.5, 0.5, 0.5), List.copyOf(frame.toAabbs()));
+        }
+
+        private LensPlaneShape(AmethystLensGeometry geometry, Axis depthAxis, DiscreteVoxelShape cells, Vec3 center, List<AABB> frame) {
+            super(cells);
             this.geometry = geometry;
-            this.frame = List.copyOf(frame.toAabbs());
-            bounds = Shapes.create(geometry.physicalShape.bounds());
-            List<AABB> parts = new ArrayList<>(this.frame);
+            this.depthAxis = depthAxis;
+            this.center = center;
+            coordinates = Map.of(Axis.X, coordinates(center.x, depthAxis == Axis.X), Axis.Y, coordinates(center.y, depthAxis == Axis.Y), Axis.Z, coordinates(center.z, depthAxis == Axis.Z));
+            this.frame = frame;
+            List<AABB> parts = new ArrayList<>(frame);
             Vec3 diagonal = geometry.horizontal.scale(APERTURE_HALF_SIZE).add(geometry.vertical.scale(APERTURE_HALF_SIZE));
-            parts.add(new AABB(new Vec3(0.5, 0.5, 0.5).subtract(diagonal), new Vec3(0.5, 0.5, 0.5).add(diagonal)));
+            parts.add(new AABB(center.subtract(diagonal), center.add(diagonal)));
             boxes = List.copyOf(parts);
+        }
+
+        private static DiscreteVoxelShape lensCells(Axis depthAxis) {
+            BitSetDiscreteVoxelShape cells = new BitSetDiscreteVoxelShape(3, 3, 3);
+            for (int u = 0; u < 3; u++) {
+                for (int v = 0; v < 3; v++) {
+                    for (int depth = 0; depth < 3; depth++) {
+                        if (u == 1 && v == 1 && depth != 1) {
+                            continue;
+                        }
+
+                        switch (depthAxis) {
+                            case X -> cells.fill(depth, u, v);
+                            case Y -> cells.fill(u, depth, v);
+                            case Z -> cells.fill(u, v, depth);
+                        }
+                    }
+                }
+            }
+            return cells;
+        }
+
+        private static DoubleList coordinates(double center, boolean depth) {
+            if (depth) {
+                return DoubleList.of(center - FRAME_HALF_THICKNESS, center, center, center + FRAME_HALF_THICKNESS);
+            }
+
+            return DoubleList.of(center - FRAME_HALF_SIZE, center - APERTURE_HALF_SIZE, center + APERTURE_HALF_SIZE, center + FRAME_HALF_SIZE);
         }
 
         @Override
         public DoubleList getCoords(Axis axis) {
-            return bounds.getCoords(axis);
+            return coordinates.get(axis);
+        }
+
+        @Override
+        public VoxelShape move(double x, double y, double z) {
+            if (x == 0 && y == 0 && z == 0) {
+                return this;
+            }
+
+            return new LensPlaneShape(geometry, depthAxis, shape, center.add(x, y, z), frame.stream().map(box -> box.move(x, y, z)).toList());
+        }
+
+        @Override
+        public VoxelShape optimize() {
+            return this;
         }
 
         @Override
@@ -141,14 +191,14 @@ final class AmethystLensGeometry {
                 return obstruction;
             }
 
-            Vec3 center = Vec3.atCenterOf(pos);
-            double segmentFraction = center.subtract(start).dot(normal) / denominator;
+            Vec3 planeCenter = center.add(pos.getX(), pos.getY(), pos.getZ());
+            double segmentFraction = planeCenter.subtract(start).dot(normal) / denominator;
             if (segmentFraction <= 0 || segmentFraction > 1) {
                 return obstruction;
             }
 
             Vec3 contact = start.lerp(end, segmentFraction);
-            Vec3 offset = contact.subtract(center);
+            Vec3 offset = contact.subtract(planeCenter);
             if (geometry.isOutsideAperture(offset) || obstruction != null && start.distanceToSqr(obstruction.getLocation()) <= start.distanceToSqr(contact)) {
                 return obstruction;
             }
