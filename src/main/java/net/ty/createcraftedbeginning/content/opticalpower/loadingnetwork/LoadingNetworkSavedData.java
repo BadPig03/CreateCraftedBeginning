@@ -262,15 +262,30 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public void removeLoader(GlobalPos loader) {
-        if (physical.values().removeIf(member -> member.node().loader().equals(loader))) {
+        removeLoaderExcept(loader, null);
+    }
+
+    public void removeLoaderExcept(GlobalPos loader, @Nullable UUID retained) {
+        if (physical.values().removeIf(member -> {
+            Node node = member.node();
+            return node.loader().equals(loader) && !node.loaderId().equals(retained);
+        })) {
             setDirty();
         }
-        Node removed = nodes.remove(loader);
-        UUID pending = detached.remove(loader);
-        if (removed == null && pending == null) {
+        Node node = nodes.get(loader);
+        UUID pending = detached.get(loader);
+        boolean removeNode = node != null && !node.loaderId().equals(retained);
+        boolean removePending = pending != null && !pending.equals(retained);
+        if (!removeNode && !removePending) {
             return;
         }
 
+        if (removeNode) {
+            nodes.remove(loader);
+        }
+        if (removePending) {
+            detached.remove(loader);
+        }
         changed.add(loader);
         setDirty();
     }

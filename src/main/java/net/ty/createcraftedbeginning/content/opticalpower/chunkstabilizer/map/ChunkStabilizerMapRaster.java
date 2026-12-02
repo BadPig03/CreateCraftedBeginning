@@ -144,7 +144,11 @@ final class ChunkStabilizerMapRaster {
     }
 
     private static MapColor terrainColor(int id) {
-        return id > 0 && id <= MAX_MAP_COLOR_ID ? MapColor.byId(id) : MapColor.NONE;
+        if (id <= 0 || id > MAX_MAP_COLOR_ID) {
+            return MapColor.NONE;
+        }
+
+        return MapColor.byId(id);
     }
 
     private static int biomeColor(List<Column> columns, int index, Registry<Biome> biomes, int x, int z, boolean water) {
@@ -182,6 +186,10 @@ final class ChunkStabilizerMapRaster {
                 count++;
             }
         }
-        return count == 0 ? NO_BIOME_COLOR : ARGB32.color(255, red / count, green / count, blue / count);
+        if (count == 0) {
+            return NO_BIOME_COLOR;
+        }
+
+        return ARGB32.color(255, red / count, green / count, blue / count);
     }
 }

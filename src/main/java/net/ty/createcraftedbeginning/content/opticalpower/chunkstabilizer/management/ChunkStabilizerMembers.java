@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.manag
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerNetwork;
@@ -66,10 +67,15 @@ final class ChunkStabilizerMembers {
         return assembled(data, node);
     }
 
-    static @Nullable ChunkStabilizerBlockEntity findLoaded(ServerLevel level, LoadingNetworkSavedData data, Member member) {
+    static @Nullable ChunkStabilizerBlockEntity findLoaded(MinecraftServer server, LoadingNetworkSavedData data, Member member) {
+        if (member.train() || member.moving()) {
+            return null;
+        }
+
         GlobalPos position = member.position();
+        ServerLevel level = server.getLevel(position.dimension());
         BlockPos pos = position.pos();
-        if (member.train() || member.moving() || position.dimension() != level.dimension() || !level.isLoaded(pos)) {
+        if (level == null || !level.isLoaded(pos)) {
             return null;
         }
 

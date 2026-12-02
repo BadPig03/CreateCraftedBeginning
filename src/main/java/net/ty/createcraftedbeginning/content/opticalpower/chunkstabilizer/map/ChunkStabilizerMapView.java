@@ -136,11 +136,19 @@ public final class ChunkStabilizerMapView {
     }
 
     public @Nullable Vec3 point(long nanos) {
-        return assemblyUnavailable ? null : motion.point(nanos);
+        if (assemblyUnavailable) {
+            return null;
+        }
+
+        return motion.point(nanos);
     }
 
     public @Nullable Vec3 origin(long nanos) {
-        return assemblyUnavailable ? null : motion.origin(nanos);
+        if (assemblyUnavailable) {
+            return null;
+        }
+
+        return motion.origin(nanos);
     }
 
     public @Nullable ChunkStabilizerMapSnapshot snapshot() {
@@ -148,7 +156,11 @@ public final class ChunkStabilizerMapView {
     }
 
     public @Nullable ChunkStabilizerLocation location() {
-        return assemblyUnavailable ? null : location;
+        if (assemblyUnavailable) {
+            return null;
+        }
+
+        return location;
     }
 
     private ChunkStabilizerMapSnapshot assemble(ChunkStabilizerLocation location, Map<Long, ChunkStabilizerMapChunk> chunks) {

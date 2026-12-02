@@ -164,15 +164,16 @@ final class ChunkStabilizerTrainTickets {
         Map<UUID, Status> states = new HashMap<>();
         Map<Loader, Gate> gates = new HashMap<>();
         Set<BlockPos> active = new HashSet<>();
+        int tick = server.getTickCount();
         for (BlockPos localPos : layout.loaders()) {
-            Loader key = new Loader(owner, carriage.id, localPos);
             UUID identity = layout.identities().get(localPos);
             if (!enabled || !data.allowsTrain(identity)) {
                 continue;
             }
 
+            Loader key = new Loader(owner, carriage.id, localPos, identity);
             Gate gate = GATES.get(key);
-            if (gate != null && gate.status() == Status.TIMEOUT && identity != null && retries.contains(identity)) {
+            if (gate != null && identity != null && retries.contains(identity) && gate.timedOut(tick)) {
                 gate = null;
             }
             Position position = ChunkStabilizerTrainPositions.locate(server, carriage, layout.direction(), localPos, dimensions);
@@ -190,12 +191,11 @@ final class ChunkStabilizerTrainTickets {
             boolean loaded = level.isLoaded(loaderPos);
             boolean available = present != null && present.isAlive() && !present.leftTickingChunks && loaded;
             if (!loaded) {
-                int tick = server.getTickCount();
                 if (gate == null) {
-                    gate = new Gate(identity, Status.RECOVERING, tick);
+                    gate = new Gate(Status.RECOVERING, tick);
                 }
-                if (gate.status() == Status.RECOVERING && tick - gate.started() >= RECOVERY_TICKS) {
-                    gate = new Gate(identity, Status.TIMEOUT, gate.started());
+                else if (gate.status() == Status.RECOVERING && gate.timedOut(tick)) {
+                    gate = new Gate(Status.TIMEOUT, gate.started());
                 }
                 gates.put(key, gate);
                 if (gate.status() != Status.RECOVERING) {
@@ -223,11 +223,12 @@ final class ChunkStabilizerTrainTickets {
 
     private static void suspendCarriage(MinecraftServer server, UUID owner, Carriage carriage, LoadingNetworkSavedData data, boolean enabled, Set<UUID> retries, Set<Loader> presentGates) {
         if (enabled) {
+            int tick = server.getTickCount();
             for (Entry<Loader, Gate> entry : GATES.entrySet()) {
                 Loader loader = entry.getKey();
                 Gate gate = entry.getValue();
-                UUID identity = gate.identity();
-                if (!loader.train().equals(owner) || loader.carriage() != carriage.id || gate.status() != Status.TIMEOUT || identity != null && retries.contains(identity) || !data.allowsTrain(identity)) {
+                UUID identity = loader.identity();
+                if (!loader.train().equals(owner) || loader.carriage() != carriage.id || !data.allowsTrain(identity) || identity != null && retries.contains(identity) && gate.timedOut(tick)) {
                     continue;
                 }
 
@@ -263,9 +264,13 @@ final class ChunkStabilizerTrainTickets {
         }
     }
 
-    private record Loader(UUID train, int carriage, BlockPos pos) {}
+    private record Loader(UUID train, int carriage, BlockPos pos, @Nullable UUID identity) {}
 
-    private record Gate(@Nullable UUID identity, Status status, int started) {}
+    private record Gate(Status status, int started) {
+        private boolean timedOut(int tick) {
+            return status == Status.TIMEOUT || tick - started >= RECOVERY_TICKS;
+        }
+    }
 
     private record CarriageWork(Map<ServerLevel, LongSet> chunks, Map<UUID, Status> states, Map<Loader, Gate> gates, Set<BlockPos> active) {}
 }

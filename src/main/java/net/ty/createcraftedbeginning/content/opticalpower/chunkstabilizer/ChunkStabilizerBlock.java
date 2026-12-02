@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMenu;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -55,8 +56,14 @@ public final class ChunkStabilizerBlock extends Block implements IBE<ChunkStabil
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level instanceof ServerLevel serverLevel) {
-            ChunkStabilizerTickets.setForced(serverLevel, pos, false);
-            LoadingNetworkSavedData.get(serverLevel).removeLoader(GlobalPos.of(level.dimension(), pos));
+            BlockPos target = pos.immutable();
+            WrenchRemoval.afterBlockRemoval(serverLevel, target, () -> {
+                ChunkStabilizerBlockEntity remaining = serverLevel.isLoaded(target) && serverLevel.getBlockState(target).is(this) && serverLevel.getBlockEntity(target) instanceof ChunkStabilizerBlockEntity loader ? loader : null;
+                if (remaining == null || !remaining.isLoadingActive()) {
+                    ChunkStabilizerTickets.setForced(serverLevel, target, false);
+                }
+                LoadingNetworkSavedData.get(serverLevel).removeLoaderExcept(GlobalPos.of(serverLevel.dimension(), target), remaining == null ? null : remaining.networkNodeId());
+            });
         }
         IBE.onRemove(state, level, pos, newState);
     }
@@ -68,6 +75,11 @@ public final class ChunkStabilizerBlock extends Block implements IBE<ChunkStabil
             withBlockEntityDo(level, context.getClickedPos(), ChunkStabilizerBlockEntity::toggleShowOutline);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

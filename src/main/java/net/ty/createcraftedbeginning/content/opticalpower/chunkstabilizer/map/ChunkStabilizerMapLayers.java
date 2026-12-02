@@ -30,11 +30,6 @@ final class ChunkStabilizerMapLayers {
     }
 
     static @Nullable ChunkStabilizerMapLayer at(ServerLevel level, Vec3 position, @Nullable ChunkStabilizerMapLayer previous) {
-        ResourceKey<Level> dimension = level.dimension();
-        if (dimension != Level.OVERWORLD && dimension != Level.END) {
-            return at(level, position.y, previous);
-        }
-
         BlockPos center = BlockPos.containing(position);
         int x = center.getX();
         int y = center.getY();
@@ -42,6 +37,11 @@ final class ChunkStabilizerMapLayers {
         LevelChunk chunk = level.getChunkSource().getChunkNow(x >> 4, z >> 4);
         if (chunk == null) {
             return null;
+        }
+
+        ResourceKey<Level> dimension = level.dimension();
+        if (dimension != Level.OVERWORLD && dimension != Level.END) {
+            return at(level, position.y, previous);
         }
 
         int minY = level.getMinBuildHeight();
