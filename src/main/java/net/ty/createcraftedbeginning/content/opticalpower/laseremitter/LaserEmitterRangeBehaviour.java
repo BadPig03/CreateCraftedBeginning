@@ -41,7 +41,7 @@ public final class LaserEmitterRangeBehaviour extends ScrollValueBehaviour {
             return;
         }
 
-        value = Mth.clamp(compoundTag.getInt(COMPOUND_KEY_LASER_RANGE), LaserBehaviour.MIN_RANGE, LaserBehaviour.MAX_RANGE);
+        value = Math.clamp(compoundTag.getLong(COMPOUND_KEY_LASER_RANGE), LaserBehaviour.MIN_RANGE, LaserBehaviour.MAX_RANGE);
     }
 
     @Override

@@ -357,9 +357,11 @@ final class LaserBeamMeshCache {
             this.staticWorldPath = staticWorldPath;
             this.candidate = candidate;
             this.previous = previous;
-            if (snapshot != null) {
-                preparation = LaserBeamDisplayMesh.beginPrepare(snapshot);
+            if (snapshot == null) {
+                return;
             }
+
+            preparation = LaserBeamDisplayMesh.beginPrepare(snapshot);
         }
 
         private boolean step() {

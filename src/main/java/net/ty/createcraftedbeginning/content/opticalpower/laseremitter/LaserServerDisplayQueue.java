@@ -21,13 +21,13 @@ import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBea
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserRenderGeometry;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserRenderSnapshot;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserRigidDisplay.Candidate;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserRigidDisplay;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserRigidDisplay.Candidate;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserStaticDependencies;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserTraceObservation;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserDisplayPacket.Mode;
-import net.ty.createcraftedbeginning.platform.SubLevelBridge.RenderSource;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge.RenderSource;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
