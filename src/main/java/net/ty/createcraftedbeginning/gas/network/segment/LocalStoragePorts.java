@@ -81,17 +81,17 @@ final class LocalStoragePorts {
             return new ResolvedStoragePort(contactEntity, owner, member.access(), handler, member.access(), 1, 1, Axis.Y);
         }
 
-        if (count > MAX_COMPARTMENTS || count != 1 && !(storageOwner instanceof GasStoragePortProvider) && !(contactEntity instanceof PortableGasInterfaceBlockEntity)) {
-            return null;
-        }
-
         if (contactEntity instanceof PortableGasInterfaceBlockEntity dock) {
             GasPressureCompartment access = dock.getDockedCompartment(slot);
-            if (access == null || !(access.getCompartmentIdentity() instanceof GasTank inventory)) {
+            if (access == null || !(access.getCompartmentIdentity() instanceof GasPressureCompartment inventory) || !(inventory instanceof GasTank || inventory instanceof CreativeGasReservoir)) {
                 return null;
             }
 
             return new ResolvedStoragePort(contactEntity, storageOwner, inventory, handler, access, 1, 1, Axis.Y);
+        }
+
+        if (count > MAX_COMPARTMENTS || count != 1 && !(storageOwner instanceof GasStoragePortProvider)) {
+            return null;
         }
 
         if (contactEntity instanceof AbstractAirtightTankBlockEntity part) {
@@ -142,8 +142,8 @@ final class LocalStoragePorts {
         if (first != null) {
             count = first.handler.getTanks();
         }
-        else if (GasNetworkChunks.isLoaded(level, pos) && level.getCapability(GasCapabilities.BLOCK, pos, side) instanceof NetworkStorageSlots slots) {
-            count = slots.getTanks();
+        else if (GasNetworkChunks.isLoaded(level, pos) && level.getCapability(GasCapabilities.BLOCK, pos, side) instanceof GasStorageHandler handler && (handler instanceof NetworkStorageSlots || level.getBlockEntity(pos) instanceof PortableGasInterfaceBlockEntity)) {
+            count = handler.getTanks();
         }
         else {
             return List.of();

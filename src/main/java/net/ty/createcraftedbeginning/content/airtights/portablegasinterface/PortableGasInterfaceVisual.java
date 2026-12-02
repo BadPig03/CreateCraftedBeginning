@@ -1,7 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.portablegasinterface;
 
-
-
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
 import dev.engine_room.flywheel.api.visual.TickableVisual;

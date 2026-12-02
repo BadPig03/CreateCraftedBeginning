@@ -32,15 +32,23 @@ public class PortableGasInterfaceRenderer extends SafeBlockEntityRenderer<Portab
 
     static void renderInContraption(MovementContext context, VirtualRenderWorld renderWorld, ContraptionMatrices matrices, MultiBufferSource bufferSource) {
         LerpedFloat connectionAnimation = PortableGasInterfaceMovement.getAnimation(context);
-        boolean lit = connectionAnimation.settled();
+        boolean lit = PortableGasInterfaceMovement.isActorLit(connectionAnimation);
         float extensionProgress = connectionAnimation.getValue(AnimationTickHolder.getPartialTicks());
         PoseStack model = matrices.getModel();
         Consumer<SuperByteBuffer> draw = buffer -> buffer.light(LevelRenderer.getLightColor(renderWorld, context.localPos)).useLevelLight(context.world, matrices.getWorld()).renderInto(matrices.getViewProjection(), bufferSource.getBuffer(RenderType.solid()));
         render(context.state, lit, extensionProgress, model, draw);
     }
 
-    static PartialModel getTopForState() {
-        return CCBPartialModels.PORTABLE_GAS_INTERFACE_TOP;
+    static float middleOffset(float extension) {
+        return extension * 0.5F + 0.375F;
+    }
+
+    static float xRotation(Direction facing) {
+        return switch (facing) {
+            case UP -> 0;
+            case DOWN -> 180;
+            default -> 90;
+        };
     }
 
     static PartialModel getMiddleForState(boolean lit) {
@@ -53,7 +61,7 @@ public class PortableGasInterfaceRenderer extends SafeBlockEntityRenderer<Portab
 
     private static void render(BlockState blockState, boolean lit, float extensionProgress, @Nullable PoseStack poseStack, Consumer<SuperByteBuffer> draw) {
         SuperByteBuffer middle = CachedBuffers.partial(getMiddleForState(lit), blockState);
-        SuperByteBuffer top = CachedBuffers.partial(getTopForState(), blockState);
+        SuperByteBuffer top = CachedBuffers.partial(CCBPartialModels.PORTABLE_GAS_INTERFACE_TOP, blockState);
         if (poseStack != null) {
             middle.transform(poseStack);
             top.transform(poseStack);
@@ -62,7 +70,7 @@ public class PortableGasInterfaceRenderer extends SafeBlockEntityRenderer<Portab
         Direction facing = blockState.getValue(PortableGasInterfaceBlock.FACING);
         rotateToFacing(middle, facing);
         rotateToFacing(top, facing);
-        middle.translate(0, extensionProgress * 0.5 + 0.375, 0);
+        middle.translate(0, middleOffset(extensionProgress), 0);
         top.translate(0, extensionProgress, 0);
 
         draw.accept(middle);
@@ -70,12 +78,7 @@ public class PortableGasInterfaceRenderer extends SafeBlockEntityRenderer<Portab
     }
 
     private static void rotateToFacing(SuperByteBuffer buffer, Direction facing) {
-        float xRotation = switch (facing) {
-            case UP -> 0;
-            case DOWN -> 180;
-            default -> 90;
-        };
-        buffer.center().rotateYDegrees(AngleHelper.horizontalAngle(facing)).rotateXDegrees(xRotation).uncenter();
+        buffer.center().rotateYDegrees(AngleHelper.horizontalAngle(facing)).rotateXDegrees(xRotation(facing)).uncenter();
     }
 
     @Override

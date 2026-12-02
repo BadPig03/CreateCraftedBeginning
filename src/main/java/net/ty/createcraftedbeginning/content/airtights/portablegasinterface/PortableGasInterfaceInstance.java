@@ -10,6 +10,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
@@ -33,20 +34,16 @@ class PortableGasInterfaceInstance {
         this.lit = lit;
 
         Direction facing = blockState.getValue(PortableGasInterfaceBlock.FACING);
-        xRotation = switch (facing) {
-            case UP -> 0;
-            case DOWN -> 180;
-            default -> 90;
-        };
+        xRotation = PortableGasInterfaceRenderer.xRotation(facing);
         yRotation = AngleHelper.horizontalAngle(facing);
 
         middle = instancerProvider.instancer(InstanceTypes.TRANSFORMED, Models.partial(PortableGasInterfaceRenderer.getMiddleForState(lit))).createInstance();
-        top = instancerProvider.instancer(InstanceTypes.TRANSFORMED, Models.partial(PortableGasInterfaceRenderer.getTopForState())).createInstance();
+        top = instancerProvider.instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.PORTABLE_GAS_INTERFACE_TOP)).createInstance();
     }
 
     void beginFrame(float extensionProgress) {
         applyBaseTransform(middle);
-        middle.translate(0, extensionProgress * 0.5 + 0.375, 0);
+        middle.translate(0, PortableGasInterfaceRenderer.middleOffset(extensionProgress), 0);
         middle.setChanged();
 
         applyBaseTransform(top);

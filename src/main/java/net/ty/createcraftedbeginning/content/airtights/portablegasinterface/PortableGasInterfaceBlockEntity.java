@@ -6,9 +6,10 @@ import com.simibubi.create.content.contraptions.actors.psi.PortableStorageInterf
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -24,12 +25,18 @@ import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlockEntity implements ThresholdSwitchObservable {
+    private static final String COMPOUND_KEY_DOCKED_CARRIER = "DockedCarrier";
+    private static final String COMPOUND_KEY_DOCKED_ACTOR = "DockedActor";
+
     private final PortableGasInterfaceDisplay display;
     private PortableGasInterfaceGasHandler capability;
+    private @Nullable UUID clientCarrier;
+    private @Nullable BlockPos dockedActor;
 
     public PortableGasInterfaceBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -43,18 +50,12 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
 
     @Override
     public void startTransferringTo(Contraption contraption, float distance) {
-        if (connectedEntity == contraption.entity || !(contraption.getStorage() instanceof MountedGasStorageAccess mountedStorage)) {
-            return;
-        }
-
-        capability = new PortableGasInterfaceGasHandler(this, mountedStorage.ccb$getGasStorage(), contraption);
-        invalidateCapability();
-        super.startTransferringTo(contraption, distance);
-        connectionChanged();
+        tryDock(contraption, null, distance);
     }
 
     @Override
     protected void stopTransferring() {
+        dockedActor = null;
         capability = createEmptyHandler();
         invalidateCapability();
         super.stopTransferring();
@@ -65,39 +66,43 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
     public void tick() {
         boolean connected = isConnected();
         super.tick();
-        if (connectedEntity != null && connected != isConnected()) {
-            connectionChanged();
+        if (connectedEntity == null || connected == isConnected()) {
+            return;
         }
+
+        connectionChanged();
     }
 
-    private void connectionChanged() {
-        if (level instanceof ServerLevel server) {
-            SegmentGasNetworkRuntime.connectionChanged(server, worldPosition);
+    @Override
+    protected void write(CompoundTag tag, Provider registries, boolean clientPacket) {
+        super.write(tag, registries, clientPacket);
+        if (!clientPacket || connectedEntity == null || dockedActor == null) {
+            return;
         }
+
+        tag.putUUID(COMPOUND_KEY_DOCKED_CARRIER, connectedEntity.getUUID());
+        tag.putLong(COMPOUND_KEY_DOCKED_ACTOR, dockedActor.asLong());
     }
 
-    public @Nullable GasPressureCompartment getDockedCompartment(int slot) {
-        if (slot < 0 || slot >= capability.getTanks()) {
-            return null;
+    @Override
+    protected void read(CompoundTag tag, Provider registries, boolean clientPacket) {
+        super.read(tag, registries, clientPacket);
+        if (!clientPacket) {
+            return;
         }
 
-        return capability.localCompartment(slot);
-    }
-
-    public void transferCommitted(GasStorageHandler session, Object inventory) {
-        if (session instanceof PortableGasInterfaceGasHandler handler) {
-            handler.transferCommitted(inventory);
+        clientCarrier = null;
+        dockedActor = null;
+        if (!tag.hasUUID(COMPOUND_KEY_DOCKED_CARRIER)) {
+            return;
         }
+
+        clientCarrier = tag.getUUID(COMPOUND_KEY_DOCKED_CARRIER);
+        dockedActor = BlockPos.of(tag.getLong(COMPOUND_KEY_DOCKED_ACTOR));
     }
 
     @Override
     protected void invalidateCapability() {
-        invalidateCapabilities();
-    }
-
-    @Override
-    public void invalidate() {
-        super.invalidate();
         invalidateCapabilities();
     }
 
@@ -121,6 +126,76 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
         return display.format(value);
     }
 
+    public @Nullable GasPressureCompartment getDockedCompartment(int slot) {
+        if (slot < 0 || slot >= capability.getTanks()) {
+            return null;
+        }
+
+        return capability.localCompartment(slot);
+    }
+
+    public void transferCommitted(GasStorageHandler session, Object inventory) {
+        if (!(session instanceof PortableGasInterfaceGasHandler handler)) {
+            return;
+        }
+
+        handler.transferCommitted(inventory);
+    }
+
+    boolean isDockedBy(Contraption carrier, BlockPos actor) {
+        AbstractContraptionEntity entity = carrier.entity;
+        if (entity == null || !actor.equals(dockedActor)) {
+            return false;
+        }
+
+        if (level != null && level.isClientSide) {
+            return entity.getUUID().equals(clientCarrier);
+        }
+
+        return connectedEntity == entity;
+    }
+
+    boolean tryDock(Contraption carrier, @Nullable BlockPos actor, float distance) {
+        if (powered || carrier.entity == null || !carrier.entity.isAlive() || !(level instanceof ServerLevel)) {
+            return false;
+        }
+
+        if (connectedEntity != null && connectedEntity.isAlive()) {
+            if (connectedEntity != carrier.entity || actor != null && dockedActor != null && !dockedActor.equals(actor)) {
+                return false;
+            }
+
+            if (actor != null && dockedActor == null) {
+                dockedActor = actor.immutable();
+                sendData();
+            }
+            return true;
+        }
+
+        if (!(carrier.getStorage() instanceof MountedGasStorageAccess storage)) {
+            return false;
+        }
+
+        if (actor != null) {
+            dockedActor = actor.immutable();
+        }
+        else {
+            dockedActor = null;
+        }
+        capability = new PortableGasInterfaceGasHandler(this, storage.ccb$getGasStorage(), carrier);
+        invalidateCapability();
+        super.startTransferringTo(carrier, distance);
+        connectionChanged();
+        return true;
+    }
+
+    void releaseDock() {
+        keepAlive = 0;
+        transferTimer = ANIMATION - 1;
+        stopTransferring();
+        sendData();
+    }
+
     GasStorageHandler getGasCapability() {
         return capability;
     }
@@ -140,10 +215,7 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
         }
 
         if (connectedEntity != null || keepAlive > 0) {
-            keepAlive = 0;
-            stopTransferring();
-            transferTimer = ANIMATION - 1;
-            sendData();
+            releaseDock();
         }
         level.getEntitiesOfClass(AbstractContraptionEntity.class, new AABB(worldPosition).inflate(3)).forEach(AbstractContraptionEntity::refreshPSIs);
     }
@@ -160,16 +232,12 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
         return distance;
     }
 
-    @Nullable Entity getConnectedEntity() {
-        return connectedEntity;
-    }
+    private void connectionChanged() {
+        if (!(level instanceof ServerLevel server)) {
+            return;
+        }
 
-    int getTransferTimer() {
-        return transferTimer;
-    }
-
-    void onGasContentTransferred() {
-        onContentTransferred();
+        SegmentGasNetworkRuntime.connectionChanged(server, worldPosition);
     }
 
     private PortableGasInterfaceGasHandler createEmptyHandler() {

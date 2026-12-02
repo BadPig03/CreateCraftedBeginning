@@ -27,7 +27,7 @@ class PortableGasInterfaceActorVisual extends ActorVisual {
     @Override
     public void beginFrame() {
         LerpedFloat connectionAnimation = PortableGasInterfaceMovement.getAnimation(context);
-        instance.tick(connectionAnimation.settled());
+        instance.tick(PortableGasInterfaceMovement.isActorLit(connectionAnimation));
         instance.beginFrame(connectionAnimation.getValue(AnimationTickHolder.getPartialTicks()));
     }
 

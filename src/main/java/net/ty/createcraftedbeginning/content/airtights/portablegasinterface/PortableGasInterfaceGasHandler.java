@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.portablegasinterface;
 
+import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ServerLevel;
@@ -7,8 +8,8 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageWrapper;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
@@ -35,31 +36,6 @@ final class PortableGasInterfaceGasHandler implements GasStorageHandler {
     @Override
     public GasPressureCompartment getPressureCompartment(int tankIndex) {
         return new PortablePressureCompartment(wrapped.getPressureCompartment(tankIndex), false);
-    }
-
-    @Nullable GasPressureCompartment localCompartment(int slot) {
-        if (!(wrapped instanceof MountedGasStorageWrapper storage) || !canAccessStorage()) {
-            return null;
-        }
-
-        return new PortablePressureCompartment(storage.getTransferCompartment(slot), true);
-    }
-
-    private boolean ownsCargo() {
-        return carrier != null && carrier.entity != null && carrier.entity.isAlive() && carrier.entity.getContraption() == carrier
-            && carrier.entity.level() instanceof ServerLevel server && GasNetworkChunks.isLoaded(server, carrier.entity.blockPosition())
-            && carrier.getStorage() instanceof MountedGasStorageAccess storage && storage.ccb$getGasStorage() == wrapped;
-    }
-
-    void transferCommitted(Object inventory) {
-        if (wrapped instanceof MountedGasStorageWrapper storage) {
-            storage.transferCommitted();
-        }
-
-        if (canAccessStorage() && gasInterface.getLevel() instanceof ServerLevel server) {
-            gasInterface.onGasContentTransferred();
-            SegmentGasNetworkRuntime.portStorageChanged(server, gasInterface.getBlockPos(), inventory);
-        }
     }
 
     @Override
@@ -151,6 +127,36 @@ final class PortableGasInterfaceGasHandler implements GasStorageHandler {
         return wrapped.getTankPressureModel(tankIndex);
     }
 
+    @Nullable GasPressureCompartment localCompartment(int slot) {
+        if (!(wrapped instanceof MountedGasStorageWrapper storage) || !canAccessStorage()) {
+            return null;
+        }
+
+        return new PortablePressureCompartment(storage.getTransferCompartment(slot), true);
+    }
+
+    void transferCommitted(Object inventory) {
+        if (wrapped instanceof MountedGasStorageWrapper storage) {
+            storage.transferCommitted();
+        }
+
+        if (!canAccessStorage() || !(gasInterface.getLevel() instanceof ServerLevel server)) {
+            return;
+        }
+
+        gasInterface.onContentTransferred();
+        SegmentGasNetworkRuntime.portStorageChanged(server, gasInterface.getBlockPos(), inventory);
+    }
+
+    private boolean ownsCargo() {
+        if (carrier == null) {
+            return false;
+        }
+
+        AbstractContraptionEntity entity = carrier.entity;
+        return entity != null && entity.isAlive() && entity.getContraption() == carrier && entity.level() instanceof ServerLevel server && GasNetworkChunks.isLoaded(server, entity.blockPosition()) && carrier.getStorage() instanceof MountedGasStorageAccess storage && storage.ccb$getGasStorage() == wrapped;
+    }
+
     private boolean canAccessStorage() {
         return !gasInterface.isRemoved() && gasInterface.getLevel() instanceof ServerLevel server && GasNetworkChunks.isLoaded(server, gasInterface.getBlockPos())
             && ownsCargo() && gasInterface.canAccessGasStorage(this);
@@ -161,10 +167,12 @@ final class PortableGasInterfaceGasHandler implements GasStorageHandler {
             return;
         }
 
-        gasInterface.onGasContentTransferred();
-        if (gasInterface.getLevel() instanceof ServerLevel server) {
-            SegmentGasNetworkRuntime.connectionChanged(server, gasInterface.getBlockPos());
+        gasInterface.onContentTransferred();
+        if (!(gasInterface.getLevel() instanceof ServerLevel server)) {
+            return;
         }
+
+        SegmentGasNetworkRuntime.connectionChanged(server, gasInterface.getBlockPos());
     }
 
     private final class PortablePressureCompartment extends GasPressureCompartmentView {
@@ -247,5 +255,4 @@ final class PortableGasInterfaceGasHandler implements GasStorageHandler {
             return restoredAmount;
         }
     }
-
 }

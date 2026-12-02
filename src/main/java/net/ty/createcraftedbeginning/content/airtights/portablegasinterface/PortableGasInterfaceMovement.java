@@ -8,8 +8,8 @@ import com.simibubi.create.content.trains.entity.CarriageContraption;
 import com.simibubi.create.foundation.virtualWorld.VirtualRenderWorld;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
 import dev.engine_room.flywheel.api.visualization.VisualizationManager;
-import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.createmod.catnip.animation.LerpedFloat;
+import net.createmod.catnip.animation.LerpedFloat.Chaser;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.catnip.nbt.NBTHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -33,28 +33,13 @@ import java.util.Optional;
 @MethodsReturnNonnullByDefault
 public class PortableGasInterfaceMovement extends PortableStorageInterfaceMovement {
     private static final String COMPOUND_KEY_WORKING_POSITION = "WorkingPosition";
-    private static final String COMPOUND_KEY_CLIENT_PREVIOUS_POSITION = "ClientPreviousPosition";
+    private static final double ACTIVE_OFFSET_BLOCKS = 1.85;
+    private static final double MAX_CARRIAGE_SPEED = 0.25;
+    private static final int HEARTBEAT_TICKS = 2;
+    private static final float EXTENSION_PER_TICK = 0.25F;
 
-    public static LerpedFloat getAnimation(MovementContext context) {
-        if (context.temporaryData instanceof LerpedFloat connectionAnimation) {
-            return connectionAnimation;
-        }
-
-        LerpedFloat connectionAnimation = LerpedFloat.linear();
-        context.temporaryData = connectionAnimation;
-        return connectionAnimation;
-    }
-
-    private static @Nullable PortableGasInterfaceBlockEntity findStationaryInterface(Level level, BlockPos searchPos, BlockState movingState, Direction facing) {
-        for (int interfaceOffset = 0; interfaceOffset < 2; interfaceOffset++) {
-            PortableGasInterfaceBlockEntity stationary = getStationaryInterfaceAt(level, searchPos.relative(facing, interfaceOffset), movingState, facing);
-            if (stationary == null) {
-                continue;
-            }
-
-            return stationary;
-        }
-        return null;
+    static boolean isActorLit(LerpedFloat animation) {
+        return animation.getChaseTarget() > 0 && animation.settled();
     }
 
     private static @Nullable PortableGasInterfaceBlockEntity getStationaryInterfaceAt(Level level, BlockPos interfacePos, BlockState movingState, Direction facing) {
@@ -66,7 +51,7 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
             return null;
         }
 
-        BlockState stationaryState = level.getBlockState(interfacePos);
+        BlockState stationaryState = stationary.getBlockState();
         if (stationaryState.getBlock() != movingState.getBlock() || stationaryState.getValue(PortableGasInterfaceBlock.FACING) != facing.getOpposite()) {
             return null;
         }
@@ -98,25 +83,39 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
         return context.position.closerThan(targetPosition, targetPosition.distanceTo(nextPosition));
     }
 
-    private static void updateClientConnection(MovementContext context, BlockPos movingPos, PortableGasInterfaceBlockEntity stationary) {
-        context.data.put(COMPOUND_KEY_CLIENT_PREVIOUS_POSITION, NbtUtils.writeBlockPos(movingPos));
-        boolean shouldAnimateConnection = context.contraption instanceof CarriageContraption || context.contraption.entity.isStalled() || context.motion.lengthSqr() == 0;
-        if (!shouldAnimateConnection) {
-            return;
+    private static boolean updateDock(MovementContext context, PortableGasInterfaceBlockEntity dock, Direction facing) {
+        if (context.world.isClientSide) {
+            if (!dock.isDockedBy(context.contraption, context.localPos)) {
+                return false;
+            }
+
+            getAnimation(context).chase(dock.getDistance() * 0.5F, EXTENSION_PER_TICK, Chaser.LINEAR);
+            return true;
         }
 
-        getAnimation(context).chase(stationary.getDistance() / 2, 0.25F, Chaser.LINEAR);
-    }
+        Vec3 center = Vec3.atCenterOf(dock.getBlockPos());
+        if (!dock.isDockedBy(context.contraption, context.localPos)) {
+            Vec3 offset = VecHelper.project(center.subtract(context.position), Vec3.atLowerCornerOf(facing.getNormal()));
+            if (!dock.tryDock(context.contraption, context.localPos, (float) (offset.length() + ACTIVE_OFFSET_BLOCKS - 1))) {
+                return false;
+            }
+        }
 
-    private static void startTransfer(MovementContext context, PortableGasInterfaceBlockEntity stationary, Direction facing) {
-        Vec3 connectionOffset = VecHelper.getCenterOf(stationary.getBlockPos()).subtract(context.position);
-        Vec3 projectedOffset = VecHelper.project(connectionOffset, Vec3.atLowerCornerOf(facing.getNormal()));
-        stationary.startTransferringTo(context.contraption, (float) (projectedOffset.length() + 1.85F - 1));
+        dock.keepAlive = HEARTBEAT_TICKS;
+        if (!dock.isTransferring()) {
+            context.stall = false;
+            return true;
+        }
+
+        if (shouldStall(context, center, context.contraption instanceof CarriageContraption)) {
+            context.stall = true;
+        }
+        return true;
     }
 
     @Override
     public Vec3 getActiveAreaOffset(MovementContext context) {
-        return Vec3.atLowerCornerOf(context.state.getValue(PortableGasInterfaceBlock.FACING).getNormal()).scale(1.85);
+        return Vec3.atLowerCornerOf(context.state.getValue(PortableGasInterfaceBlock.FACING).getNormal()).scale(ACTIVE_OFFSET_BLOCKS);
     }
 
     @Nullable
@@ -137,11 +136,7 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
 
     @Override
     public void visitNewPosition(MovementContext context, BlockPos pos) {
-        if (context.contraption instanceof CarriageContraption && context.motion.length() > 0.25F || findInterface(context, pos)) {
-            return;
-        }
-
-        context.data.remove(COMPOUND_KEY_WORKING_POSITION);
+        findInterface(context, pos);
     }
 
     @Override
@@ -150,95 +145,71 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
             getAnimation(context).tickChaser();
         }
 
-        boolean isOnCarriage = context.contraption instanceof CarriageContraption;
-        if (isOnCarriage && context.motion.length() > 0.25F) {
-            return;
-        }
-
-        if (context.world.isClientSide) {
-            tickClient(context);
-            return;
-        }
-
-        tickServer(context, isOnCarriage);
+        findInterface(context, BlockPos.containing(context.position));
     }
 
     @Override
     protected boolean findInterface(MovementContext context, BlockPos pos) {
-        if (context.contraption instanceof CarriageContraption contraption && !contraption.notInPortal()) {
-            return false;
-        }
-
-        Optional<Direction> facing = getValidFacing(context);
-        if (facing.isEmpty()) {
+        if (context.contraption instanceof CarriageContraption carriage && (!carriage.notInPortal() || context.motion.lengthSqr() > MAX_CARRIAGE_SPEED * MAX_CARRIAGE_SPEED)) {
             reset(context);
             return false;
         }
 
-        Direction currentFacing = facing.get();
-        PortableGasInterfaceBlockEntity stationary = findStationaryInterface(context.world, pos, context.state, currentFacing);
-        if (stationary == null || stationary.isPowered()) {
+        Optional<Direction> validFacing = getValidFacing(context);
+        if (validFacing.isEmpty()) {
+            reset(context);
             return false;
         }
 
-        context.data.put(COMPOUND_KEY_WORKING_POSITION, NbtUtils.writeBlockPos(stationary.getBlockPos()));
-        if (context.world.isClientSide) {
-            updateClientConnection(context, pos, stationary);
+        Direction facing = validFacing.get();
+        BlockPos far = pos.relative(facing);
+        if (context.data.contains(COMPOUND_KEY_WORKING_POSITION)) {
+            BlockPos previous = NBTHelper.readBlockPos(context.data, COMPOUND_KEY_WORKING_POSITION);
+            if (previous.equals(pos) || previous.equals(far)) {
+                PortableGasInterfaceBlockEntity dock = getStationaryInterfaceAt(context.world, previous, context.state, facing);
+                if (dock != null && updateDock(context, dock, facing)) {
+                    return true;
+                }
+            }
+
+            reset(context);
+        }
+
+        for (int offset = 0; offset < 2; offset++) {
+            BlockPos candidate = pos.relative(facing, offset);
+            PortableGasInterfaceBlockEntity dock = getStationaryInterfaceAt(context.world, candidate, context.state, facing);
+            if (dock == null || !updateDock(context, dock, facing)) {
+                continue;
+            }
+
+            context.data.put(COMPOUND_KEY_WORKING_POSITION, NbtUtils.writeBlockPos(candidate));
             return true;
         }
 
-        startTransfer(context, stationary, currentFacing);
-        return true;
+        reset(context);
+        return false;
+    }
+
+    @Override
+    public void stopMoving(MovementContext context) {
+        reset(context);
     }
 
     @Override
     public void reset(MovementContext context) {
-        context.data.remove(COMPOUND_KEY_CLIENT_PREVIOUS_POSITION);
+        if (context.world instanceof ServerLevel server && context.data.contains(COMPOUND_KEY_WORKING_POSITION)) {
+            BlockPos pos = NBTHelper.readBlockPos(context.data, COMPOUND_KEY_WORKING_POSITION);
+            if (GasNetworkChunks.isLoaded(server, pos) && server.getBlockEntity(pos) instanceof PortableGasInterfaceBlockEntity dock && dock.isDockedBy(context.contraption, context.localPos)) {
+                dock.releaseDock();
+            }
+        }
+
         context.data.remove(COMPOUND_KEY_WORKING_POSITION);
         context.stall = false;
-        getAnimation(context).chase(0, 0.25F, Chaser.LINEAR);
-    }
-
-    private void tickClient(MovementContext context) {
-        if (findInterface(context, BlockPos.containing(context.position))) {
+        if (!context.world.isClientSide) {
             return;
         }
 
-        reset(context);
-    }
-
-    private void tickServer(MovementContext context, boolean isOnCarriage) {
-        if (!context.data.contains(COMPOUND_KEY_WORKING_POSITION)) {
-            if (context.stall) {
-                cancelStall(context);
-            }
-            return;
-        }
-
-        BlockPos stationaryPos = NBTHelper.readBlockPos(context.data, COMPOUND_KEY_WORKING_POSITION);
-        if (shouldStall(context, VecHelper.getCenterOf(stationaryPos), isOnCarriage)) {
-            context.stall = true;
-        }
-        Optional<Direction> facing = getValidFacing(context);
-        if (facing.isEmpty()) {
-            reset(context);
-            return;
-        }
-
-        PortableGasInterfaceBlockEntity stationary = getStationaryInterfaceAt(context.world, stationaryPos, context.state, facing.get());
-        if (stationary == null) {
-            reset(context);
-            return;
-        }
-
-        if (stationary.getConnectedEntity() == null) {
-            stationary.startTransferringTo(context.contraption, stationary.getDistance());
-        }
-        stationary.keepAlive = 2;
-        if (!context.stall || stationary.getTransferTimer() > PortableGasInterfaceBlockEntity.ANIMATION) {
-            return;
-        }
-
-        context.stall = false;
+        getAnimation(context).chase(0, EXTENSION_PER_TICK, Chaser.LINEAR);
     }
 }
