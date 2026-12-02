@@ -63,21 +63,21 @@ public final class RegulatedGasTransport extends GasTransportBehaviour {
         return direction.getAxis() == state.getValue(BlockStateProperties.FACING).getAxis();
     }
 
-    public long remainingFlow(long now, long limit) {
+    long remainingFlow(long now, long limit) {
         long used = flowTick == now ? usedFlow : 0;
         return Math.max(0, limit - used);
     }
 
-    public void recordFlow(long now, long amount) {
+    void recordFlow(long now, long amount) {
         usedFlow = (flowTick == now ? usedFlow : 0) + amount;
         flowTick = now;
     }
 
-    public void release(ServerLevel level, GasStack gas, long sourcePressurePa) {
+    void release(ServerLevel level, GasStack gas, long sourcePressurePa) {
         BlockPos pos = getPos();
         long exhaustPressurePa = Math.max(sourcePressurePa, AtmosphereStateResolver.resolvePressurePa(level, pos));
         GasReleaseRequest request = GasReleaseRequest.radial(gas, pos, GasReleaseCause.ATMOSPHERIC_OUTLET, exhaustPressurePa);
-        GasReleaseService.release(level, request, exhaust, GasFlowForces::reliefOutline);
         blockEntity.setChanged();
+        GasReleaseService.release(level, request, exhaust, GasFlowForces::reliefOutline);
     }
 }
