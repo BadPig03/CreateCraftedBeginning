@@ -3,11 +3,16 @@ package net.ty.createcraftedbeginning.content.opticalpower.experiencecrystal;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
+import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.AmethystClusterBlock;
 import net.minecraft.world.level.block.Blocks;
@@ -29,6 +34,7 @@ public final class ExperienceCrystalBlock extends AmethystClusterBlock {
     public static final int MEDIUM_STAGE = 1;
     public static final int LARGE_STAGE = 2;
     public static final int MATURE_STAGE = 3;
+    private static final int SUPPORT_RECHECK_DELAY = 20;
 
     private final int stage;
 
@@ -87,6 +93,21 @@ public final class ExperienceCrystalBlock extends AmethystClusterBlock {
         return level.setBlockAndUpdate(pos, next.setValue(FACING, facing).setValue(WATERLOGGED, waterlogged));
     }
 
+    private static boolean isSupportUnloaded(LevelReader level, BlockPos support) {
+        return level instanceof Level world && !world.isOutsideBuildHeight(support) && !world.isLoaded(support);
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        BlockState placement = super.getStateForPlacement(context);
+        if (placement == null) {
+            return null;
+        }
+
+        BlockItemStateProperties properties = context.getItemInHand().getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
+        return properties.apply(placement);
+    }
+
     @Override
     public void playerDestroy(Level level, Player player, BlockPos pos, BlockState state, @Nullable BlockEntity blockEntity, ItemStack tool) {
         super.playerDestroy(level, player, pos, state, blockEntity, tool);
@@ -104,7 +125,36 @@ public final class ExperienceCrystalBlock extends AmethystClusterBlock {
 
     @Override
     protected boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
-        return level.getBlockState(pos.relative(state.getValue(FACING).getOpposite())).is(Blocks.SCULK);
+        BlockPos support = pos.relative(state.getValue(FACING).getOpposite());
+        return !isSupportUnloaded(level, support) && level.getBlockState(support).is(Blocks.SCULK);
+    }
+
+    @Override
+    protected BlockState updateShape(BlockState state, Direction direction, BlockState neighborState, LevelAccessor level, BlockPos pos, BlockPos neighborPos) {
+        if (direction != state.getValue(FACING).getOpposite() || !isSupportUnloaded(level, neighborPos)) {
+            return super.updateShape(state, direction, neighborState, level, pos, neighborPos);
+        }
+
+        if (state.getValue(WATERLOGGED)) {
+            level.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(level));
+        }
+        level.scheduleTick(pos, this, SUPPORT_RECHECK_DELAY);
+        return state;
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        BlockPos support = pos.relative(state.getValue(FACING).getOpposite());
+        if (isSupportUnloaded(level, support)) {
+            level.scheduleTick(pos, this, SUPPORT_RECHECK_DELAY);
+            return;
+        }
+
+        if (level.getBlockState(support).is(Blocks.SCULK)) {
+            return;
+        }
+
+        level.destroyBlock(pos, true);
     }
 
     public boolean isMature() {
