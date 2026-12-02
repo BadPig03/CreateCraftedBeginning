@@ -976,6 +976,7 @@ public final class LaserBeamSurfaces {
                     vertices += LaserBeamContours.submittedVertices(List.of(output.get(index++)));
                     return false;
                 }
+
                 if (vertices > LaserBeamContours.MAX_VERTICES) {
                     fail(SurfaceReason.VERTEX_LIMIT);
                     return false;

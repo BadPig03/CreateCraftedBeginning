@@ -132,6 +132,7 @@ public final class LaserBeamDisplayMesh {
                 shellWork = LaserBeamShells.begin(input.context(), base.faces(), new Budget(base.remainingBudget()), previous == null ? null : previous.shells, cache.shells);
                 return false;
             }
+
             if (!work.step()) {
                 return false;
             }

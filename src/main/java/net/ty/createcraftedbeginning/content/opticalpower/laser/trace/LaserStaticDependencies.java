@@ -80,9 +80,11 @@ public record LaserStaticDependencies(List<Sample> blocks, List<BlockPos> loaded
                 loadingKeys.add(pos.asLong());
             }
             for (Sample sample : samples) {
-                if (loadingKeys.add(sample.pos().asLong())) {
-                    completeLoading.add(sample.pos());
+                if (!loadingKeys.add(sample.pos().asLong())) {
+                    continue;
                 }
+
+                completeLoading.add(sample.pos());
             }
             loaded = List.copyOf(completeLoading);
         }

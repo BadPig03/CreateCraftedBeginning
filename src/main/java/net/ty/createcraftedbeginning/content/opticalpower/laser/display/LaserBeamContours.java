@@ -184,6 +184,7 @@ public final class LaserBeamContours {
                     boundaryWork = new MergeBoundaryWork(group, budget);
                     return false;
                 }
+
                 if (!work.step()) {
                     return false;
                 }

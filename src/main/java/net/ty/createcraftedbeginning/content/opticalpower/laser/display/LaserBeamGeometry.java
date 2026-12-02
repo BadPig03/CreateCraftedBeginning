@@ -1,18 +1,12 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laser.display;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.BeamPropagation.Segment;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.OpticalPlane;
 import org.jetbrains.annotations.ApiStatus.Internal;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Function;
 
 @Internal
 @ParametersAreNonnullByDefault
@@ -20,104 +14,7 @@ import java.util.function.Function;
 public final class LaserBeamGeometry {
     public static final double TERMINAL_FADE_LENGTH = 1;
 
-    private static final double PARALLEL_TOLERANCE = 1.0E-8;
-    private static final double GRAZING_COSINE = 0.05;
-    private static final double MAX_JOINT_EXTENSION = 0.25;
-    private static final double SEGMENT_JOINT_FRACTION = 0.4;
-    private static final double EMISSION_OFFSET = 9.765625E-4;
-    private static final double RANGE_END_TOLERANCE = 1.0E-7;
-
     private LaserBeamGeometry() {
-    }
-
-    public static List<Section> createSections(List<Segment> segments, Vec3[] initialOffsets, boolean emitting, double referenceWidth, Function<Segment, @Nullable OpticalPlane> findPlane) {
-        if (segments.isEmpty()) {
-            return List.of();
-        }
-
-        Segment first = segments.getFirst();
-        BeamFrame firstFrame = first.start().frame();
-        Vec3 firstDirection = firstFrame.direction();
-        Vec3 emissionStart = firstFrame.origin();
-        if (emitting) {
-            emissionStart = emissionStart.add(firstDirection.scale(Math.min(EMISSION_OFFSET, first.length() * 0.25)));
-        }
-
-        Vec3[] offsets = initialOffsets.clone();
-        List<Vec3> starts = new ArrayList<>();
-        for (Vec3 offset : offsets) {
-            starts.add(emissionStart.add(offset));
-        }
-        starts = List.copyOf(starts);
-        List<Section> sections = new ArrayList<>();
-        int segmentCount = segments.size();
-        for (int index = 0; index < segmentCount; index++) {
-            Segment segment = segments.get(index);
-            BeamFrame frame = segment.start().frame();
-            Vec3 direction = frame.direction();
-            double length = segment.length();
-            OpticalPlane plane = findPlane.apply(segment);
-            Vec3 center = frame.origin().add(direction.scale(length));
-            Vec3[] jointOffsets = offsets.clone();
-            double grazingScale;
-            Vec3 normal = Vec3.ZERO;
-            if (plane != null) {
-                center = plane.point();
-                normal = plane.normal();
-                double denominator = direction.dot(normal);
-                double incidence = Math.abs(denominator);
-                double grazing = Mth.clamp(incidence / GRAZING_COSINE, 0, 1);
-                grazingScale = grazing * grazing * (3 - 2 * grazing);
-                double extensionLimit = Math.min(Math.min(MAX_JOINT_EXTENSION, 4 * referenceWidth), length * SEGMENT_JOINT_FRACTION);
-                extensionLimit = Math.min(extensionLimit, Math.max(0, segment.remainingRange() - length));
-                Vec3 outgoing = direction;
-                if (index + 1 < segmentCount) {
-                    Segment next = segments.get(index + 1);
-                    extensionLimit = Math.min(extensionLimit, next.length() * SEGMENT_JOINT_FRACTION);
-                    outgoing = next.start().frame().direction();
-                }
-
-                double scale = 1;
-                for (int corner = 0; corner < offsets.length; corner++) {
-                    Vec3 offset = offsets[corner];
-                    Vec3 cut = Vec3.ZERO;
-                    if (incidence > PARALLEL_TOLERANCE) {
-                        cut = offset.subtract(direction.scale(offset.dot(normal) / denominator));
-                    }
-
-                    jointOffsets[corner] = cut;
-                    double extension = Math.max(Math.abs(cut.dot(direction)), Math.abs(cut.dot(outgoing)));
-                    if (!(extension > extensionLimit)) {
-                        continue;
-                    }
-
-                    scale = Math.min(scale, extensionLimit / extension);
-                }
-                scale = Math.clamp(scale, 0, 1) * grazingScale;
-                for (int corner = 0; corner < offsets.length; corner++) {
-                    jointOffsets[corner] = jointOffsets[corner].scale(scale);
-                }
-            }
-
-            List<Vec3> ends = new ArrayList<>();
-            for (Vec3 offset : jointOffsets) {
-                ends.add(center.add(offset));
-            }
-            List<Vec3> joint = List.copyOf(ends);
-            boolean fadesAtEnd = index == segmentCount - 1 && plane == null && segment.hit() == null && Math.abs(length - segment.remainingRange()) <= RANGE_END_TOLERANCE;
-            sections.add(new Section(starts, joint, fadesAtEnd));
-            starts = joint;
-            if (plane == null || index + 1 == segmentCount) {
-                continue;
-            }
-
-            for (int corner = 0; corner < offsets.length; corner++) {
-                Vec3 jointOffset = jointOffsets[corner];
-                Vec3 offset = jointOffset.subtract(direction.scale(jointOffset.dot(direction)));
-                offsets[corner] = offset.subtract(normal.scale(2 * offset.dot(normal)));
-            }
-        }
-        return List.copyOf(sections);
     }
 
     public record Section(List<Vec3> starts, List<Vec3> ends, boolean fadesAtEnd, boolean variableWidth) {
@@ -126,6 +23,7 @@ public final class LaserBeamGeometry {
         private static final double RELATIVE_EPSILON = 1.0E-5;
         private static final double EDGE_DIVISOR = 128;
         private static final double EDGE_EPSILONS = 32;
+        private static final double MAX_JOINT_EXTENSION = 0.25;
         private static final double CONTACT_FRACTION = 0.45;
         private static final double CONTACT_CLEARANCE = 0.05;
         private static final double TAPER_WIDTH_RATIO = 16;
@@ -406,9 +304,11 @@ public final class LaserBeamGeometry {
                 else if (variableWidth) {
                     List<Vec3> compact = new ArrayList<>();
                     for (Vec3 point : side) {
-                        if (compact.isEmpty() || compact.getLast().distanceTo(point) > epsilon) {
-                            compact.add(point);
+                        if (!compact.isEmpty() && !(compact.getLast().distanceTo(point) > epsilon)) {
+                            continue;
                         }
+
+                        compact.add(point);
                     }
                     if (compact.size() > 1 && compact.getFirst().distanceTo(compact.getLast()) <= epsilon) {
                         compact.removeLast();

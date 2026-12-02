@@ -2,9 +2,9 @@ package net.ty.createcraftedbeginning.content.opticalpower.laser.exposure;
 
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
-import net.minecraft.core.Direction;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -15,8 +15,8 @@ import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamState;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalSurfaceLight.Qualification;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamContact.Density;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamContact.Patch;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamTerminal.Face;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamTerminal;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamTerminal.Face;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -27,8 +27,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map.Entry;
 import java.util.Map;
+import java.util.Map.Entry;
 
 @Internal
 @ParametersAreNonnullByDefault

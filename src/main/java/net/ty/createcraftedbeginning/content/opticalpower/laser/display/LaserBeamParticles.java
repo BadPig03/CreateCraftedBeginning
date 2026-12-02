@@ -1,12 +1,9 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laser.display;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamGeometry.Section;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamMesh.DrawSection;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamMesh.SamplingDomain;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamParticleIndex.FrameWork;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamParticleIndex.IndexWork;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.display.LaserBeamParticleIndex.ShellCrossing;
@@ -33,134 +30,14 @@ public final class LaserBeamParticles {
     private static final double SPACING = 0.25;
     private static final double EMISSION_PERIOD_TICKS = 100;
     private static final double FADE_DISTANCE = 0.25;
-    private static final int MAX_PARTICLES = 32;
     private static final int MAX_ALPHA = 180;
     private static final double MIN_NORMAL_LENGTH_SQR = 0.5;
     private static final double LANE_MARGIN = 0.15;
     private static final double LANE_SPAN = 0.7;
     private static final double MIN_HALF_SIZE = 0.009;
     private static final double HALF_SIZE_VARIATION = 0.007;
-    private static final double CROSS_SECTION_SIZE_FRACTION = 0.08;
 
     private LaserBeamParticles() {
-    }
-
-    public static List<GlowPoint> sample(List<Section> sections, double ticks, long seed, int stride) {
-        if (sections.isEmpty() || stride <= 0) {
-            return List.of();
-        }
-
-        List<ParticleSection> frames = new ArrayList<>();
-        double totalLength = 0;
-        for (Section section : sections) {
-            List<Vec3> starts = section.starts();
-            List<Vec3> ends = section.ends();
-            Vec3 startCenter = Section.center(starts);
-            Vec3 endCenter = Section.center(ends);
-            double length = startCenter.distanceTo(endCenter);
-            if (length < LaserBeamParticleIndex.MIN_GEOMETRY_LENGTH) {
-                continue;
-            }
-
-            frames.add(new ParticleSection(section, startCenter, endCenter, length));
-            totalLength += length;
-        }
-
-        int maxCandidates = (int) Math.ceil(totalLength * MAX_PARTICLES);
-        RandomSource random = RandomSource.create(seed);
-        double cycle = ticks / EMISSION_PERIOD_TICKS + random.nextDouble();
-        long generation = (long) Math.floor(cycle);
-        int slot = Math.floorMod(generation, stride);
-        double phaseDistance = (cycle - generation) * SPACING;
-        if (phaseDistance + slot * SPACING < (double) 0) {
-            slot += (int) Math.ceil(((double) 0 - phaseDistance - slot * SPACING) / (stride * SPACING)) * stride;
-        }
-
-        double distance = phaseDistance + slot * SPACING;
-        double sectionStart = 0;
-        int candidates = 0;
-        List<GlowPoint> points = new ArrayList<>();
-        for (ParticleSection frame : frames) {
-            Section section = frame.geometry();
-            List<Vec3> starts = section.starts();
-            List<Vec3> ends = section.ends();
-            Vec3 start = starts.getFirst();
-            Vec3 end = ends.getFirst();
-            Vec3 startU = starts.get(1).subtract(start);
-            Vec3 startV = starts.get(3).subtract(start);
-            Vec3 endU = ends.get(1).subtract(end);
-            Vec3 endV = ends.get(3).subtract(end);
-            Vec3 startCenter = frame.startCenter();
-            Vec3 endCenter = frame.endCenter();
-            double length = frame.length();
-            boolean fadesAtEnd = section.fadesAtEnd();
-            double terminalFadeLength = Math.min(LaserBeamGeometry.TERMINAL_FADE_LENGTH, length);
-            Vec3 startNormal = startU.cross(startV).normalize();
-            Vec3 endNormal = endU.cross(endV).normalize();
-            Vec3 direction = endCenter.subtract(startCenter).scale(1 / length);
-            if (startNormal.lengthSqr() < MIN_NORMAL_LENGTH_SQR) {
-                startNormal = direction;
-            }
-
-            if (endNormal.lengthSqr() < MIN_NORMAL_LENGTH_SQR) {
-                endNormal = direction;
-            }
-
-            double sectionEnd = sectionStart + length;
-            while (distance < sectionEnd && candidates < maxCandidates) {
-                double progress = Mth.clamp((distance - sectionStart) / length, 0, 1);
-                long identity = generation - slot;
-                slot += stride;
-                distance = phaseDistance + slot * SPACING;
-                candidates++;
-                random.setSeed(seed ^ identity * 0x9E3779B97F4A7C15L);
-                double u = LANE_MARGIN + random.nextDouble() * LANE_SPAN;
-                double v = LANE_MARGIN + random.nextDouble() * LANE_SPAN;
-                double nominalSize = MIN_HALF_SIZE + random.nextDouble() * HALF_SIZE_VARIATION;
-                double minU = SamplingDomain.FULL.minU();
-                double minV = SamplingDomain.FULL.minV();
-                double maxU = SamplingDomain.FULL.maxU();
-                double maxV = SamplingDomain.FULL.maxV();
-                if (u < minU || u >= maxU || v < minV || v >= maxV) {
-                    continue;
-                }
-
-                u = (u - minU) / (maxU - minU);
-                v = (v - minV) / (maxV - minV);
-                Vec3 acrossU = startU.lerp(endU, progress);
-                Vec3 acrossV = startV.lerp(endV, progress);
-                Vec3 position = start.lerp(end, progress).add(acrossU.scale(u)).add(acrossV.scale(v));
-                double clearance = Math.min(Math.abs(position.subtract(start).dot(startNormal)), Math.abs(position.subtract(end).dot(endNormal)));
-                double lengthU = acrossU.length();
-                double lengthV = acrossV.length();
-                double edgeLength = Math.max(lengthU, lengthV);
-                if (edgeLength < LaserBeamParticleIndex.MIN_GEOMETRY_LENGTH) {
-                    continue;
-                }
-
-                double halfSize = Math.min(nominalSize, Math.min(lengthU / (maxU - minU), lengthV / (maxV - minV)) * CROSS_SECTION_SIZE_FRACTION);
-                halfSize = Math.min(halfSize, clearance * LaserBeamParticleIndex.PLANE_CLEARANCE_SIZE_FRACTION);
-                double fade = Mth.clamp(clearance / FADE_DISTANCE, 0, 1);
-                double terminalFade = 1;
-                if (fadesAtEnd) {
-                    terminalFade = Mth.clamp((1 - progress) * length / terminalFadeLength, 0, 1);
-                }
-
-                int alpha = (int) Math.round(MAX_ALPHA * fade * fade * (3 - 2 * fade) * halfSize / nominalSize * terminalFade);
-                if (alpha <= 0 || halfSize <= 0) {
-                    continue;
-                }
-
-                points.add(new GlowPoint(position, halfSize, alpha));
-            }
-
-            sectionStart = sectionEnd;
-            if (candidates >= maxCandidates) {
-                break;
-            }
-        }
-
-        return List.copyOf(points);
     }
 
     public record GlowPoint(Vec3 position, double halfSize, int alpha) {}
@@ -394,6 +271,4 @@ public final class LaserBeamParticles {
             return Objects.requireNonNull(result, "Laser beam particle sampler preparation has not completed.");
         }
     }
-
-    private record ParticleSection(Section geometry, Vec3 startCenter, Vec3 endCenter, double length) {}
 }

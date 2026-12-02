@@ -91,9 +91,11 @@ final class LaserBeamTerminalMesh {
                 samples.add(cutoff);
                 for (Span span : profile.spans(end)) {
                     double distance = span.to();
-                    if (distance > cutoff + EPSILON) {
-                        samples.add(distance);
+                    if (distance <= cutoff + EPSILON) {
+                        continue;
                     }
+
+                    samples.add(distance);
                 }
                 List<Vec3> starts = boundary.stream().map(point -> BeamContact.point(beam, cutoff, point.u(), point.v())).toList();
                 for (int step = 1; step < samples.size(); step++) {
@@ -211,9 +213,11 @@ final class LaserBeamTerminalMesh {
             samples.add(cutoff);
             for (Span span : profile.spans(end)) {
                 double distance = span.to();
-                if (distance > cutoff + EPSILON) {
-                    samples.add(distance);
+                if (distance <= cutoff + EPSILON) {
+                    continue;
                 }
+
+                samples.add(distance);
             }
             List<Vec3> starts = boundary.stream().map(point -> BeamContact.point(beam, cutoff, point.u(), point.v())).toList();
             for (int step = 1; step < samples.size(); step++) {
