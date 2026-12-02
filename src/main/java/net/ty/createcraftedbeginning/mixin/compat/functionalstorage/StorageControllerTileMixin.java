@@ -2,12 +2,9 @@ package net.ty.createcraftedbeginning.mixin.compat.functionalstorage;
 
 import com.buuz135.functionalstorage.block.tile.StorageControllerTile;
 import com.buuz135.functionalstorage.util.ConnectedDrawers;
-import com.hrznstudio.titanium.block.BasicTileBlock;
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.functionalstorage.ControllerGasHandler;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasConnectedDrawersAccess;
@@ -17,8 +14,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
@@ -31,7 +26,7 @@ public abstract class StorageControllerTileMixin implements GasControllerAccess,
     protected ConnectedDrawers connectedDrawers;
 
     @Unique
-    private ControllerGasHandler ccb$gasHandler;
+    private final ControllerGasHandler ccb$gasHandler = new ControllerGasHandler();
 
     @Override
     public GasHandler ccb$getGasHandler() {
@@ -43,11 +38,6 @@ public abstract class StorageControllerTileMixin implements GasControllerAccess,
         for (long packed : connectedDrawers.getConnectedDrawers()) {
             watch.accept(BlockPos.of(packed));
         }
-    }
-
-    @Inject(method = "<init>", at = @At("TAIL"))
-    private void ccb$init(BasicTileBlock<?> base, BlockEntityType<?> entityType, BlockPos pos, BlockState state, CallbackInfo callback) {
-        ccb$gasHandler = new ControllerGasHandler();
     }
 
     @ModifyExpressionValue(method = "serverTick", at = @At(value = "INVOKE", target = "Lcom/buuz135/functionalstorage/util/ConnectedDrawers;getExtensions()I"))

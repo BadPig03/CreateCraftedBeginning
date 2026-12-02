@@ -13,10 +13,12 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage;
+import net.ty.createcraftedbeginning.content.crates.FilteredCrateMountedItemStorage.CrateLevelAccess;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageState;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageSyncPacket;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageWrapper;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -30,9 +32,13 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(value = MountedStorageManager.class, remap = false)
-public abstract class MountedStorageManagerMixin implements MountedGasStorageAccess {
+public abstract class MountedStorageManagerMixin implements MountedGasStorageAccess, CrateLevelAccess {
     @Unique
     private MountedGasStorageState ccb$gasState;
+    @Unique
+    private @Nullable Level ccb$boundCrateLevel;
+    @Unique
+    private boolean ccb$noFilteredCrates;
     @Shadow
     private int syncCooldown;
 
@@ -58,6 +64,13 @@ public abstract class MountedStorageManagerMixin implements MountedGasStorageAcc
 
     @Override
     @Unique
+    public void ccb$recordCrateLevel(@Nullable Level level) {
+        ccb$boundCrateLevel = level;
+        ccb$noFilteredCrates = level == null;
+    }
+
+    @Override
+    @Unique
     public void ccb$setGasStorage(MountedGasStorageWrapper gases) {
         ccb$gasState.setStorage(gases);
     }
@@ -72,6 +85,8 @@ public abstract class MountedStorageManagerMixin implements MountedGasStorageAcc
 
     @Inject(method = "reset", at = @At("TAIL"))
     private void ccb$reset(CallbackInfo callback) {
+        ccb$boundCrateLevel = null;
+        ccb$noFilteredCrates = false;
         if (ccb$gasState == null) {
             ccb$gasState = new MountedGasStorageState();
             return;
@@ -105,7 +120,12 @@ public abstract class MountedStorageManagerMixin implements MountedGasStorageAcc
     @Inject(method = "tick", at = @At("HEAD"))
     @SuppressWarnings("DataFlowIssue")
     private void ccb$tick$head(AbstractContraptionEntity entity, CallbackInfo callback) {
-        FilteredCrateMountedItemStorage.bindLevel((MountedStorageManager) (Object) this, entity.level());
+        Level level = entity.level();
+        if (ccb$noFilteredCrates || ccb$boundCrateLevel == level) {
+            return;
+        }
+
+        FilteredCrateMountedItemStorage.bindLevel((MountedStorageManager) (Object) this, level);
     }
 
     @Inject(method = "tick", at = @At("RETURN"))

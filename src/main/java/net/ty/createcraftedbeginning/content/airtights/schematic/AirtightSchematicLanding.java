@@ -5,6 +5,8 @@ import com.simibubi.create.api.schematic.state.SchematicStateFilterRegistry;
 import com.simibubi.create.api.schematic.state.SchematicStateFilterRegistry.StateFilter;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.schematics.cannon.LaunchedItem.ForBlockState;
+import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
 import com.simibubi.create.foundation.utility.BlockHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -15,6 +17,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -29,11 +32,15 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Internal
 public final class AirtightSchematicLanding {
+    public static final String BLOCKED_STATUS = "ccbBlockedMachine";
+    public static final String TOWER_FINISHER_BLOCKED_STATUS = "ccbTowerFinisherBlocked";
+
     private static final int PLACEMENT_FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
     private static final int RESTORE_FLAGS = PLACEMENT_FLAGS | Block.UPDATE_MOVE_BY_PISTON;
     private static final String COMPOUND_KEY_X = "x";
@@ -41,6 +48,59 @@ public final class AirtightSchematicLanding {
     private static final String COMPOUND_KEY_Z = "z";
 
     private AirtightSchematicLanding() {
+    }
+
+    public static @Nullable Pause landCheckedShot(SchematicannonBlockEntity cannon, Level level, ForBlockState shot, Predicate<StackRequirement> hasMaterial) {
+        BlockPos target = shot.target;
+        BlockState state = shot.state;
+        CompoundTag data = shot.data;
+        BlockEntity plan = null;
+        if (data != null && state.getBlock() instanceof EntityBlock block) {
+            plan = block.newBlockEntity(target, state);
+            if (plan != null) {
+                plan.loadWithComponents(data.copy(), level.registryAccess());
+            }
+        }
+        if (AirtightSchematicPlacement.canReuseTowerShell(level, target, state, plan)) {
+            return null;
+        }
+        if (AirtightSchematicPlacement.findCannonObstruction(level, target, state, plan) != null) {
+            String status = AirtightFractionationTowerSchematic.hasUnformedShellAtFinisher(level, target, plan) ? TOWER_FINISHER_BLOCKED_STATUS : BLOCKED_STATUS;
+            return new Pause(status, ItemStack.EMPTY);
+        }
+
+        cannon.findInventories();
+        if (!cannon.hasCreativeCrate && cannon.remainingFuel <= 0) {
+            return new Pause("noGunpowder", ItemStack.EMPTY);
+        }
+
+        ItemRequirement requirement = ItemRequirement.of(state, plan);
+        if (requirement.isInvalid()) {
+            return new Pause(BLOCKED_STATUS, ItemStack.EMPTY);
+        }
+
+        List<StackRequirement> materials = requirement.getRequiredItems();
+        for (StackRequirement material : materials) {
+            if (hasMaterial.test(material)) {
+                continue;
+            }
+
+            return new Pause("missingBlock", material.stack);
+        }
+        List<StackRequirement> payable = cannon.hasCreativeCrate ? List.of() : materials;
+        Result result = settle(level, cannon.getBlockPos(), shot, plan, payable, cannon.attachedInventories);
+        if (!result.placed()) {
+            ItemStack missing = result.missingItem();
+            String status = missing.isEmpty() ? BLOCKED_STATUS : "missingBlock";
+            return new Pause(status, missing);
+        }
+
+        cannon.blocksPlaced++;
+        if (!cannon.hasCreativeCrate) {
+            cannon.remainingFuel--;
+        }
+
+        return null;
     }
 
     public static Result settle(Level level, BlockPos cannon, ForBlockState shot, @Nullable BlockEntity plan, List<StackRequirement> requirements, Iterable<IItemHandler> inventories) {
@@ -146,6 +206,8 @@ public final class AirtightSchematicLanding {
 
         throw new IllegalStateException("Could not return " + stack + " beside the schematicannon at " + cannon + '.');
     }
+
+    public record Pause(String status, ItemStack missingItem) {}
 
     public record Result(boolean placed, ItemStack missingItem) {}
 }

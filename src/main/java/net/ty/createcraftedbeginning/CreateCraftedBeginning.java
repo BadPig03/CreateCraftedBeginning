@@ -35,6 +35,7 @@ import net.ty.createcraftedbeginning.registry.CCBArmorMaterials;
 import net.ty.createcraftedbeginning.registry.CCBAttachmentTypes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.registry.CCBBuiltInRegistries;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabs;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBDisplaySources;
@@ -127,5 +128,6 @@ public class CreateCraftedBeginning {
     private static void registerRegistries(NewRegistryEvent event) {
         event.register(GasRegistries.GAS_REGISTRY);
         event.register(GasIngredientTypes.REGISTRY);
+        event.register(CCBBuiltInRegistries.mountedGasStorageType());
     }
 }

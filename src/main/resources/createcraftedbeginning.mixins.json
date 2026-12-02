@@ -56,7 +56,6 @@
     "common.create.TrainCargoManagerMixin",
     "common.minecraft.AbstractPiglinMixin",
     "common.minecraft.BlockGetterMixin",
-    "common.minecraft.BuiltInRegistriesMixin",
     "common.minecraft.EntityMixin",
     "common.minecraft.EntityCollisionMixin",
     "common.minecraft.HoglinMixin",

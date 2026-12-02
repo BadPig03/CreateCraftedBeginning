@@ -24,13 +24,20 @@ public class FilteredCrateMountedItemStorage<B extends FilteredCrateBlockEntity>
     }
 
     public static void bindLevel(MountedStorageManager storageManager, Level level) {
+        boolean found = false;
         for (MountedItemStorage storage : storageManager.getAllItemStorages().values()) {
             if (!(storage instanceof FilteredCrateMountedItemStorage<?> crate)) {
                 continue;
             }
 
             crate.level = level;
+            found = true;
         }
+        if (!(storageManager instanceof CrateLevelAccess access)) {
+            return;
+        }
+
+        access.ccb$recordCrateLevel(found ? level : null);
     }
 
     @Override
@@ -49,5 +56,9 @@ public class FilteredCrateMountedItemStorage<B extends FilteredCrateBlockEntity>
 
     protected final void setLevel(@Nullable Level level) {
         this.level = level;
+    }
+
+    public interface CrateLevelAccess {
+        void ccb$recordCrateLevel(@Nullable Level level);
     }
 }

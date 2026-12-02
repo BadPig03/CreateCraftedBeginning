@@ -10,7 +10,6 @@ import com.simibubi.create.content.schematics.cannon.LaunchedItem;
 import com.simibubi.create.content.schematics.cannon.LaunchedItem.ForBlockState;
 import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity;
 import com.simibubi.create.content.schematics.cannon.SchematicannonBlockEntity.State;
-import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
 import net.createmod.catnip.levelWrappers.SchematicLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -19,12 +18,11 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerSchematic;
 import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicLanding;
-import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicLanding.Result;
+import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicLanding.Pause;
 import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
 import net.ty.createcraftedbeginning.content.airtights.schematic.CheckedSchematicShotAccess;
 import net.ty.createcraftedbeginning.mixin.common.accessor.SchematicPrinterAccessor;
@@ -38,7 +36,6 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
 import java.util.Objects;
 
 @ParametersAreNonnullByDefault
@@ -47,10 +44,6 @@ import java.util.Objects;
 public abstract class SchematicannonBlockEntityMixin {
     @Unique
     private static final String COMPOUND_KEY_STATUS = "Status";
-    @Unique
-    private static final String BLOCKED_STATUS = "ccbBlockedMachine";
-    @Unique
-    private static final String TOWER_FINISHER_BLOCKED_STATUS = "ccbTowerFinisherBlocked";
 
     @Unique
     private boolean ccb$waitingForCheckedShot;
@@ -59,7 +52,7 @@ public abstract class SchematicannonBlockEntityMixin {
 
     @Unique
     private static boolean ccb$isStructureBlockedStatus(String status) {
-        return BLOCKED_STATUS.equals(status) || TOWER_FINISHER_BLOCKED_STATUS.equals(status);
+        return AirtightSchematicLanding.BLOCKED_STATUS.equals(status) || AirtightSchematicLanding.TOWER_FINISHER_BLOCKED_STATUS.equals(status);
     }
 
     @Shadow
@@ -113,7 +106,7 @@ public abstract class SchematicannonBlockEntityMixin {
             return;
         }
 
-        ccb$pauseAtTarget(cannon, TOWER_FINISHER_BLOCKED_STATUS, ItemStack.EMPTY);
+        ccb$pauseAtTarget(cannon, AirtightSchematicLanding.TOWER_FINISHER_BLOCKED_STATUS, ItemStack.EMPTY);
         callback.cancel();
     }
 
@@ -137,7 +130,7 @@ public abstract class SchematicannonBlockEntityMixin {
         Level level = Objects.requireNonNull(cannon.getLevel());
         BlockEntity plan = layout.getBlockEntity(target);
         if (AirtightSchematicPlacement.findCannonObstruction(level, target, state, plan) != null) {
-            ccb$pauseAtTarget(cannon, BLOCKED_STATUS, ItemStack.EMPTY);
+            ccb$pauseAtTarget(cannon, AirtightSchematicLanding.BLOCKED_STATUS, ItemStack.EMPTY);
             callback.cancel();
             return;
         }
@@ -188,55 +181,9 @@ public abstract class SchematicannonBlockEntityMixin {
             return true;
         }
 
-        BlockEntity schematicEntity = null;
-        if (shot.data != null && shot.state.getBlock() instanceof EntityBlock block) {
-            schematicEntity = block.newBlockEntity(shot.target, shot.state);
-            if (schematicEntity != null) {
-                schematicEntity.loadWithComponents(shot.data.copy(), level.registryAccess());
-            }
-        }
-        if (AirtightSchematicPlacement.canReuseTowerShell(level, shot.target, shot.state, schematicEntity)) {
-            return true;
-        }
-
-        if (AirtightSchematicPlacement.findCannonObstruction(level, shot.target, shot.state, schematicEntity) != null) {
-            String status = AirtightFractionationTowerSchematic.hasUnformedShellAtFinisher(level, shot.target, schematicEntity) ? TOWER_FINISHER_BLOCKED_STATUS : BLOCKED_STATUS;
-            ccb$pauseAtTarget(cannon, status, ItemStack.EMPTY);
-            return true;
-        }
-
-        cannon.findInventories();
-        if (!cannon.hasCreativeCrate && cannon.remainingFuel <= 0) {
-            ccb$pauseAtTarget(cannon, "noGunpowder", ItemStack.EMPTY);
-            return true;
-        }
-
-        ItemRequirement requirement = ItemRequirement.of(shot.state, schematicEntity);
-        if (requirement.isInvalid()) {
-            ccb$pauseAtTarget(cannon, BLOCKED_STATUS, ItemStack.EMPTY);
-            return true;
-        }
-
-        List<StackRequirement> materials = requirement.getRequiredItems();
-        for (StackRequirement material : materials) {
-            if (grabItemsFromAttachedInventories(material, true)) {
-                continue;
-            }
-
-            ccb$pauseAtTarget(cannon, "missingBlock", material.stack);
-            return true;
-        }
-        List<StackRequirement> payable = cannon.hasCreativeCrate ? List.of() : materials;
-        Result result = AirtightSchematicLanding.settle(level, cannon.getBlockPos(), shot, schematicEntity, payable, cannon.attachedInventories);
-        if (!result.placed()) {
-            String status = result.missingItem().isEmpty() ? BLOCKED_STATUS : "missingBlock";
-            ccb$pauseAtTarget(cannon, status, result.missingItem());
-            return true;
-        }
-
-        cannon.blocksPlaced++;
-        if (!cannon.hasCreativeCrate) {
-            cannon.remainingFuel--;
+        Pause pause = AirtightSchematicLanding.landCheckedShot(cannon, level, shot, material -> grabItemsFromAttachedInventories(material, true));
+        if (pause != null) {
+            ccb$pauseAtTarget(cannon, pause.status(), pause.missingItem());
         }
 
         return true;
