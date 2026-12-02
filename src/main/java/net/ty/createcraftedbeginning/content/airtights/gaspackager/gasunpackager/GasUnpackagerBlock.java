@@ -22,6 +22,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
@@ -30,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IBE<GasUnpackagerBlockEntity> {
+public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IBE<GasUnpackagerBlockEntity>, GasPackageMachineBlock {
     public GasUnpackagerBlock(Properties properties) {
         super(properties);
     }
@@ -63,7 +64,7 @@ public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IB
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        IBE.onRemove(state, level, pos, newState);
+        GasPackageMachineBlock.removeOrRotate(state, level, pos, newState);
     }
 
     @Override

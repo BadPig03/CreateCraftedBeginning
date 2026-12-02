@@ -28,7 +28,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasPackagerBlock extends PackagerBlock {
+public class GasPackagerBlock extends PackagerBlock implements GasPackageMachineBlock {
     public GasPackagerBlock(Properties properties) {
         super(properties);
     }
@@ -62,6 +62,11 @@ public class GasPackagerBlock extends PackagerBlock {
     }
 
     @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        GasPackageMachineBlock.removeOrRotate(state, level, pos, newState);
+    }
+
+    @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, LivingEntity entity, ItemStack stack) {
         super.setPlacedBy(level, pos, state, entity, stack);
         CCBAdvancementBehaviour.setPlacedBy(level, pos, entity);
@@ -69,17 +74,7 @@ public class GasPackagerBlock extends PackagerBlock {
 
     @Override
     public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        BlockState placementState = super.getStateForPlacement(context);
-        if (placementState == null) {
-            return null;
-        }
-
-        BlockState gasFacingState = GasPackagerPlacement.withGasFacing(context, placementState);
-        if (gasFacingState == null) {
-            return null;
-        }
-
-        return gasFacingState.setValue(POWERED, context.getLevel().hasNeighborSignal(context.getClickedPos()));
+        return GasPackagerPlacement.withGasFacing(context, GasPackagerPlacement.withItemFacing(context, defaultBlockState()));
     }
 
     @Override

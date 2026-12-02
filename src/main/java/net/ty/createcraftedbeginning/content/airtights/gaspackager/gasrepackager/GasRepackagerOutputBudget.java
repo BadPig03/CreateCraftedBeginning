@@ -39,7 +39,7 @@ final class GasRepackagerOutputBudget {
         return true;
     }
 
-    boolean reserveItems(List<Candidate> candidates, @Nullable PackageOrderWithCrafts context) {
+    @Nullable ItemPlan planItems(List<Candidate> candidates, @Nullable PackageOrderWithCrafts context) {
         InventorySummary summary = new InventorySummary();
         for (Candidate candidate : candidates) {
             ItemStackHandler contents = PackageItem.getContents(candidate.box());
@@ -47,32 +47,42 @@ final class GasRepackagerOutputBudget {
                 summary.add(contents.getStackInSlot(slot));
             }
         }
+        List<CraftingEntry> crafts = new ArrayList<>();
         if (context != null) {
             for (CraftingEntry craft : context.orderedCrafts()) {
-                Crafts:
-                for (int craftIndex = 0; craftIndex < craft.count(); craftIndex++) {
-                    for (BigItemStack required : craft.pattern().stacks()) {
-                        if (required.stack.isEmpty()) {
-                            continue;
-                        }
-
-                        if (summary.getCountOf(required.stack) <= 0) {
-                            break Crafts;
-                        }
-
-                        summary.add(required.stack, -1);
+                InventorySummary requirements = new InventorySummary();
+                List<BigItemStack> pattern = craft.pattern().stacks();
+                for (BigItemStack slot : pattern) {
+                    if (!slot.stack.isEmpty()) {
+                        requirements.add(slot.stack, 1);
                     }
-                    if (remainingPackages <= 0) {
-                        return false;
-                    }
-
-                    remainingPackages--;
                 }
+                List<BigItemStack> inputs = requirements.getStacks();
+                if (inputs.isEmpty() || pattern.stream().skip(PackageItem.SLOTS).anyMatch(slot -> !slot.stack.isEmpty())) {
+                    continue;
+                }
+
+                int sets = craft.count();
+                for (BigItemStack input : inputs) {
+                    sets = Math.min(sets, summary.getCountOf(input.stack) / input.count);
+                }
+                if (sets <= 0) {
+                    continue;
+                }
+                if (sets > remainingPackages) {
+                    return null;
+                }
+
+                for (BigItemStack input : inputs) {
+                    summary.add(input.stack, -sets * input.count);
+                }
+                crafts.add(new CraftingEntry(craft.pattern(), sets));
+                remainingPackages -= sets;
             }
         }
 
         List<BigItemStack> orderedStacks = new ArrayList<>();
-        if (context != null && context.orderedCrafts().isEmpty()) {
+        if (context != null && crafts.isEmpty()) {
             for (BigItemStack stack : context.stacks()) {
                 orderedStacks.add(new BigItemStack(stack.stack, stack.count));
             }
@@ -102,7 +112,7 @@ final class GasRepackagerOutputBudget {
                     outputSlots++;
                 }
                 if (outputSlots > (long) remainingPackages * PackageItem.SLOTS) {
-                    return false;
+                    return null;
                 }
 
                 entry.count -= targetAmount;
@@ -117,6 +127,12 @@ final class GasRepackagerOutputBudget {
             packageCount++;
         }
         remainingPackages -= packageCount;
-        return true;
+        if (context == null) {
+            return new ItemPlan(null);
+        }
+
+        return new ItemPlan(new PackageOrderWithCrafts(context.orderedStacks(), List.copyOf(crafts)));
     }
+
+    record ItemPlan(@Nullable PackageOrderWithCrafts context) {}
 }

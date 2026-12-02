@@ -29,6 +29,7 @@ import net.ty.createcraftedbeginning.content.airtights.creativegascanister.Creat
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterBlock;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBlock;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlock;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -54,7 +55,7 @@ public abstract class CommonHooksMixin {
 
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
         Block block = state.getBlock();
-        if (block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
+        if (block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasPackageMachineBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
 

@@ -55,7 +55,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
     @Override
     public boolean unwrapBox(ItemStack box, boolean simulate) {
-        return PackageItem.isPackage(box) && super.unwrapBox(box, simulate);
+        return PackageItem.isPackage(box) && super.unwrapBox(box.copyWithCount(1), simulate);
     }
 
     @Override

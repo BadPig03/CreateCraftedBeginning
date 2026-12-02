@@ -6,7 +6,6 @@ import com.simibubi.create.content.logistics.stockTicker.CraftableBigItemStack;
 import com.simibubi.create.content.logistics.stockTicker.StockKeeperRequestScreen;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
@@ -35,7 +34,11 @@ public final class StockKeeperCrafting {
         }
 
         int outputPerCraft = recipe.getOutputPerCraft();
-        int requestedSets = Mth.positiveCeilDiv(Mth.abs(requestedOutputDifference), outputPerCraft);
+        long difference = Math.abs((long) requestedOutputDifference);
+        int requestedSets = (int) Math.min(Integer.MAX_VALUE, Math.ceilDiv(difference, outputPerCraft));
+        if (requestedOutputDifference < 0 && difference >= recipe.count) {
+            requestedSets = recipe.getOrderedSets();
+        }
         if (requestedSets <= 0) {
             return;
         }
@@ -109,8 +112,7 @@ public final class StockKeeperCrafting {
     }
 
     private static void updateGasCraftable(Iterator<CraftableBigItemStack> recipeIterator, GasCraftableBigItemStack gasCraftable, InventorySummary orderedItems, InventorySummary usedItems) {
-        int outputPerCraft = Math.max(1, gasCraftable.getOutputPerCraft());
-        int requestedSets = gasCraftable.count / outputPerCraft;
+        int requestedSets = gasCraftable.getOrderedSets();
         if (requestedSets <= 0) {
             recipeIterator.remove();
             return;
@@ -120,12 +122,12 @@ public final class StockKeeperCrafting {
         int maxSets = getMaxSetsFromOrderedItems(orderedItems, usedItems, requirements);
         int appliedSets = Math.min(requestedSets, maxSets);
         if (appliedSets <= 0) {
-            gasCraftable.count = 0;
+            gasCraftable.setOrderedSets(0);
             recipeIterator.remove();
             return;
         }
 
-        gasCraftable.count = outputPerCraft * appliedSets;
+        gasCraftable.setOrderedSets(appliedSets);
         requirements.forEach(requirement -> usedItems.add(requirement.stack, requirement.count * appliedSets));
     }
 

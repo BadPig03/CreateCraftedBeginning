@@ -135,6 +135,10 @@ public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clear
         }
 
         InventoryIdentifier targetIdentifier = inventory.identifier();
+        if (targetIdentifier instanceof GasInventorySource source && !source.isIn(level)) {
+            return false;
+        }
+
         InventoryIdentifier ownIdentifier = getGasInventoryIdentifier();
         if (ownIdentifier != null && ownIdentifier.equals(targetIdentifier)) {
             return true;
@@ -155,7 +159,12 @@ public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clear
         }
 
         BlockFace targetFace = gasInventory.getTarget().getOpposite();
-        return GasInventoryIdentifiers.get(level, targetFace);
+        InventoryIdentifier identifier = GasInventoryIdentifiers.get(level, targetFace);
+        if (identifier == null) {
+            return null;
+        }
+
+        return new GasInventorySource(level.dimension(), identifier);
     }
 
     @Nullable
@@ -193,7 +202,7 @@ public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clear
     }
 
     void beginGasPackageInsertion(ItemStack box) {
-        previouslyUnwrapped = box.copy();
+        previouslyUnwrapped = box.copyWithCount(1);
         animationInward = true;
         animationTicks = CYCLE;
     }

@@ -5,7 +5,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
-import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerExtraction.ExtractionResult;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerOutputs.OutputResult;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.Candidate;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.GasGroupCandidates;
@@ -141,12 +140,6 @@ final class GasRepackagerController {
     }
 
     private boolean extractCandidatesTransactionally(IItemHandler targetInv, List<Candidate> candidates) {
-        ExtractionResult extractionResult = GasRepackagerExtraction.extractCandidates(targetInv, candidates);
-        if (extractionResult.committed()) {
-            return true;
-        }
-
-        blockEntity.restoreRollbackRemainders(extractionResult.rollbackRemainders());
-        return false;
+        return GasRepackagerExtraction.extractCandidates(targetInv, candidates, blockEntity::restoreRollbackRemainders);
     }
 }

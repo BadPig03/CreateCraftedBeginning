@@ -24,7 +24,7 @@ public final class GasRepackagerOutputs {
     private GasRepackagerOutputs() {
     }
 
-    public static OutputResult createBalloons(GasStack inputGas, String address, long ambientPressurePa) {
+    static OutputResult createBalloons(GasStack inputGas, String address, long ambientPressurePa) {
         long localPackingLimit = BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa);
         if (inputGas.isEmpty() || localPackingLimit <= 0) {
             return OutputResult.EMPTY;
@@ -75,10 +75,9 @@ public final class GasRepackagerOutputs {
             }
         }
         List<Candidate> itemCandidates = sortedCandidates.stream().filter(candidate -> !candidate.isGasPackage()).toList();
-        List<Candidate> reversedCandidates = new ArrayList<>(candidates);
-        reversedCandidates.sort(GasRepackagerPlanner.ORDER_POSITION.reversed());
-        PackageOrderWithCrafts orderContext = reversedCandidates.stream().map(candidate -> PackageItem.getOrderContext(candidate.box())).filter(context -> context != null && !context.isEmpty()).findFirst().orElse(null);
-        if (!itemCandidates.isEmpty() && !budget.reserveItems(itemCandidates, orderContext)) {
+        PackageOrderWithCrafts orderContext = sortedCandidates.reversed().stream().map(candidate -> PackageItem.getOrderContext(candidate.box())).filter(context -> context != null && !context.isEmpty()).findFirst().orElse(null);
+        GasRepackagerOutputBudget.ItemPlan itemPlan = budget.planItems(itemCandidates, orderContext);
+        if (itemPlan == null) {
             return OutputResult.LIMIT_EXCEEDED;
         }
 
@@ -92,23 +91,16 @@ public final class GasRepackagerOutputs {
         }
         List<BigItemStack> itemPackages = List.of();
         if (!itemCandidates.isEmpty()) {
-            List<Candidate> sortedItemCandidates = new ArrayList<>(itemCandidates);
-            sortedItemCandidates.sort(GasRepackagerPlanner.ORDER_POSITION);
             PackageRepackageHelper helper = new PackageRepackageHelper();
-            for (int candidateIndex = 0; candidateIndex < sortedItemCandidates.size(); candidateIndex++) {
-                Candidate candidate = sortedItemCandidates.get(candidateIndex);
-                ItemStack fragment = candidate.box().copyWithCount(1);
-                if (candidateIndex != sortedItemCandidates.size() - 1) {
-                    helper.addPackageFragment(fragment);
-                    continue;
-                }
-
-                PackageItem.clearAddress(fragment);
-                if (!finalAddress.isBlank()) {
-                    PackageItem.addAddress(fragment, finalAddress);
-                }
-                if (orderContext != null) {
-                    PackageItem.setOrder(fragment, PackageItem.getOrderId(fragment), PackageItem.getLinkIndex(fragment), PackageItem.isFinalLink(fragment), PackageItem.getIndex(fragment), PackageItem.isFinal(fragment), orderContext);
+            for (int candidateIndex = 0; candidateIndex < itemCandidates.size(); candidateIndex++) {
+                ItemStack fragment = itemCandidates.get(candidateIndex).box().copyWithCount(1);
+                boolean last = candidateIndex == itemCandidates.size() - 1;
+                PackageItem.setOrder(fragment, orderId, PackageItem.getLinkIndex(fragment), PackageItem.isFinalLink(fragment), PackageItem.getIndex(fragment), PackageItem.isFinal(fragment), last ? itemPlan.context() : null);
+                if (last) {
+                    PackageItem.clearAddress(fragment);
+                    if (!finalAddress.isBlank()) {
+                        PackageItem.addAddress(fragment, finalAddress);
+                    }
                 }
                 helper.addPackageFragment(fragment);
             }

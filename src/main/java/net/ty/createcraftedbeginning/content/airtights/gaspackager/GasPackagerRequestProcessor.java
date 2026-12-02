@@ -56,34 +56,59 @@ final class GasPackagerRequestProcessor {
             return null;
         }
 
-        GasRequestPlan requestPlan = GasPackagerRequestPlanner.planGasRequestBatch(queuedRequests.subList(firstValidIndex, queuedRequests.size()), maxAmount);
-        if (requestPlan.isEmpty()) {
-            return null;
-        }
+        int linkStart = firstValidIndex;
+        int index = firstValidIndex;
+        while (index < queuedRequests.size()) {
+            PackagingRequest candidate = queuedRequests.get(index);
+            if (!GasPackagerRequestPlanner.isSameLink(queuedRequests.get(linkStart), candidate)) {
+                linkStart = index;
+            }
+            if (!GasPackagerRequestPlanner.isValidGasRequest(candidate)) {
+                index++;
+                continue;
+            }
 
-        PlannedGasRequest firstPlanned = requestPlan.requests().getFirst();
-        long preparedAmount = requestPlan.requests().stream().mapToLong(PlannedGasRequest::amount).sum();
-        GasStack preparedGas = firstPlanned.gasType().copyWithAmount(preparedAmount);
-        ItemStack packedBalloon = BalloonFactory.create(preparedGas, firstPlanned.request().address());
-        if (!GasStack.matches(BalloonItem.getGas(packedBalloon), preparedGas)) {
-            return null;
-        }
+            GasRequestPlan requestPlan = GasPackagerRequestPlanner.planGasRequestBatch(queuedRequests.subList(index, queuedRequests.size()), maxAmount);
+            if (requestPlan.isEmpty()) {
+                return null;
+            }
 
-        GasRequestExtraction requestExtraction = extractGasRequestBatch(requestPlan);
-        if (requestExtraction.isEmpty()) {
-            return null;
-        }
+            PlannedGasRequest firstPlanned = requestPlan.requests().getFirst();
+            long preparedAmount = requestPlan.requests().stream().mapToLong(PlannedGasRequest::amount).sum();
+            GasStack preparedGas = firstPlanned.gasType().copyWithAmount(preparedAmount);
+            ItemStack packedBalloon = BalloonFactory.create(preparedGas, firstPlanned.request().address());
+            if (!GasStack.matches(BalloonItem.getGas(packedBalloon), preparedGas)) {
+                return null;
+            }
 
-        GasRequestCommit commit = planGasRequestCommit(requestExtraction, firstValidIndex);
-        PackagingRequest metadata = requestExtraction.transfers().getFirst().request();
-        BalloonItem.setGas(packedBalloon, requestExtraction.gas());
-        PackageItem.setOrder(packedBalloon, metadata.orderId(), metadata.linkIndex(), metadata.finalLink().booleanValue(), commit.packageIndexAtLink(), commit.finalPackageAtLink(), commit.orderContext());
-        for (ExtractedGasRequest transfer : requestExtraction.transfers()) {
+            GasRequestExtraction requestExtraction = extractGasRequestBatch(requestPlan);
+            if (!requestExtraction.isEmpty()) {
+                return commit(requestExtraction, index, queuedRequests.get(linkStart), packedBalloon);
+            }
+
+            index++;
+            while (index < queuedRequests.size()) {
+                PackagingRequest next = queuedRequests.get(index);
+                if (!GasPackagerRequestPlanner.isSameLink(candidate, next) || GasPackagerRequestPlanner.isValidGasRequest(next) && !ItemStack.isSameItemSameComponents(candidate.item(), next.item())) {
+                    break;
+                }
+
+                index++;
+            }
+        }
+        return null;
+    }
+
+    private Result commit(GasRequestExtraction extraction, int index, PackagingRequest linkHead, ItemStack packedBalloon) {
+        GasRequestCommit commit = planGasRequestCommit(extraction, index, linkHead);
+        BalloonItem.setGas(packedBalloon, extraction.gas());
+        PackageItem.setOrder(packedBalloon, linkHead.orderId(), linkHead.linkIndex(), linkHead.finalLink().booleanValue(), commit.packageIndexAtLink(), commit.finalPackageAtLink(), commit.orderContext());
+        for (ExtractedGasRequest transfer : extraction.transfers()) {
             transfer.request().subtract(transfer.amount());
             transfer.request().packageCounter().setValue(commit.packageIndexAtLink() + 1);
         }
         queuedRequests.subList(0, commit.removedRequests()).clear();
-        if (!queuedRequests.isEmpty() && GasPackagerRequestPlanner.isSameLink(metadata, queuedRequests.getFirst())) {
+        if (!queuedRequests.isEmpty() && GasPackagerRequestPlanner.isSameLink(linkHead, queuedRequests.getFirst())) {
             queuedRequests.getFirst().packageCounter().setValue(commit.packageIndexAtLink() + 1);
         }
         return new Result(packedBalloon, commit.deductions());
@@ -127,12 +152,11 @@ final class GasPackagerRequestProcessor {
         return new GasRequestExtraction(List.copyOf(extractedRequests), packedGas.copyWithAmount(packedAmount));
     }
 
-    private GasRequestCommit planGasRequestCommit(GasRequestExtraction extraction, int firstValidIndex) {
-        PackagingRequest metadata = extraction.transfers().getFirst().request();
+    private GasRequestCommit planGasRequestCommit(GasRequestExtraction extraction, int firstValidIndex, PackagingRequest metadata) {
         int packageIndexAtLink = metadata.packageCounter().intValue();
         int queueIndex = firstValidIndex;
         boolean finalPackageAtLink = false;
-        PackageOrderWithCrafts orderContext = null;
+        PackageOrderWithCrafts orderContext = metadata.context();
         List<Deduction> deductions = new ArrayList<>();
         for (ExtractedGasRequest transfer : extraction.transfers()) {
             PackagingRequest request = transfer.request();

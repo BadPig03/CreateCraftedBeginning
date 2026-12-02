@@ -11,6 +11,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -19,11 +20,11 @@ final class GasRepackagerExtraction {
     private GasRepackagerExtraction() {
     }
 
-    static ExtractionResult extractCandidates(IItemHandler targetInv, List<Candidate> candidates) {
+    static boolean extractCandidates(IItemHandler targetInv, List<Candidate> candidates, Consumer<List<ItemStack>> recover) {
         Set<Integer> candidateSlots = new HashSet<>();
         for (Candidate candidate : candidates) {
             if (candidate.slot() < 0 || candidate.slot() >= targetInv.getSlots() || !candidateSlots.add(candidate.slot())) {
-                return ExtractionResult.failed(List.of());
+                return false;
             }
 
             ItemStack simulatedExtraction = targetInv.extractItem(candidate.slot(), 1, true);
@@ -31,57 +32,74 @@ final class GasRepackagerExtraction {
                 continue;
             }
 
-            return ExtractionResult.failed(List.of());
+            return false;
         }
 
         List<Candidate> sortedCandidates = new ArrayList<>(candidates);
         sortedCandidates.sort(Comparator.comparingInt(Candidate::slot).reversed());
         List<ExtractedItem> extractedItems = new ArrayList<>(sortedCandidates.size());
         for (Candidate candidate : sortedCandidates) {
-            ItemStack extractedStack = targetInv.extractItem(candidate.slot(), 1, false);
+            ItemStack extractedStack;
+            try {
+                extractedStack = targetInv.extractItem(candidate.slot(), 1, false);
+            }
+            catch (RuntimeException | Error failure) {
+                try {
+                    restore(targetInv, extractedItems, recover);
+                }
+                catch (RuntimeException | Error recoveryFailure) {
+                    if (recoveryFailure != failure) {
+                        failure.addSuppressed(recoveryFailure);
+                    }
+                }
+                throw failure;
+            }
+
             if (!extractedStack.isEmpty()) {
                 extractedItems.add(new ExtractedItem(candidate.slot(), extractedStack.copy()));
             }
-            if (isSamePackage(extractedStack, candidate.box())) {
-                continue;
+            if (!isSamePackage(extractedStack, candidate.box())) {
+                restore(targetInv, extractedItems, recover);
+                return false;
             }
-
-            List<ItemStack> rollbackRemainders = new ArrayList<>();
-            for (int extractedIndex = extractedItems.size() - 1; extractedIndex >= 0; extractedIndex--) {
-                ExtractedItem extractedItem = extractedItems.get(extractedIndex);
-                ItemStack rollbackRemainder = targetInv.insertItem(extractedItem.slot(), extractedItem.stack().copy(), false);
-                for (int targetSlot = 0; targetSlot < targetInv.getSlots() && !rollbackRemainder.isEmpty(); targetSlot++) {
-                    if (targetSlot == extractedItem.slot()) {
-                        continue;
-                    }
-
-                    rollbackRemainder = targetInv.insertItem(targetSlot, rollbackRemainder, false);
-                }
-                if (rollbackRemainder.isEmpty()) {
-                    continue;
-                }
-
-                rollbackRemainders.add(rollbackRemainder.copy());
-            }
-            return ExtractionResult.failed(rollbackRemainders);
-
         }
-
-        return new ExtractionResult(true, List.of());
+        return true;
     }
 
-    record ExtractionResult(boolean committed, List<ItemStack> rollbackRemainders) {
-        ExtractionResult {
-            rollbackRemainders = rollbackRemainders.stream().map(ItemStack::copy).toList();
+    private static void restore(IItemHandler inventory, List<ExtractedItem> acquired, Consumer<List<ItemStack>> recover) {
+        List<ItemStack> remainders = new ArrayList<>();
+        try {
+            while (!acquired.isEmpty()) {
+                ExtractedItem item = acquired.removeLast();
+                ItemStack remainder = inventory.insertItem(item.slot(), item.stack(), false);
+                for (int slot = 0; !remainder.isEmpty() && slot < inventory.getSlots(); slot++) {
+                    if (slot != item.slot()) {
+                        remainder = inventory.insertItem(slot, remainder, false);
+                    }
+                }
+                if (!remainder.isEmpty()) {
+                    remainders.add(remainder);
+                }
+            }
         }
-
-        private static ExtractionResult failed(List<ItemStack> rollbackRemainders) {
-            return new ExtractionResult(false, rollbackRemainders);
+        catch (RuntimeException | Error failure) {
+            // The throwing insertion has unknown ownership; only hand back untouched packages.
+            acquired.forEach(item -> remainders.add(item.stack()));
+            try {
+                recover.accept(remainders);
+            }
+            catch (RuntimeException | Error recoveryFailure) {
+                if (recoveryFailure != failure) {
+                    failure.addSuppressed(recoveryFailure);
+                }
+            }
+            throw failure;
         }
+        recover.accept(remainders);
     }
 
     private static boolean isSamePackage(ItemStack actual, ItemStack expected) {
-        return !actual.isEmpty() && !expected.isEmpty() && ItemStack.isSameItemSameComponents(actual.copyWithCount(1), expected.copyWithCount(1));
+        return actual.getCount() == 1 && !expected.isEmpty() && ItemStack.isSameItemSameComponents(actual, expected);
     }
 
     private record ExtractedItem(int slot, ItemStack stack) {}

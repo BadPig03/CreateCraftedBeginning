@@ -16,6 +16,7 @@ import java.util.List;
 public class GasCraftableBigItemStack extends CraftableBigItemStack {
     private final int outputPerCraft;
     private final List<BigItemStack> requirements;
+    private int undisplayedSets;
 
     public GasCraftableBigItemStack(ItemStack displayStack, Recipe<?> recipe, int outputPerCraft, List<BigItemStack> requirements) {
         super(displayStack.copyWithCount(1), recipe);
@@ -38,8 +39,23 @@ public class GasCraftableBigItemStack extends CraftableBigItemStack {
         return outputPerCraft;
     }
 
+    public int getOrderedSets() {
+        int visibleSets = count / outputPerCraft;
+        if (count == BigItemStack.INF) {
+            return visibleSets + undisplayedSets;
+        }
+
+        return visibleSets;
+    }
+
+    public void setOrderedSets(int sets) {
+        int orderedSets = Math.max(0, sets);
+        count = (int) Math.min((long) orderedSets * outputPerCraft, BigItemStack.INF);
+        undisplayedSets = orderedSets - count / outputPerCraft;
+    }
+
     public List<BigItemStack> getRequirements() {
-        return requirements;
+        return requirements.stream().map(requirement -> new BigItemStack(requirement.stack.copy(), requirement.count)).toList();
     }
 
     boolean matches(Recipe<?> recipe, ItemStack displayStack) {

@@ -40,6 +40,7 @@
     "common.create.MountedStorageManagerMixin",
     "common.create.PackageEntityMixin",
     "common.create.PackagerBlockEntityMixin",
+    "common.create.PackagerItemHandlerMixin",
     "common.create.PackagerLinkBlockEntityMixin",
     "common.create.PackageRepackageHelperMixin",
     "common.create.BoilerDataMixin",

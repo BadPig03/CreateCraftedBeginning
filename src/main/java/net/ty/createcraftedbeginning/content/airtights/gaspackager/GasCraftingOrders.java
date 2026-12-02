@@ -96,7 +96,7 @@ public final class GasCraftingOrders {
             }
 
             int alreadyOrdered = getMatchingCount(existingOrders, requirement.stack);
-            int availableCount = stockSummary.getCountOf(requirement.stack) - alreadyOrdered;
+            int availableCount = Math.min(BigItemStack.INF, stockSummary.getCountOf(requirement.stack)) - alreadyOrdered;
             maxSets = Math.min(maxSets, availableCount / requirement.count);
         }
         if (maxSets == Integer.MAX_VALUE) {
@@ -156,19 +156,18 @@ public final class GasCraftingOrders {
         if (!recipes.contains(recipe)) {
             recipes.add(recipe);
         }
-        recipe.count = (int) Mth.clamp((long) recipe.count + (long) recipe.getOutputPerCraft() * sets, 0L, BigItemStack.INF);
+        recipe.setOrderedSets(recipe.getOrderedSets() + sets);
         requirements.forEach(requirement -> addToOrders(requirement, sets));
         return true;
     }
 
     public boolean remove(GasCraftableBigItemStack recipe, int requestedSets) {
-        int output = recipe.getOutputPerCraft();
-        int sets = Math.min(requestedSets, recipe.count / output);
+        int sets = Math.min(requestedSets, recipe.getOrderedSets());
         if (sets <= 0) {
             return false;
         }
 
-        recipe.count -= output * sets;
+        recipe.setOrderedSets(recipe.getOrderedSets() - sets);
         recipe.getRequirements().forEach(requirement -> removeFromOrders(requirement, sets));
         if (recipe.count <= 0) {
             recipes.remove(recipe);

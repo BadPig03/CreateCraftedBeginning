@@ -17,13 +17,13 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasRepackagerPlanner {
+final class GasRepackagerPlanner {
     static final Comparator<Candidate> ORDER_POSITION = Comparator.comparingInt((Candidate candidate) -> PackageItem.getLinkIndex(candidate.box())).thenComparingInt(candidate -> PackageItem.getIndex(candidate.box()));
 
     private GasRepackagerPlanner() {
     }
 
-    public static boolean isOrderComplete(List<Candidate> candidates) {
+    static boolean isOrderComplete(List<Candidate> candidates) {
         if (candidates.isEmpty()) {
             return false;
         }

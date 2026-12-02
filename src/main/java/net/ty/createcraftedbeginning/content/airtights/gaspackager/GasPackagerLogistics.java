@@ -24,7 +24,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -73,6 +72,10 @@ final class GasPackagerLogistics {
 
         for (Direction direction : Iterate.directions) {
             BlockPos linkPos = worldPosition.relative(direction);
+            if (!level.isLoaded(linkPos)) {
+                continue;
+            }
+
             BlockState linkState = level.getBlockState(linkPos);
             if (!AllBlocks.STOCK_LINK.has(linkState) || PackagerLinkBlock.getConnectedDirection(linkState) != direction || !(level.getBlockEntity(linkPos) instanceof PackagerLinkBlockEntity link)) {
                 continue;
@@ -103,11 +106,9 @@ final class GasPackagerLogistics {
             return;
         }
 
-        UUID networkId = link.behaviour.freqId;
-        if (!Create.LOGISTICS.hasQueuedPromises(networkId)) {
-            return;
+        RequestPromiseQueue queue = Create.LOGISTICS.getQueuedPromises(link.behaviour.freqId);
+        if (queue != null) {
+            promiseQueues.add(queue);
         }
-
-        promiseQueues.add(Create.LOGISTICS.getQueuedPromises(networkId));
     }
 }
