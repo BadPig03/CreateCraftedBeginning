@@ -94,17 +94,7 @@ public final class AmethystAntennaBlockItem extends BlockItem {
             return InteractionResult.FAIL;
         }
 
-        InteractionResult result = super.place(context);
-        if (!(level instanceof ServerLevel) || !result.consumesAction()) {
-            return result;
-        }
-
-        if (binding == null) {
-            return result;
-        }
-
-        player.displayClientMessage(CCBLang.translateDirect("loading_network.connected"), true);
-        return result;
+        return super.place(context);
     }
 
     @Override

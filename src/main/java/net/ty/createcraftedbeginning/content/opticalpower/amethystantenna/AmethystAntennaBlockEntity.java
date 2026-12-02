@@ -8,11 +8,13 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap.Builder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaSerialization.StoredState;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -54,7 +56,11 @@ public final class AmethystAntennaBlockEntity extends SmartBlockEntity {
     @Override
     protected void write(CompoundTag tag, Provider provider, boolean clientPacket) {
         super.write(tag, provider, clientPacket);
-        AmethystAntennaSerialization.write(this, tag);
+        LoadingNetworkBinding current = binding();
+        if (!clientPacket && current == null) {
+            current = binding;
+        }
+        AmethystAntennaSerialization.write(tag, identity, current);
     }
 
     @Override
@@ -80,8 +86,8 @@ public final class AmethystAntennaBlockEntity extends SmartBlockEntity {
         return binding;
     }
 
-    void place(ServerLevel level, @Nullable UUID owner, @Nullable LoadingNetworkBinding network) {
-        pendingPlacement = new PendingPlacement(owner, network);
+    void place(ServerLevel level, @Nullable Player player, @Nullable LoadingNetworkBinding network) {
+        pendingPlacement = new PendingPlacement(player, network);
         if (level.captureBlockSnapshots) {
             return;
         }
@@ -96,20 +102,27 @@ public final class AmethystAntennaBlockEntity extends SmartBlockEntity {
         }
 
         pendingPlacement = null;
-        UUID owner = placement.owner();
+        Player player = placement.player();
         LoadingNetworkBinding network = placement.binding();
-        if (network == null && owner != null) {
-            network = LoadingNetworkSavedData.get(level).create(owner);
+        if (network == null && player != null) {
+            network = LoadingNetworkSavedData.get(level).create(player.getUUID());
         }
-        attach(network);
-        AmethystAntennaAdvancements.awardPlacement(this, level, owner, network);
+        if (!attach(network) || player == null) {
+            return;
+        }
+
+        if (placement.binding() != null) {
+            player.displayClientMessage(CCBLang.translateDirect("loading_network.connected"), true);
+        }
+        AmethystAntennaAdvancements.awardPlacement(this, level, player.getUUID(), network);
     }
 
-    void attach(@Nullable LoadingNetworkBinding network) {
+    boolean attach(@Nullable LoadingNetworkBinding network) {
         binding = network;
-        AmethystAntennaConnection.reconcile(this, binding);
+        boolean registered = AmethystAntennaConnection.reconcile(this, network);
         notifyUpdate();
+        return registered;
     }
 
-    private record PendingPlacement(@Nullable UUID owner, @Nullable LoadingNetworkBinding binding) {}
+    private record PendingPlacement(@Nullable Player player, @Nullable LoadingNetworkBinding binding) {}
 }

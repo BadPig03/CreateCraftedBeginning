@@ -33,6 +33,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
@@ -121,8 +122,8 @@ public final class AmethystAntennaBlock extends DirectionalBlock implements IBE<
         }
 
         LoadingNetworkBinding binding = stack.get(CCBDataComponents.LOADING_NETWORK);
-        UUID owner = placer instanceof Player player ? player.getUUID() : null;
-        withBlockEntityDo(serverLevel, pos, antenna -> antenna.place(serverLevel, owner, binding));
+        Player player = placer instanceof Player placingPlayer ? placingPlayer : null;
+        withBlockEntityDo(serverLevel, pos, antenna -> antenna.place(serverLevel, player, binding));
     }
 
     @Override
@@ -141,7 +142,9 @@ public final class AmethystAntennaBlock extends DirectionalBlock implements IBE<
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState replacement, boolean moved) {
         if (!state.is(replacement.getBlock()) && level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof AmethystAntennaBlockEntity antenna) {
-            AmethystAntennaConnection.remove(serverLevel, pos, state, antenna.identity());
+            BlockPos antennaPos = antenna.getBlockPos();
+            UUID identity = antenna.identity();
+            WrenchRemoval.afterBlockRemoval(serverLevel, antennaPos, () -> AmethystAntennaConnection.remove(serverLevel, antennaPos, state, identity));
         }
         IBE.onRemove(state, level, pos, replacement);
     }
@@ -149,6 +152,11 @@ public final class AmethystAntennaBlock extends DirectionalBlock implements IBE<
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         return InteractionResult.SUCCESS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

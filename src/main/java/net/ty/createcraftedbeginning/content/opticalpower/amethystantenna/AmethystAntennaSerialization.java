@@ -35,14 +35,13 @@ public final class AmethystAntennaSerialization {
         return new StoredState(identity, LoadingNetworkBinding.read(compoundTag));
     }
 
-    static void write(AmethystAntennaBlockEntity antenna, CompoundTag compoundTag) {
-        compoundTag.putUUID(COMPOUND_KEY_IDENTITY, antenna.identity());
-        LoadingNetworkBinding current = antenna.binding();
-        if (current == null) {
+    static void write(CompoundTag compoundTag, UUID identity, @Nullable LoadingNetworkBinding binding) {
+        compoundTag.putUUID(COMPOUND_KEY_IDENTITY, identity);
+        if (binding == null) {
             return;
         }
 
-        current.write(compoundTag);
+        binding.write(compoundTag);
     }
 
     record StoredState(UUID identity, @Nullable LoadingNetworkBinding binding) {}

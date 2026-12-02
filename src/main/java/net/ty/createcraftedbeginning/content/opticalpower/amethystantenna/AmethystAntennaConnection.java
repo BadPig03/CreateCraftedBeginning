@@ -86,15 +86,15 @@ final class AmethystAntennaConnection {
         return CCBBlocks.CHUNK_STABILIZER_BLOCK.has(level.getBlockState(target));
     }
 
-    static void reconcile(AmethystAntennaBlockEntity antenna, @Nullable LoadingNetworkBinding binding) {
+    static boolean reconcile(AmethystAntennaBlockEntity antenna, @Nullable LoadingNetworkBinding binding) {
         if (antenna.isRemoved() || !(antenna.getLevel() instanceof ServerLevel level)) {
-            return;
+            return false;
         }
 
         BlockPos pos = antenna.getBlockPos();
         BlockPos target = pos.relative(antenna.getBlockState().getValue(DirectionalBlock.FACING).getOpposite());
         if (!level.isLoaded(target)) {
-            return;
+            return false;
         }
 
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
@@ -102,24 +102,20 @@ final class AmethystAntennaConnection {
         GlobalPos antennaPos = GlobalPos.of(dimension, pos);
         GlobalPos loaderPos = GlobalPos.of(dimension, target);
         if (data.isPlacing(loaderPos)) {
-            return;
+            return false;
         }
 
         UUID host = SubLevelBridge.subLevelId(level, pos);
         if (!Objects.equals(host, SubLevelBridge.subLevelId(level, target)) || !(level.getBlockEntity(target) instanceof ChunkStabilizerBlockEntity loader)) {
             data.removeAntenna(antennaPos, antenna.identity());
-            return;
+            return false;
         }
 
         UUID network = binding == null ? null : binding.id();
         Node node = new Node(loader.getOrCreateNetworkNodeId(), loaderPos, antenna.identity(), antennaPos, network, true, loader.beamEnabled(), loader.displayName());
-        if (host == null) {
-            data.register(node);
-        }
-        else {
-            data.register(new PhysicalNode(host, node));
-        }
+        boolean registered = host == null ? data.register(node) : data.register(new PhysicalNode(host, node));
         loader.refreshLoading();
+        return registered;
     }
 
     static void remove(ServerLevel level, BlockPos pos, BlockState state, UUID identity) {
