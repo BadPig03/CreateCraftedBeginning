@@ -41,11 +41,10 @@ public abstract class ThresholdSwitchBlockEntityMixin extends SmartBlockEntity {
 
         BlockPos pos = getTargetPos();
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        BlockState state = level.getBlockState(pos);
         switch (blockEntity) {
-            case AirtightReactorKettleStructuralBlockEntity ignored when AirtightReactorKettleStructuralBlockEntity.canStore(state) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK));
-            case AirtightForgingPressStructuralBlockEntity ignored when AirtightForgingPressStructuralBlockEntity.isLowerStore(state) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK));
-            case AirtightForgingPressStructuralShaftBlockEntity ignored when AirtightForgingPressStructuralShaftBlockEntity.isUpperStore(state) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK));
+            case AirtightReactorKettleStructuralBlockEntity ignored when AirtightReactorKettleStructuralBlockEntity.canStore(level.getBlockState(pos)) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_BLOCK));
+            case AirtightForgingPressStructuralBlockEntity ignored when AirtightForgingPressStructuralBlockEntity.isLowerStore(level.getBlockState(pos)) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK));
+            case AirtightForgingPressStructuralShaftBlockEntity ignored when AirtightForgingPressStructuralShaftBlockEntity.isUpperStore(level.getBlockState(pos)) -> callback.setReturnValue(new ItemStack(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK));
             case null, default -> {
             }
         }
