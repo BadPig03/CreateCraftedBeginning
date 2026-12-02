@@ -12,7 +12,6 @@ import net.minecraft.util.FastColor.ARGB32;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
-import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -89,10 +88,6 @@ abstract class AmethystMirrorControlOutline extends Outline {
         finally {
             pose.popPose();
         }
-    }
-
-    final void setRotation(Quaternionf rotation) {
-        orientation.rotation(rotation);
     }
 
     final void setPose(AmethystMirrorControlPose pose) {

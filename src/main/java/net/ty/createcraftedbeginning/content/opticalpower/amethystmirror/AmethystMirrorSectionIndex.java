@@ -4,11 +4,22 @@ import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.EntityCollisionContext;
+import net.ty.createcraftedbeginning.mixin.common.accessor.ClipContextAccessor;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -31,6 +42,81 @@ public final class AmethystMirrorSectionIndex {
             int z = cell >> 4 & 15;
             changed(x, y, z, section.getBlockState(x, y, z));
         }
+    }
+
+    public static boolean isPlayerOutline(ClipContext context) {
+        ClipContextAccessor access = (ClipContextAccessor) context;
+        if (context.getClass() != ClipContext.class || access.ccb$getBlockShapeMode() != Block.OUTLINE || !(access.ccb$getCollisionContext() instanceof EntityCollisionContext collision) || !(collision.getEntity() instanceof Player player)) {
+            return false;
+        }
+
+        return collision.getClass() == EntityCollisionContext.class || collision.getClass() == CollisionContext.of(player).getClass();
+    }
+
+    public static BlockHitResult pick(BlockGetter world, ClipContext context, BlockHitResult original) {
+        if (!(world instanceof Level level) || !isPlayerOutline(context)) {
+            return original;
+        }
+
+        Vec3 start = context.getFrom();
+        Vec3 end = original.getLocation();
+        int spans = Math.max(1, Mth.ceil(start.distanceTo(end) / 16));
+        Vec3 from = start;
+        BlockHitResult nearest = original;
+        for (int i = 1; i <= spans; i++) {
+            Vec3 to = start.lerp(end, i / (double) spans);
+            int minX = Mth.floor(Math.min(from.x, to.x)) - 1;
+            int minY = Math.max(level.getMinBuildHeight(), Mth.floor(Math.min(from.y, to.y)) - 1);
+            int minZ = Mth.floor(Math.min(from.z, to.z)) - 1;
+            int maxX = Mth.floor(Math.max(from.x, to.x)) + 1;
+            int maxY = Math.min(level.getMaxBuildHeight() - 1, Mth.floor(Math.max(from.y, to.y)) + 1);
+            int maxZ = Mth.floor(Math.max(from.z, to.z)) + 1;
+            for (int x = minX >> 4; x <= maxX >> 4; x++) {
+                for (int z = minZ >> 4; z <= maxZ >> 4; z++) {
+                    ChunkAccess chunk = level.getChunkSource().getChunkNow(x, z);
+                    if (chunk == null) {
+                        continue;
+                    }
+
+                    for (int y = minY >> 4; y <= maxY >> 4; y++) {
+                        LevelChunkSection section = chunk.getSection(level.getSectionIndexFromSectionY(y));
+                        AmethystMirrorSectionIndex index = ((AmethystMirrorSectionAccess) section).ccb$getMirrorIndex();
+                        for (int cell : index.mirrors) {
+                            int px = (x << 4) + (cell & 15);
+                            int py = (y << 4) + (cell >> 8);
+                            int pz = (z << 4) + (cell >> 4 & 15);
+                            if (px < minX || px > maxX || py < minY || py > maxY || pz < minZ || pz > maxZ) {
+                                continue;
+                            }
+
+                            BlockPos pos = new BlockPos(px, py, pz);
+                            if (!(chunk.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity mirror)) {
+                                continue;
+                            }
+
+                            BlockHitResult hit = mirror.getMirrorOptics().getCollisionShape().clip(start, context.getTo(), pos);
+                            if (hit == null) {
+                                continue;
+                            }
+
+                            double distance = start.distanceToSqr(hit.getLocation());
+                            double limit = start.distanceToSqr(nearest.getLocation());
+                            if (distance > limit || distance == limit && nearest.getType() != Type.MISS) {
+                                continue;
+                            }
+
+                            nearest = hit;
+                        }
+                    }
+                }
+            }
+            if (nearest != original && start.distanceToSqr(nearest.getLocation()) <= start.distanceToSqr(to)) {
+                break;
+            }
+
+            from = to;
+        }
+        return nearest;
     }
 
     public static boolean requiresExpansion(Level level, BlockPos min, BlockPos max) {

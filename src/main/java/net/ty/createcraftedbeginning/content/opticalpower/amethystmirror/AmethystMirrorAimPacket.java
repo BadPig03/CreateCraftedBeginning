@@ -12,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.Tags.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.registry.CCBPackets;
 import org.joml.Quaternionf;
@@ -50,15 +49,8 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
 
     AmethystMirrorAimReplyPacket applyAim(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
-        if (!level.dimension().location().equals(dimension) || player.isSpectator() || !player.mayBuild() || !level.isLoaded(pos) || !AmethystMirrorTargeting.isWithinAimRange(player, pos) || !level.mayInteract(player, pos)) {
-            return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
-        }
-
-        if (!player.getMainHandItem().is(Items.TOOLS_WRENCH) && !player.getOffhandItem().is(Items.TOOLS_WRENCH)) {
-            return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
-        }
-
-        if (!(level.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity mirror)) {
+        AmethystMirrorBlockEntity mirror = AmethystMirrorAimSelection.selected(player);
+        if (mirror == null || !level.dimension().location().equals(dimension) || !mirror.getBlockPos().equals(pos)) {
             return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
         }
 
@@ -86,6 +78,7 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
         boolean applied = apply && status == AmethystMirrorAimStatus.READY && rotation != null;
         if (applied) {
             mirror.applyAim(rotation);
+            AmethystMirrorAimSelection.end(player);
             result = new AmethystMirrorAimResult(status, mirror.getStoredRotation(), result.incomingStart(), result.reflectionPoint(), result.targetPoint());
         }
         return reply(result, applied);

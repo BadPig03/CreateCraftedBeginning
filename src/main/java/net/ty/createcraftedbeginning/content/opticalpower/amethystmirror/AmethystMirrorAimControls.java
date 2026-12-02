@@ -65,6 +65,7 @@ final class AmethystMirrorAimControls {
 
             AmethystMirrorControls.beginAim(found);
             selectedMirror = found;
+            CatnipServices.NETWORK.sendToServer(new AmethystMirrorSelectionPacket(level.dimension().location(), pos, hit.getLocation()));
             instructionTicks = INSTRUCTION_DURATION_TICKS;
             updateTarget(level, player);
             return true;
@@ -130,6 +131,7 @@ final class AmethystMirrorAimControls {
         status = preview.status();
         Quaternionf rotation = preview.rotation();
         if (reply.applied() && rotation != null) {
+            selectedMirror = null;
             clear();
             AmethystMirrorControls.previewAim(mirror, rotation);
             player.displayClientMessage(AmethystMirrorDisplay.getAimStatus(AmethystMirrorAimStatus.SUBMITTED, false), true);
@@ -149,6 +151,14 @@ final class AmethystMirrorAimControls {
     }
 
     static void clear() {
+        AmethystMirrorBlockEntity mirror = selectedMirror;
+        if (mirror != null) {
+            Minecraft minecraft = Minecraft.getInstance();
+            ClientLevel level = minecraft.level;
+            if (level != null && mirror.getLevel() == level && minecraft.getConnection() != null) {
+                CatnipServices.NETWORK.sendToServer(new AmethystMirrorSelectionPacket(level.dimension().location(), mirror.getBlockPos(), null));
+            }
+        }
         selectedMirror = null;
         target = null;
         requestedTarget = null;

@@ -11,7 +11,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystMirrorControlGeometry {
-    private static final double HANDLE_DISTANCE = 0.5625;
+    static final double RING_RADIUS = 0.5625;
     private static final double HANDLE_HALF_SIZE = 0.0625;
     static final int HANDLES_PER_AXIS = 2;
     static final int HANDLE_COUNT = 4;
@@ -32,18 +32,18 @@ final class AmethystMirrorControlGeometry {
             double x = 0;
             double y = 0;
             if (handle < HANDLES_PER_AXIS) {
-                x = handle == 0 ? -HANDLE_DISTANCE : HANDLE_DISTANCE;
+                x = handle == 0 ? -RING_RADIUS : RING_RADIUS;
             }
             else {
-                y = handle == HANDLES_PER_AXIS ? -HANDLE_DISTANCE : HANDLE_DISTANCE;
+                y = handle == HANDLES_PER_AXIS ? -RING_RADIUS : RING_RADIUS;
             }
             handles.add(AABB.ofSize(new Vec3(x, y, 0), HANDLE_HALF_SIZE * 2, HANDLE_HALF_SIZE * 2, HANDLE_HALF_SIZE * 2));
         }
         HANDLE_BOUNDS = List.copyOf(handles);
         for (int segment = 0; segment < RING_SEGMENTS; segment++) {
             double angle = 2 * Math.PI * segment / RING_SEGMENTS;
-            RING_COSINES[segment] = (float) (Math.cos(angle) * HANDLE_DISTANCE);
-            RING_SINES[segment] = (float) (Math.sin(angle) * HANDLE_DISTANCE);
+            RING_COSINES[segment] = (float) (Math.cos(angle) * RING_RADIUS);
+            RING_SINES[segment] = (float) (Math.sin(angle) * RING_RADIUS);
         }
         RING_COSINES[RING_SEGMENTS] = RING_COSINES[0];
         RING_SINES[RING_SEGMENTS] = RING_SINES[0];
@@ -85,9 +85,5 @@ final class AmethystMirrorControlGeometry {
         }
 
         return VERTICAL_RING_BOUNDS;
-    }
-
-    static float ringCosine() {
-        return RING_COSINES[0];
     }
 }

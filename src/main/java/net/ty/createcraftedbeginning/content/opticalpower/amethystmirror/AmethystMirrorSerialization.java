@@ -5,6 +5,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.joml.Matrix3f;
@@ -34,7 +35,15 @@ public final class AmethystMirrorSerialization {
         Vec3 yAxis = Vec3.atLowerCornerOf(transform.apply(BlockPos.ZERO.above()).subtract(origin));
         Vec3 zAxis = Vec3.atLowerCornerOf(transform.apply(BlockPos.ZERO.south()).subtract(origin));
         Matrix3f basis = new Matrix3f().setColumn(0, xAxis.toVector3f()).setColumn(1, yAxis.toVector3f()).setColumn(2, zAxis.toVector3f());
-        Quaternionf transformed = new Quaternionf().setFromNormalized(basis).mul(readRotation(facing, compoundTag)).normalize();
+        Quaternionf stored = readRotation(facing, compoundTag);
+        Quaternionf transformed;
+        if (basis.determinant() < 0) {
+            basis.rotate(stored).scale(-1, 1, 1);
+            transformed = new Quaternionf().setFromNormalized(basis).normalize();
+        }
+        else {
+            transformed = new Quaternionf().setFromNormalized(basis).mul(stored).normalize();
+        }
         BlockPos mounting = transform.apply(BlockPos.ZERO.relative(facing)).subtract(origin);
         Direction transformedFacing = Direction.getNearest(mounting.getX(), mounting.getY(), mounting.getZ());
         writeRotation(transformedFacing, transformed, compoundTag);
@@ -58,6 +67,14 @@ public final class AmethystMirrorSerialization {
         writeRotation(originalFacing, rotation, compoundTag);
         transformMirrorNbt(compoundTag, transform::applyWithoutOffset);
         return readRotation(facing, compoundTag);
+    }
+
+    static Quaternionf placementRotation(Direction facing, Quaternionf initial, CustomData data) {
+        if (!data.contains(COMPOUND_KEY_MIRROR_ROTATION)) {
+            return initial;
+        }
+
+        return readStoredRotation(facing, data.copyTag());
     }
 
     static Quaternionf readStoredRotation(Direction fallback, CompoundTag compoundTag) {

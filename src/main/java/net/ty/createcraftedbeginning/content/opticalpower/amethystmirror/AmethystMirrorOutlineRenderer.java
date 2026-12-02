@@ -83,7 +83,7 @@ final class AmethystMirrorOutlineRenderer {
                 for (int handle = 0; handle < AmethystMirrorControlGeometry.HANDLE_COUNT; handle++) {
                     controls.add(new AmethystMirrorHandleOutline(center, AmethystMirrorControlGeometry.handleBounds(handle)));
                 }
-                double radius = AmethystMirrorControlGeometry.ringCosine();
+                double radius = AmethystMirrorControlGeometry.RING_RADIUS;
                 controls.add(new AmethystMirrorRingOutline(center, radius, true));
                 controls.add(new AmethystMirrorRingOutline(center, radius, false));
                 return List.copyOf(controls);

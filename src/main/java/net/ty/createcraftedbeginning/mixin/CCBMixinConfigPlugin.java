@@ -63,6 +63,9 @@ public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.equals("net.ty.createcraftedbeginning.mixin.common.minecraft.BlockGetterMixin")) {
+            return !SABLE_ASSEMBLY_AVAILABLE;
+        }
         if (mixinClassName.equals(MIRROR_BUFFER_MIXIN)) {
             return !CUSTOM_VERTEX_WRITER_AVAILABLE;
         }

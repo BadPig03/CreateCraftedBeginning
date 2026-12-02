@@ -133,6 +133,11 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
         notifyUpdate();
     }
 
+    void setPlacementRotation(Quaternionf pose) {
+        rotation = new Quaternionf(pose);
+        notifyUpdate();
+    }
+
     void applyAim(Quaternionf candidate) {
         rotation = new Quaternionf(candidate).normalize();
         notifyUpdate();

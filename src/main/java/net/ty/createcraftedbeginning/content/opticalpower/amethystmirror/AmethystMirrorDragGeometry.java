@@ -2,7 +2,6 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystmirror;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
 import org.joml.Matrix3fc;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -17,10 +16,6 @@ final class AmethystMirrorDragGeometry {
     private static final double MIN_DIRECTION_COMPONENT = 1.0E-6;
 
     private AmethystMirrorDragGeometry() {
-    }
-
-    static Vec3 projectDirection(Quaternionf rotation, Vec3 localHandle, boolean horizontalAxis, Vec3 cameraToCenter, Quaternionf cameraRotation) {
-        return projectDirection(new Matrix3f().rotation(rotation), localHandle, horizontalAxis, cameraToCenter, cameraRotation);
     }
 
     static Vec3 projectDirection(Matrix3fc rotation, Vec3 localHandle, boolean horizontalAxis, Vec3 cameraToCenter, Quaternionf cameraRotation) {

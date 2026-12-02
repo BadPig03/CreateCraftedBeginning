@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.ty.createcraftedbeginning.compat.sable.SableRenderRaycast;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotationRay;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSectionIndex;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserBlockClip;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowCollisionContext;
@@ -44,7 +45,7 @@ public interface BlockGetterMixin {
         }
 
         if (!(collision instanceof LaserCollisionContext)) {
-            return original.call(level, context);
+            return AmethystMirrorSectionIndex.pick(level, context, original.call(level, context));
         }
 
         return BlockGetter.traverseBlocks(context.getFrom(), context.getTo(), context, (clip, pos) -> LaserBlockClip.clipCell(level, clip, pos), clip -> {
@@ -82,6 +83,9 @@ public interface BlockGetterMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "clip", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/ActiveSableCompanion;getAllIntersecting(Lnet/minecraft/world/level/Level;Ldev/ryanhcode/sable/companion/math/BoundingBox3dc;)Ljava/lang/Iterable;", remap = false))
     private Iterable<? extends SubLevelAccess> ccb$clip(@Coerce Object companion, Level level, BoundingBox3dc bounds, Operation<Iterable<? extends SubLevelAccess>> original, @Local(argsOnly = true) ClipContext context) {
+        if (AmethystMirrorSectionIndex.isPlayerOutline(context)) {
+            return original.call(companion, level, new BoundingBox3d(bounds).expand(1));
+        }
         if (!(((ClipContextAccessor) context).ccb$getCollisionContext() instanceof LaserCollisionContext)) {
             return original.call(companion, level, bounds);
         }

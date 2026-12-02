@@ -36,6 +36,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.Amethys
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimReplyPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotatePacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotateReplyPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSelectionPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystCrystalGrowthPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorResetPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorUpdatePacket;
@@ -113,6 +114,7 @@ public enum CCBPackets implements PacketTypeProvider {
 
     AMETHYST_MIRROR_ROTATE(AmethystMirrorRotatePacket.class, AmethystMirrorRotatePacket.STREAM_CODEC),
     AMETHYST_MIRROR_ROTATE_REPLY(AmethystMirrorRotateReplyPacket.class, AmethystMirrorRotateReplyPacket.STREAM_CODEC),
+    AMETHYST_MIRROR_SELECTION(AmethystMirrorSelectionPacket.class, AmethystMirrorSelectionPacket.STREAM_CODEC),
     AMETHYST_MIRROR_AIM(AmethystMirrorAimPacket.class, AmethystMirrorAimPacket.STREAM_CODEC),
     AMETHYST_MIRROR_AIM_REPLY(AmethystMirrorAimReplyPacket.class, AmethystMirrorAimReplyPacket.STREAM_CODEC),
 
@@ -128,7 +130,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 66);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 67);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

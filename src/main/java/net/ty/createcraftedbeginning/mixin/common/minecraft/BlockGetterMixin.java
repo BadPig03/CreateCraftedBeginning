@@ -9,6 +9,7 @@ import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotationRay;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSectionIndex;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserBlockClip;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowCollisionContext;
@@ -22,6 +23,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(BlockGetter.class)
 public interface BlockGetterMixin {
+    @WrapMethod(method = "clip")
+    private BlockHitResult ccb$clip(ClipContext context, Operation<BlockHitResult> original) {
+        return AmethystMirrorSectionIndex.pick((BlockGetter) this, context, original.call(context));
+    }
+
     @WrapMethod(method = "lambda$clip$2")
     private @Nullable BlockHitResult ccb$lambda$clip$2(ClipContext context, BlockPos pos, Operation<BlockHitResult> original) {
         BlockGetter world = (BlockGetter) this;

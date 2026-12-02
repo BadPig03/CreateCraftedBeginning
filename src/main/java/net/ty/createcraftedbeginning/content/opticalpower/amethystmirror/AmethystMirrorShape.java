@@ -40,25 +40,53 @@ public final class AmethystMirrorShape extends VoxelShape {
     private static final List<AABB> BOXES = List.copyOf(PANEL.toAabbs());
     private static final double MIN_RAY_LENGTH_SQR = 1.0E-7;
     private final AmethystMirrorGeometry geometry;
-    private final VoxelShape bounds;
+    private final Vec3 center;
+    private final DoubleList xCoordinates;
+    private final DoubleList yCoordinates;
+    private final DoubleList zCoordinates;
     private @Nullable List<Edge> outline;
 
-    public AmethystMirrorShape(AmethystMirrorGeometry geometry) {
+    AmethystMirrorShape(AmethystMirrorGeometry geometry) {
+        this(geometry, new Vec3(0.5, 0.5, 0.5));
+    }
+
+    private AmethystMirrorShape(AmethystMirrorGeometry geometry, Vec3 center) {
         super(new BitSetDiscreteVoxelShape(1, 1, 1));
         shape.fill(0, 0, 0);
         this.geometry = geometry;
+        this.center = center;
         Vec3 horizontal = geometry.horizontal().scale(FRAME_HALF_SIZE);
         Vec3 vertical = geometry.vertical().scale(FRAME_HALF_SIZE);
         Vec3 normal = geometry.normal().scale(HALF_THICKNESS);
         double x = Math.abs(horizontal.x) + Math.abs(vertical.x) + Math.abs(normal.x);
         double y = Math.abs(horizontal.y) + Math.abs(vertical.y) + Math.abs(normal.y);
         double z = Math.abs(horizontal.z) + Math.abs(vertical.z) + Math.abs(normal.z);
-        bounds = Shapes.box(0.5 - x, 0.5 - y, 0.5 - z, 0.5 + x, 0.5 + y, 0.5 + z);
+        xCoordinates = DoubleList.of(center.x - x, center.x + x);
+        yCoordinates = DoubleList.of(center.y - y, center.y + y);
+        zCoordinates = DoubleList.of(center.z - z, center.z + z);
     }
 
     @Override
     public DoubleList getCoords(Axis axis) {
-        return bounds.getCoords(axis);
+        return switch (axis) {
+            case X -> xCoordinates;
+            case Y -> yCoordinates;
+            case Z -> zCoordinates;
+        };
+    }
+
+    @Override
+    public VoxelShape move(double x, double y, double z) {
+        if (x == 0 && y == 0 && z == 0) {
+            return this;
+        }
+
+        return new AmethystMirrorShape(geometry, center.add(x, y, z));
+    }
+
+    @Override
+    public VoxelShape optimize() {
+        return this;
     }
 
     @Override
@@ -67,8 +95,8 @@ public final class AmethystMirrorShape extends VoxelShape {
         if (edges == null) {
             List<Edge> rotated = new ArrayList<>();
             PANEL.forAllEdges((x1, y1, z1, x2, y2, z2) -> {
-                Vec3 start = geometry.toWorld(new Vec3(x1, y1, z1)).add(0.5, 0.5, 0.5);
-                Vec3 end = geometry.toWorld(new Vec3(x2, y2, z2)).add(0.5, 0.5, 0.5);
+                Vec3 start = fromPanelCoordinates(new Vec3(x1, y1, z1));
+                Vec3 end = fromPanelCoordinates(new Vec3(x2, y2, z2));
                 rotated.add(new Edge(start, end));
             });
             edges = List.copyOf(rotated);
@@ -83,9 +111,9 @@ public final class AmethystMirrorShape extends VoxelShape {
 
     @Override
     public @Nullable BlockHitResult clip(Vec3 start, Vec3 end, BlockPos pos) {
-        Vec3 center = Vec3.atCenterOf(pos);
-        Vec3 localStart = geometry.toLocal(start.subtract(center));
-        Vec3 localEnd = geometry.toLocal(end.subtract(center));
+        Vec3 worldCenter = Vec3.atLowerCornerOf(pos).add(center);
+        Vec3 localStart = geometry.toLocal(start.subtract(worldCenter));
+        Vec3 localEnd = geometry.toLocal(end.subtract(worldCenter));
         Vec3 direction = localEnd.subtract(localStart);
         if (direction.lengthSqr() < MIN_RAY_LENGTH_SQR) {
             return null;
@@ -150,15 +178,11 @@ public final class AmethystMirrorShape extends VoxelShape {
     }
 
     public Vec3 toPanelCoordinates(Vec3 point) {
-        return geometry.toLocal(point.subtract(0.5, 0.5, 0.5));
+        return geometry.toLocal(point.subtract(center));
     }
 
     public Vec3 fromPanelCoordinates(Vec3 point) {
-        return geometry.toWorld(point).add(0.5, 0.5, 0.5);
-    }
-
-    public List<AABB> getPanelBoxes() {
-        return BOXES;
+        return geometry.toWorld(point).add(center);
     }
 
     public List<AABB> getSurfaceBoxes() {
