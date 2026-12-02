@@ -33,6 +33,15 @@ public final class BalloonRenderHelper {
     }
 
     public static float getBeltLinearScale(ItemStack stack, BeltBlockEntity belt, TransportedItemStack transported, float partialTicks) {
+        if (!BalloonItem.isBalloon(stack)) {
+            return 1;
+        }
+
+        Level level = belt.getLevel();
+        if (level == null) {
+            return 1;
+        }
+
         BlockState state = belt.getBlockState();
         Direction facing = state.getValue(BlockStateProperties.HORIZONTAL_FACING);
         BeltSlope slope = state.getValue(BeltBlock.SLOPE);
@@ -43,7 +52,7 @@ public final class BalloonRenderHelper {
             default -> 0;
         };
         int segment = Mth.floor(offset);
-        return getLinearScale(stack, belt.getLevel(), belt.getBlockPos().offset(facing.getStepX() * segment, verticality * segment, facing.getStepZ() * segment));
+        return BalloonWorldPhysics.of(stack, level, belt.getBlockPos().offset(facing.getStepX() * segment, verticality * segment, facing.getStepZ() * segment)).linearScale();
     }
 
     public static <T extends Affine<T>> void applyChainConveyorAnchoredScale(T transform, ItemStack balloon, float scale) {

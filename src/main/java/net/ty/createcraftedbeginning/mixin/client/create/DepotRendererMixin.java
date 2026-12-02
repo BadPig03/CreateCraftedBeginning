@@ -15,6 +15,7 @@ import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonRenderHelper;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,7 +29,7 @@ public abstract class DepotRendererMixin {
     @WrapOperation(method = "renderItem", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/ItemRenderer;render(Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;ZLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IILnet/minecraft/client/resources/model/BakedModel;)V"))
     private static void ccb$renderItem(ItemRenderer renderer, ItemStack stack, ItemDisplayContext displayContext, boolean leftHand, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay, BakedModel model, Operation<Void> original, @Local(argsOnly = true) Vec3 itemPosition) {
         Level level = Minecraft.getInstance().level;
-        float scale = BalloonRenderHelper.getLinearScale(stack, level, BlockPos.containing(itemPosition));
+        float scale = BalloonItem.isBalloon(stack) ? BalloonRenderHelper.getLinearScale(stack, level, BlockPos.containing(itemPosition)) : 1;
         if (scale == 1) {
             original.call(renderer, stack, displayContext, leftHand, poseStack, buffer, light, overlay, model);
             return;
