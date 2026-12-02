@@ -66,9 +66,6 @@ public abstract class CommonHooksMixin {
 
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
         Block block = state.getBlock();
-        if (block instanceof TeslaTurbineBlock || block instanceof TeslaTurbineStructuralBlock || block instanceof TeslaTurbineNozzleBlock) {
-            return WrenchRemoval.useItem(context, () -> original.call(context));
-        }
         if (block instanceof SmartAirtightPipeBlock) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
@@ -76,6 +73,9 @@ public abstract class CommonHooksMixin {
             return original.call(context);
         }
 
+        if (block instanceof TeslaTurbineBlock || block instanceof TeslaTurbineStructuralBlock || block instanceof TeslaTurbineNozzleBlock) {
+            return WrenchRemoval.useItem(context, () -> original.call(context));
+        }
         if (block instanceof PortableGasInterfaceBlock || block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasPackageMachineBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
