@@ -11,6 +11,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.advancement.PendingPlacementAdvancement;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
@@ -19,15 +20,14 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AmethystCollectorPanelBlockEntity extends BlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation {
     private static final long TOOLTIP_RETRY_DELAY_NS = 1000000000L;
     private static final AmethystCollectorPanelOutput TOOLTIP_UNAVAILABLE = new AmethystCollectorPanelOutput(0, Limitation.UNAVAILABLE);
+    final PendingPlacementAdvancement placementAdvancement = new PendingPlacementAdvancement(this::awardPlacement);
     private long tooltipRetryAtNs = Long.MIN_VALUE;
-    private @Nullable UUID pendingPlacer;
 
     public AmethystCollectorPanelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -100,22 +100,7 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
         return AmethystCollectorPanelPower.calculateOutput(level, rectangle);
     }
 
-    void place(ServerLevel level, UUID placer) {
-        pendingPlacer = placer;
-        if (level.captureBlockSnapshots) {
-            return;
-        }
-
-        commitPlacement(level);
-    }
-
-    void commitPlacement(ServerLevel level) {
-        UUID placer = pendingPlacer;
-        pendingPlacer = null;
-        if (placer == null || !(level.getPlayerByUUID(placer) instanceof ServerPlayer player)) {
-            return;
-        }
-
+    private void awardPlacement(ServerLevel level, ServerPlayer player) {
         AmethystCollectorPanelGeometry geometry = AmethystCollectorPanelGeometry.scanGeometry(level, worldPosition);
         AmethystCollectorPanelRectangle rectangle = geometry.activeRectangle();
         int maxSide = AmethystCollectorPanelBlock.MAX_SIDE;

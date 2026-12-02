@@ -8,10 +8,10 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.advancement.PendingPlacementAdvancement;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket.Readout;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
@@ -21,12 +21,11 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation {
-    private @Nullable UUID pendingPlacer;
+    final PendingPlacementAdvancement placementAdvancement = new PendingPlacementAdvancement((level, player) -> AirtightPipeAdvancement.awardCasing(level, worldPosition, player));
     private @Nullable AirtightPipeInspection inspection;
 
     public AirtightPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -82,25 +81,6 @@ public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity imp
 
     void acceptInspection(long now, Optional<Readout> readout) {
         inspection().accept(now, readout);
-    }
-
-    void place(ServerLevel level, UUID placer) {
-        pendingPlacer = placer;
-        if (level.captureBlockSnapshots) {
-            return;
-        }
-
-        commitPlacement(level);
-    }
-
-    void commitPlacement(ServerLevel level) {
-        UUID placer = pendingPlacer;
-        pendingPlacer = null;
-        if (placer == null) {
-            return;
-        }
-
-        AirtightPipeAdvancement.awardCasing(level, worldPosition, level.getPlayerByUUID(placer));
     }
 
     private AirtightPipeInspection inspection() {

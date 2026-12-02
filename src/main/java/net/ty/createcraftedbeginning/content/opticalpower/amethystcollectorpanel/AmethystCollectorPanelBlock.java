@@ -120,7 +120,7 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
             return;
         }
 
-        withBlockEntityDo(serverLevel, pos, panel -> panel.place(serverLevel, player.getUUID()));
+        withBlockEntityDo(serverLevel, pos, panel -> panel.placementAdvancement.place(serverLevel, player));
     }
 
     @Override
@@ -140,7 +140,7 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
             return;
         }
 
-        panel.commitPlacement(serverLevel);
+        panel.placementAdvancement.commit(serverLevel);
     }
 
     @Override

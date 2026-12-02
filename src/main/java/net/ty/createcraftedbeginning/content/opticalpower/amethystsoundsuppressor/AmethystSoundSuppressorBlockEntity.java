@@ -14,14 +14,12 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.advancement.PendingPlacementAdvancement;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorSerialization.ClientSnapshot;
-
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
@@ -31,11 +29,11 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
     private static final int LAZY_TICK_RATE = 20;
     private static Consumer<AmethystSoundSuppressorBlockEntity> clientTicker = suppressor -> {};
 
+    final PendingPlacementAdvancement placementAdvancement = new PendingPlacementAdvancement(this::awardPlacement);
     private final AmethystSoundSuppressorController controller;
     private final AmethystCrystalGrowthCandidates growthCandidates = new AmethystCrystalGrowthCandidates();
     private boolean showOutline;
     private boolean clientStateRejected;
-    private @Nullable UUID pendingPlacer;
 
     public AmethystSoundSuppressorBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -136,25 +134,6 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
         controller.refresh();
     }
 
-    void place(ServerLevel level, UUID player) {
-        pendingPlacer = player;
-        if (level.captureBlockSnapshots) {
-            return;
-        }
-
-        commitPlacement(level);
-    }
-
-    void commitPlacement(ServerLevel level) {
-        UUID placer = pendingPlacer;
-        pendingPlacer = null;
-        if (placer == null || !level.getBiome(worldPosition).is(Biomes.DEEP_DARK) || !(level.getPlayerByUUID(placer) instanceof ServerPlayer player)) {
-            return;
-        }
-
-        CCBAdvancements.DEEP_DARK_EXPLORER.awardTo(player);
-    }
-
     double getReceivedFluxLm() {
         return controller.getReceivedFluxLm();
     }
@@ -195,5 +174,13 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
 
     boolean isShowingOutline() {
         return showOutline;
+    }
+
+    private void awardPlacement(ServerLevel level, ServerPlayer player) {
+        if (!level.getBiome(worldPosition).is(Biomes.DEEP_DARK)) {
+            return;
+        }
+
+        CCBAdvancements.DEEP_DARK_EXPLORER.awardTo(player);
     }
 }

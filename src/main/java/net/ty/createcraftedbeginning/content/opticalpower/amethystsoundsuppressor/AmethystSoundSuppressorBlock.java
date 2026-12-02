@@ -73,7 +73,7 @@ public final class AmethystSoundSuppressorBlock extends Block implements IBE<Ame
             return;
         }
 
-        withBlockEntityDo(serverLevel, pos, suppressor -> suppressor.place(serverLevel, player.getUUID()));
+        withBlockEntityDo(serverLevel, pos, suppressor -> suppressor.placementAdvancement.place(serverLevel, player));
     }
 
     @Override
@@ -86,7 +86,7 @@ public final class AmethystSoundSuppressorBlock extends Block implements IBE<Ame
             return;
         }
 
-        suppressor.commitPlacement(serverLevel);
+        suppressor.placementAdvancement.commit(serverLevel);
     }
 
     @Override

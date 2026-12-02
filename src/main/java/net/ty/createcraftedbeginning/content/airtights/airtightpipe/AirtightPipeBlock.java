@@ -224,7 +224,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             return;
         }
 
-        withBlockEntityDo(serverLevel, pos, pipe -> pipe.place(serverLevel, player.getUUID()));
+        withBlockEntityDo(serverLevel, pos, pipe -> pipe.placementAdvancement.place(serverLevel, player));
     }
 
     @Override
@@ -264,7 +264,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
             return;
         }
 
-        pipe.commitPlacement(serverLevel);
+        pipe.placementAdvancement.commit(serverLevel);
     }
 
     @Override
