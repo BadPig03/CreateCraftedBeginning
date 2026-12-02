@@ -8,8 +8,8 @@ import net.createmod.catnip.placement.PlacementHelpers;
 import net.createmod.catnip.placement.PlacementOffset;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -46,7 +46,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlock;
+import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Contract;
@@ -58,7 +60,7 @@ import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements IWrenchable, SimpleWaterloggedBlock, IProxyHoveringInformation {
+public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements IWrenchable, SimpleWaterloggedBlock, IProxyHoveringInformation, BoundaryConnectedBlock {
     public static final EnumProperty<TeslaTurbineStructuralPosition> STRUCTURAL_POSITION = EnumProperty.create("structural_position", TeslaTurbineStructuralPosition.class);
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final int PLACEMENT_HELPER_ID = PlacementHelpers.register(new NozzlePlacementHelper());
@@ -107,15 +109,15 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
         BlockPos clickedPos = context.getClickedPos();
         Level level = context.getLevel();
-        if (!stillValid(level, clickedPos, state, false)) {
-            return IWrenchable.super.onSneakWrenched(state, context);
+        BlockPos masterPos = getMaster(clickedPos, state);
+        if (!level.isLoaded(masterPos)) {
+            return InteractionResult.FAIL;
+        }
+        if (!stillValid(level, clickedPos, state)) {
+            return WrenchRemoval.pickUp(context, state);
         }
 
-        BlockPos masterPos = getMaster(clickedPos, state);
-        BlockHitResult masterHitResult = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), masterPos, context.isInside());
-        UseOnContext masterContext = new UseOnContext(level, context.getPlayer(), context.getHand(), context.getItemInHand(), masterHitResult);
-        BlockState masterState = level.getBlockState(masterPos);
-        return IWrenchable.super.onSneakWrenched(masterState, masterContext);
+        return WrenchRemoval.pickUp(context, level.getBlockState(masterPos), masterPos);
     }
 
     @Override
@@ -135,7 +137,7 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
 
     @Override
     public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (!stillValid(level, pos, state, false)) {
+        if (!stillValid(level, pos, state)) {
             return super.playerWillDestroy(level, pos, state, player);
         }
 
@@ -160,7 +162,7 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
         if (state.getValue(WATERLOGGED)) {
             accessor.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(accessor));
         }
-        if (!stillValid(accessor, pos, state, false)) {
+        if (!stillValid(accessor, pos, state)) {
             if (!(accessor instanceof Level level) || level.isClientSide) {
                 return state;
             }
@@ -182,7 +184,7 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
-        if (moving || state.is(newState.getBlock()) || !stillValid(level, pos, state, false)) {
+        if (moving || level.isClientSide || level.restoringBlockSnapshots || state.is(newState.getBlock()) || !stillValid(level, pos, state)) {
             return;
         }
 
@@ -193,6 +195,10 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
         if (stack.is(CCBItems.TESLA_TURBINE_ROTOR)) {
             BlockPos masterPos = getMaster(pos, state);
+            if (!level.isLoaded(masterPos)) {
+                return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+            }
+
             BlockState masterState = level.getBlockState(masterPos);
             if (!(masterState.getBlock() instanceof TeslaTurbineBlock) || masterState.getValue(TeslaTurbineBlock.AXIS) != state.getValue(AXIS)) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
@@ -226,7 +232,11 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
 
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
-        if (stillValid(level, pos, state, false)) {
+        if (!level.isLoaded(getMaster(pos, state))) {
+            level.scheduleTick(pos, this, 20);
+            return;
+        }
+        if (stillValid(level, pos, state)) {
             return;
         }
 
@@ -235,19 +245,24 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
 
     @Override
     public BlockPos getInformationSource(Level level, BlockPos pos, BlockState state) {
-        if (!stillValid(level, pos, state, false)) {
+        if (!stillValid(level, pos, state)) {
             return pos;
         }
 
         return getMaster(pos, state);
     }
 
-    public boolean stillValid(BlockGetter level, BlockPos pos, BlockState state, boolean ignored) {
+    public boolean stillValid(BlockGetter level, BlockPos pos, BlockState state) {
         if (!state.is(this)) {
             return false;
         }
 
-        BlockState masterState = level.getBlockState(getMaster(pos, state));
+        BlockPos masterPos = getMaster(pos, state);
+        if (level instanceof Level world && !world.isLoaded(masterPos)) {
+            return false;
+        }
+
+        BlockState masterState = level.getBlockState(masterPos);
         return masterState.getBlock() instanceof TeslaTurbineBlock && masterState.getValue(TeslaTurbineBlock.AXIS) == state.getValue(AXIS);
     }
 
@@ -307,6 +322,10 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
         public String getSerializedName() {
             return Lang.asId(name());
         }
+
+        BlockPos getWorldPosition(BlockPos center, Axis axis) {
+            return TeslaTurbineGeometry.calculateStructurePos(center, axis, u, v);
+        }
     }
 
     private static class NozzlePlacementHelper implements IPlacementHelper {
@@ -333,12 +352,12 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
             Vec3 hitLocation = ray.getLocation();
             for (NozzlePort port : TeslaTurbineGeometry.getNozzlePorts()) {
                 BlockPos candidatePos = port.getWorldPosition(masterPos, axis);
-                if (!level.getBlockState(candidatePos).canBeReplaced()) {
+                if (!level.isLoaded(candidatePos) || !level.getBlockState(candidatePos).canBeReplaced()) {
                     continue;
                 }
 
                 Direction candidateFacing = port.getOutwardDirection(axis);
-                if (TeslaTurbineNozzleBlock.isInvalidPlacement(level, candidateFacing.getOpposite(), candidatePos)) {
+                if (!level.isLoaded(candidatePos.relative(candidateFacing.getOpposite())) || !level.isLoaded(port.getOtherCornerPort(masterPos, axis)) || TeslaTurbineNozzleBlock.isInvalidPlacement(level, candidateFacing.getOpposite(), candidatePos)) {
                     continue;
                 }
 

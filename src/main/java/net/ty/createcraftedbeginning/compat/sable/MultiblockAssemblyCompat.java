@@ -97,7 +97,7 @@ public final class MultiblockAssemblyCompat {
             return AirtightForgingPressStructural.getMaster(pos, state);
         }
 
-        if (block instanceof TeslaTurbineStructuralBlock structural && structural.stillValid(level, pos, state, false)) {
+        if (block instanceof TeslaTurbineStructuralBlock structural && structural.stillValid(level, pos, state)) {
             return TeslaTurbineStructuralBlock.getMaster(pos, state);
         }
 

@@ -13,6 +13,7 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Con
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,6 +21,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineRenderer extends KineticBlockEntityRenderer<TeslaTurbineBlockEntity> {
+    private static final double ROTOR_OVERHANG = 1.5 * Math.sqrt(2) - 0.5;
+
     public TeslaTurbineRenderer(Context context) {
         super(context);
     }
@@ -30,6 +33,18 @@ public class TeslaTurbineRenderer extends KineticBlockEntityRenderer<TeslaTurbin
             case X -> buffer.rotateCentered(-Mth.HALF_PI, Axis.Z);
         }
         return buffer;
+    }
+
+    @Override
+    public AABB getRenderBoundingBox(TeslaTurbineBlockEntity turbine) {
+        BlockState state = turbine.getBlockState();
+        AABB shaft = new AABB(turbine.getBlockPos());
+        if (state.getValue(TeslaTurbineBlock.ROTOR) == 0) {
+            return shaft;
+        }
+
+        Axis axis = state.getValue(TeslaTurbineBlock.AXIS);
+        return shaft.inflate(axis == Axis.X ? 0 : ROTOR_OVERHANG, axis == Axis.Y ? 0 : ROTOR_OVERHANG, axis == Axis.Z ? 0 : ROTOR_OVERHANG);
     }
 
     @Override

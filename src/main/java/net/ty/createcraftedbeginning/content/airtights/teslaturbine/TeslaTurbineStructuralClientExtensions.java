@@ -34,7 +34,7 @@ public final class TeslaTurbineStructuralClientExtensions implements IClientBloc
 
         BlockPos targetPos = hitResult.getBlockPos();
         TeslaTurbineStructuralBlock structuralBlock = CCBBlocks.TESLA_TURBINE_STRUCTURAL_BLOCK.get();
-        if (!structuralBlock.stillValid(level, targetPos, state, false)) {
+        if (!structuralBlock.stillValid(level, targetPos, state)) {
             return true;
         }
 
@@ -51,7 +51,7 @@ public final class TeslaTurbineStructuralClientExtensions implements IClientBloc
     @Override
     public @Nullable Set<BlockPos> getExtraPositions(ClientLevel level, BlockPos pos, BlockState blockState, int progress) {
         TeslaTurbineStructuralBlock structuralBlock = CCBBlocks.TESLA_TURBINE_STRUCTURAL_BLOCK.get();
-        if (!structuralBlock.stillValid(level, pos, blockState, false)) {
+        if (!structuralBlock.stillValid(level, pos, blockState)) {
             return null;
         }
 

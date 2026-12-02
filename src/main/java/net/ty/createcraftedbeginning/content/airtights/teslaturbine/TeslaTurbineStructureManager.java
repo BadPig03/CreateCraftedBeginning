@@ -48,6 +48,10 @@ class TeslaTurbineStructureManager {
                 }
 
                 BlockPos structuralPos = TeslaTurbineGeometry.calculateStructurePos(turbinePos, axis, u, v);
+                if (!level.isLoaded(structuralPos)) {
+                    return false;
+                }
+
                 BlockState structuralState = level.getBlockState(structuralPos);
                 if (structuralState.getBlock() instanceof TeslaTurbineStructuralBlock && structuralState.getValue(TeslaTurbineStructuralBlock.AXIS) == axis && structuralState.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION) == TeslaTurbineStructuralPosition.fromOffset(u, v) && TeslaTurbineStructuralBlock.getMaster(structuralPos, structuralState).equals(turbinePos)) {
                     continue;
@@ -64,6 +68,10 @@ class TeslaTurbineStructureManager {
         int nozzleCount = 0;
         for (NozzlePort port : ports) {
             BlockPos nozzlePos = port.getWorldPosition(turbinePos, axis);
+            if (!level.isLoaded(nozzlePos)) {
+                continue;
+            }
+
             BlockState nozzleState = level.getBlockState(nozzlePos);
             if (!(nozzleState.getBlock() instanceof TeslaTurbineNozzleBlock)) {
                 continue;
@@ -71,6 +79,10 @@ class TeslaTurbineStructureManager {
 
             Direction inwardDirection = nozzleState.getValue(TeslaTurbineNozzleBlock.FACING).getOpposite();
             BlockPos structuralPos = nozzlePos.relative(inwardDirection);
+            if (!level.isLoaded(structuralPos)) {
+                continue;
+            }
+
             BlockState structuralState = level.getBlockState(structuralPos);
             if (!(structuralState.getBlock() instanceof TeslaTurbineStructuralBlock)) {
                 continue;

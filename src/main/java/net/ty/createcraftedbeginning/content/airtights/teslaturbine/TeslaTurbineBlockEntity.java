@@ -7,9 +7,14 @@ import com.simibubi.create.infrastructure.config.AllConfigs;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockItemStateProperties;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
@@ -17,7 +22,6 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
-import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -26,11 +30,13 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     private static final int LAZY_TICK_RATE = 4;
-    @Internal
-    public static final String COMPOUND_KEY_CORE = "Core";
+    private static final String COMPOUND_KEY_PLACEMENT_PAYMENT = "PlacementPayment";
+    static final String COMPOUND_KEY_CORE = "Core";
     private final TeslaTurbineCore core;
 
     private CCBAdvancementBehaviour advancementBehaviour;
+    private ItemStack placementPayment = ItemStack.EMPTY;
+    private int rotorsInRefund;
 
     public TeslaTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -105,6 +111,11 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         compoundTag.put(COMPOUND_KEY_CORE, core.write(provider, clientPacket));
+        if (clientPacket || placementPayment.isEmpty()) {
+            return;
+        }
+
+        compoundTag.put(COMPOUND_KEY_PLACEMENT_PAYMENT, placementPayment.save(provider));
     }
 
     @Override
@@ -112,6 +123,11 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
         super.read(compoundTag, provider, clientPacket);
         CompoundTag coreTag = NbtValues.getCompoundOrEmpty(compoundTag, COMPOUND_KEY_CORE);
         core.read(coreTag, provider, clientPacket);
+        if (clientPacket) {
+            return;
+        }
+
+        placementPayment = ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_PLACEMENT_PAYMENT));
     }
 
     @Override
@@ -136,6 +152,80 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
 
     void refreshStructure() {
         core.getStructureManager().tick();
+    }
+
+    void recordPayment(ItemStack payment) {
+        placementPayment = payment;
+        setChanged();
+    }
+
+    void finishPlacement() {
+        if (placementPayment.isEmpty()) {
+            return;
+        }
+
+        placementPayment = ItemStack.EMPTY;
+        setChanged();
+    }
+
+    void abortFormation(ServerLevel level) {
+        if (level.getBlockEntity(worldPosition) != this) {
+            return;
+        }
+
+        ItemStack payment = placementPayment;
+        if (payment.isEmpty()) {
+            level.destroyBlock(worldPosition, false);
+            return;
+        }
+
+        BlockState state = getBlockState();
+        BlockItemStateProperties properties = payment.getOrDefault(DataComponents.BLOCK_STATE, BlockItemStateProperties.EMPTY);
+        Integer embedded = properties.get(TeslaTurbineBlock.ROTOR);
+        int retained = 0;
+        if (embedded != null) {
+            retained = Math.min(embedded, state.getValue(TeslaTurbineBlock.ROTOR));
+            if (retained != embedded) {
+                payment = payment.copy();
+                payment.set(DataComponents.BLOCK_STATE, properties.with(TeslaTurbineBlock.ROTOR, retained));
+            }
+        }
+
+        ItemEntity refund = new ItemEntity(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, payment.copy());
+        refund.setDefaultPickUpDelay();
+        if (!level.addFreshEntity(refund)) {
+            level.scheduleTick(worldPosition, state.getBlock(), 20);
+            return;
+        }
+
+        boolean removing = false;
+        try {
+            if (level.getBlockEntity(worldPosition) != this) {
+                return;
+            }
+            if (getBlockState() != state || placementPayment.isEmpty()) {
+                level.scheduleTick(worldPosition, state.getBlock(), 1);
+                return;
+            }
+
+            rotorsInRefund = retained;
+            removing = true;
+            if (level.destroyBlock(worldPosition, false)) {
+                return;
+            }
+
+            level.scheduleTick(worldPosition, state.getBlock(), 20);
+        }
+        finally {
+            rotorsInRefund = 0;
+            if (!removing || level.getBlockEntity(worldPosition) == this) {
+                refund.discard();
+            }
+        }
+    }
+
+    int getLooseRotors(int installed) {
+        return installed - rotorsInRefund;
     }
 
     void applyGeneratedRotation() {

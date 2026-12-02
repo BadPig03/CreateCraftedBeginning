@@ -98,11 +98,15 @@ public final class WrenchRemoval {
     }
 
     public static InteractionResult pickUp(UseOnContext context, BlockState state) {
+        return pickUp(context, state, context.getClickedPos());
+    }
+
+    public static InteractionResult pickUp(UseOnContext context, BlockState state, BlockPos target) {
         if (!(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;
         }
 
-        BlockPos pos = context.getClickedPos().immutable();
+        BlockPos pos = target.immutable();
         Player player = context.getPlayer();
         BlockEntity original = level.getBlockEntity(pos);
         captureTarget(context, level, pos);
@@ -117,7 +121,7 @@ public final class WrenchRemoval {
             return InteractionResult.SUCCESS;
         }
 
-        boolean removed = remove(context, level, () -> {
+        boolean removed = remove(context, level, pos, () -> {
             if (player != null) {
                 drops.forEach(player.getInventory()::placeItemBackInInventory);
             }
@@ -132,24 +136,7 @@ public final class WrenchRemoval {
     }
 
     public static boolean remove(UseOnContext context, ServerLevel level, Runnable payout) {
-        BlockPos pos = context.getClickedPos().immutable();
-        WrenchRemoval removal = CURRENT.get();
-        if (removal == null || removal.context != context) {
-            if (!level.destroyBlock(pos, false)) {
-                return false;
-            }
-
-            payout.run();
-            return true;
-        }
-
-        captureTarget(context, level, pos);
-        if (!level.destroyBlock(pos, false)) {
-            return false;
-        }
-
-        removal.payout = payout;
-        return true;
+        return remove(context, level, context.getClickedPos().immutable(), payout);
     }
 
     public static @Nullable WrenchRemoval capturingAt(Level level, BlockPos pos) {
@@ -189,6 +176,26 @@ public final class WrenchRemoval {
         removal.settlement.add(action);
     }
 
+    private static boolean remove(UseOnContext context, ServerLevel level, BlockPos pos, Runnable payout) {
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context) {
+            if (!level.destroyBlock(pos, false)) {
+                return false;
+            }
+
+            payout.run();
+            return true;
+        }
+
+        captureTarget(context, level, pos);
+        if (!level.destroyBlock(pos, false)) {
+            return false;
+        }
+
+        removal.payout = payout;
+        return true;
+    }
+
     public void blockChanged(BlockState state, Runnable notification) {
         Level level = context.getLevel();
         if (level.restoringBlockSnapshots) {
@@ -196,7 +203,7 @@ public final class WrenchRemoval {
         }
 
         changedState = state;
-        changedEntity = state.hasBlockEntity() ? level.getBlockEntity(context.getClickedPos()) : null;
+        changedEntity = state.hasBlockEntity() && snapshot != null ? level.getBlockEntity(snapshot.getPos()) : null;
         settlement.add(notification);
     }
 

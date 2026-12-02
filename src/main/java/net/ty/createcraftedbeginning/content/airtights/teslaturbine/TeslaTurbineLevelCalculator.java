@@ -74,10 +74,6 @@ class TeslaTurbineLevelCalculator {
         return levels;
     }
 
-    float getSpeed() {
-        return turbine.getGeneratedSpeed();
-    }
-
     int getCurrentLevel() {
         return Mth.floor(Math.min(supplyLevel, Math.min(getRotorLevel(), typeLevel)));
     }

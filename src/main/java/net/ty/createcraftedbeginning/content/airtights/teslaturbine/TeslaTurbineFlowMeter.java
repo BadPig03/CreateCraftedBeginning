@@ -15,15 +15,13 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
-import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@Internal
-public class TeslaTurbineFlowMeter {
+final class TeslaTurbineFlowMeter {
     private static final float MIN_GAS_SUPPLY_THRESHOLD = 0.01F;
     private static final int FLOW_SAMPLE_COUNT = 10;
     private static final int FLOW_SAMPLE_RATE = 5;
@@ -35,8 +33,7 @@ public class TeslaTurbineFlowMeter {
     private static final String COMPOUND_KEY_TICKS_UNTIL_NEXT_SAMPLE = "TicksUntilNextSample";
     private static final String COMPOUND_KEY_GATHERED_CLOCKWISE = "GatheredClockwise";
     private static final String COMPOUND_KEY_GATHERED_COUNTER_CLOCKWISE = "GatheredCounterClockwise";
-    @Internal
-    public static final String COMPOUND_KEY_GATHERED_WEIGHTED_LEVELS = "GatheredWeightedLevels";
+    static final String COMPOUND_KEY_GATHERED_WEIGHTED_LEVELS = "GatheredWeightedLevels";
     private static final String COMPOUND_KEY_HAS_MIXED_GASES = "HasMixedGases";
     private static final String COMPOUND_KEY_NET_SAMPLES = "NetSamples";
     private static final String COMPOUND_KEY_ABSOLUTE_SAMPLES = "AbsoluteSamples";
@@ -271,10 +268,6 @@ public class TeslaTurbineFlowMeter {
         return gasType;
     }
 
-    private void setGasType() {
-        setFuelMode(GasStack.EMPTY);
-    }
-
     private void setFuelMode(GasStack newGasType) {
         GasStack normalizedGas = newGasType.isEmpty() ? GasStack.EMPTY : newGasType.copyWithAmount(1);
         if (GasStack.isSameGasSameComponents(gasType, normalizedGas)) {
@@ -356,7 +349,7 @@ public class TeslaTurbineFlowMeter {
         boolean gasSupplyEnded = absoluteFlow < MIN_GAS_SUPPLY_THRESHOLD && gatheredFlow.isEmpty() && !gasType.isEmpty();
         if (gasSupplyEnded) {
             if (shouldNotify) {
-                setGasType();
+                setFuelMode(GasStack.EMPTY);
             }
             else {
                 gasType = GasStack.EMPTY;

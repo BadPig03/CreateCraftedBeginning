@@ -151,7 +151,7 @@ public final class TeslaTurbineGeometry {
             };
         }
 
-        private BlockPos getOtherCornerPort(BlockPos center, Axis axis) {
+        BlockPos getOtherCornerPort(BlockPos center, Axis axis) {
             if (Mth.abs(u) > Mth.abs(v)) {
                 return calculateStructurePos(center, axis, Integer.signum(u), 2 * v);
             }

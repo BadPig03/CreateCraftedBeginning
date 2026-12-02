@@ -22,6 +22,7 @@ import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerSchematic;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -61,7 +62,12 @@ public final class AirtightSchematicLanding {
         }
 
         BlockSnapshot before = BlockSnapshot.create(level.dimension(), level, target, PLACEMENT_FLAGS);
-        return new ResourceTransaction().add(ResourceTransaction.participant(() -> true, () -> before, () -> writePlacement(level, target, state, before.getState(), stack, data, plan), snapshot -> restoreTarget(level, snapshot, previousEntity, state))).commit();
+        ResourceTransaction placement = new ResourceTransaction().add(ResourceTransaction.participant(() -> true, () -> before, () -> writePlacement(level, target, state, before.getState(), stack, data, plan), snapshot -> restoreTarget(level, snapshot, previousEntity, state)));
+        if (state.getBlock() instanceof TeslaTurbineBlock turbine) {
+            return turbine.placeSchematicStructure(level, target, state, () -> placement.commit(() -> turbine.hasCompleteSchematicStructure(level, target, state)));
+        }
+
+        return placement.commit();
     }
 
     private static BlockState resolveState(BlockState state, @Nullable BlockEntity existing) {

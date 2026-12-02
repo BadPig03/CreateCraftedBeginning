@@ -133,7 +133,8 @@ class TeslaTurbineTooltipBuilder {
 
         tooltip.add(CommonComponents.EMPTY);
         CCBLang.translate("gui.capacity_provided").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        float stressCapacity = core.getTurbine().calculateAddedStressCapacity() * Mth.abs(core.getLevelCalculator().getSpeed());
+        TeslaTurbineBlockEntity turbine = core.getTurbine();
+        float stressCapacity = turbine.calculateAddedStressCapacity() * Mth.abs(turbine.getGeneratedSpeed());
         CCBLang.number(stressCapacity).translate("gui.unit.stress").style(ChatFormatting.AQUA).space().add(CCBLang.translate("gui.at_current_speed").style(ChatFormatting.DARK_GRAY).component()).forGoggles(tooltip, 1);
     }
 }
