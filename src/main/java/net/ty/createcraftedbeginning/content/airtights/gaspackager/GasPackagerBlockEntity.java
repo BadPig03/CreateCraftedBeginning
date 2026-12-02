@@ -212,8 +212,7 @@ public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clear
             return;
         }
 
-        getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.ALVEOLI);
-        GasPackagingAdvancements.onBalloonCreated();
+        GasPackagingAdvancements.onBalloonCreated(getBehaviour(CCBAdvancementBehaviour.TYPE));
         if (!heldBox.isEmpty() || animationTicks != 0) {
             queuedExitingPackages.add(new BigItemStack(balloon, 1));
             return;

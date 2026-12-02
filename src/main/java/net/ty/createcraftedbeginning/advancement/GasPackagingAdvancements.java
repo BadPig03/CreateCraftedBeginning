@@ -30,7 +30,8 @@ public final class GasPackagingAdvancements {
         }
     }
 
-    public static void onBalloonCreated() {
+    public static void onBalloonCreated(CCBAdvancementBehaviour packager) {
+        packager.awardPlayer(CCBAdvancements.ALVEOLI);
         CCBAdvancementBehaviour gauge = ACTIVE_GAUGE.get();
         if (gauge == null) {
             return;
