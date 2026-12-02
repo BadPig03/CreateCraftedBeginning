@@ -24,7 +24,7 @@ public abstract class BasinOperatingBlockEntityMixin {
 
     @ModifyReturnValue(method = "getMatchingRecipes", at = @At("RETURN"))
     private List<Recipe<?>> ccb$getMatchingRecipes(List<Recipe<?>> recipes) {
-        if (getBasin().filter(BreezeCoolerBasinCooling::hasChilledSource).isEmpty()) {
+        if (recipes.size() < 2 || getBasin().filter(BreezeCoolerBasinCooling::hasChilledSource).isEmpty()) {
             return recipes;
         }
 
