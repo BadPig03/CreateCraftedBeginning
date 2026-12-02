@@ -31,6 +31,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.Optical
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.OpticalPlane;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.BeamOcclusionSolver.Query;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.BeamSweepSection.Contact;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.BeamTerminalQuery.Obstruction;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserTraceGeometry.PreparedBlock;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.LocalRegion;
@@ -74,6 +75,18 @@ final class BeamFirstHitQuery implements Query {
         return new OpticalPlane(point, transformed);
     }
 
+    private static double receivingReach(BeamFrame frame, LaserQuerySpace space, BlockPos pos, List<AABB> boxes, double range) {
+        Vec3 direction = frame.direction();
+        Vec3 axes = new Vec3(space.x().dot(direction), space.y().dot(direction), space.z().dot(direction));
+        double offset = space.transformPosition(Vec3.atLowerCornerOf(pos)).subtract(frame.origin()).dot(direction);
+        double reach = 0;
+        for (AABB box : boxes) {
+            Vec3 far = new Vec3(axes.x >= 0 ? box.maxX : box.minX, axes.y >= 0 ? box.maxY : box.minY, axes.z >= 0 ? box.maxZ : box.minZ);
+            reach = Math.max(reach, offset + far.dot(axes));
+        }
+        return Math.min(range, reach + BeamSweepSection.CONTACT_TOLERANCE);
+    }
+
     @Override
     public OcclusionWork work() {
         return new OcclusionWork(queries, candidates, shapeTests);
@@ -104,11 +117,10 @@ final class BeamFirstHitQuery implements Query {
         geometry.includeBounds(bounds);
         float partialTick = collision.getPartialTick();
         List<LaserQuerySpace> spaces = new ArrayList<>();
-        AABB hostBounds = rendering && level.isClientSide ? bounds : bounds.inflate(LaserBlockClip.NEIGHBOR_REACH);
-        for (LocalRegion region : SubLevelBridge.localRegions(level, hostBounds, partialTick, rendering)) {
+        AABB touchingBounds = bounds.inflate(BeamSweepSection.CONTACT_TOLERANCE);
+        for (LocalRegion region : SubLevelBridge.localRegions(level, touchingBounds, partialTick, rendering)) {
             spaces.add(LaserQuerySpace.world(level, region));
         }
-        AABB touchingBounds = bounds.inflate(BeamSweepSection.CONTACT_TOLERANCE);
         for (LaserQuerySpace space : geometry.mounted(level, partialTick)) {
             if (!space.worldBounds().intersects(touchingBounds)) {
                 continue;
@@ -118,6 +130,7 @@ final class BeamFirstHitQuery implements Query {
         }
         Result nearest = new Result(range, null, null, Reason.RANGE_EXHAUSTED);
         TerminalCandidate terminal = null;
+        List<Obstruction> obstructions = new ArrayList<>();
         for (LaserQuerySpace space : spaces) {
             List<BeamSweepSection> local = volumes.stream().map(volume -> volume.transform(space::localPosition)).toList();
             OpticalPlane localStart = transformPlane(start, space::localPosition);
@@ -142,7 +155,7 @@ final class BeamFirstHitQuery implements Query {
                     candidate = fallback.next();
                 }
                 else {
-                    candidate = cursor.next(nearest.distance());
+                    candidate = cursor.next(terminal == null ? nearest.distance() : terminal.reach());
                     if (candidate == null) {
                         break;
                     }
@@ -151,6 +164,7 @@ final class BeamFirstHitQuery implements Query {
                 if (candidates >= maxCandidates) {
                     return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
                 }
+
                 candidates++;
                 BlockPos pos = candidate.immutable();
                 PreparedBlock block;
@@ -167,9 +181,16 @@ final class BeamFirstHitQuery implements Query {
                             if (shapeTests >= maxShapeTests) {
                                 return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
                             }
+
                             shapeTests++;
-                            Contact contact = volume.intersect(new AABB(pos), localDirection, null);
-                            if (contact == null || contact.distance() > nearest.distance()) {
+                            AABB cell = new AABB(pos);
+                            Contact contact = volume.intersect(cell, localDirection, null);
+                            if (contact == null) {
+                                continue;
+                            }
+
+                            obstructions.add(new Obstruction(space, pos, volume, cell, UnaryOperator.identity(), UnaryOperator.identity(), contact.distance()));
+                            if (contact.distance() > nearest.distance()) {
                                 continue;
                             }
 
@@ -210,16 +231,19 @@ final class BeamFirstHitQuery implements Query {
                 Result opticalEvent = null;
                 OpticalGeometry optical = block.optical();
                 for (AABB box : boxes) {
-                    for (BeamSweepSection volume : parts) {
+                    for (int index = 0; index < parts.size(); index++) {
+                        BeamSweepSection volume = parts.get(index);
                         if (shapeTests >= maxShapeTests) {
                             return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
                         }
+
                         shapeTests++;
                         Contact contact = volume.intersect(box, shapeDirection, ignored);
                         if (contact == null) {
                             continue;
                         }
 
+                        obstructions.add(new Obstruction(space, pos, local.get(index), box, toBlock, fromBlock, contact.distance()));
                         Vec3 point = fromBlock.apply(contact.point());
                         Vec3 normal = fromBlock.apply(contact.point().add(contact.normal())).subtract(point).normalize();
                         BlockHitResult localHit = new BlockHitResult(point, Direction.getNearest(normal.x, normal.y, normal.z), pos, contact.distance() == 0);
@@ -244,9 +268,11 @@ final class BeamFirstHitQuery implements Query {
                             return interaction;
                         }
 
-                        if (opticalEvent == null || interaction.distance() < opticalEvent.distance()) {
-                            opticalEvent = interaction;
+                        if (opticalEvent != null && interaction.distance() >= opticalEvent.distance()) {
+                            continue;
                         }
+
+                        opticalEvent = interaction;
                     }
                 }
                 if (opticalEvent != null) {
@@ -263,6 +289,7 @@ final class BeamFirstHitQuery implements Query {
                             if (shapeTests >= maxShapeTests) {
                                 return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
                             }
+
                             shapeTests++;
                             Contact contact = incoming.intersect(box, shapeDirection, localPlane);
                             if (contact == null || frameHit != null && contact.distance() >= frameHit.distance()) {
@@ -291,12 +318,16 @@ final class BeamFirstHitQuery implements Query {
 
                 nearest = blockNearest;
                 terminal = null;
-                if (!interaction && optical != null) {
-                    List<AABB> receiving = optical.getReceivingShape().toAabbs();
-                    if (!receiving.isEmpty()) {
-                        terminal = new TerminalCandidate(space, pos, local, shape.toAabbs(), receiving);
-                    }
+                if (interaction || optical == null) {
+                    continue;
                 }
+
+                List<AABB> receiving = optical.getReceivingShape().toAabbs();
+                if (receiving.isEmpty()) {
+                    continue;
+                }
+
+                terminal = new TerminalCandidate(space, pos, local, shape.toAabbs(), receiving, receivingReach(frame, space, pos, receiving, range));
             }
         }
         if (terminal != null) {
@@ -307,6 +338,7 @@ final class BeamFirstHitQuery implements Query {
                     if (shapeTests >= maxShapeTests) {
                         return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
                     }
+
                     shapeTests++;
                     Contact contact = volume.intersect(box.move(terminal.pos()), localDirection, null);
                     if (contact == null) {
@@ -321,14 +353,16 @@ final class BeamFirstHitQuery implements Query {
             }
 
             BeamTerminalQuery receiver = new BeamTerminalQuery(beam, terminal.space(), terminal.pos(), range, start, terminal.obstacles(), terminal.receiving(), maxShapeTests - shapeTests);
-            BeamTerminal contact = receiver.resolve();
+            BeamTerminal contact = receiver.resolve(obstructions, terminal.reach());
             shapeTests += receiver.tests();
             if (contact == null) {
                 return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
             }
 
+            geometry.includeReceiver(contact, beam, terminal.reach());
             return new Result(nearest.distance(), nearest.hit(), nearest.boundary(), nearest.reason(), contact);
         }
+
         return nearest;
     }
 
@@ -356,6 +390,7 @@ final class BeamFirstHitQuery implements Query {
             if (shapeTests >= budget.maxShapeTests()) {
                 return new Result(0, null, null, Reason.OCCLUSION_LIMIT);
             }
+
             shapeTests++;
             BeamSweepSection section = volume.clip(plane);
             if (section == null) {
@@ -390,7 +425,7 @@ final class BeamFirstHitQuery implements Query {
         return new Result(distance, hit, boundary, null);
     }
 
-    private record TerminalCandidate(LaserQuerySpace space, BlockPos pos, List<BeamSweepSection> volumes, List<AABB> obstacles, List<AABB> receiving) {}
+    private record TerminalCandidate(LaserQuerySpace space, BlockPos pos, List<BeamSweepSection> volumes, List<AABB> obstacles, List<AABB> receiving, double reach) {}
 
     record Result(double distance, @Nullable OpticalHit hit, @Nullable Boundary boundary, @Nullable Reason reason, @Nullable BeamTerminal terminal) {
         Result(double distance, @Nullable OpticalHit hit, @Nullable Boundary boundary, @Nullable Reason reason) {

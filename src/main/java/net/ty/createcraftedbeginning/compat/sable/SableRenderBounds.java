@@ -67,7 +67,11 @@ final class SableRenderBounds {
     }
 
     static List<Region> query(Level level, List<AABB> queries, float partialTick) {
-        Object current = LaserRenderFrame.current(level, partialTick);
+        return query(level, queries, partialTick, true);
+    }
+
+    static List<Region> query(Level level, List<AABB> queries, float partialTick, boolean rendering) {
+        Object current = rendering ? LaserRenderFrame.current(level, partialTick) : null;
         if (current != null && current != frame) {
             geometries.clear();
             frame = current;
@@ -89,7 +93,7 @@ final class SableRenderBounds {
 
                 AABB local = bounds.inflate(LaserBlockClip.NEIGHBOR_REACH);
                 Pose3dc pose = owner.logicalPose();
-                if (owner instanceof ClientSubLevelAccess client) {
+                if (rendering && owner instanceof ClientSubLevelAccess client) {
                     pose = client.renderPose(partialTick);
                 }
                 UUID id = owner.getUniqueId();

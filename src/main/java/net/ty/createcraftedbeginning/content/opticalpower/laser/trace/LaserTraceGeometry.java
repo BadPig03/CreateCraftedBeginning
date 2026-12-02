@@ -30,6 +30,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamRegion.
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamState;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamContact;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamContact.Patch;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamTerminal;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserQuerySpace.Pose;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserTraceDependencies.BlockSample;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserTraceDependencies.LoadSample;
@@ -65,6 +66,7 @@ final class LaserTraceGeometry {
     private @Nullable List<LaserQuerySpace> mounted;
     private final Long2BooleanOpenHashMap loaded = new Long2BooleanOpenHashMap();
     private final boolean tracking;
+    private final Map<BeamTerminal, AABB> receiverBounds = new IdentityHashMap<>();
     private int cachedBlocks;
     private int observedBlocks;
     private final Map<BlockGetter, Long2ObjectOpenHashMap<PreparedBlock>> observed = new IdentityHashMap<>();
@@ -184,6 +186,14 @@ final class LaserTraceGeometry {
         air.include(level, minimum, maximum, cells);
     }
 
+    void includeReceiver(BeamTerminal terminal, BeamState beam, double reach) {
+        if (!tracking) {
+            return;
+        }
+
+        receiverBounds.put(terminal, rangeBounds(beam, reach));
+    }
+
     void includeBounds(AABB queryBounds) {
         if (!tracking) {
             return;
@@ -221,6 +231,10 @@ final class LaserTraceGeometry {
             BeamFootprint footprint = beam.footprint();
             double margin = Math.max(beam.profile().radius(), incident.profile().radius()) * (footprint.horizontalScale() + footprint.verticalScale() + Math.abs(footprint.horizontalOffset()) + Math.abs(footprint.verticalOffset()));
             AABB path = new AABB(start, end).inflate(margin);
+            AABB receiver = receiverBounds.get(segment.terminal());
+            if (receiver != null) {
+                path = path.minmax(receiver);
+            }
             AABB physicalPath = path;
             if (terminalBounds != null) {
                 AABB terminal = terminalBounds(segment);

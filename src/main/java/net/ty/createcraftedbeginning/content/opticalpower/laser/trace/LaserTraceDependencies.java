@@ -46,7 +46,7 @@ record LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading
         }
 
         for (AABB query : bounds) {
-            if (SubLevelBridge.localRegions(level, query).size() != 1) {
+            if (SubLevelBridge.localRegions(level, query, partialTick, false).size() != 1) {
                 return false;
             }
         }

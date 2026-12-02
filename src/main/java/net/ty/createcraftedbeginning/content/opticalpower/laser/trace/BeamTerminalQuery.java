@@ -26,6 +26,7 @@ import java.awt.geom.Area;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -37,6 +38,7 @@ final class BeamTerminalQuery {
     private final BeamState relativeBeam;
     private final Vec3 localOrigin;
     private final LaserQuerySpace space;
+    private final BlockPos pos;
     private final Vec3 anchor;
     private final List<BeamSweepSection> volumes;
     private final List<AABB> obstacles;
@@ -47,6 +49,7 @@ final class BeamTerminalQuery {
     BeamTerminalQuery(BeamState beam, LaserQuerySpace space, BlockPos pos, double range, @Nullable OpticalPlane startPlane, List<AABB> obstacles, List<AABB> receiving, int budget) {
         this.beam = beam;
         this.space = space;
+        this.pos = pos;
         anchor = Vec3.atLowerCornerOf(pos);
         BeamFrame frame = beam.frame();
         relativeBeam = new BeamState(new BeamFrame(Vec3.ZERO, frame.direction(), frame.transverseAxis()), beam.profile(), beam.fluxLm(), beam.footprint());
@@ -81,7 +84,31 @@ final class BeamTerminalQuery {
         return tests;
     }
 
-    @Nullable BeamTerminal resolve() {
+    @Nullable BeamTerminal resolve(List<Obstruction> obstructions, double reach) {
+        List<BeamSweepSection> shadows = new ArrayList<>();
+        for (Obstruction obstruction : obstructions) {
+            if (obstruction.distance() > reach || obstruction.space() == space && obstruction.pos().equals(pos)) {
+                continue;
+            }
+
+            if (!takeShapeTest()) {
+                return null;
+            }
+
+            BeamSweepSection shadow = obstruction.volume().transform(obstruction.toBox()).clip(obstruction.box());
+            if (shadow == null) {
+                continue;
+            }
+
+            shadows.add(shadow.transform(point -> {
+                Vec3 local = obstruction.toSpace().apply(point);
+                if (obstruction.space() == space) {
+                    return local.subtract(anchor);
+                }
+
+                return space.localPosition(obstruction.space().transformPosition(local), anchor);
+            }));
+        }
         List<Face> faces = new ArrayList<>();
         Area covered = new Area();
         BeamFrame frame = beam.frame();
@@ -104,7 +131,7 @@ final class BeamTerminalQuery {
                 };
                 for (int spanIndex = 0; spanIndex < volumes.size(); spanIndex++) {
                     BeamSweepSection volume = volumes.get(spanIndex);
-                    if (tests++ >= budget) {
+                    if (!takeShapeTest()) {
                         return null;
                     }
 
@@ -121,17 +148,19 @@ final class BeamTerminalQuery {
                         continue;
                     }
 
+                    OpticalPlane receivingPlane = new OpticalPlane(planePoint, normal);
+                    OpticalPlane front = new OpticalPlane(planePoint.add(normal.scale(2 * BeamSweepSection.CONTACT_TOLERANCE)), normal);
                     for (int earlier = 0; earlier <= spanIndex; earlier++) {
                         BeamSweepSection upstream = volumes.get(earlier);
                         if (earlier == spanIndex) {
-                            upstream = upstream.clip(new OpticalPlane(planePoint.add(normal.scale(2 * BeamSweepSection.CONTACT_TOLERANCE)), normal));
+                            upstream = upstream.clip(front);
                         }
                         if (upstream == null) {
                             continue;
                         }
 
                         for (AABB obstacle : obstacles) {
-                            if (tests++ >= budget) {
+                            if (!takeShapeTest()) {
                                 return null;
                             }
 
@@ -142,6 +171,24 @@ final class BeamTerminalQuery {
 
                             visible.subtract(project(shadow.points()).toArea());
                         }
+                    }
+                    for (BeamSweepSection shadow : shadows) {
+                        if (shadow.span().from() > span.from()) {
+                            continue;
+                        }
+
+                        BeamSweepSection upstream = shadow;
+                        if (shadow.span().from() == span.from()) {
+                            if (!takeShapeTest()) {
+                                return null;
+                            }
+
+                            upstream = shadow.clip(receivingPlane);
+                            if (upstream == null || upstream.points().stream().noneMatch(point -> point.subtract(planePoint).dot(normal) > BeamSweepSection.CONTACT_TOLERANCE)) {
+                                continue;
+                            }
+                        }
+                        visible.subtract(project(upstream.points()).toArea());
                     }
                     visible.subtract(covered);
                     if (visible.isEmpty() || BeamRegion.area(visible) <= 1.0E-12) {
@@ -186,6 +233,15 @@ final class BeamTerminalQuery {
         return new BeamTerminal(faces, space.transformPosition(anchor), space.x(), space.y(), space.z());
     }
 
+    private boolean takeShapeTest() {
+        if (tests >= budget) {
+            return false;
+        }
+
+        tests++;
+        return true;
+    }
+
     private Vec3 covector(Vec3 vector) {
         return new Vec3(space.x().dot(vector), space.y().dot(vector), space.z().dot(vector));
     }
@@ -226,4 +282,6 @@ final class BeamTerminalQuery {
         hull.removeLast();
         return new BeamRegion(hull);
     }
+
+    record Obstruction(LaserQuerySpace space, BlockPos pos, BeamSweepSection volume, AABB box, UnaryOperator<Vec3> toBox, UnaryOperator<Vec3> toSpace, double distance) {}
 }

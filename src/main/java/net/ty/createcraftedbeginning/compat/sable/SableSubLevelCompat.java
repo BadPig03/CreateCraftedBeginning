@@ -143,6 +143,12 @@ public final class SableSubLevelCompat implements Service {
         return new OrientedBox(transform.transformPosition(bounds.getCenter()), normalizeOrFallback(transformedX, X_AXIS), normalizeOrFallback(transformedY, Y_AXIS), normalizeOrFallback(transformedZ, Z_AXIS), bounds.getXsize() * transformedX.length() * 0.5, bounds.getYsize() * transformedY.length() * 0.5, bounds.getZsize() * transformedZ.length() * 0.5);
     }
 
+    private static LocalRegion localRegion(AABB bounds, Pose3dc pose) {
+        Vector3dc pivot = pose.rotationPoint();
+        Vector3dc position = pose.position();
+        return new LocalRegion(bounds, pose.transformPosition(Vec3.ZERO), pose.transformNormal(X_AXIS), pose.transformNormal(Y_AXIS), pose.transformNormal(Z_AXIS), new Vec3(pivot.x(), pivot.y(), pivot.z()), new Vec3(position.x(), position.y(), position.z()));
+    }
+
     private static Vec3 normalizeOrFallback(Vec3 vector, Vec3 fallback) {
         double length = vector.length();
         if (length <= SAT_EPSILON) {
@@ -231,40 +237,29 @@ public final class SableSubLevelCompat implements Service {
 
     @Override
     public List<LocalRegion> localRegions(Level level, AABB bounds) {
-        return localRegions(level, bounds, 1, false);
+        List<LocalRegion> regions = new ArrayList<>(Service.super.localRegions(level, bounds));
+        BoundingBox3d worldBounds = new BoundingBox3d(bounds);
+        for (SubLevelAccess subLevel : SableCompanion.INSTANCE.getAllIntersecting(level, worldBounds)) {
+            Pose3dc pose = subLevel.logicalPose();
+            AABB localBounds = worldBounds.transformInverse(pose, new BoundingBox3d()).toMojang();
+            AABB nativeBounds = new BoundingBox3d(subLevel.boundingBox()).transformInverse(pose, new BoundingBox3d()).toMojang();
+            if (!localBounds.intersects(nativeBounds)) {
+                continue;
+            }
+
+            regions.add(localRegion(localBounds.intersect(nativeBounds), pose));
+        }
+        return List.copyOf(regions);
     }
 
     @Override
     public List<LocalRegion> localRegions(Level level, AABB bounds, float partialTick, boolean rendering) {
         List<LocalRegion> regions = new ArrayList<>(Service.super.localRegions(level, bounds));
         BoundingBox3d worldBounds = new BoundingBox3d(bounds);
-        if (rendering && level.isClientSide) {
-            for (Region region : SableRenderBounds.query(level, List.of(bounds), partialTick)) {
-                Pose3dc pose = region.pose();
-                AABB localBounds = worldBounds.transformInverse(pose, new BoundingBox3d()).toMojang().intersect(region.local());
-                Vector3dc pivot = pose.rotationPoint();
-                Vector3dc position = pose.position();
-                regions.add(new LocalRegion(localBounds, pose.transformPosition(Vec3.ZERO), pose.transformNormal(X_AXIS), pose.transformNormal(Y_AXIS), pose.transformNormal(Z_AXIS), new Vec3(pivot.x(), pivot.y(), pivot.z()), new Vec3(position.x(), position.y(), position.z())));
-            }
-            return List.copyOf(regions);
-        }
-
-        for (SubLevelAccess subLevel : SableCompanion.INSTANCE.getAllIntersecting(level, worldBounds)) {
-            Pose3dc logicalPose = subLevel.logicalPose();
-            Pose3dc pose = logicalPose;
-            if (rendering && subLevel instanceof ClientSubLevelAccess client) {
-                pose = client.renderPose(partialTick);
-            }
-            AABB localBounds = worldBounds.transformInverse(pose, new BoundingBox3d()).toMojang();
-            AABB nativeBounds = new BoundingBox3d(subLevel.boundingBox()).transformInverse(logicalPose, new BoundingBox3d()).toMojang();
-            if (!localBounds.intersects(nativeBounds)) {
-                continue;
-            }
-
-            localBounds = localBounds.intersect(nativeBounds);
-            Vector3dc pivot = pose.rotationPoint();
-            Vector3dc position = pose.position();
-            regions.add(new LocalRegion(localBounds, pose.transformPosition(Vec3.ZERO), pose.transformNormal(X_AXIS), pose.transformNormal(Y_AXIS), pose.transformNormal(Z_AXIS), new Vec3(pivot.x(), pivot.y(), pivot.z()), new Vec3(position.x(), position.y(), position.z())));
+        for (Region region : SableRenderBounds.query(level, List.of(bounds), partialTick, rendering && level.isClientSide)) {
+            Pose3dc pose = region.pose();
+            AABB localBounds = worldBounds.transformInverse(pose, new BoundingBox3d()).toMojang().intersect(region.local());
+            regions.add(localRegion(localBounds, pose));
         }
         return List.copyOf(regions);
     }
