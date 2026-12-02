@@ -11,6 +11,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.CommonHooks;
+import net.neoforged.neoforge.common.Tags.Items;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerInstrumentPanelItem;
@@ -31,6 +32,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlock;
+import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -50,12 +52,24 @@ public abstract class CommonHooksMixin {
         }
 
         Player player = context.getPlayer();
-        if (player == null || !player.isShiftKeyDown()) {
+        if (player == null) {
+            return original.call(context);
+        }
+
+        boolean sneaking = player.isShiftKeyDown();
+        if (!sneaking && !context.getItemInHand().is(Items.TOOLS_WRENCH)) {
             return original.call(context);
         }
 
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
         Block block = state.getBlock();
+        if (block instanceof SmartAirtightPipeBlock) {
+            return WrenchRemoval.useItem(context, () -> original.call(context));
+        }
+        if (!sneaking) {
+            return original.call(context);
+        }
+
         if (block instanceof PortableGasInterfaceBlock || block instanceof AirVentBlock || block instanceof AirtightBasinBlock || block instanceof AirtightTankBlock || block instanceof CreativeAirtightTankBlock || block instanceof GasCanisterBlock || block instanceof GasPackageMachineBlock || block instanceof GasFactoryGaugeBlock || block instanceof CreativeGasCanisterBlock || block instanceof GasInjectionChamberBlock || block instanceof AirtightHatchBlock || block instanceof AirtightValveBlock || block instanceof BoilerSteamOutletBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightRegulatorPumpBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightPipeBlock && !state.getValue(AirtightPipeBlock.CASED)) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }

@@ -88,6 +88,15 @@ public final class WrenchRemoval {
         return result;
     }
 
+    public static void captureTarget(UseOnContext context, ServerLevel level, BlockPos pos) {
+        WrenchRemoval removal = CURRENT.get();
+        if (removal == null || removal.context != context || removal.snapshot != null) {
+            return;
+        }
+
+        removal.snapshot = BlockSnapshot.create(level.dimension(), level, pos.immutable());
+    }
+
     public static InteractionResult pickUp(UseOnContext context, BlockState state) {
         if (!(context.getLevel() instanceof ServerLevel level)) {
             return InteractionResult.SUCCESS;
@@ -96,7 +105,7 @@ public final class WrenchRemoval {
         BlockPos pos = context.getClickedPos().immutable();
         Player player = context.getPlayer();
         BlockEntity original = level.getBlockEntity(pos);
-        captureTarget(context, level);
+        captureTarget(context, level, pos);
         BreakEvent event = new BreakEvent(level, pos, state, player);
         NeoForge.EVENT_BUS.post(event);
         if (event.isCanceled() || level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
@@ -134,7 +143,7 @@ public final class WrenchRemoval {
             return true;
         }
 
-        captureTarget(context, level);
+        captureTarget(context, level, pos);
         if (!level.destroyBlock(pos, false)) {
             return false;
         }
@@ -178,15 +187,6 @@ public final class WrenchRemoval {
         }
 
         removal.settlement.add(action);
-    }
-
-    private static void captureTarget(UseOnContext context, ServerLevel level) {
-        WrenchRemoval removal = CURRENT.get();
-        if (removal == null || removal.context != context || removal.snapshot != null) {
-            return;
-        }
-
-        removal.snapshot = BlockSnapshot.create(level.dimension(), level, context.getClickedPos().immutable());
     }
 
     public void blockChanged(BlockState state, Runnable notification) {

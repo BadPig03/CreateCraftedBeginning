@@ -33,12 +33,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.visual.GasPlacementHelper;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.EnumSet;
 import java.util.Optional;
 
 @ParametersAreNonnullByDefault
@@ -98,11 +100,8 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
 
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
-        Level level = context.getLevel();
-        BlockPos pos = context.getClickedPos();
-        BlockState state = super.getStateForPlacement(context);
-        state = state.setValue(AXIS, GasPlacementHelper.chooseAxis(context, GasPlacementHelper.getConnectableAxes(GasPlacementHelper.getConnectableDirections(level, pos))));
-        return ProperWaterloggedBlock.withWater(level, state, pos);
+        EnumSet<Axis> candidates = GasPlacementHelper.getConnectableAxes(GasPlacementHelper.getConnectableDirections(context.getLevel(), context.getClickedPos()));
+        return getStateForPlacement(context, candidates);
     }
 
     @Override
@@ -121,7 +120,7 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
         if (blockTypeChanged && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
-                transport.finalizePendingTransfersBeforeBlockRemoval();
+                WrenchRemoval.afterBlockRemoval(level, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
             }
         }
         if (state != newState && !isMoving) {
@@ -149,4 +148,8 @@ public class AxisGasPipeBlock extends RotatedPillarBlock implements SimpleWaterl
         return CCBShapes.AIRTIGHT_PIPE.get(state.getValue(AXIS));
     }
 
+    protected BlockState getStateForPlacement(BlockPlaceContext context, EnumSet<Axis> candidates) {
+        BlockState state = super.getStateForPlacement(context).setValue(AXIS, GasPlacementHelper.chooseAxis(context, candidates));
+        return ProperWaterloggedBlock.withWater(context.getLevel(), state, context.getClickedPos());
+    }
 }

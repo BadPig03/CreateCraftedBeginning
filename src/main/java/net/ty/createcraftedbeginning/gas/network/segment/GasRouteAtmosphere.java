@@ -17,6 +17,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeT
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
@@ -236,6 +237,9 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             }
             else if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
                 valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
+            }
+            else if (terminal.entity() instanceof SmartAirtightPipeBlockEntity pipe) {
+                pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
             }
             else if (terminal.entity() instanceof AirtightValveBlockEntity valve) {
                 GasIntakeAdvancement.award(valve.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
