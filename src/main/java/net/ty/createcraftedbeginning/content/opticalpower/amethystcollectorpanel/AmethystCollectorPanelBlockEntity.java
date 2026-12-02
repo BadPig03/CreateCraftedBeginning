@@ -84,8 +84,7 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
         }
     }
 
-    @Internal
-    public @Nullable AmethystCollectorPanelOutput getOutput() {
+    @Nullable AmethystCollectorPanelOutput getOutput() {
         Level level = getLevel();
         if (level == null || isRemoved()) {
             return null;

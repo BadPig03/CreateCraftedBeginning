@@ -37,6 +37,7 @@ import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder.PartBuilder;
 import net.neoforged.neoforge.client.model.generators.MultiPartBlockStateBuilder.PartBuilder.ConditionGroup;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlockItem;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlockItem;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorBlockItem;
 import net.ty.createcraftedbeginning.content.opticalpower.opticalfiber.OpticalFiberBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.opticalfiber.OpticalFiberBlockItem;
@@ -109,7 +110,7 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystCollectorPanel() {
-        return builder -> builder.tag(CCBBlockTags.AMETHYST_COLLECTOR_SKY_OCCLUDERS.tag).properties(Properties::dynamicShape).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).item().transform(ModelGen.customItemModel("amethyst_collector_panel", "item"));
+        return builder -> builder.tag(CCBBlockTags.AMETHYST_COLLECTOR_SKY_OCCLUDERS.tag).properties(Properties::dynamicShape).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).item(AmethystCollectorPanelBlockItem::new).transform(ModelGen.customItemModel("amethyst_collector_panel", "item"));
     }
 
     @Contract(pure = true)

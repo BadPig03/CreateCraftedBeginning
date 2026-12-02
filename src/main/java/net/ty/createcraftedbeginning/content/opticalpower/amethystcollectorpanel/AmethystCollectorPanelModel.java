@@ -33,10 +33,11 @@ import java.util.concurrent.ConcurrentHashMap;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData {
+    private static final double PANEL_MID_Y = 0.5625;
     private static final double UV_VERTEX_WEIGHT = 0.9999;
     private static final double UV_CENTER_WEIGHT = 0.0001;
     private static final ModelProperty<AmethystCollectorPanelLayout> LAYOUT = new ModelProperty<>();
-    private final Map<AmethystCollectorPanelLayout, List<BakedQuad>> fixedQuadsByLayout = new ConcurrentHashMap<>();
+    private final Map<Projection, List<BakedQuad>> fixedQuads = new ConcurrentHashMap<>();
 
     public AmethystCollectorPanelModel(BakedModel originalModel) {
         super(originalModel);
@@ -45,7 +46,12 @@ public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData
     private static @Unmodifiable List<BakedQuad> build(AmethystCollectorPanelLayout layout, List<BakedQuad> source) {
         Map<Direction, BakedQuad> templates = new EnumMap<>(Direction.class);
         for (BakedQuad quad : source) {
-            templates.putIfAbsent(quad.getDirection(), quad);
+            Direction direction = quad.getDirection();
+            if (templates.containsKey(direction) || !spansPanelFace(quad, direction.getAxis())) {
+                continue;
+            }
+
+            templates.put(direction, quad);
         }
         List<BakedQuad> result = new ArrayList<>();
         for (Part part : layout.parts()) {
@@ -67,6 +73,24 @@ public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData
             }
         }
         return List.copyOf(result);
+    }
+
+    private static boolean spansPanelFace(BakedQuad quad, Axis normal) {
+        int corners = 0;
+        int[] vertices = quad.getVertices();
+        for (int i = 0; i < 4; i++) {
+            Vec3 vertex = BakedQuadHelper.getXYZ(vertices, i);
+            int x = vertex.x < 0.5 ? 0 : 1;
+            int y = vertex.y < PANEL_MID_Y ? 0 : 1;
+            int z = vertex.z < 0.5 ? 0 : 1;
+            int corner = switch (normal) {
+                case X -> y * 2 + z;
+                case Y -> x * 2 + z;
+                case Z -> x * 2 + y;
+            };
+            corners |= 1 << corner;
+        }
+        return Integer.bitCount(corners) == 4;
     }
 
     private static boolean onInternalBoundary(AmethystCollectorPanelLayout layout, Part part, Direction face) {
@@ -92,7 +116,7 @@ public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData
         for (int i = 0; i < 4; i++) {
             Vec3 old = BakedQuadHelper.getXYZ(vertices, i);
             double x = old.x < 0.5 ? part.minX() : part.maxX();
-            double y = old.y < 0.5625 ? part.minY() : part.maxY();
+            double y = old.y < PANEL_MID_Y ? part.minY() : part.maxY();
             double z = old.z < 0.5 ? part.minZ() : part.maxZ();
             BakedQuadHelper.setXYZ(vertices, i, new Vec3(x / 16, y / 16, z / 16));
             if (face == Direction.UP) {
@@ -145,7 +169,7 @@ public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData
             return super.getQuads(state, side, random, data, renderType);
         }
 
-        if (side != null || state == null) {
+        if (state == null) {
             return List.of();
         }
 
@@ -153,10 +177,18 @@ public final class AmethystCollectorPanelModel extends BakedModelWrapperWithData
             return List.of();
         }
 
-        if (originalModel.getClass() != SimpleBakedModel.class) {
-            return build(layout, super.getQuads(state, null, random, data, renderType));
+        List<BakedQuad> source = super.getQuads(state, side, random, data, renderType);
+        if (source.isEmpty()) {
+            return List.of();
         }
 
-        return fixedQuadsByLayout.computeIfAbsent(layout, key -> build(key, super.getQuads(state, null, random, data, renderType)));
+        if (originalModel.getClass() != SimpleBakedModel.class) {
+            return build(layout, source);
+        }
+
+        return fixedQuads.computeIfAbsent(new Projection(layout, side), key -> build(key.layout(), source));
+    }
+
+    private record Projection(AmethystCollectorPanelLayout layout, @Nullable Direction cullFace) {
     }
 }

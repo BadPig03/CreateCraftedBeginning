@@ -2,30 +2,26 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpane
 
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
-import net.createmod.catnip.placement.IPlacementHelper;
-import net.createmod.catnip.placement.PlacementHelpers;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.platform.SkyLightCollisionContext;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -39,26 +35,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCollectorPanelBlockEntity>, OpticalPowerSource, IWrenchable {
     static final int MAX_SIDE = 5;
     static final int MAX_AREA = MAX_SIDE * MAX_SIDE;
-    private static final int PLACEMENT_HELPER_ID = PlacementHelpers.register(new AmethystCollectorPanelPlacementHelper());
     private static final Map<AmethystCollectorPanelLayout, VoxelShape> SHAPES = new ConcurrentHashMap<>();
 
     public AmethystCollectorPanelBlock(Properties properties) {
         super(properties);
-    }
-
-    private static void refreshModels(Level level, BlockPos origin) {
-        for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-MAX_SIDE, 0, -MAX_SIDE), origin.offset(MAX_SIDE, 0, MAX_SIDE))) {
-            if (!level.isLoaded(pos)) {
-                continue;
-            }
-
-            BlockState state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof AmethystCollectorPanelBlock)) {
-                continue;
-            }
-
-            level.sendBlockUpdated(pos, state, state, UPDATE_CLIENTS);
-        }
     }
 
     private static VoxelShape shapeForLayout(AmethystCollectorPanelLayout layout) {
@@ -76,13 +56,8 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        IPlacementHelper helper = PlacementHelpers.get(PLACEMENT_HELPER_ID);
-        if (player.isShiftKeyDown() || !player.mayBuild() || !helper.matchesItem(stack)) {
-            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        }
-
-        return helper.getOffset(player, level, state, pos, hitResult).placeInWorld(level, (BlockItem) stack.getItem(), player, hand, hitResult);
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
@@ -126,12 +101,7 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
-        if (oldState.is(state.getBlock())) {
-            return;
-        }
-
-        if (level.isClientSide) {
-            refreshModels(level, pos);
+        if (level.isClientSide || oldState.is(state.getBlock())) {
             return;
         }
 
@@ -145,9 +115,6 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (level.isClientSide && !state.is(newState.getBlock())) {
-            refreshModels(level, pos);
-        }
         if (!level.isClientSide && !state.is(newState.getBlock())) {
             OpticalPowerNetworkManager.invalidateAround(level, pos);
         }

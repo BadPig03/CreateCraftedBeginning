@@ -5,6 +5,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlock;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.beamrender.LaserBeamCoverageRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.beamrender.LaserCloudOcclusion;
 import org.joml.Matrix4f;
@@ -19,6 +23,15 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    @Inject(method = "setBlockDirty(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("TAIL"))
+    private void ccb$setBlockDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo callback) {
+        if ((oldState.getBlock() instanceof AmethystCollectorPanelBlock) == (newState.getBlock() instanceof AmethystCollectorPanelBlock)) {
+            return;
+        }
+
+        AmethystCollectorPanelClientExtensions.refreshArraySections((LevelRenderer) (Object) this, pos);
+    }
+
     @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=translucent", shift = At.Shift.AFTER))
     private void ccb$renderLevel$beforeTranslucent(CallbackInfo callback) {
         LaserBeamCoverageRenderer.renderBeforeTranslucent();
