@@ -32,13 +32,13 @@ public final class FrogBalloonRenderer {
             return false;
         }
 
-        if (!state.visible()) {
+        FrogBalloonPose pose = state.pose();
+        if (pose == null) {
             return true;
         }
 
         BlockState block = port.getBlockState();
         ResourceLocation model = state.model();
-        FrogBalloonPose pose = state.pose();
         float renderedScale = state.scale();
         VertexConsumer buffer = buffers.getBuffer(RenderType.cutout());
         SuperByteBuffer box = CachedBuffers.partial(AllPartialModels.PACKAGES.get(model), block);
@@ -58,14 +58,14 @@ public final class FrogBalloonRenderer {
             return false;
         }
 
-        if (!state.visible()) {
+        FrogBalloonPose pose = state.pose();
+        if (pose == null) {
             rig.handle().setVisible(false);
             box.handle().setVisible(false);
             return true;
         }
 
         ResourceLocation model = state.model();
-        FrogBalloonPose pose = state.pose();
         float renderedScale = state.scale();
         instances.instancer(InstanceTypes.TRANSFORMED, Models.partial(AllPartialModels.PACKAGES.get(model))).stealInstance(box);
         box.handle().setVisible(true);

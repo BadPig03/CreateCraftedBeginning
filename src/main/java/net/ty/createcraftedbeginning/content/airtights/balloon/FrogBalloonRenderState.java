@@ -12,7 +12,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-record FrogBalloonRenderState(ResourceLocation model, FrogBalloonPose pose, float scale, boolean depositing, boolean visible) {
+record FrogBalloonRenderState(ResourceLocation model, @Nullable FrogBalloonPose pose, float scale, boolean depositing) {
     static @Nullable FrogBalloonRenderState create(FrogportBlockEntity port, Vec3 travel, float scale, float distance) {
         ItemStack item = port.animatedPackage;
         if (item == null || item.isEmpty() || !BalloonItem.isBalloon(item)) {
@@ -22,8 +22,12 @@ record FrogBalloonRenderState(ResourceLocation model, FrogBalloonPose pose, floa
         ResourceLocation model = BuiltInRegistries.ITEM.getKey(item.getItem());
         boolean visible = scale >= 0.45 && !model.equals(BuiltInRegistries.ITEM.getDefaultKey());
         boolean depositing = port.currentlyDepositing;
+        if (!visible) {
+            return new FrogBalloonRenderState(model, null, scale, depositing);
+        }
+
         FrogBalloonPose pose = FrogBalloonPose.calculate(travel, distance, item, depositing, port.isAnimationInProgress());
-        float balloonScale = visible ? BalloonRenderHelper.getLinearScale(item, port.getLevel(), port.getBlockPos()) : 1;
-        return new FrogBalloonRenderState(model, pose, scale * balloonScale, depositing, visible);
+        float balloonScale = BalloonRenderHelper.getLinearScale(item, port.getLevel(), port.getBlockPos());
+        return new FrogBalloonRenderState(model, pose, scale * balloonScale, depositing);
     }
 }
