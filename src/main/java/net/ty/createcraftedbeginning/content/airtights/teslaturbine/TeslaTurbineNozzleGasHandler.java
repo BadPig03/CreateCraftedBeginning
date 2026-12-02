@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
+package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
@@ -23,7 +23,11 @@ final class TeslaTurbineNozzleGasHandler implements GasPressureBoundary {
 
     @Override
     public @Nullable GasTransferSnapshot captureTransferSnapshot() {
-        return connection.isCurrent(this) ? delegate.captureTransferSnapshot() : null;
+        if (!connection.isCurrent(this)) {
+            return null;
+        }
+
+        return delegate.captureTransferSnapshot();
     }
 
     @Override

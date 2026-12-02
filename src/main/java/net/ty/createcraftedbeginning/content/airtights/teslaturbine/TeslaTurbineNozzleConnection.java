@@ -1,17 +1,16 @@
-package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
+package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +25,7 @@ final class TeslaTurbineNozzleConnection {
     private @Nullable TeslaTurbineNozzleGasHandler gasCapability;
     private @Nullable NozzlePort gasCapabilityPort;
     private @Nullable Direction gasCapabilityFacing;
+    private @Nullable DependencyWatch dependencyWatch;
 
     TeslaTurbineNozzleConnection(TeslaTurbineNozzleBlockEntity nozzle) {
         this.nozzle = nozzle;
@@ -45,22 +45,29 @@ final class TeslaTurbineNozzleConnection {
             return null;
         }
 
-        BlockPos structurePos = nozzlePos.relative(facing.getOpposite());
-        if (!level.isLoaded(structurePos) || !TeslaTurbineNozzleBlock.portAreaLoaded(level, structurePos, level.getBlockState(structurePos))) {
-            invalidate();
-            return null;
+        if (level instanceof ServerLevel server && (dependencyWatch == null || dependencyWatch.dirty)) {
+            DependencyWatch watch = new DependencyWatch();
+            dependencyWatch = watch;
+            collectDependencies(pos -> {
+                if (pos.equals(nozzlePos)) {
+                    return;
+                }
+
+                server.registerCapabilityListener(pos, watch);
+            });
         }
 
         NozzlePort port = TeslaTurbineNozzleBlock.findPort(level, facing.getOpposite(), nozzlePos);
         if (port == null) {
-            invalidate();
+            clearHandler();
             return null;
         }
 
+        BlockPos structurePos = nozzlePos.relative(facing.getOpposite());
         BlockState structureState = level.getBlockState(structurePos);
         BlockPos masterPos = TeslaTurbineStructuralBlock.getMaster(structurePos, structureState);
         if (!level.isLoaded(masterPos) || !(level.getBlockEntity(masterPos) instanceof TeslaTurbineBlockEntity master) || master.isRemoved() || master.getBlockState().getValue(TeslaTurbineBlock.AXIS) != structureState.getValue(TeslaTurbineStructuralBlock.AXIS)) {
-            invalidate();
+            clearHandler();
             return null;
         }
 
@@ -100,10 +107,8 @@ final class TeslaTurbineNozzleConnection {
     }
 
     void invalidate() {
-        turbine = null;
-        gasCapability = null;
-        gasCapabilityPort = null;
-        gasCapabilityFacing = null;
+        dependencyWatch = null;
+        clearHandler();
     }
 
     void scheduleValidation() {
@@ -122,5 +127,31 @@ final class TeslaTurbineNozzleConnection {
         }
 
         level.scheduleTick(nozzlePos, nozzleBlock, 1);
+    }
+
+    private void clearHandler() {
+        turbine = null;
+        gasCapability = null;
+        gasCapabilityPort = null;
+        gasCapabilityFacing = null;
+    }
+
+    private final class DependencyWatch implements ICapabilityInvalidationListener {
+        private boolean dirty;
+
+        @Override
+        public boolean onInvalidate() {
+            if (dependencyWatch != this || nozzle.isRemoved()) {
+                return false;
+            }
+            if (dirty) {
+                return true;
+            }
+
+            dirty = true;
+            clearHandler();
+            nozzle.invalidateCapabilities();
+            return true;
+        }
     }
 }

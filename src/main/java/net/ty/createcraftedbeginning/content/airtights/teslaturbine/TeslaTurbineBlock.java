@@ -157,6 +157,16 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
     }
 
     @Override
+    public void onBlockStateChange(LevelReader reader, BlockPos pos, BlockState oldState, BlockState newState) {
+        super.onBlockStateChange(reader, pos, oldState, newState);
+        if (!(reader instanceof ServerLevel level) || !oldState.is(this) || oldState.getValue(AXIS) == newState.getValue(AXIS)) {
+            return;
+        }
+
+        level.invalidateCapabilities(pos);
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (state.is(newState.getBlock())) {
             return;

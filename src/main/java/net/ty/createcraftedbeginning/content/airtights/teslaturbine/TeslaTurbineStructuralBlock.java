@@ -45,7 +45,6 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle.TeslaTurbineNozzleBlock;
 import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
@@ -183,7 +182,20 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
     }
 
     @Override
+    public void onBlockStateChange(LevelReader reader, BlockPos pos, BlockState oldState, BlockState newState) {
+        super.onBlockStateChange(reader, pos, oldState, newState);
+        if (!(reader instanceof ServerLevel level) || oldState.is(this) && oldState.getValue(AXIS) == newState.getValue(AXIS) && oldState.getValue(STRUCTURAL_POSITION) == newState.getValue(STRUCTURAL_POSITION)) {
+            return;
+        }
+
+        level.invalidateCapabilities(pos);
+    }
+
+    @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean moving) {
+        if (!newState.is(this) && level instanceof ServerLevel server) {
+            server.invalidateCapabilities(pos);
+        }
         if (moving || level.isClientSide || level.restoringBlockSnapshots || state.is(newState.getBlock()) || !stillValid(level, pos, state)) {
             return;
         }
@@ -357,7 +369,7 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
                 }
 
                 Direction candidateFacing = port.getOutwardDirection(axis);
-                if (!level.isLoaded(candidatePos.relative(candidateFacing.getOpposite())) || !level.isLoaded(port.getOtherCornerPort(masterPos, axis)) || TeslaTurbineNozzleBlock.isInvalidPlacement(level, candidateFacing.getOpposite(), candidatePos)) {
+                if (TeslaTurbineNozzleBlock.isInvalidPlacement(level, candidateFacing.getOpposite(), candidatePos)) {
                     continue;
                 }
 

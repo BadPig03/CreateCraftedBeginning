@@ -34,6 +34,7 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMac
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlock;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzleBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
@@ -65,7 +66,7 @@ public abstract class CommonHooksMixin {
 
         BlockState state = context.getLevel().getBlockState(context.getClickedPos());
         Block block = state.getBlock();
-        if (block instanceof TeslaTurbineBlock || block instanceof TeslaTurbineStructuralBlock) {
+        if (block instanceof TeslaTurbineBlock || block instanceof TeslaTurbineStructuralBlock || block instanceof TeslaTurbineNozzleBlock) {
             return WrenchRemoval.useItem(context, () -> original.call(context));
         }
         if (block instanceof SmartAirtightPipeBlock) {

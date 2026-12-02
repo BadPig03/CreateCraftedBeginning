@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
+package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
@@ -38,12 +38,10 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -56,6 +54,7 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
     public static final BooleanProperty CLOCKWISE = BooleanProperty.create("clockwise");
 
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
+    private static final int UNLOADED_SUPPORT_RETRY_TICKS = 20;
 
     public TeslaTurbineNozzleBlock(Properties properties) {
         super(properties);
@@ -75,7 +74,7 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
         }
 
         BlockState shell = level.getBlockState(support);
-        if (!portAreaLoaded(level, support, shell)) {
+        if (!(shell.getBlock() instanceof TeslaTurbineStructuralBlock) || findPort(level, inward, nozzle) == null) {
             return false;
         }
 
@@ -85,59 +84,49 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
         }
 
         BlockState core = level.getBlockState(center);
-        return core.getBlock() instanceof TeslaTurbineBlock turbine && core.getValue(TeslaTurbineBlock.AXIS) == shell.getValue(TeslaTurbineStructuralBlock.AXIS) && turbine.hasCompleteSchematicStructure(level, center, core) && findPort(level, inward, nozzle) != null;
+        return core.getBlock() instanceof TeslaTurbineBlock turbine && core.getValue(TeslaTurbineBlock.AXIS) == shell.getValue(TeslaTurbineStructuralBlock.AXIS) && turbine.hasCompleteSchematicStructure(level, center, core);
     }
 
     static @Nullable NozzlePort findPort(BlockGetter level, Direction inwardDirection, BlockPos nozzlePos) {
+        return inspectMount(level, inwardDirection, nozzlePos).port();
+    }
+
+    private static MountCheck inspectMount(BlockGetter level, Direction inwardDirection, BlockPos nozzlePos) {
         BlockPos structurePos = nozzlePos.relative(inwardDirection);
+        if (level instanceof Level world && !world.isLoaded(structurePos)) {
+            return MountCheck.UNLOADED;
+        }
+
         BlockState structureState = level.getBlockState(structurePos);
         if (!(structureState.getBlock() instanceof TeslaTurbineStructuralBlock)) {
-            return null;
+            return MountCheck.INVALID;
         }
 
         Axis structureAxis = structureState.getValue(TeslaTurbineStructuralBlock.AXIS);
         if (structureAxis == inwardDirection.getAxis()) {
-            return null;
+            return MountCheck.INVALID;
         }
 
         TeslaTurbineStructuralPosition structurePosition = structureState.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION);
-        if (TeslaTurbineStructuralPosition.isMid(structurePosition) || hasOtherNozzle(level, structurePos, nozzlePos, structureAxis, structurePosition)) {
-            return null;
+        if (TeslaTurbineStructuralPosition.isMid(structurePosition)) {
+            return MountCheck.INVALID;
         }
 
         BlockPos masterPos = TeslaTurbineStructuralBlock.getMaster(structurePos, structureState);
-        return TeslaTurbineGeometry.findNozzlePort(masterPos, structureAxis, nozzlePos);
-    }
-
-    static boolean portAreaLoaded(Level level, BlockPos structurePos, BlockState state) {
-        if (!(state.getBlock() instanceof TeslaTurbineStructuralBlock)) {
-            return false;
+        NozzlePort port = TeslaTurbineGeometry.findNozzlePort(masterPos, structureAxis, nozzlePos);
+        if (port == null) {
+            return MountCheck.INVALID;
         }
 
-        Axis axis = state.getValue(TeslaTurbineStructuralBlock.AXIS);
-        TeslaTurbineStructuralPosition position = state.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION);
-        for (Direction face : TeslaTurbineStructuralPosition.getPossiblePosition(position, axis)) {
-            if (!level.isLoaded(structurePos.relative(face))) {
-                return false;
-            }
+        BlockPos other = port.getOtherCornerPort(masterPos, structureAxis);
+        if (level instanceof Level world && !world.isLoaded(other)) {
+            return MountCheck.UNLOADED;
+        }
+        if (level.getBlockState(other).getBlock() instanceof TeslaTurbineNozzleBlock) {
+            return MountCheck.INVALID;
         }
 
-        return true;
-    }
-
-    private static boolean hasOtherNozzle(BlockGetter level, BlockPos structurePos, BlockPos nozzlePos, Axis structureAxis, TeslaTurbineStructuralPosition structurePosition) {
-        for (Direction candidateDirection : TeslaTurbineStructuralPosition.getPossiblePosition(structurePosition, structureAxis)) {
-            BlockPos candidatePos = structurePos.relative(candidateDirection);
-            if (candidatePos.equals(nozzlePos)) {
-                continue;
-            }
-
-            if (level.getBlockState(candidatePos).getBlock() instanceof TeslaTurbineNozzleBlock) {
-                return true;
-            }
-        }
-
-        return false;
+        return new MountCheck(port, false);
     }
 
     @Override
@@ -158,6 +147,11 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         return InteractionResult.PASS;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
@@ -253,7 +247,13 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         Direction inwardDirection = state.getValue(FACING).getOpposite();
-        NozzlePort port = findPort(level, inwardDirection, pos);
+        MountCheck mount = inspectMount(level, inwardDirection, pos);
+        if (mount.pending()) {
+            level.scheduleTick(pos, this, UNLOADED_SUPPORT_RETRY_TICKS);
+            return;
+        }
+
+        NozzlePort port = mount.port();
         if (port == null) {
             level.destroyBlock(pos, true);
             return;
@@ -287,5 +287,10 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
         }
 
         level.scheduleTick(nozzlePos, this, 1);
+    }
+
+    private record MountCheck(@Nullable NozzlePort port, boolean pending) {
+        private static final MountCheck INVALID = new MountCheck(null, false);
+        private static final MountCheck UNLOADED = new MountCheck(null, true);
     }
 }

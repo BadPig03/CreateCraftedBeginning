@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
+package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;

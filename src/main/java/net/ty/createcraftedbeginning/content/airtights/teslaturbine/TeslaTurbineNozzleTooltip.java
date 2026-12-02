@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.teslaturbinenozzle;
+package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
