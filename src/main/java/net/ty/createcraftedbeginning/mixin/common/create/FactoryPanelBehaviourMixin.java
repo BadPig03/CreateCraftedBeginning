@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.mixin.common.create;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -34,6 +35,6 @@ public abstract class FactoryPanelBehaviourMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "moveTo", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z"))
     private boolean ccb$moveTo(BlockEntry<?> entry, BlockState state, Operation<Boolean> original) {
-        return original.call(entry, state) || state.getBlock() instanceof GasFactoryGaugeBlock;
+        return original.call(entry, state) || (entry == AllBlocks.FACTORY_GAUGE && state.getBlock() instanceof GasFactoryGaugeBlock);
     }
 }

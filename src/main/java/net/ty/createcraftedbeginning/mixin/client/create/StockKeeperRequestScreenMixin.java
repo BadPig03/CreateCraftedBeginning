@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.mixin.client.create;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.stockTicker.CraftableBigItemStack;
@@ -13,6 +14,8 @@ import com.simibubi.create.foundation.gui.menu.AbstractSimiContainerScreen;
 import net.createmod.catnip.data.Couple;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -23,6 +26,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestSteps;
+import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestTooltips;
 import net.ty.createcraftedbeginning.client.stockkeeper.StockKeeperCrafting;
 import net.ty.createcraftedbeginning.client.stockkeeper.StockKeeperRequestRendering;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
@@ -49,8 +53,6 @@ import java.util.List;
 public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContainerScreen<StockKeeperRequestMenu> {
     @Unique
     private WeakReference<BreezeCoolerBlockEntity> ccb$breeze = new WeakReference<>(null);
-    @Unique
-    private boolean ccb$renderingGasVirtualItem;
     @Shadow
     private StockTickerBlockEntity blockEntity;
     @Shadow
@@ -146,24 +148,26 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         original.call(player);
     }
 
-    @Inject(method = "renderItemEntry", at = @At("HEAD"))
-    private void ccb$renderItemEntry$head(GuiGraphics graphics, float scale, BigItemStack entry, boolean isStackHovered, boolean isRenderingOrders, CallbackInfo callback) {
-        ccb$renderingGasVirtualItem = VirtualGasItems.isVirtualItem(entry.stack);
-    }
-
-    @Inject(method = "drawItemCount", at = @At("HEAD"), cancellable = true)
-    private void ccb$drawItemCount(GuiGraphics graphics, int count, int customCount, CallbackInfo callback) {
-        if (!ccb$renderingGasVirtualItem) {
+    @WrapOperation(method = "renderForeground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
+    private void ccb$renderForeground(GuiGraphics graphics, Font font, ItemStack stack, int mouseX, int mouseY, Operation<Void> original, @Local BigItemStack entry, @Local Couple<Integer> hoveredSlot) {
+        StockKeeperRequestScreen screen = (StockKeeperRequestScreen) (Object) this;
+        if (!VirtualGasItems.isVirtualItem(stack) || Minecraft.getInstance().screen != screen || !ItemStack.isSameItemSameComponents(stack, entry.stack)) {
+            original.call(graphics, font, stack, mouseX, mouseY);
             return;
         }
 
-        StockKeeperRequestRendering.drawGasCount(graphics, customCount);
-        callback.cancel();
+        List<Component> tooltip = GasRequestTooltips.getTooltipLines(screen, entry, hoveredSlot.getFirst() == -1);
+        graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, stack);
     }
 
-    @Inject(method = "renderItemEntry", at = @At("RETURN"))
-    private void ccb$renderItemEntry$return(GuiGraphics graphics, float scale, BigItemStack entry, boolean isStackHovered, boolean isRenderingOrders, CallbackInfo callback) {
-        ccb$renderingGasVirtualItem = false;
+    @WrapOperation(method = "renderItemEntry", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;drawItemCount(Lnet/minecraft/client/gui/GuiGraphics;II)V"))
+    private void ccb$renderItemEntry(StockKeeperRequestScreen screen, GuiGraphics graphics, int count, int customCount, Operation<Void> original, @Local(argsOnly = true) BigItemStack entry) {
+        if (VirtualGasItems.isVirtualItem(entry.stack)) {
+            StockKeeperRequestRendering.drawGasCount(graphics, customCount);
+            return;
+        }
+
+        original.call(screen, graphics, count, customCount);
     }
 
     @Inject(method = "mouseScrolled", at = @At("HEAD"), cancellable = true)

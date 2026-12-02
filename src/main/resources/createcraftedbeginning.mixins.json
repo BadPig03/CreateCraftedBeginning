@@ -112,13 +112,11 @@
     "client.create.PackageVisualMixin",
     "client.create.RedstoneRequesterScreenMixin",
     "client.create.StockKeeperRequestScreenMixin",
-    "client.minecraft.AbstractContainerScreenMixin",
     "client.minecraft.CreativeModeInventoryScreenMixin",
     "client.minecraft.BufferBuilderMixin",
     "client.minecraft.EntityRenderDispatcherMixin",
     "client.minecraft.GameRendererMixin",
     "client.minecraft.LevelRendererMixin",
-    "client.minecraft.GuiGraphicsMixin",
     "client.minecraft.MouseHandlerMixin"
   ],
   "minVersion": "0.8"
