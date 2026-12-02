@@ -16,6 +16,8 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
@@ -53,7 +55,9 @@ public final class AirtightSchematicPlacement {
     }
 
     public static @Nullable BlockPos findCreativeObstruction(Level level, SchematicLevel layout, BlockPos anchor, Predicate<BlockPos> canPlaceTarget) {
-        for (BlockPos relative : layout.getAllPositions()) {
+        Set<BlockPos> claimed = new HashSet<>();
+        Set<BlockPos> positions = layout.getAllPositions();
+        for (BlockPos relative : positions) {
             BlockPos pos = anchor.offset(relative);
             BlockState state = layout.getBlockState(pos);
             Block block = state.getBlock();
@@ -61,11 +65,33 @@ public final class AirtightSchematicPlacement {
                 continue;
             }
 
+            if (!claimed.add(pos)) {
+                return pos;
+            }
+
             BlockPos obstruction = findCreativeFootprintObstruction(level, pos, state, canPlaceTarget);
             if (obstruction != null) {
                 return obstruction;
             }
 
+            if (block instanceof SchematicMachine machine) {
+                obstruction = machine.findRejectedShell(pos, state, (part, shell) -> {
+                    if (!claimed.add(part.immutable())) {
+                        return false;
+                    }
+                    if (!positions.contains(part.subtract(anchor))) {
+                        return true;
+                    }
+
+                    BlockState planned = layout.getBlockState(part);
+                    return planned.isAir() || SchematicShellPlacement.matches(planned, shell);
+                });
+                if (obstruction != null) {
+                    return obstruction;
+                }
+
+                continue;
+            }
             if (block instanceof AirtightFractionationTowerBlock) {
                 obstruction = AirtightFractionationTowerSchematic.findObstruction(level, pos, layout.getBlockEntity(pos), false);
                 if (obstruction != null) {

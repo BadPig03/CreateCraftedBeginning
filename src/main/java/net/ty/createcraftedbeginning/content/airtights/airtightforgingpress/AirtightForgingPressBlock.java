@@ -24,7 +24,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
 import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachine;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -32,6 +31,7 @@ import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.BiPredicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -99,19 +99,12 @@ public class AirtightForgingPressBlock extends Block implements IBE<AirtightForg
     }
 
     @Override
-    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
+    public @Nullable BlockPos findRejectedShell(BlockPos center, BlockState state, BiPredicate<BlockPos, BlockState> accepts) {
         for (AirtightForgingPressStructuralPosition position : AirtightForgingPressStructuralPosition.all()) {
-            BlockPos part = pos.offset(position.getStructureOffset());
-            if (!AirtightSchematicPlacement.isAccessible(level, part)) {
+            BlockPos part = center.offset(position.getStructureOffset());
+            if (!accepts.test(part, getStructureState(position))) {
                 return part;
             }
-
-            BlockState occupied = level.getBlockState(part);
-            if (occupied.canBeReplaced() || isExpectedStructure(occupied, position)) {
-                continue;
-            }
-
-            return part;
         }
         return null;
     }

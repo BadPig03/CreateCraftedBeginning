@@ -43,7 +43,6 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchematicPlacement;
@@ -51,20 +50,16 @@ import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachin
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
-import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-import java.util.function.BooleanSupplier;
+import java.util.function.BiPredicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -112,7 +107,7 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
                 }
 
                 BlockState actual = level.getBlockState(part);
-                if ((allowUnformed && actual.canBeReplaced()) || matchesStructure(actual, axis, TeslaTurbineStructuralPosition.fromOffset(u, v))) {
+                if (allowUnformed && actual.canBeReplaced() || matchesStructure(actual, axis, TeslaTurbineStructuralPosition.fromOffset(u, v))) {
                     continue;
                 }
 
@@ -126,14 +121,25 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
         return state.getBlock() instanceof TeslaTurbineStructuralBlock && state.getValue(AXIS) == axis && state.getValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION) == position;
     }
 
-    private static BlockState shellState(Level level, BlockPos pos, Axis axis, TeslaTurbineStructuralPosition position) {
-        BlockState shell = CCBBlocks.TESLA_TURBINE_STRUCTURAL_BLOCK.getDefaultState().setValue(TeslaTurbineStructuralBlock.AXIS, axis).setValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION, position);
-        return ProperWaterloggedBlock.withWater(level, shell, pos);
+    private static BlockState shellState(Axis axis, TeslaTurbineStructuralPosition position) {
+        return CCBBlocks.TESLA_TURBINE_STRUCTURAL_BLOCK.getDefaultState().setValue(TeslaTurbineStructuralBlock.AXIS, axis).setValue(TeslaTurbineStructuralBlock.STRUCTURAL_POSITION, position);
     }
 
     @Override
-    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
-        return findStructureConflict(level, pos, state.getValue(AXIS), true);
+    public @Nullable BlockPos findRejectedShell(BlockPos center, BlockState state, BiPredicate<BlockPos, BlockState> accepts) {
+        Axis axis = state.getValue(AXIS);
+        for (TeslaTurbineStructuralPosition position : TeslaTurbineStructuralPosition.values()) {
+            BlockPos part = position.getWorldPosition(center, axis);
+            if (!accepts.test(part, shellState(axis, position))) {
+                return part;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public boolean hasCompleteSchematicStructure(Level level, BlockPos pos, BlockState state) {
+        return findStructureConflict(level, pos, state.getValue(AXIS), false) == null;
     }
 
     @Override
@@ -309,7 +315,7 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
                     return;
                 }
 
-                BlockState structuralState = shellState(level, structuralPos, axis, structuralPosition);
+                BlockState structuralState = ProperWaterloggedBlock.withWater(level, shellState(axis, structuralPosition), structuralPos);
                 if (!level.setBlockAndUpdate(structuralPos, structuralState) || !matchesStructure(level.getBlockState(structuralPos), axis, structuralPosition)) {
                     turbine.abortFormation(level);
                     return;
@@ -373,51 +379,6 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
 
         requirements.add(new StackRequirement(new ItemStack(CCBItems.TESLA_TURBINE_ROTOR.asItem(), rotorCount), ItemUseType.CONSUME));
         return new ItemRequirement(requirements);
-    }
-
-    @Internal
-    public boolean hasCompleteSchematicStructure(Level level, BlockPos pos, BlockState state) {
-        return findStructureConflict(level, pos, state.getValue(AXIS), false) == null;
-    }
-
-    @Internal
-    public boolean placeSchematicStructure(Level level, BlockPos center, BlockState state, BooleanSupplier placeCenter) {
-        BlockState original = level.getBlockState(center);
-        BlockEntity previous = level.getBlockEntity(center);
-        Axis axis = state.getValue(AXIS);
-        ResourceTransaction shells = new ResourceTransaction();
-        Set<BlockPos> attempted = new HashSet<>();
-        for (TeslaTurbineStructuralPosition position : TeslaTurbineStructuralPosition.values()) {
-            BlockPos pos = position.getWorldPosition(center, axis);
-            if (!AirtightSchematicPlacement.isAccessible(level, pos)) {
-                return false;
-            }
-
-            BlockState before = level.getBlockState(pos);
-            if (matchesStructure(before, axis, position)) {
-                continue;
-            }
-            if (!before.canBeReplaced()) {
-                return false;
-            }
-
-            BlockState shell = shellState(level, pos, axis, position);
-            shells.add(ResourceTransaction.participant(() -> true, () -> BlockSnapshot.create(level.dimension(), level, pos), () -> {
-                if (!level.isLoaded(pos) || level.getBlockState(pos) != before) {
-                    return false;
-                }
-
-                attempted.add(pos);
-                return level.setBlockAndUpdate(pos, shell) && level.getBlockState(pos) == shell;
-            }, snapshot -> {
-                if (!attempted.contains(pos) || level.getBlockState(pos) != shell || snapshot.restore(Block.UPDATE_ALL | Block.UPDATE_MOVE_BY_PISTON)) {
-                    return;
-                }
-
-                throw new IllegalStateException("Could not restore the turbine shell position at " + pos + '.');
-            }));
-        }
-        return shells.commit(() -> level.getBlockState(center) == original && level.getBlockEntity(center) == previous && hasCompleteSchematicStructure(level, center, state) && placeCenter.getAsBoolean());
     }
 
     Axis getAxisForPlacement(BlockPlaceContext context) {

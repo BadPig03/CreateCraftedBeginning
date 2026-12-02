@@ -2,8 +2,15 @@ package net.ty.createcraftedbeginning.content.airtights.schematic;
 
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.BlockCapabilityCache;
+import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.foundation.transaction.TransactionParticipant;
@@ -17,17 +24,37 @@ import java.util.function.Consumer;
 @MethodsReturnNonnullByDefault
 final class AirtightSchematicPayment implements TransactionParticipant<Integer> {
     private final List<StackRequirement> requirements;
-    private final List<IItemHandler> inventories;
+    private final List<Source> sources = new ArrayList<>();
     private final Consumer<ItemStack> returnRemainder;
     private final List<Debit> debits = new ArrayList<>();
     private ItemStack missing = ItemStack.EMPTY;
 
-    AirtightSchematicPayment(List<StackRequirement> requirements, Iterable<IItemHandler> inventories, Consumer<ItemStack> returnRemainder) {
+    AirtightSchematicPayment(ServerLevel level, BlockPos cannon, List<StackRequirement> requirements, Consumer<ItemStack> returnRemainder) {
         this.requirements = List.copyOf(requirements);
-        List<IItemHandler> available = new ArrayList<>();
-        inventories.forEach(available::add);
-        this.inventories = List.copyOf(available);
         this.returnRemainder = returnRemainder;
+        if (requirements.isEmpty()) {
+            return;
+        }
+
+        for (Direction face : Iterate.directions) {
+            BlockPos pos = cannon.relative(face);
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+
+            BlockEntity owner = level.getBlockEntity(pos);
+            if (owner == null) {
+                continue;
+            }
+
+            BlockCapabilityCache<IItemHandler, Direction> port = BlockCapabilityCache.create(ItemHandler.BLOCK, level, pos, face.getOpposite());
+            IItemHandler inventory = port.getCapability();
+            if (inventory == null) {
+                continue;
+            }
+
+            sources.add(new Source(owner, port, inventory));
+        }
     }
 
     @Override
@@ -60,11 +87,13 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
             Debit debit = debits.get(i);
             try {
                 ItemStack remainder = debit.stack().copy();
-                if (debit.slot() < debit.inventory().getSlots()) {
-                    remainder = debit.inventory().insertItem(debit.slot(), remainder, false);
+                Source source = debit.source();
+                IItemHandler inventory = source.inventory();
+                if (source.isCurrent() && debit.slot() < inventory.getSlots()) {
+                    remainder = inventory.insertItem(debit.slot(), remainder, false);
                 }
-                if (!remainder.isEmpty()) {
-                    remainder = ItemHandlerHelper.insertItemStacked(debit.inventory(), remainder, false);
+                if (!remainder.isEmpty() && source.isCurrent()) {
+                    remainder = ItemHandlerHelper.insertItemStacked(inventory, remainder, false);
                 }
                 if (remainder.isEmpty()) {
                     continue;
@@ -91,16 +120,17 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
 
     private boolean take(StackRequirement requirement) {
         int left = requirement.stack.getCount();
-        for (IItemHandler inventory : inventories) {
-            for (int slot = 0; slot < inventory.getSlots() && left > 0; slot++) {
+        for (Source source : sources) {
+            IItemHandler inventory = source.inventory();
+            for (int slot = 0; left > 0 && source.isCurrent() && slot < inventory.getSlots(); slot++) {
                 ItemStack expected = inventory.extractItem(slot, left, true).copy();
-                if (expected.isEmpty() || !requirement.matches(expected)) {
+                if (expected.isEmpty() || !requirement.matches(expected) || !source.isCurrent()) {
                     continue;
                 }
 
-                ItemStack extracted = withdraw(inventory, slot, expected.getCount());
+                ItemStack extracted = withdraw(source, slot, expected.getCount());
                 if (!extracted.isEmpty()) {
-                    debits.add(new Debit(inventory, slot, extracted.copy()));
+                    debits.add(new Debit(source, slot, extracted.copy()));
                 }
                 if (!ItemStack.matches(expected, extracted)) {
                     return false;
@@ -115,7 +145,8 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
         return left == 0;
     }
 
-    private ItemStack withdraw(IItemHandler inventory, int slot, int count) {
+    private ItemStack withdraw(Source source, int slot, int count) {
+        IItemHandler inventory = source.inventory();
         ItemStack before = inventory.getStackInSlot(slot).copy();
         try {
             return inventory.extractItem(slot, count, false);
@@ -125,7 +156,7 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
                 ItemStack remaining = inventory.getStackInSlot(slot);
                 int removed = before.getCount() - remaining.getCount();
                 if (removed > 0 && (remaining.isEmpty() || ItemStack.isSameItemSameComponents(before, remaining))) {
-                    debits.add(new Debit(inventory, slot, before.copyWithCount(removed)));
+                    debits.add(new Debit(source, slot, before.copyWithCount(removed)));
                 }
             }
             catch (RuntimeException | Error inspectionFailure) {
@@ -135,5 +166,13 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
         }
     }
 
-    private record Debit(IItemHandler inventory, int slot, ItemStack stack) {}
+    private record Source(BlockEntity owner, BlockCapabilityCache<IItemHandler, Direction> port, IItemHandler inventory) {
+        private boolean isCurrent() {
+            ServerLevel level = port.level();
+            BlockPos pos = port.pos();
+            return !owner.isRemoved() && level.isLoaded(pos) && level.getBlockEntity(pos) == owner && port.getCapability() == inventory;
+        }
+    }
+
+    private record Debit(Source source, int slot, ItemStack stack) {}
 }

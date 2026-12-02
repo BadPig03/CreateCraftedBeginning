@@ -28,6 +28,7 @@ import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.BiPredicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -117,23 +118,16 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
     }
 
     @Override
-    public @Nullable BlockPos findSchematicObstruction(Level level, BlockPos pos, BlockState state) {
-        for (BlockPos part : BlockPos.betweenClosed(pos.offset(-1, -1, -1), pos.offset(1, 1, 1))) {
-            if (part.equals(pos)) {
+    public @Nullable BlockPos findRejectedShell(BlockPos center, BlockState state, BiPredicate<BlockPos, BlockState> accepts) {
+        for (BlockPos part : BlockPos.betweenClosed(center.offset(-1, -1, -1), center.offset(1, 1, 1))) {
+            if (part.equals(center)) {
                 continue;
             }
 
-            if (!AirtightSchematicPlacement.isAccessible(level, part)) {
+            AirtightReactorKettleStructuralPosition position = AirtightReactorKettleStructuralPosition.fromOffset(part.getX() - center.getX(), part.getY() - center.getY(), part.getZ() - center.getZ());
+            if (!accepts.test(part, getStructuralState(position))) {
                 return part.immutable();
             }
-
-            BlockState occupied = level.getBlockState(part);
-            AirtightReactorKettleStructuralPosition position = AirtightReactorKettleStructuralPosition.fromOffset(part.getX() - pos.getX(), part.getY() - pos.getY(), part.getZ() - pos.getZ());
-            if (occupied.canBeReplaced() || isMatchingStructure(occupied, position)) {
-                continue;
-            }
-
-            return part.immutable();
         }
         return null;
     }
@@ -202,10 +196,15 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
     public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity placer, ItemStack stack) {
         super.setPlacedBy(level, pos, state, placer, stack);
         CCBAdvancementBehaviour.setPlacedBy(level, pos, placer);
-        if (!level.isClientSide && (placer == null || !placer.hasInfiniteMaterials()) && level.getBlockEntity(pos) instanceof AirtightReactorKettleBlockEntity kettle) {
-            kettle.getPersistentData().putBoolean(COMPOUND_KEY_PAID_PLACEMENT, true);
-            kettle.setChanged();
+        if (level.isClientSide || placer != null && placer.hasInfiniteMaterials() || !(level.getBlockEntity(pos) instanceof AirtightReactorKettleBlockEntity kettle)) {
+            return;
         }
+        if (placer == null && hasCompleteSchematicStructure(level, pos, state)) {
+            return;
+        }
+
+        kettle.getPersistentData().putBoolean(COMPOUND_KEY_PAID_PLACEMENT, true);
+        kettle.setChanged();
     }
 
     @Override
