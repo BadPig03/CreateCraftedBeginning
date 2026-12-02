@@ -41,6 +41,7 @@ final class BreezeChamberGasProcessor {
 
     private final BreezeChamberBlockEntity chamber;
     private final BreezeChamberConversionPlanner planner;
+    private @Nullable WeakReference<ChamberGasTank> source;
 
     private long pendingProcessingWork;
     private int pendingProcessingTicks;
@@ -99,7 +100,11 @@ final class BreezeChamberGasProcessor {
             return PortState.UNAVAILABLE;
         }
 
-        return isControllerActive(tank) ? PortState.ACTIVE : PortState.OPEN;
+        if (isControllerActive(tank)) {
+            return PortState.ACTIVE;
+        }
+
+        return PortState.OPEN;
     }
 
     boolean isControllerActive() {
@@ -164,7 +169,10 @@ final class BreezeChamberGasProcessor {
 
         ChamberGasTank chamberTank = getTank();
         if (chamberTank == null || isControllerActive(chamberTank)) {
-            discardProcessingProgress();
+            if (pendingProcessingTicks > 0 || processingCredit > 0) {
+                discardProcessingProgress();
+                level.blockEntityChanged(chamber.getBlockPos());
+            }
             return;
         }
 
@@ -175,6 +183,7 @@ final class BreezeChamberGasProcessor {
         pendingChargerType = chargerType;
         pendingProcessingWork += planner.getProcessingAmount(windTime);
         pendingProcessingTicks++;
+        level.blockEntityChanged(chamber.getBlockPos());
         if (pendingProcessingTicks < GAS_PROCESSING_INTERVAL) {
             return;
         }
@@ -236,8 +245,8 @@ final class BreezeChamberGasProcessor {
         }
 
         int pendingTicks = Mth.clamp(NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_PENDING_TICKS, 0), 0, GAS_PROCESSING_INTERVAL - 1);
-        long pendingWork = Math.max(0, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_PENDING_WORK, 0));
-        if (pendingTicks <= 0 || pendingWork <= 0) {
+        long pendingWork = NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_PENDING_WORK, -1);
+        if (pendingTicks <= 0 || pendingWork < 0) {
             return;
         }
 
@@ -335,18 +344,17 @@ final class BreezeChamberGasProcessor {
             return null;
         }
 
-        ChamberGasTank chamberTank = chamber.source.get();
+        ChamberGasTank chamberTank = source == null ? null : source.get();
         if (chamberTank != null && !chamberTank.isRemoved()) {
             return chamberTank.getControllerBE();
         }
 
-        chamber.source = new WeakReference<>(null);
-        chamberTank = level.getBlockEntity(chamber.getBlockPos().below()) instanceof ChamberGasTank tankBelow ? tankBelow : null;
-        chamber.source = new WeakReference<>(chamberTank);
-        if (chamberTank == null) {
+        if (!(level.getBlockEntity(chamber.getBlockPos().below()) instanceof ChamberGasTank tankBelow)) {
+            source = null;
             return null;
         }
 
-        return chamberTank.getControllerBE();
+        source = new WeakReference<>(tankBelow);
+        return tankBelow.getControllerBE();
     }
 }

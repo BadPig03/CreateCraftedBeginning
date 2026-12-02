@@ -23,6 +23,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -50,6 +51,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipe
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.ChamberGasTank;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -92,7 +94,7 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
         if (remainder.isEmpty()) {
             FoodProperties foodProperties = inputStack.getItem().getFoodProperties(inputStack, null);
             if (foodProperties != null) {
-                remainder = foodProperties.usingConvertsTo().orElse(ItemStack.EMPTY);
+                remainder = foodProperties.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
             }
             if (remainder.isEmpty()) {
                 remainder = inputStack.hasCraftingRemainingItem() ? inputStack.getCraftingRemainingItem() : ItemStack.EMPTY;
@@ -158,7 +160,13 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
             return;
         }
 
-        AirtightTankBlock.updateTankState(level, pos.below());
+        BlockPos tankPos = pos.below();
+        WrenchRemoval.afterBlockRemoval(level, pos, () -> AirtightTankBlock.updateTankState(level, tankPos));
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

@@ -74,10 +74,6 @@ public final class BreezeChamberRecipeIndex {
             return input.ingredient().test(inputStack);
         }
 
-        boolean matchesIngredient(GasStack inputStack) {
-            return matches(inputStack);
-        }
-
         int specificity(GasStack inputStack) {
             GasIngredient ingredient = input.ingredient();
             if (!ingredient.test(inputStack)) {
@@ -159,7 +155,7 @@ public final class BreezeChamberRecipeIndex {
 
         private static void collectMatches(List<IndexedConversion> candidates, GasStack inputStack, Set<IndexedConversion> seen, List<IndexedConversion> matches) {
             for (IndexedConversion indexedConversion : candidates) {
-                if (!seen.add(indexedConversion) || !indexedConversion.conversion().matchesIngredient(inputStack)) {
+                if (!seen.add(indexedConversion) || !indexedConversion.conversion().matches(inputStack)) {
                     continue;
                 }
 

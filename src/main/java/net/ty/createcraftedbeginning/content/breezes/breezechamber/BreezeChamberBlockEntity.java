@@ -27,7 +27,6 @@ import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.airtighttank.ChamberGasTank;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock.WindLevel;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberGasProcessor.PortState;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.BaseChamberState;
@@ -39,7 +38,6 @@ import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.lang.ref.WeakReference;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -57,7 +55,6 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
     private final BreezeChamberEffects effects;
     private final LerpedFloat headAngle;
 
-    WeakReference<ChamberGasTank> source;
     private CCBAdvancementBehaviour advancementBehaviour;
     private SmartGasTankBehaviour tankBehaviour;
     private BaseChamberState currentState;
@@ -70,7 +67,6 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
         headAngle = LerpedFloat.angular();
         headAngle.startWithValue((AngleHelper.horizontalAngle(state.getOptionalValue(BreezeChamberBlock.FACING).orElse(Direction.NORTH)) + 180) % 360);
         headAnimation = LerpedFloat.linear();
-        source = new WeakReference<>(null);
         serialization = new BreezeChamberSerialization();
         gasProcessor = new BreezeChamberGasProcessor(this);
         controller = new BreezeChamberController(this);
@@ -160,6 +156,15 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
         return new Single(worldPosition);
     }
 
+    @Override
+    public @Nullable GasStorageHandler findGasPortHandler() {
+        if (gasProcessor.portState() != PortState.OPEN) {
+            return null;
+        }
+
+        return tankBehaviour.getCapability();
+    }
+
     public boolean isCreative() {
         return currentState.isCreative();
     }
@@ -244,15 +249,6 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
 
     boolean hasTrainHat() {
         return trainHat;
-    }
-
-    @Override
-    public @Nullable GasStorageHandler findGasPortHandler() {
-        if (gasProcessor.portState() != PortState.OPEN) {
-            return null;
-        }
-
-        return tankBehaviour.getCapability();
     }
 
     boolean isControllerActive() {
