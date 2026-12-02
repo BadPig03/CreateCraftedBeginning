@@ -1,15 +1,16 @@
 package net.ty.createcraftedbeginning.mixin.common.create;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.simibubi.create.AllBlockEntityTypes;
 import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
-import net.createmod.catnip.data.Iterate;
+import com.tterrag.registrate.util.entry.BlockEntityEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.Direction;
-import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
+import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -17,26 +18,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(value = StockTickerBlockEntity.class, remap = false)
 public abstract class StockTickerBlockEntityMixin {
-    @SuppressWarnings("DataFlowIssue")
-    @Inject(method = "isKeeperPresent", at = @At("RETURN"), cancellable = true)
-    private void ccb$isKeeperPresent(CallbackInfoReturnable<Boolean> callback) {
-        if (callback.getReturnValue()) {
-            return;
-        }
-
-        StockTickerBlockEntity ticker = (StockTickerBlockEntity) (Object) this;
-        Level level = ticker.getLevel();
-        if (level == null) {
-            return;
-        }
-
-        for (Direction side : Iterate.horizontalDirections) {
-            if (!(level.getBlockEntity(ticker.getBlockPos().relative(side)) instanceof BreezeCoolerBlockEntity)) {
-                continue;
-            }
-
-            callback.setReturnValue(true);
-            return;
-        }
+    @SuppressWarnings("MethodMayBeStatic")
+    @WrapOperation(method = "isKeeperPresent", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntityEntry;is(Lnet/minecraft/world/level/block/entity/BlockEntity;)Z"))
+    private boolean ccb$isKeeperPresent(BlockEntityEntry<?> entry, @Nullable BlockEntity blockEntity, Operation<Boolean> original) {
+        return original.call(entry, blockEntity) || (entry == AllBlockEntityTypes.HEATER && blockEntity instanceof BreezeCoolerBlockEntity);
     }
 }
