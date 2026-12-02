@@ -4,12 +4,14 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 @ParametersAreNonnullByDefault
@@ -52,9 +54,20 @@ public final class WeatherFlareSources {
     }
 
     public static ItemStack findFirst(Player player) {
+        Source source = findFirstSource(player);
+        if (source == null) {
+            return ItemStack.EMPTY;
+        }
+
+        return source.selected;
+    }
+
+    /** Binds a shot to its original inventory slot or registered supplier. */
+    @Nullable
+    public static Source findFirstSource(Player player) {
         ItemStack offHandItem = player.getOffhandItem();
         if (WeatherFlareQueries.isValidFlare(offHandItem)) {
-            return offHandItem;
+            return new Source(offHandItem, player::getOffhandItem);
         }
 
         Inventory inventory = player.getInventory();
@@ -64,7 +77,8 @@ public final class WeatherFlareSources {
                 continue;
             }
 
-            return item;
+            int slot = i;
+            return new Source(item, () -> inventory.getItem(slot));
         }
 
         for (Function<Player, List<ItemStack>> supplier : FLARE_SUPPLIERS) {
@@ -73,9 +87,48 @@ public final class WeatherFlareSources {
                     continue;
                 }
 
-                return flare;
+                return new Source(flare, () -> {
+                    for (ItemStack current : supplier.apply(player)) {
+                        if (current == flare) {
+                            return current;
+                        }
+                    }
+                    return ItemStack.EMPTY;
+                });
             }
         }
-        return ItemStack.EMPTY;
+        return null;
+    }
+
+    public static final class Source {
+        private final ItemStack selected;
+        private final Supplier<ItemStack> currentStack;
+
+        private Source(ItemStack selected, Supplier<ItemStack> currentStack) {
+            this.selected = selected;
+            this.currentStack = currentStack;
+        }
+
+        private static boolean matchesShot(ItemStack current, ItemStack shot) {
+            return WeatherFlareQueries.isValidFlare(current) && ItemStack.isSameItemSameComponents(current, shot);
+        }
+
+        public ItemStack createShotStack() {
+            return selected.copyWithCount(1);
+        }
+
+        public boolean contains(ItemStack shot) {
+            return matchesShot(currentStack.get(), shot);
+        }
+
+        public boolean consumeOne(ItemStack shot) {
+            ItemStack current = currentStack.get();
+            if (!matchesShot(current, shot)) {
+                return false;
+            }
+
+            current.shrink(1);
+            return true;
+        }
     }
 }

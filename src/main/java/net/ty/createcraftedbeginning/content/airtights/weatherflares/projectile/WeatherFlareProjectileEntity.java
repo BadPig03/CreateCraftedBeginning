@@ -5,8 +5,10 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.network.syncher.SynchedEntityData.Builder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
@@ -14,7 +16,6 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.AbstractHurtingProjectile;
 import net.minecraft.world.entity.projectile.ItemSupplier;
@@ -25,7 +26,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
-import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.weatherflares.VanillaWeatherFlareHandler;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlare;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareContext;
@@ -34,46 +34,41 @@ import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareHandler;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareHandlers;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareQueries;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareResult;
-import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBEntityTypes;
 import net.ty.createcraftedbeginning.registry.CCBItems;
-import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile implements ItemSupplier, IEntityWithComplexSpawn {
+    static final int MAX_LIFE_TIME = 1800;
     private static final double MIN_DELTA_MOVEMENT_LENGTH = 0.01;
     private static final double MIN_DELTA_MOVEMENT_LENGTH_SQR = MIN_DELTA_MOVEMENT_LENGTH * MIN_DELTA_MOVEMENT_LENGTH;
-    private static final double MIN_WEATHER_DURATION_RATIO = MIN_DELTA_MOVEMENT_LENGTH;
+    private static final double MIN_WEATHER_DURATION_RATIO = 0.01;
+    private static final int MAX_WEATHER_DURATION_RATIO = 16;
     private static final float DEFAULT_SIZE = 0.25F;
     private static final float INERTIA = 0.95F;
-    private static final int DEFAULT_Y = 32;
-    private static final int MAX_LIFE_TIME = 1800;
+    private static final int BLOCKS_PER_DURATION = 32;
     private static final int RECOVERY_RETRY_INTERVAL = 20;
-    private static final String COMPOUND_KEY_ITEM = "Item";
-    private static final String COMPOUND_KEY_LIFE_TIME = "LifeTime";
-    private static final String COMPOUND_KEY_START_Y = "StartY";
-    private static final String COMPOUND_KEY_COPIED = "Copied";
-    private static final String COMPOUND_KEY_RECOVERING = "Recovering";
+    private static final EntityDataAccessor<Boolean> RECOVERING = SynchedEntityData.defineId(WeatherFlareProjectileEntity.class, EntityDataSerializers.BOOLEAN);
 
     private ItemStack itemStack;
     private int lifeTime;
     private double startY;
     private boolean copied;
-    private boolean recovering;
     private boolean resolving;
     private int recoveryTicks;
 
     public WeatherFlareProjectileEntity(EntityType<WeatherFlareProjectileEntity> entityType, Level level) {
         super(entityType, level);
         accelerationPower = 0;
-        itemStack = getDefaultItem();
+        itemStack = WeatherFlareProjectileSerialization.createDefaultItem();
     }
 
     public WeatherFlareProjectileEntity(Level level, ItemStack flareStack, double startY) {
@@ -85,11 +80,6 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
 
     public static void build(EntityType.Builder<WeatherFlareProjectileEntity> builder) {
         builder.sized(DEFAULT_SIZE, DEFAULT_SIZE).eyeHeight(0);
-    }
-
-    @Contract(" -> new")
-    private static ItemStack getDefaultItem() {
-        return new ItemStack(CCBItems.SUNNY_FLARE.asItem());
     }
 
     @Override
@@ -113,6 +103,8 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
 
     @Override
     protected void defineSynchedData(Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(RECOVERING, false);
     }
 
     @Override
@@ -127,7 +119,7 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
         }
 
         Level level = level();
-        if (recovering) {
+        if (isRecovering()) {
             if (level.isClientSide || --recoveryTicks > 0) {
                 return;
             }
@@ -141,7 +133,7 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
             return;
         }
 
-        if (recovering) {
+        if (isRecovering()) {
             setDeltaMovement(Vec3.ZERO);
             return;
         }
@@ -169,11 +161,6 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
     }
 
     @Override
-    protected boolean canHitEntity(Entity target) {
-        return super.canHitEntity(target);
-    }
-
-    @Override
     protected boolean shouldBurn() {
         return false;
     }
@@ -197,68 +184,38 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
     @Override
     public void addAdditionalSaveData(CompoundTag compoundTag) {
         super.addAdditionalSaveData(compoundTag);
-        compoundTag.put(COMPOUND_KEY_ITEM, itemStack.saveOptional(registryAccess()));
-        compoundTag.putInt(COMPOUND_KEY_LIFE_TIME, lifeTime);
-        compoundTag.putDouble(COMPOUND_KEY_START_Y, startY);
-        compoundTag.putBoolean(COMPOUND_KEY_COPIED, copied);
-        compoundTag.putBoolean(COMPOUND_KEY_RECOVERING, recovering);
+        serialization().writeDisk(compoundTag, registryAccess());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag compoundTag) {
         super.readAdditionalSaveData(compoundTag);
-        if (compoundTag.contains(COMPOUND_KEY_ITEM, Tag.TAG_COMPOUND)) {
-            itemStack = ItemStack.parseOptional(registryAccess(), compoundTag.getCompound(COMPOUND_KEY_ITEM));
-        }
-        else {
-            itemStack = getDefaultItem();
-        }
-        if (WeatherFlareQueries.isValidFlare(itemStack)) {
-            itemStack = itemStack.copyWithCount(1);
-        }
-        else {
-            itemStack = ItemStack.EMPTY;
-        }
-        lifeTime = Mth.clamp(NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_LIFE_TIME, lifeTime), 0, MAX_LIFE_TIME);
-        double storedStartY = NbtValues.getDoubleOrDefault(compoundTag, COMPOUND_KEY_START_Y, startY);
-        if (GasConsumptionMath.isFinite(storedStartY)) {
-            startY = storedStartY;
-        }
-        copied = NbtValues.getBooleanOrDefault(compoundTag, COMPOUND_KEY_COPIED, copied);
-        recovering = NbtValues.getBooleanOrDefault(compoundTag, COMPOUND_KEY_RECOVERING, recovering);
-        recoveryTicks = 0;
-        if (!recovering) {
-            return;
-        }
-
-        setDeltaMovement(Vec3.ZERO);
+        restore(WeatherFlareProjectileSerialization.readDisk(compoundTag, registryAccess(), serialization()));
     }
 
     @Override
     public void writeSpawnData(RegistryFriendlyByteBuf buffer) {
-        CompoundTag spawnTag = new CompoundTag();
-        addAdditionalSaveData(spawnTag);
-        buffer.writeNbt(spawnTag);
+        CompoundTag flight = new CompoundTag();
+        super.addAdditionalSaveData(flight);
+        serialization().writeSpawn(buffer, flight);
     }
 
     @Override
     public void readSpawnData(RegistryFriendlyByteBuf buffer) {
-        CompoundTag spawnTag = buffer.readNbt();
-        if (spawnTag == null) {
-            return;
-        }
-
-        readAdditionalSaveData(spawnTag);
+        CompoundTag flight = new CompoundTag();
+        WeatherFlareProjectileSerialization state = WeatherFlareProjectileSerialization.readSpawn(buffer, flight);
+        super.readAdditionalSaveData(flight);
+        restore(state);
     }
 
     @Override
     public ItemStack getItem() {
-        return itemStack;
+        return itemStack.copy();
     }
 
     @Override
     protected void onHitEntity(EntityHitResult hitResult) {
-        if (isRemoved() || recovering || resolving) {
+        if (isRemoved() || isRecovering() || resolving) {
             return;
         }
 
@@ -268,7 +225,7 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
 
     @Override
     protected void onHitBlock(BlockHitResult hitResult) {
-        if (isRemoved() || recovering || resolving) {
+        if (isRemoved() || isRecovering() || resolving) {
             return;
         }
 
@@ -287,8 +244,49 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
         this.copied = copied;
     }
 
+    public boolean tryLaunch(BooleanSupplier payAmmunition) {
+        if (resolving || isRemoved() || isAddedToLevel() || level().isClientSide) {
+            return false;
+        }
+
+        boolean launched = false;
+        resolving = true;
+        try {
+            launched = level().addFreshEntity(this) && !isRemoved() && payAmmunition.getAsBoolean();
+            return launched;
+        }
+        finally {
+            resolving = false;
+            if (!launched && !isRemoved()) {
+                discard();
+            }
+        }
+    }
+
+    private boolean isRecovering() {
+        return entityData.get(RECOVERING);
+    }
+
+    private WeatherFlareProjectileSerialization serialization() {
+        return new WeatherFlareProjectileSerialization(itemStack, lifeTime, startY, copied, isRecovering());
+    }
+
+    private void restore(WeatherFlareProjectileSerialization state) {
+        itemStack = state.item();
+        lifeTime = state.lifeTime();
+        startY = state.startY();
+        copied = state.copied();
+        entityData.set(RECOVERING, state.recovering());
+        recoveryTicks = 0;
+        if (!state.recovering()) {
+            return;
+        }
+
+        setDeltaMovement(Vec3.ZERO);
+    }
+
     private void explode() {
-        if (isRemoved() || recovering || resolving || !(level() instanceof ServerLevel level)) {
+        if (isRemoved() || isRecovering() || resolving || !(level() instanceof ServerLevel level)) {
             return;
         }
 
@@ -298,11 +296,11 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
         }
 
         Vec3 flarePos = position();
-        double weatherDurationRatio = Mth.clamp((flarePos.y - startY) / DEFAULT_Y, MIN_WEATHER_DURATION_RATIO, 16);
-        WeatherFlareEffect effect = flare.getWeatherEffect();
+        double weatherDurationRatio = Mth.clamp((flarePos.y - startY) / BLOCKS_PER_DURATION, MIN_WEATHER_DURATION_RATIO, MAX_WEATHER_DURATION_RATIO);
         WeatherFlareResult result;
         resolving = true;
         try {
+            WeatherFlareEffect effect = flare.getWeatherEffect();
             if (effect == null) {
                 result = VanillaWeatherFlareHandler.applyDirect(level, itemStack, weatherDurationRatio);
             }
@@ -354,7 +352,7 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
 
     private void destroy() {
         Level level = level();
-        if (level.isClientSide || isRemoved() || recovering || resolving) {
+        if (level.isClientSide || isRemoved() || isRecovering() || resolving) {
             return;
         }
 
@@ -365,19 +363,23 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
             return;
         }
 
-        recovering = true;
+        entityData.set(RECOVERING, true);
         setDeltaMovement(Vec3.ZERO);
         recoverItem();
     }
 
     private void recoverItem() {
         recoveryTicks = RECOVERY_RETRY_INTERVAL;
-        Level level = level();
-        Vec3 projectilePos = position();
-        if (!level.addFreshEntity(new ItemEntity(level, projectilePos.x, projectilePos.y, projectilePos.z, itemStack.copy()))) {
-            return;
-        }
+        resolving = true;
+        try {
+            if (!WeatherFlareRefund.deliver(level(), position(), itemStack.copy())) {
+                return;
+            }
 
-        discard();
+            discard();
+        }
+        finally {
+            resolving = false;
+        }
     }
 }

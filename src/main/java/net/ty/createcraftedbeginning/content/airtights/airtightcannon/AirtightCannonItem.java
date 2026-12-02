@@ -31,6 +31,7 @@ import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandler;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandlers;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources;
+import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources.Source;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import org.jetbrains.annotations.Nullable;
@@ -85,8 +86,8 @@ public class AirtightCannonItem extends Item implements CustomArmPoseItem {
             return InteractionResultHolder.success(cannon);
         }
 
-        ItemStack flare = WeatherFlareSources.findFirst(player);
-        boolean fired = flare.isEmpty() ? AirtightCannonShooting.spawnWindCharges(level, player, hand) : AirtightCannonShooting.fireFlares(level, player, hand, flare);
+        Source flare = WeatherFlareSources.findFirstSource(player);
+        boolean fired = flare == null ? AirtightCannonShooting.spawnWindCharges(level, player, hand) : AirtightCannonShooting.fireFlares(level, player, hand, flare);
         if (!fired) {
             return InteractionResultHolder.fail(cannon);
         }

@@ -70,6 +70,7 @@
     "common.minecraft.TagsProviderMixin",
     "common.minecraft.GameEventDispatcherMixin",
     "common.neoforge.CommonHooksMixin",
+    "common.neoforge.NeoForgeEventHandlerMixin",
     "compat.functionalstorage.ConnectedDrawersMixin",
     "compat.functionalstorage.ControllableDrawerTileMixin",
     "compat.functionalstorage.StorageControllerTileMixin",

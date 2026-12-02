@@ -24,6 +24,7 @@ import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlare;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareEffect;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareHandler;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareHandlers;
+import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources.Source;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightcannon.windcharge.AirtightCannonWindChargeProjectileEntity;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
@@ -52,7 +53,8 @@ final class AirtightCannonShooting {
     private AirtightCannonShooting() {
     }
 
-    static boolean fireFlares(Level level, Player player, InteractionHand hand, ItemStack flareStack) {
+    static boolean fireFlares(Level level, Player player, InteractionHand hand, Source source) {
+        ItemStack flareStack = source.createShotStack();
         if (!(level instanceof ServerLevel serverLevel) || !(flareStack.getItem() instanceof WeatherFlare flare)) {
             return false;
         }
@@ -85,17 +87,17 @@ final class AirtightCannonShooting {
         if (!commitShot(player, fuel.get(), projectiles -> {
             WeatherFlareProjectileEntity flareProjectile = new WeatherFlareProjectileEntity(level, flareStack, barrelPos.y);
             projectiles.add(flareProjectile);
+            if (!copied && !source.contains(flareStack)) {
+                return false;
+            }
+
             flareProjectile.setPos(barrelPos);
             flareProjectile.setOwner(player);
             flareProjectile.setDeltaMovement(lookDirection);
             flareProjectile.setCopied(copied);
-            return level.addFreshEntity(flareProjectile);
+            return flareProjectile.tryLaunch(() -> copied || source.consumeOne(flareStack));
         })) {
             return false;
-        }
-
-        if (!copied) {
-            flareStack.shrink(1);
         }
 
         finishShot(player, cannon, hand, barrelPos);
