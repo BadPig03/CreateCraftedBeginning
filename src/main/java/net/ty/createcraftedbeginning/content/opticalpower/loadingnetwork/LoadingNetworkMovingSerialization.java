@@ -3,12 +3,8 @@ package net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkMoving.Host;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -36,18 +32,14 @@ final class LoadingNetworkMovingSerialization {
 
     static List<StoredHost> read(ListTag saved) {
         List<StoredHost> result = new ArrayList<>();
-        for (Tag element : saved) {
-            CompoundTag tag = (CompoundTag) element;
-            UUID identity = tag.getUUID(COMPOUND_KEY_HOST);
-            GlobalPos position = GlobalPos.of(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(tag.getString(COMPOUND_KEY_DIMENSION))), BlockPos.of(tag.getLong(COMPOUND_KEY_POSITION)));
+        LoadingNetworkSerialization.readEntries(saved, LoadingNetworkSerialization.COMPOUND_KEY_MOVING, tag -> {
+            UUID identity = LoadingNetworkSerialization.readUuid(tag, COMPOUND_KEY_HOST);
+            GlobalPos position = GlobalPos.of(LoadingNetworkSerialization.readDimension(tag, COMPOUND_KEY_DIMENSION), LoadingNetworkSerialization.readPos(tag, COMPOUND_KEY_POSITION));
             List<BlockPos> support = Arrays.stream(tag.getLongArray(COMPOUND_KEY_SUPPORT)).mapToObj(BlockPos::of).toList();
             Set<UUID> members = new HashSet<>();
-            for (Tag elementMember : tag.getList(COMPOUND_KEY_MEMBERS, Tag.TAG_COMPOUND)) {
-                UUID member = ((CompoundTag) elementMember).getUUID(COMPOUND_KEY_IDENTITY);
-                members.add(member);
-            }
+            LoadingNetworkSerialization.readEntries(tag, COMPOUND_KEY_MEMBERS, member -> members.add(LoadingNetworkSerialization.readUuid(member, COMPOUND_KEY_IDENTITY)));
             result.add(new StoredHost(identity, new Host(position, support, members, tag.getBoolean(COMPOUND_KEY_INDEPENDENT))));
-        }
+        });
         return result;
     }
 

@@ -10,12 +10,16 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.level.storage.DimensionDataStorage;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSerialization.Contents;
+import net.ty.createcraftedbeginning.mixin.common.accessor.DimensionDataStorageAccessor;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -37,7 +41,7 @@ public final class LoadingNetworkSavedData extends SavedData {
     private final Map<GlobalPos, Node> nodes;
     private final Map<GlobalPos, UUID> detached;
     private final Map<UUID, Node> assembled;
-    private final Map<UUID, Node> trainMembers;
+    private final Map<UUID, TrainMember> trainMembers;
     private final Map<UUID, PhysicalNode> physical;
     private final Set<GlobalPos> placements = new HashSet<>();
     private final Set<GlobalPos> changed = new HashSet<>();
@@ -64,7 +68,23 @@ public final class LoadingNetworkSavedData extends SavedData {
         if (level.dimension() != Level.OVERWORLD) {
             storageLevel = level.getServer().overworld();
         }
-        return storageLevel.getDataStorage().computeIfAbsent(FACTORY, DATA_NAME);
+        return get(storageLevel.getDataStorage());
+    }
+
+    static LoadingNetworkSavedData get(DimensionDataStorage storage) {
+        LoadingNetworkSavedData data = storage.get(FACTORY, DATA_NAME);
+        if (data != null) {
+            return data;
+        }
+
+        Path file = ((DimensionDataStorageAccessor) storage).ccb$getDataFile(DATA_NAME).toPath();
+        if (!Files.notExists(file)) {
+            throw new IllegalStateException("Failed to open the loading network data at '" + file + "'. Restore the file before restarting the server.");
+        }
+
+        LoadingNetworkSavedData created = new LoadingNetworkSavedData();
+        storage.set(DATA_NAME, created);
+        return created;
     }
 
     static LoadingNetworkSavedData load(CompoundTag tag, Provider provider) {
@@ -118,7 +138,7 @@ public final class LoadingNetworkSavedData extends SavedData {
         Node node = nodes.get(pos);
         if (node == null || !node.loaderId().equals(identity)) {
             PhysicalNode physicalNode = physical.get(identity);
-            node = physicalNode == null ? trainMembers.get(identity) : physicalNode.node();
+            node = physicalNode == null ? trainNode(identity) : physicalNode.node();
             if (node == null) {
                 node = assembled.get(identity);
             }
@@ -317,11 +337,16 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public @Nullable Node trainNode(UUID identity) {
-        return trainMembers.get(identity);
+        TrainMember member = trainMembers.get(identity);
+        if (member == null) {
+            return null;
+        }
+
+        return member.node();
     }
 
     public boolean allowsTrain(@Nullable UUID identity) {
-        Node node = trainMembers.get(identity);
+        Node node = trainNode(identity);
         return node == null || enabled(node);
     }
 
@@ -334,7 +359,7 @@ public final class LoadingNetworkSavedData extends SavedData {
             return node;
         }
         PhysicalNode physicalNode = physical.get(identity);
-        Node node = physicalNode == null ? trainMembers.get(identity) : physicalNode.node();
+        Node node = physicalNode == null ? trainNode(identity) : physicalNode.node();
         if (node == null) {
             node = assembled.get(identity);
         }
@@ -364,7 +389,7 @@ public final class LoadingNetworkSavedData extends SavedData {
 
     public List<Node> assembledMembers(UUID network) {
         Map<UUID, Node> members = new HashMap<>(assembled);
-        members.putAll(trainMembers);
+        trainMembers.forEach((identity, member) -> members.put(identity, member.node()));
         for (PhysicalNode member : physical.values()) {
             Node node = member.node();
             members.put(node.loaderId(), node);
@@ -457,18 +482,18 @@ public final class LoadingNetworkSavedData extends SavedData {
             return true;
         }
 
-        Node train = trainMembers.get(identity);
-        if (train == null || !network.equals(train.networkId())) {
+        TrainMember train = trainMembers.get(identity);
+        if (train == null || !network.equals(train.node().networkId())) {
             return false;
         }
 
-        trainMembers.put(identity, train.withBeamEnabled(enabled));
+        trainMembers.put(identity, new TrainMember(train.node().withBeamEnabled(enabled), train.host()));
         setDirty();
         return true;
     }
 
     public boolean contraptionBeamEnabled(@Nullable UUID identity, boolean train) {
-        Node member = train ? trainMembers.get(identity) : assembled.get(identity);
+        Node member = train ? trainNode(identity) : assembled.get(identity);
         return member == null || member.beamEnabled();
     }
 
@@ -476,11 +501,11 @@ public final class LoadingNetworkSavedData extends SavedData {
         return trains;
     }
 
-    List<Node> trainMembers() {
+    List<TrainMember> trainMembers() {
         return List.copyOf(trainMembers.values());
     }
 
-    void updateTrainMembers(Map<UUID, Node> members) {
+    void updateTrainMembers(Map<UUID, TrainMember> members) {
         for (UUID identity : members.keySet()) {
             if (assembled.remove(identity) == null) {
                 continue;
@@ -488,13 +513,18 @@ public final class LoadingNetworkSavedData extends SavedData {
 
             setDirty();
         }
-        members.replaceAll((identity, node) -> {
-            Node previous = trainMembers.get(identity);
+        members.replaceAll((identity, member) -> {
+            Node node = member.node();
+            Node previous = trainNode(identity);
             if (previous == null || !previous.antennaId().equals(node.antennaId()) || !Objects.equals(previous.networkId(), node.networkId())) {
-                return node;
+                return member;
             }
 
-            return node.withEnabled(previous.enabled()).withBeamEnabled(previous.beamEnabled());
+            if (node.enabled() == previous.enabled() && node.beamEnabled() == previous.beamEnabled()) {
+                return member;
+            }
+
+            return new TrainMember(node.withEnabled(previous.enabled()).withBeamEnabled(previous.beamEnabled()), member.host());
         });
         if (trainMembers.equals(members)) {
             return;
@@ -523,7 +553,7 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     void forgetAssembly(UUID identity) {
-        Node train = trainMembers.remove(identity);
+        TrainMember train = trainMembers.remove(identity);
         Node ordinary = assembled.remove(identity);
         if (train == null && ordinary == null) {
             return;
@@ -567,12 +597,12 @@ public final class LoadingNetworkSavedData extends SavedData {
             return true;
         }
 
-        Node train = trainMembers.get(identity);
-        if (train == null || !network.equals(train.networkId())) {
+        TrainMember train = trainMembers.get(identity);
+        if (train == null || !network.equals(train.node().networkId())) {
             return false;
         }
 
-        trainMembers.put(identity, train.withEnabled(enabled));
+        trainMembers.put(identity, new TrainMember(train.node().withEnabled(enabled), train.host()));
         setDirty();
         return true;
     }
@@ -601,6 +631,10 @@ public final class LoadingNetworkSavedData extends SavedData {
         changed.clear();
         return result;
     }
+
+    record TrainHost(UUID train, @Nullable UUID carriage) {}
+
+    record TrainMember(Node node, @Nullable TrainHost host) {}
 
     record Network(UUID owner, String name, int defaultColor, @Nullable Integer customColor) {
         int color() {

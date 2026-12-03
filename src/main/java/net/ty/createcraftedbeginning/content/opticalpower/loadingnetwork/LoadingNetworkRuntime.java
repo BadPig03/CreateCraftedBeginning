@@ -73,13 +73,9 @@ public final class LoadingNetworkRuntime {
         LoadingNetworkMoving moving = data.moving();
         if (enabled) {
             moving.retry(network, loader);
-            for (Node node : data.trainMembers()) {
-                UUID identity = node.loaderId();
-                if (!network.equals(node.networkId()) || !loader.equals(identity)) {
-                    continue;
-                }
-
-                trainRetries.add(identity);
+            Node train = data.trainNode(loader);
+            if (train != null && network.equals(train.networkId())) {
+                trainRetries.add(loader);
             }
         }
         moving.tick(server);

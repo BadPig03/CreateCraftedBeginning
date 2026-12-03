@@ -9,8 +9,11 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.entity.Entity;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerTrainCarriage;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
+import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.TrainHost;
+import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.TrainMember;
 import net.ty.createcraftedbeginning.mixin.common.accessor.CarriageAccessor;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,10 +39,10 @@ final class LoadingNetworkTrains {
         CarriageContraptionEntity entity = carriage.anyAvailableEntity();
         if (entity != null && entity.isAlive() && entity.getContraption() instanceof CarriageContraption contraption) {
             if (contraption.disassembled) {
-                return new Layout(null, List.of());
+                return new Layout(null, entity.getUUID(), List.of());
             }
 
-            return new Layout(null, List.copyOf(LoadingNetworkContraptions.members(contraption).values()));
+            return new Layout(null, entity.getUUID(), List.copyOf(LoadingNetworkContraptions.members(contraption).values()));
         }
 
         CompoundTag source = ((CarriageAccessor) carriage).ccb$getSerialisedEntity();
@@ -52,13 +55,21 @@ final class LoadingNetworkTrains {
             return previous;
         }
 
-        return new Layout(geometry, LoadingNetworkTrainSerialization.read(source, server.overworld().holderLookup(Registries.BLOCK)));
+        return new Layout(geometry, savedCarriageId(source), LoadingNetworkTrainSerialization.read(source, server.overworld().holderLookup(Registries.BLOCK)));
+    }
+
+    private static @Nullable UUID savedCarriageId(CompoundTag source) {
+        if (!source.hasUUID(Entity.UUID_TAG)) {
+            return null;
+        }
+
+        return source.getUUID(Entity.UUID_TAG);
     }
 
     void refresh(MinecraftServer server, LoadingNetworkSavedData data) {
-        Map<UUID, Node> members = new HashMap<>();
+        Map<UUID, TrainMember> members = new HashMap<>();
         Set<Carriage> present = new HashSet<>();
-        boolean unknownMembership = false;
+        Map<UUID, Set<UUID>> unreadable = new HashMap<>();
         for (Train train : Create.RAILWAYS.trains.values()) {
             if (train.invalid) {
                 continue;
@@ -81,23 +92,36 @@ final class LoadingNetworkTrains {
                     layout = previous;
                 }
                 if (layout == null) {
-                    unknownMembership = true;
+                    unreadable.computeIfAbsent(train.id, ignored -> new HashSet<>()).add(savedCarriageId(((CarriageAccessor) carriage).ccb$getSerialisedEntity()));
                     continue;
                 }
 
+                if (layout.members().isEmpty()) {
+                    continue;
+                }
+
+                TrainHost host = new TrainHost(train.id, layout.carriage());
                 for (Node node : layout.members()) {
-                    members.put(node.loaderId(), node);
+                    members.put(node.loaderId(), new TrainMember(node, host));
                 }
             }
         }
         layouts.keySet().retainAll(present);
-        if (unknownMembership) {
-            for (Node node : data.trainMembers()) {
-                members.putIfAbsent(node.loaderId(), node);
+        if (!unreadable.isEmpty()) {
+            for (TrainMember stored : data.trainMembers()) {
+                TrainHost host = stored.host();
+                if (host != null) {
+                    Set<UUID> candidates = unreadable.get(host.train());
+                    if (candidates == null || host.carriage() != null && !candidates.contains(host.carriage()) && !candidates.contains(null)) {
+                        continue;
+                    }
+                }
+
+                members.putIfAbsent(stored.node().loaderId(), stored);
             }
         }
         data.updateTrainMembers(members);
     }
 
-    private record Layout(@Nullable ChunkStabilizerTrainCarriage geometry, List<Node> members) {}
+    private record Layout(@Nullable ChunkStabilizerTrainCarriage geometry, @Nullable UUID carriage, List<Node> members) {}
 }
