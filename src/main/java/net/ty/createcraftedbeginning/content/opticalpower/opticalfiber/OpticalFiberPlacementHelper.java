@@ -156,7 +156,7 @@ final class OpticalFiberPlacementHelper implements IPlacementHelper {
                 continue;
             }
 
-            if (!targetState.canBeReplaced() || !level.mayInteract(player, target)) {
+            if (!level.mayInteract(player, target)) {
                 return null;
             }
 

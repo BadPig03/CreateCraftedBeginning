@@ -1,18 +1,25 @@
 package net.ty.createcraftedbeginning.content.opticalpower.opticalfiber;
 
 import com.mojang.serialization.MapCodec;
+import com.simibubi.create.api.contraption.transformable.TransformableBlock;
+import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.content.fluids.pipes.FluidPipeBlockRotation;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.PipeBlock;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
@@ -22,12 +29,13 @@ import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerCo
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource;
 import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class OpticalFiberBlock extends PipeBlock implements IWrenchable, BoundaryConnectedBlock {
+public class OpticalFiberBlock extends PipeBlock implements IWrenchable, BoundaryConnectedBlock, TransformableBlock {
     static final int CONNECTION_BITS = Iterate.directions.length;
 
     private static final int CONNECTION_MASK = (1 << CONNECTION_BITS) - 1;
@@ -91,6 +99,11 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
         return key;
     }
 
+    private static void invalidateNetworkAround(Level level, BlockPos pos) {
+        BlockPos fiberPos = pos.immutable();
+        WrenchRemoval.afterBlockRemoval(level, fiberPos, () -> OpticalPowerNetworkManager.invalidateAround(level, fiberPos));
+    }
+
     @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         Level level = context.getLevel();
@@ -106,6 +119,26 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
             state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), canConnectTo(level, neighborPos, neighborState, direction.getOpposite()));
         }
         return state;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return FluidPipeBlockRotation.rotate(state, rotation);
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return FluidPipeBlockRotation.mirror(state, mirror);
+    }
+
+    @Override
+    public BlockState transform(BlockState state, StructureTransform transform) {
+        return FluidPipeBlockRotation.transform(state, transform);
     }
 
     @Override
@@ -134,13 +167,13 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
             return;
         }
 
-        OpticalPowerNetworkManager.invalidateAround(level, pos);
+        invalidateNetworkAround(level, pos);
     }
 
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!level.isClientSide && !state.is(newState.getBlock())) {
-            OpticalPowerNetworkManager.invalidateAround(level, pos);
+            invalidateNetworkAround(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);
     }

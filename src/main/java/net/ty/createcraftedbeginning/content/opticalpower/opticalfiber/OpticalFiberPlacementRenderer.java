@@ -99,7 +99,11 @@ final class OpticalFiberPlacementRenderer extends GhostBlockRenderer {
 
         @Override
         public @Nullable BlockEntity getBlockEntity(BlockPos queryPos) {
-            return null;
+            if (queryPos.equals(pos) || !level.isLoaded(queryPos)) {
+                return null;
+            }
+
+            return level.getBlockEntity(queryPos);
         }
 
         @Override
