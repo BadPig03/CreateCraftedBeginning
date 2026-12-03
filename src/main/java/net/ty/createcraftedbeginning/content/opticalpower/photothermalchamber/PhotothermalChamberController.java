@@ -7,13 +7,11 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposure;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement.Receipt;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalIllumination;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -27,6 +25,7 @@ final class PhotothermalChamberController {
     private final PhotothermalChamberBlockEntity chamber;
     private final PhotothermalHeatState heatState = new PhotothermalHeatState();
     private final OpticalExposureSettlement settlement;
+    private ChamberIllumination lastIllumination = ChamberIllumination.DARK;
     private double receivedFluxLm;
     private double offeredFluxLm;
     private double availableFluxLm;
@@ -57,25 +56,17 @@ final class PhotothermalChamberController {
         double previousQuantityLumenSeconds = heatState.getQuantityLumenSeconds();
         int previousIlluminatedPorts = illuminatedPorts;
         int previousTargetProgress = targetProgress;
-        illuminatedPorts = 0;
-        OpticalIllumination illumination = new OpticalIllumination();
-        List<PhotothermalChamberPort> ports = PhotothermalChamberPort.getPorts();
-        VoxelShape laserShape = PhotothermalChamberPort.getLaserShape();
-        for (OpticalExposure exposure : receipt.exposures()) {
-            for (PhotothermalChamberPort port : ports) {
-                illumination.add(exposure, port.ordinal(), port.getReceivingShape(), laserShape);
-            }
+        List<OpticalExposure> exposures = receipt.exposures();
+        ChamberIllumination light = lastIllumination;
+        if (!light.matches(exposures)) {
+            light = ChamberIllumination.measure(exposures);
+            lastIllumination = light;
         }
-        for (PhotothermalChamberPort port : ports) {
-            if (illumination.getQualifiedArea(port.ordinal(), 0) <= 0) {
-                continue;
-            }
 
-            illuminatedPorts |= port.getMask();
-        }
-        offeredFluxLm = Math.min(receipt.offeredFluxLm(), illumination.getFluxLm());
+        illuminatedPorts = light.portMask();
+        offeredFluxLm = Math.min(receipt.offeredFluxLm(), light.fluxLm());
         availableFluxLm = Math.min(offeredFluxLm, maxFluxLm);
-        targetProgress = PhotothermalHeatState.resolveTargetHeatProgress(illumination);
+        targetProgress = light.targetProgress();
         int previousHeatProgress = heatState.getHeatProgress();
         receivedFluxLm = Math.min(availableFluxLm, (PhotothermalHeatState.CAPACITY_LUMEN_SECONDS - previousQuantityLumenSeconds) / OpticalExposureSettlement.TICK_SECONDS);
         heatState.tick(targetProgress, receivedFluxLm * OpticalExposureSettlement.TICK_SECONDS, availableFluxLm);
