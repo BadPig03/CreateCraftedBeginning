@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.content.opticalpower.energy.OpticalEnergyStorage;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalIllumination;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -127,14 +126,14 @@ public final class PhotothermalHeatState {
     private void restoreTemperature(CompoundTag compoundTag) {
         heatedInputTicks = 0;
         superheatedInputTicks = 0;
-        heatProgress = Mth.clamp(compoundTag.getInt(COMPOUND_KEY_HEAT_PROGRESS), 0, MAX_HEAT_PROGRESS);
-        thermalLevel = Mth.clamp(compoundTag.getInt(COMPOUND_KEY_THERMAL_LEVEL), 0, 2);
+        heatProgress = Math.clamp(compoundTag.getLong(COMPOUND_KEY_HEAT_PROGRESS), 0, MAX_HEAT_PROGRESS);
+        thermalLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_THERMAL_LEVEL), 0, 2);
         if (heatProgress == 0) {
             thermalLevel = 0;
         }
         else if (thermalLevel == 2 && heatProgress <= SUPERHEATED_EXIT_PROGRESS) {
             thermalLevel = 1;
         }
-        outputLevel = Mth.clamp(compoundTag.getInt(COMPOUND_KEY_OUTPUT_LEVEL), 0, thermalLevel);
+        outputLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_OUTPUT_LEVEL), 0, thermalLevel);
     }
 }
