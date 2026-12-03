@@ -9,6 +9,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.ArrayVoxelShape;
+import net.minecraft.world.phys.shapes.CubeVoxelShape;
+import net.minecraft.world.phys.shapes.Shapes.DoubleLineConsumer;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalElement;
 import org.jetbrains.annotations.Nullable;
@@ -35,13 +38,27 @@ final class LaserOcclusionShape {
     static @Unmodifiable List<AABB> boxes(VoxelShape shape) {
         Set<AABB> boxes = new LinkedHashSet<>();
         for (AABB box : shape.toAabbs()) {
-            if (box.getXsize() <= 0 || box.getYsize() <= 0 || box.getZsize() <= 0) {
+            AABB occupied = quantize(box);
+            if (occupied == null) {
                 continue;
             }
 
-            boxes.add(new AABB(Math.floor(box.minX * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.floor(box.minY * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.floor(box.minZ * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxX * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxY * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxZ * CELLS_PER_BLOCK) / CELLS_PER_BLOCK));
+            boxes.add(occupied);
         }
         return List.copyOf(boxes);
+    }
+
+    static @Unmodifiable List<AABB> boxes(VoxelShape shape, List<AABB> previous, @Nullable LaserVoxelBoxLayout layout) {
+        Class<? extends VoxelShape> type = shape.getClass();
+        if (type != ArrayVoxelShape.class && type != CubeVoxelShape.class) {
+            return boxes(shape);
+        }
+
+        BoxMatch match = new BoxMatch(previous);
+        if (layout == null || !layout.replay(shape, match)) {
+            shape.forAllBoxes(match);
+        }
+        return match.result();
     }
 
     static @Nullable BlockHitResult clip(VoxelShape shape, Vec3 start, Vec3 end) {
@@ -127,6 +144,14 @@ final class LaserOcclusionShape {
         return new BlockHitResult(start.lerp(end, nearest), nearestNormal, pos, inside);
     }
 
+    private static @Nullable AABB quantize(AABB box) {
+        if (box.getXsize() <= 0 || box.getYsize() <= 0 || box.getZsize() <= 0) {
+            return null;
+        }
+
+        return new AABB(Math.floor(box.minX * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.floor(box.minY * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.floor(box.minZ * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxX * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxY * CELLS_PER_BLOCK) / CELLS_PER_BLOCK, Math.ceil(box.maxZ * CELLS_PER_BLOCK) / CELLS_PER_BLOCK);
+    }
+
     private static Vec3 snapTransformBoundary(Vec3 point, Vec3 error) {
         double x = Math.rint(point.x * CELLS_PER_BLOCK) / CELLS_PER_BLOCK;
         double y = Math.rint(point.y * CELLS_PER_BLOCK) / CELLS_PER_BLOCK;
@@ -141,5 +166,51 @@ final class LaserOcclusionShape {
             z = point.z;
         }
         return new Vec3(x, y, z);
+    }
+
+    private static final class BoxMatch implements DoubleLineConsumer {
+        private final List<AABB> previous;
+        private int matched;
+        private @Nullable Set<AABB> changed;
+
+        private BoxMatch(List<AABB> previous) {
+            this.previous = previous;
+        }
+
+        @Override
+        public void consume(double x1, double y1, double z1, double x2, double y2, double z2) {
+            AABB occupied = quantize(new AABB(x1, y1, z1, x2, y2, z2));
+            if (occupied == null) {
+                return;
+            }
+
+            Set<AABB> boxes = changed;
+            if (boxes != null) {
+                boxes.add(occupied);
+                return;
+            }
+
+            if (matched < previous.size() && previous.get(matched).equals(occupied)) {
+                matched++;
+                return;
+            }
+
+            boxes = new LinkedHashSet<>(previous.subList(0, matched));
+            boxes.add(occupied);
+            changed = boxes;
+        }
+
+        private List<AABB> result() {
+            Set<AABB> boxes = changed;
+            if (boxes != null) {
+                return List.copyOf(boxes);
+            }
+
+            if (matched < previous.size()) {
+                return List.copyOf(previous.subList(0, matched));
+            }
+
+            return previous;
+        }
     }
 }

@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.Long2BooleanOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -13,6 +14,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystlens.AmethystLensBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorBlock;
@@ -57,6 +59,7 @@ import java.util.function.Supplier;
 @MethodsReturnNonnullByDefault
 final class LaserTraceGeometry {
     private static final int MAX_CACHED_BLOCKS = 4096;
+    private static final int MAX_LAYOUT_CELLS = 4096;
     private static final int MAX_CACHED_CELLS = 256;
     private static final int MAX_DEPENDENCIES = 65536;
 
@@ -80,6 +83,10 @@ final class LaserTraceGeometry {
     }
 
     static @Nullable PreparedBlock prepareWorldBlock(BlockGetter level, BlockPos pos, ClipContext context, float partialTick) {
+        return prepareWorldBlock(level, pos, context, partialTick, null);
+    }
+
+    static @Nullable PreparedBlock prepareWorldBlock(BlockGetter level, BlockPos pos, ClipContext context, float partialTick, @Nullable BlockSample previous) {
         if (level instanceof Level world && !world.isLoaded(pos)) {
             return null;
         }
@@ -100,7 +107,15 @@ final class LaserTraceGeometry {
         boolean precise = LaserOcclusionShape.isPrecise(state);
         boolean transformed = false;
         if (!precise && !shape.isEmpty()) {
-            boxes = LaserOcclusionShape.boxes(shape);
+            if (previous != null && previous.reusableFullCube() && shape == Shapes.block()) {
+                boxes = previous.boxes();
+            }
+            else if (previous != null && !previous.precise() && level instanceof ServerLevel) {
+                boxes = LaserOcclusionShape.boxes(shape, previous.boxes(), previous.layout());
+            }
+            else {
+                boxes = LaserOcclusionShape.boxes(shape);
+            }
             transformed = level instanceof Level world && SubLevelBridge.resolve(world, pos).inSubLevel();
         }
         return new PreparedBlock(state, shape, boxes, precise, transformed, optical);
@@ -277,6 +292,7 @@ final class LaserTraceGeometry {
         }
 
         List<BlockSample> samples = new ArrayList<>();
+        int remainingLayoutCells = MAX_LAYOUT_CELLS;
         Map<BlockGetter, UUID> owners = new IdentityHashMap<>();
         for (LaserQuerySpace space : mounted(level, partialTick)) {
             owners.put(space.owner(), space.id());
@@ -308,7 +324,7 @@ final class LaserTraceGeometry {
                         return null;
                     }
 
-                    samples.add(new BlockSample(BlockPos.of(position), id, null, List.of(), false, null));
+                    samples.add(new BlockSample(BlockPos.of(position), id, null, List.of(), false, null, false, null));
                     continue;
                 }
 
@@ -319,11 +335,20 @@ final class LaserTraceGeometry {
                 }
 
                 boolean precise = block.precise();
+                VoxelShape shape = block.shape();
                 List<AABB> boxes = block.boxes();
                 if (precise) {
-                    boxes = List.copyOf(block.shape().toAabbs());
+                    boxes = List.copyOf(shape.toAabbs());
                 }
-                samples.add(new BlockSample(BlockPos.of(position), id, state, boxes, precise, block.optical()));
+                boolean reusableFullCube = !rendering && !precise && shape == Shapes.block();
+                LaserVoxelBoxLayout layout = null;
+                if (!rendering && !precise && !reusableFullCube && !boxes.isEmpty() && remainingLayoutCells > 0) {
+                    layout = LaserVoxelBoxLayout.capture(shape, remainingLayoutCells);
+                    if (layout != null) {
+                        remainingLayoutCells -= layout.cells();
+                    }
+                }
+                samples.add(new BlockSample(BlockPos.of(position), id, state, boxes, precise, block.optical(), reusableFullCube, layout));
             }
         }
         List<LoadSample> loading = new ArrayList<>();
@@ -341,7 +366,8 @@ final class LaserTraceGeometry {
                 return null;
             }
 
-            return new LaserTraceDependencies(List.copyOf(samples), List.copyOf(loading), queries, tracedPaths, contraptionBounds, Map.of(), Map.of(), sections, air);
+            AABB guardedPath = serverMotionBounds.stream().reduce(AABB::minmax).map(path -> path.inflate(LaserBlockClip.NEIGHBOR_REACH)).orElse(null);
+            return new LaserTraceDependencies(List.copyOf(samples), List.copyOf(loading), queries, tracedPaths, contraptionBounds, Map.of(), Map.of(), guardedPath, sections, air);
         }
 
         Map<UUID, RenderGeometry> subLevels = SubLevelBridge.captureRenderGeometry(level, queries, tracedPaths, partialTick);
@@ -360,7 +386,7 @@ final class LaserTraceGeometry {
             return null;
         }
 
-        return new LaserTraceDependencies(List.copyOf(samples), List.copyOf(loading), queries, tracedPaths, contraptionBounds, subLevels, contraptions, sections, air);
+        return new LaserTraceDependencies(List.copyOf(samples), List.copyOf(loading), queries, tracedPaths, contraptionBounds, subLevels, contraptions, null, sections, air);
     }
 
     List<BlockPos> getWorldCandidates(BlockGetter level, BlockPos cell, ClipContext context, float partialTick) {

@@ -1,11 +1,12 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laser.trace;
 
+import com.simibubi.create.content.decoration.encasing.CasingBlock;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.ClipContext.Block;
 import net.minecraft.world.level.ClipContext.Fluid;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.minecraft.world.phys.AABB;
@@ -25,15 +26,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 
+import static net.minecraft.world.level.ClipContext.Block.COLLIDER;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading, List<AABB> bounds, List<AABB> paths, List<AABB> contraptionBounds, Map<UUID, RenderGeometry> subLevels, Map<UUID, Pose> contraptions, @Nullable LaserWorldSections sections, @Nullable LaserAirRegions air, List<BlockSample> guarded) {
-    LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading, List<AABB> bounds, List<AABB> paths, List<AABB> contraptionBounds, Map<UUID, RenderGeometry> subLevels, Map<UUID, Pose> contraptions, @Nullable LaserWorldSections sections, @Nullable LaserAirRegions air) {
-        this(blocks, loading, bounds, paths, contraptionBounds, subLevels, contraptions, sections, air, blocks.stream().filter(sample -> sample.owner() != null || sample.state() == null || sample.optical() != null || !LaserWorldSections.stable(sample.state())).toList());
-    }
-
-    static boolean isStaticWorld(Level level, List<AABB> bounds) {
-        return isStaticWorld(level, bounds, 1);
+    LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading, List<AABB> bounds, List<AABB> paths, List<AABB> contraptionBounds, Map<UUID, RenderGeometry> subLevels, Map<UUID, Pose> contraptions, @Nullable AABB guardedPath, @Nullable LaserWorldSections sections, @Nullable LaserAirRegions air) {
+        this(blocks, loading, bounds, paths, contraptionBounds, subLevels, contraptions, sections, air, blocks.stream().filter(sample -> sample.requiresShapeCheck(guardedPath)).toList());
     }
 
     static boolean isStaticWorld(Level level, List<AABB> bounds, float partialTick) {
@@ -111,7 +110,7 @@ record LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading
         }
 
         LaserCollisionContext collision = new LaserCollisionContext(partialTick);
-        ClipContext clip = new ClipContext(Vec3.ZERO, Vec3.ZERO, Block.COLLIDER, Fluid.NONE, collision);
+        ClipContext clip = new ClipContext(Vec3.ZERO, Vec3.ZERO, COLLIDER, Fluid.NONE, collision);
         Map<UUID, LaserQuerySpace> owners = new LinkedHashMap<>();
         for (LaserQuerySpace space : spaces) {
             owners.put(space.id(), space);
@@ -121,7 +120,7 @@ record LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading
             PreparedBlock current;
             UUID owner = sample.owner();
             if (owner == null) {
-                current = LaserTraceGeometry.prepareWorldBlock(level, sample.pos(), clip, partialTick);
+                current = LaserTraceGeometry.prepareWorldBlock(level, sample.pos(), clip, partialTick, sample);
             }
             else {
                 LaserQuerySpace space = owners.get(owner);
@@ -164,7 +163,20 @@ record LaserTraceDependencies(List<BlockSample> blocks, List<LoadSample> loading
         return true;
     }
 
-    record BlockSample(BlockPos pos, @Nullable UUID owner, @Nullable BlockState state, List<AABB> boxes, boolean precise, @Nullable OpticalGeometry optical) {}
+    record BlockSample(BlockPos pos, @Nullable UUID owner, @Nullable BlockState state, List<AABB> boxes, boolean precise, @Nullable OpticalGeometry optical, boolean reusableFullCube, @Nullable LaserVoxelBoxLayout layout) {
+        private boolean requiresShapeCheck(@Nullable AABB guardedPath) {
+            if (owner != null || state == null || optical != null) {
+                return true;
+            }
+
+            if (LaserWorldSections.stable(state)) {
+                return false;
+            }
+
+            Block block = state.getBlock();
+            return guardedPath == null || !reusableFullCube || block.getClass() != CasingBlock.class || block.hasDynamicShape() || guardedPath.intersects(new AABB(pos));
+        }
+    }
 
     record LoadSample(BlockPos pos, boolean loaded) {}
 }
