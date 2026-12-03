@@ -2,13 +2,15 @@ package net.ty.createcraftedbeginning.content.opticalpower.laser.trace;
 
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.AxisCycle;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFootprint;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamProfile;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamProfile.Span;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamRegion;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamRegion.Point;
@@ -38,6 +40,7 @@ final class BeamTerminalQuery {
     private final BeamState relativeBeam;
     private final Vec3 localOrigin;
     private final LaserQuerySpace space;
+    private final @Nullable OpticalPlane localStart;
     private final BlockPos pos;
     private final Vec3 anchor;
     private final List<BeamSweepSection> volumes;
@@ -55,10 +58,7 @@ final class BeamTerminalQuery {
         relativeBeam = new BeamState(new BeamFrame(Vec3.ZERO, frame.direction(), frame.transverseAxis()), beam.profile(), beam.fluxLm(), beam.footprint());
         localOrigin = space.localPosition(frame.origin()).subtract(anchor);
         List<BeamSweepSection> sections = new ArrayList<>();
-        OpticalPlane localStart = null;
-        if (startPlane != null) {
-            localStart = new OpticalPlane(space.localPosition(startPlane.point()).subtract(anchor), covector(startPlane.normal()));
-        }
+        localStart = startPlane == null ? null : new OpticalPlane(space.localPosition(startPlane.point()).subtract(anchor), covector(startPlane.normal()));
         for (BeamSweepSection section : BeamSweepSection.create(relativeBeam, range, null)) {
             BeamSweepSection local = section.transform(point -> localOrigin.add(space.localVector(point)));
             if (localStart != null) {
@@ -77,7 +77,9 @@ final class BeamTerminalQuery {
     }
 
     private static double cross(Point first, Point second, Point third) {
-        return (second.u() - first.u()) * (third.v() - first.v()) - (second.v() - first.v()) * (third.u() - first.u());
+        double u = first.u();
+        double v = first.v();
+        return (second.u() - u) * (third.v() - v) - (second.v() - v) * (third.u() - u);
     }
 
     int tests() {
@@ -87,7 +89,8 @@ final class BeamTerminalQuery {
     @Nullable BeamTerminal resolve(List<Obstruction> obstructions, double reach) {
         List<BeamSweepSection> shadows = new ArrayList<>();
         for (Obstruction obstruction : obstructions) {
-            if (obstruction.distance() > reach || obstruction.space() == space && obstruction.pos().equals(pos)) {
+            LaserQuerySpace obstacleSpace = obstruction.space();
+            if (obstruction.distance() > reach || obstacleSpace == space && obstruction.pos().equals(pos)) {
                 continue;
             }
 
@@ -102,33 +105,48 @@ final class BeamTerminalQuery {
 
             shadows.add(shadow.transform(point -> {
                 Vec3 local = obstruction.toSpace().apply(point);
-                if (obstruction.space() == space) {
+                if (obstacleSpace == space) {
                     return local.subtract(anchor);
                 }
 
-                return space.localPosition(obstruction.space().transformPosition(local), anchor);
+                return space.localPosition(obstacleSpace.transformPosition(local), anchor);
             }));
         }
         List<Face> faces = new ArrayList<>();
         Area covered = new Area();
         BeamFrame frame = beam.frame();
-        Vec3 direction = space.localVector(frame.direction());
-        Vec3 horizontal = space.localVector(frame.transverseAxis());
-        Vec3 vertical = space.localVector(frame.getSecondTransverseAxis());
-        double sourceArea = beam.footprint().domain().area();
+        Vec3 worldDirection = frame.direction();
+        Vec3 worldHorizontal = frame.transverseAxis();
+        Vec3 worldVertical = frame.getSecondTransverseAxis();
+        Vec3 direction = space.localVector(worldDirection);
+        Vec3 horizontal = space.localVector(worldHorizontal);
+        Vec3 vertical = space.localVector(worldVertical);
+        BeamFootprint beamFootprint = beam.footprint();
+        BeamProfile profile = beam.profile();
+        double maxSlope = Math.abs(profile.widthSlope()) / 2;
+        BeamRegion domain = beamFootprint.domain();
+        Area source = domain.toArea();
+        double sourceArea = domain.area();
         int patchCount = 0;
         for (AABB box : receiving) {
             for (Direction face : Iterate.directions) {
                 Axis axis = face.getAxis();
                 Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
-                double plane = face.getAxisDirection() == AxisDirection.POSITIVE ? box.max(axis) : box.min(axis);
+                int step = face.getAxisDirection().getStep();
+                double plane = step > 0 ? box.max(axis) : box.min(axis);
                 Vec3 center = box.getCenter();
-                Vec3 planePoint = center.add(normal.scale((plane - axis.choose(center.x, center.y, center.z)) * face.getAxisDirection().getStep()));
+                Vec3 planePoint = center.add(normal.scale((plane - center.get(axis)) * step));
                 AABB surfaceBox = switch (axis) {
                     case X -> new AABB(plane, box.minY, box.minZ, plane, box.maxY, box.maxZ);
                     case Y -> new AABB(box.minX, plane, box.minZ, box.maxX, plane, box.maxZ);
                     case Z -> new AABB(box.minX, box.minY, plane, box.maxX, box.maxY, plane);
                 };
+                List<Patch> patches = new ArrayList<>();
+                Area faceCoverage = new Area();
+                double forward = direction.dot(normal);
+                double across = horizontal.dot(normal);
+                double up = vertical.dot(normal);
+                boolean approaches = volumes.size() > 1 && domain.vertices().stream().allMatch(point -> forward + maxSlope * Math.abs(across * point.u() + up * point.v()) < 0);
                 for (int spanIndex = 0; spanIndex < volumes.size(); spanIndex++) {
                     BeamSweepSection volume = volumes.get(spanIndex);
                     if (!takeShapeTest()) {
@@ -141,9 +159,19 @@ final class BeamTerminalQuery {
                     }
 
                     Span span = volume.span();
+                    double from = span.from();
+                    double to = span.to();
                     double slope = span.radiusSlope();
-                    Area visible = project(contact.points().stream().map(point -> point.subtract(normal.scale(point.subtract(planePoint).dot(normal)))).toList()).clip(slope * horizontal.dot(normal), slope * vertical.dot(normal), direction.dot(normal) + EPSILON).toArea();
-                    visible.intersect(beam.footprint().domain().toArea());
+                    BeamRegion footprint = clipAtDistance(domain, from, axis, plane, -step, horizontal, vertical);
+                    footprint = clipAtDistance(footprint, to, axis, plane, step, horizontal, vertical);
+                    if (footprint.vertices().isEmpty()) {
+                        continue;
+                    }
+
+                    Area visible = footprint.clip(slope * across, slope * up, forward + EPSILON).toArea();
+                    if (!receivesFootprint(footprint, from, to, box, face, plane)) {
+                        visible.intersect(project(contact.points().stream().map(point -> point.subtract(normal.scale(point.subtract(planePoint).dot(normal)))).toList()).toArea());
+                    }
                     if (visible.isEmpty()) {
                         continue;
                     }
@@ -152,7 +180,7 @@ final class BeamTerminalQuery {
                     OpticalPlane front = new OpticalPlane(planePoint.add(normal.scale(2 * BeamSweepSection.CONTACT_TOLERANCE)), normal);
                     for (int earlier = 0; earlier <= spanIndex; earlier++) {
                         BeamSweepSection upstream = volumes.get(earlier);
-                        if (earlier == spanIndex) {
+                        if (earlier == spanIndex || approaches) {
                             upstream = upstream.clip(front);
                         }
                         if (upstream == null) {
@@ -173,12 +201,13 @@ final class BeamTerminalQuery {
                         }
                     }
                     for (BeamSweepSection shadow : shadows) {
-                        if (shadow.span().from() > span.from()) {
+                        double shadowStart = shadow.span().from();
+                        if (shadowStart > from) {
                             continue;
                         }
 
                         BeamSweepSection upstream = shadow;
-                        if (shadow.span().from() == span.from()) {
+                        if (shadowStart == from || approaches) {
                             if (!takeShapeTest()) {
                                 return null;
                             }
@@ -195,24 +224,23 @@ final class BeamTerminalQuery {
                         continue;
                     }
 
-                    List<BeamRegion> regions = BeamRegion.partition(visible, MAX_PATCHES - patchCount);
+                    List<BeamRegion> regions = patchCount < MAX_PATCHES && visible.equals(footprint.toArea()) ? List.of(footprint) : BeamRegion.partition(visible, MAX_PATCHES - patchCount);
                     if (regions.isEmpty()) {
                         return null;
                     }
 
-                    List<Patch> patches = new ArrayList<>();
                     Density density = null;
                     if (slope != 0) {
-                        double radius = beam.profile().advance(span.from()).radius();
-                        double initialRadius = beam.profile().radius();
-                        Vec3 focus = frame.direction().scale(span.from() - radius / slope).subtract(frame.transverseAxis().scale(initialRadius * beam.footprint().horizontalOffset())).subtract(frame.getSecondTransverseAxis().scale(initialRadius * beam.footprint().verticalOffset()));
-                        density = new Density(localOrigin.add(space.localVector(focus)), covector(frame.direction()), covector(frame.transverseAxis()), covector(frame.getSecondTransverseAxis()), slope, 1 / sourceArea);
+                        double radius = profile.advance(from).radius();
+                        double initialRadius = profile.radius();
+                        Vec3 focus = worldDirection.scale(from - radius / slope).subtract(worldHorizontal.scale(initialRadius * beamFootprint.horizontalOffset())).subtract(worldVertical.scale(initialRadius * beamFootprint.verticalOffset()));
+                        density = new Density(localOrigin.add(space.localVector(focus)), covector(worldDirection), covector(worldHorizontal), covector(worldVertical), slope, 1 / sourceArea);
                     }
                     for (BeamRegion region : regions) {
                         List<Vec3> vertices = new ArrayList<>();
                         for (Point point : region.vertices()) {
-                            Vec3 start = localOrigin.add(space.localVector(BeamContact.point(relativeBeam, span.from(), point.u(), point.v())));
-                            Vec3 end = localOrigin.add(space.localVector(BeamContact.point(relativeBeam, span.to(), point.u(), point.v())));
+                            Vec3 start = localPoint(from, point);
+                            Vec3 end = localPoint(to, point);
                             Vec3 delta = end.subtract(start);
                             double fraction = planePoint.subtract(start).dot(normal) / delta.dot(normal);
                             vertices.add(start.add(delta.scale(fraction)));
@@ -223,14 +251,57 @@ final class BeamTerminalQuery {
                         }
 
                         patches.add(patch);
+                        faceCoverage.add(region.toArea());
+                        patchCount++;
                     }
-                    patchCount += patches.size();
                     covered.add(visible);
-                    faces.add(new Face(face, plane, patches));
                 }
+                if (patches.isEmpty()) {
+                    continue;
+                }
+
+                faces.add(new Face(face, plane, patches, faceCoverage.equals(source)));
             }
         }
         return new BeamTerminal(faces, space.transformPosition(anchor), space.x(), space.y(), space.z());
+    }
+
+    private BeamRegion clipAtDistance(BeamRegion region, double distance, Axis axis, double plane, int sign, Vec3 horizontal, Vec3 vertical) {
+        double radius = beam.profile().advance(distance).radius();
+        double center = localPoint(distance, new Point(0, 0)).get(axis);
+        return region.clip(sign * radius * horizontal.get(axis), sign * radius * vertical.get(axis), sign * (center - plane));
+    }
+
+    private boolean receivesFootprint(BeamRegion region, double startDistance, double endDistance, AABB box, Direction face, double plane) {
+        Axis axis = face.getAxis();
+        Axis u = AxisCycle.FORWARD.cycle(axis);
+        Axis v = AxisCycle.BACKWARD.cycle(axis);
+        for (Point vertex : region.vertices()) {
+            Vec3 from = localPoint(startDistance, vertex);
+            Vec3 to = localPoint(endDistance, vertex);
+            double start = from.get(axis);
+            double travel = to.get(axis) - start;
+            if (travel * face.getAxisDirection().getStep() >= 0) {
+                return false;
+            }
+
+            double fraction = (plane - start) / travel;
+            Vec3 hit = from.lerp(to, fraction);
+            double hitU = hit.get(u);
+            double hitV = hit.get(v);
+            if (hitU < box.min(u) || hitU > box.max(u) || hitV < box.min(v) || hitV > box.max(v)) {
+                return false;
+            }
+
+            if (localStart != null && hit.subtract(localStart.point()).dot(localStart.normal()) < 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private Vec3 localPoint(double distance, Point point) {
+        return localOrigin.add(space.localVector(BeamContact.point(relativeBeam, distance, point.u(), point.v())));
     }
 
     private boolean takeShapeTest() {

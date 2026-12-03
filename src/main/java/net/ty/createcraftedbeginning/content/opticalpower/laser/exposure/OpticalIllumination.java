@@ -11,6 +11,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFootprint;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamProfile;
+import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamRegion;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamState;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalSurfaceLight.Qualification;
 import net.ty.createcraftedbeginning.content.opticalpower.laser.geometry.BeamContact.Density;
@@ -39,6 +40,7 @@ public final class OpticalIllumination {
     private static final double GEOMETRY_EPSILON = 1.0E-9;
 
     private final Map<Surface, List<IlluminatedPatch>> surfaces = new HashMap<>();
+    private double fluxLm;
 
     private static double coordinate(Vec3 point, Axis axis) {
         return axis.choose(point.x, point.y, point.z);
@@ -145,7 +147,7 @@ public final class OpticalIllumination {
         BeamTerminal terminal = exposure.terminal();
         if (terminal != null) {
             for (Face face : terminal.faces()) {
-                addContacts(exposure.absorbedFluxLm(), face.direction(), face.plane(), face.patches(), group, receivingShape, collisionShape);
+                addContacts(absorbedFlux, face.direction(), face.plane(), face.patches(), face.coversSource(), group, receivingShape, collisionShape);
             }
             return;
         }
@@ -214,21 +216,14 @@ public final class OpticalIllumination {
                 continue;
             }
 
-            addPatch(surface, projectedFootprint, density * Math.abs(coordinate(direction, axis)));
+            double illuminance = density * Math.abs(coordinate(direction, axis));
+            fluxLm += illuminance * BeamRegion.area(projectedFootprint);
+            addPatch(surface, projectedFootprint, new OpticalSurfaceLight(illuminance, null));
         }
     }
 
     public double getFluxLm() {
-        double flux = 0;
-        for (Entry<Surface, List<IlluminatedPatch>> entry : surfaces.entrySet()) {
-            Surface surface = entry.getKey();
-            for (IlluminatedPatch patch : entry.getValue()) {
-                for (OpticalSurfaceLight light : patch.lights()) {
-                    flux += light.flux(patch.region(), surface.face().getAxis(), surface.plane());
-                }
-            }
-        }
-        return flux;
+        return fluxLm;
     }
 
     public double getQualifiedArea(int group, double thresholdLx) {
@@ -313,10 +308,10 @@ public final class OpticalIllumination {
     private void addContacts(OpticalExposure exposure, int group, VoxelShape receivingShape, VoxelShape collisionShape) {
         Direction face = exposure.hit().localHit().getDirection();
         double plane = coordinate(exposure.localFrame().origin(), face.getAxis());
-        addContacts(exposure.absorbedFluxLm(), face, plane, exposure.contactPatches(), group, receivingShape, collisionShape);
+        addContacts(exposure.absorbedFluxLm(), face, plane, exposure.contactPatches(), false, group, receivingShape, collisionShape);
     }
 
-    private void addContacts(double absorbedFlux, Direction face, double plane, List<Patch> patches, int group, VoxelShape receivingShape, VoxelShape collisionShape) {
+    private void addContacts(double absorbedFlux, Direction face, double plane, List<Patch> patches, boolean coversSource, int group, VoxelShape receivingShape, VoxelShape collisionShape) {
         Axis axis = face.getAxis();
         Vec3 normal = Vec3.atLowerCornerOf(face.getNormal());
         AxisDirection axisDirection = face.getAxisDirection();
@@ -338,31 +333,36 @@ public final class OpticalIllumination {
             visible.subtract(projectBox(slice(obstacle, axis, plane, plane), normal, axis, plane));
         }
         Surface surface = new Surface(group, face, plane);
+        double acceptedFlux = 0;
         for (Patch patch : patches) {
             List<Point> vertices = patch.vertices().stream().map(vertex -> project(vertex, normal, axis, plane)).toList();
-            Area region = polygon(vertices);
-            double fullArea = area(region);
+            Area footprint = polygon(vertices);
+            double fullArea = BeamRegion.area(footprint);
             if (fullArea <= 0) {
+                coversSource = false;
                 continue;
             }
 
+            Area region = new Area(footprint);
             region.intersect(visible);
             if (region.isEmpty()) {
+                coversSource = false;
                 continue;
             }
 
             Density density = patch.density();
-            if (density != null) {
-                addPatch(surface, region, new OpticalSurfaceLight(absorbedFlux, density));
-                continue;
+            double patchFlux = absorbedFlux * patch.fluxFraction();
+            OpticalSurfaceLight light = new OpticalSurfaceLight(density == null ? patchFlux / fullArea : absorbedFlux, density);
+            if (region.equals(footprint)) {
+                acceptedFlux += patchFlux;
             }
-
-            addPatch(surface, region, absorbedFlux * patch.fluxFraction() / fullArea);
+            else {
+                coversSource = false;
+                acceptedFlux += light.flux(region, axis, plane);
+            }
+            addPatch(surface, region, light);
         }
-    }
-
-    private void addPatch(Surface surface, Area region, double illuminanceLx) {
-        addPatch(surface, region, new OpticalSurfaceLight(illuminanceLx, null));
+        fluxLm += coversSource ? absorbedFlux : acceptedFlux;
     }
 
     private void addPatch(Surface surface, Area region, OpticalSurfaceLight light) {

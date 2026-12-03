@@ -22,6 +22,11 @@ public record BeamTerminal(List<Face> faces, Vec3 worldOrigin, Vec3 axisX, Vec3 
     public double receivedFraction() {
         double fraction = 0;
         for (Face face : faces) {
+            if (face.coversSource()) {
+                fraction++;
+                continue;
+            }
+
             for (Patch patch : face.patches()) {
                 fraction += patch.fluxFraction();
             }
@@ -37,7 +42,11 @@ public record BeamTerminal(List<Face> faces, Vec3 worldOrigin, Vec3 axisX, Vec3 
         return worldOrigin.add(axisX.scale(localPoint.x)).add(axisY.scale(localPoint.y)).add(axisZ.scale(localPoint.z));
     }
 
-    public record Face(Direction direction, double plane, List<Patch> patches) {
+    public record Face(Direction direction, double plane, List<Patch> patches, boolean coversSource) {
+        public Face(Direction direction, double plane, List<Patch> patches) {
+            this(direction, plane, patches, false);
+        }
+
         public Face {
             patches = List.copyOf(patches);
         }
