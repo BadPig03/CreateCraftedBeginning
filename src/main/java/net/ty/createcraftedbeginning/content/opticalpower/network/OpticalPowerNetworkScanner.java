@@ -7,10 +7,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetwork.DynamicSourceFailure;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetwork.SourceEntry;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource.Source;
+import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSourceRetries.Retry;
 import net.ty.createcraftedbeginning.content.opticalpower.opticalfiber.OpticalFiberBlock;
 import org.jetbrains.annotations.Nullable;
 
@@ -30,25 +30,10 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class OpticalPowerNetworkScanner {
-    static final int RETRY_DELAY_TICKS = 20;
     private static final int MAX_VISITED_POSITIONS = 4096;
     private static final Comparator<BlockPos> POSITION_ORDER = Comparator.<BlockPos>comparingInt(BlockPos::getX).thenComparingInt(BlockPos::getY).thenComparingInt(BlockPos::getZ);
 
-    private final Map<BlockPos, SourceRetry> sourcesPendingRetry = new HashMap<>();
-
-    private static SourceEntry resolveSourceEntry(Level level, BlockPos pos, BlockState state, boolean verifyDynamic) {
-        if (state.getBlock() instanceof OpticalPowerSource sourceProvider) {
-            Source source = sourceProvider.resolveOpticalPowerSource(level, pos, state);
-            double fluxLm = source.fluxLm();
-            if (verifyDynamic && source.dynamic() && source.topologyValid()) {
-                fluxLm = OpticalPowerNetwork.readDynamicFlux(level, pos, state, sourceProvider, source);
-            }
-            return new SourceEntry(pos.immutable(), source, fluxLm, false);
-        }
-
-        Source source = new Source(pos, OpticalPowerNetwork.ORDINARY_LIGHT_FLUX_LM);
-        return new SourceEntry(pos.immutable(), source, source.fluxLm(), true);
-    }
+    final OpticalPowerSourceRetries retries = new OpticalPowerSourceRetries();
 
     private static void enqueueFibersConnectedToSource(Level level, Source source, Deque<BlockPos> frontier, Set<BlockPos> visited) {
         for (BlockPos dependency : source.dependencies()) {
@@ -91,11 +76,11 @@ final class OpticalPowerNetworkScanner {
 
     ScanResult scanNetwork(Level level, BlockPos startConsumer) {
         if (!level.isLoaded(startConsumer) || !isConsumer(level.getBlockState(startConsumer))) {
-            return new ScanResult(new OpticalPowerNetwork(List.of(), List.of(), Map.of(), Set.of(), false), List.of(), Long.MIN_VALUE);
+            return new ScanResult(new OpticalPowerNetwork(List.of(), List.of(), Map.of(), Set.of(), false), List.of(), Long.MIN_VALUE, Set.of());
         }
 
         long now = level.getGameTime();
-        long retryAt = Long.MIN_VALUE;
+        Set<Retry> blocked = new HashSet<>();
         Deque<BlockPos> pendingPositions = new ArrayDeque<>();
         Set<BlockPos> visitedPositions = new HashSet<>();
         List<BlockPos> nodes = new ArrayList<>();
@@ -176,34 +161,9 @@ final class OpticalPowerNetworkScanner {
                 SourceEntry sourceEntry = sourceEntriesByDependency.get(neighbor);
                 boolean isNewlyResolved = sourceEntry == null;
                 if (isNewlyResolved) {
-                    SourceRetry retry = sourcesPendingRetry.get(neighbor);
-                    Block provider = neighborState.getBlock();
-                    if (retry != null && retry.provider != provider) {
-                        sourcesPendingRetry.remove(neighbor);
-                        retry = null;
-                    }
-                    if (retry != null && now < retry.tick) {
-                        retryAt = Math.max(retryAt, retry.tick);
+                    sourceEntry = resolveSourceEntry(level, neighbor, neighborState, now, blocked);
+                    if (sourceEntry == null) {
                         continue;
-                    }
-
-                    try {
-                        sourceEntry = resolveSourceEntry(level, neighbor, neighborState, retry != null && retry.verifyDynamic);
-                    }
-                    catch (DynamicSourceFailure failure) {
-                        retryAt = Math.max(retryAt, deferDynamicSource(level, failure));
-                        continue;
-                    }
-                    catch (RuntimeException failure) {
-                        retryAt = Math.max(retryAt, deferSource(level, neighbor, provider, null, failure));
-                        continue;
-                    }
-
-                    if (retry != null) {
-                        sourcesPendingRetry.remove(neighbor, retry);
-                        for (BlockPos dependency : sourceEntry.discoveredSource().dependencies()) {
-                            sourcesPendingRetry.remove(dependency, retry);
-                        }
                     }
                 }
 
@@ -234,60 +194,62 @@ final class OpticalPowerNetworkScanner {
             }
         }
 
-        if (retryAt != Long.MIN_VALUE) {
-            return new ScanResult(null, List.copyOf(consumers), retryAt);
+        if (!blocked.isEmpty()) {
+            long retryAt = Long.MIN_VALUE;
+            Set<BlockPos> contacts = new HashSet<>();
+            for (Retry retry : blocked) {
+                retryAt = Math.max(retryAt, retry.tick());
+                contacts.addAll(retry.contacts());
+            }
+            return new ScanResult(null, List.copyOf(consumers), retryAt, Set.copyOf(contacts));
         }
 
         consumers.sort(POSITION_ORDER);
         nodes.sort(POSITION_ORDER);
         List<BlockPos> members = List.copyOf(consumers);
         OpticalPowerNetwork network = new OpticalPowerNetwork(List.copyOf(nodes), members, Map.copyOf(sourcesByKey), Set.copyOf(sourceDependencies), scanLimitExceeded);
-        return new ScanResult(network, members, Long.MIN_VALUE);
+        return new ScanResult(network, members, Long.MIN_VALUE, Set.of());
     }
 
-    long deferDynamicSource(Level level, DynamicSourceFailure failure) {
-        return deferSource(level, failure.contact, failure.provider, failure.source, failure);
+    private @Nullable SourceEntry resolveSourceEntry(Level level, BlockPos pos, BlockState state, long now, Set<Retry> blocked) {
+        Block provider = state.getBlock();
+        if (!(provider instanceof OpticalPowerSource sourceProvider)) {
+            Source source = new Source(pos, OpticalPowerNetwork.ORDINARY_LIGHT_FLUX_LM);
+            return new SourceEntry(pos.immutable(), source, source.fluxLm(), true);
+        }
+
+        Retry direct = retries.find(pos, provider);
+        if (direct != null && now < direct.tick()) {
+            blocked.add(direct);
+            return null;
+        }
+
+        try {
+            Source source = sourceProvider.resolveOpticalPowerSource(level, pos, state);
+            Retry retry = retries.match(pos, provider, source, direct);
+            double fluxLm = source.fluxLm();
+            if (retry != null) {
+                retries.remember(retry);
+                if (now < retry.tick()) {
+                    blocked.add(retry);
+                    return null;
+                }
+
+                if (retry.verifyDynamic() && source.dynamic() && source.topologyValid()) {
+                    fluxLm = OpticalPowerNetwork.readDynamicFlux(level, pos, state, sourceProvider, source);
+                }
+                retries.recover(retry);
+            }
+            return new SourceEntry(pos.immutable(), source, fluxLm, false);
+        }
+        catch (DynamicSourceFailure failure) {
+            blocked.add(retries.defer(level, failure));
+        }
+        catch (RuntimeException failure) {
+            blocked.add(retries.defer(level, pos, provider, null, failure));
+        }
+        return null;
     }
 
-    void invalidateSource(Level level, BlockPos pos) {
-        SourceRetry retry = sourcesPendingRetry.get(pos);
-        if (retry == null || !level.isLoaded(pos) || level.getBlockState(pos).getBlock() == retry.provider) {
-            return;
-        }
-
-        sourcesPendingRetry.remove(pos);
-    }
-
-    private long deferSource(Level level, BlockPos pos, Block provider, @Nullable Source source, RuntimeException failure) {
-        SourceRetry previous = sourcesPendingRetry.get(pos);
-        long tick = level.getGameTime() + RETRY_DELAY_TICKS;
-        SourceRetry retry = previous;
-        if (retry == null || retry.provider != provider) {
-            CCBAPI.LOGGER.warn("Failed to read the optical source at {} in dimension '{}'; retrying its network after {} ticks.", pos, level.dimension().location(), RETRY_DELAY_TICKS, failure);
-            retry = new SourceRetry(provider);
-        }
-        retry.tick = tick;
-        retry.verifyDynamic |= source != null;
-        sourcesPendingRetry.put(pos, retry);
-        if (source == null) {
-            return tick;
-        }
-
-        for (BlockPos dependency : source.dependencies()) {
-            sourcesPendingRetry.put(dependency, retry);
-        }
-        return tick;
-    }
-
-    record ScanResult(@Nullable OpticalPowerNetwork network, List<BlockPos> consumers, long retryAt) {}
-
-    private static final class SourceRetry {
-        private final Block provider;
-        private long tick;
-        private boolean verifyDynamic;
-
-        private SourceRetry(Block provider) {
-            this.provider = provider;
-        }
-    }
+    record ScanResult(@Nullable OpticalPowerNetwork network, List<BlockPos> consumers, long retryAt, Set<BlockPos> failedContacts) {}
 }

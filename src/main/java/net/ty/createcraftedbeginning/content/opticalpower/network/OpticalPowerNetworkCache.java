@@ -3,8 +3,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.network;
 import it.unimi.dsi.fastutil.longs.Long2LongMap.Entry;
 import it.unimi.dsi.fastutil.longs.Long2LongOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.longs.LongIterator;
-import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -14,11 +13,13 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetwork.DynamicSourceFailure;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetwork.RefreshResult;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkScanner.ScanResult;
+import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSourceRetries.Retry;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
@@ -27,7 +28,7 @@ final class OpticalPowerNetworkCache {
     private static final int MAX_TOPOLOGY_REBUILDS_PER_TICK = 8;
 
     private final Long2ObjectOpenHashMap<CachedNetwork> cachedNetworkByConsumer = new Long2ObjectOpenHashMap<>();
-    private final LongOpenHashSet consumersPendingRebuild = new LongOpenHashSet();
+    private final LongLinkedOpenHashSet consumersPendingRebuild = new LongLinkedOpenHashSet();
     private final Long2LongOpenHashMap deferredRebuilds = new Long2LongOpenHashMap();
     private final ObjectOpenHashSet<CachedNetwork> networksPendingInvalidation = new ObjectOpenHashSet<>();
     private final OpticalPowerNetworkSpatialIndex spatialIndex = new OpticalPowerNetworkSpatialIndex();
@@ -66,9 +67,9 @@ final class OpticalPowerNetworkCache {
     }
 
     void invalidateNetworksAt(ServerLevel level, BlockPos pos) {
-        scanner.invalidateSource(level, pos);
+        scanner.retries.invalidateAt(level, pos);
         for (CachedNetwork network : spatialIndex.networksAt(pos)) {
-            invalidateNetwork(level, network, Long.MIN_VALUE);
+            invalidateNetwork(level, network, Long.MIN_VALUE, Set.of());
         }
     }
 
@@ -80,11 +81,12 @@ final class OpticalPowerNetworkCache {
         List<CachedNetwork> changedNetworks = List.copyOf(networksPendingInvalidation);
         networksPendingInvalidation.clear();
         for (CachedNetwork network : changedNetworks) {
-            invalidateNetwork(level, network, Long.MIN_VALUE);
+            invalidateNetwork(level, network, Long.MIN_VALUE, Set.of());
         }
         refreshAllocationsForConfigChanges(level);
         refreshDynamicNetworks(level);
         rebuildPendingNetworks(level);
+        scanner.retries.pruneUnobserved();
     }
 
     @Nullable OpticalPowerNetwork findNetwork(BlockPos consumerPos) {
@@ -155,7 +157,8 @@ final class OpticalPowerNetworkCache {
                 result = cached.network.refreshDynamicSourceFluxes(level);
             }
             catch (DynamicSourceFailure failure) {
-                invalidateNetwork(level, cached, scanner.deferDynamicSource(level, failure));
+                Retry retry = scanner.retries.defer(level, failure);
+                invalidateNetwork(level, cached, retry.tick(), retry.contacts());
                 continue;
             }
             catch (RuntimeException failure) {
@@ -164,7 +167,7 @@ final class OpticalPowerNetworkCache {
             }
 
             if (result == RefreshResult.RESCAN_REQUIRED) {
-                invalidateNetwork(level, cached, Long.MIN_VALUE);
+                invalidateNetwork(level, cached, Long.MIN_VALUE, Set.of());
                 continue;
             }
 
@@ -191,17 +194,16 @@ final class OpticalPowerNetworkCache {
 
         int rebuilds = 0;
         while (!consumersPendingRebuild.isEmpty() && rebuilds < MAX_TOPOLOGY_REBUILDS_PER_TICK) {
-            LongIterator iterator = consumersPendingRebuild.iterator();
-            long consumerKey = iterator.nextLong();
-            iterator.remove();
-
+            long consumerKey = consumersPendingRebuild.removeFirstLong();
             BlockPos consumerPos = BlockPos.of(consumerKey);
             if (!level.isLoaded(consumerPos) || !(level.getBlockState(consumerPos).getBlock() instanceof OpticalPowerConsumer)) {
+                scanner.retries.release(consumerKey);
                 continue;
             }
 
             CachedNetwork existing = cachedNetworkByConsumer.get(consumerKey);
             if (existing != null && existing.isValid()) {
+                scanner.retries.release(consumerKey);
                 applyCachedAllocation(level, consumerPos, existing);
                 continue;
             }
@@ -212,22 +214,23 @@ final class OpticalPowerNetworkCache {
                 result = scanner.scanNetwork(level, consumerPos);
             }
             catch (RuntimeException failure) {
-                deferRebuild(consumerKey, now + OpticalPowerNetworkScanner.RETRY_DELAY_TICKS);
-                CCBAPI.LOGGER.warn("Failed to scan the optical network for the consumer at {} in dimension '{}'; retrying after {} ticks.", consumerPos, level.dimension().location(), OpticalPowerNetworkScanner.RETRY_DELAY_TICKS, failure);
+                deferRebuild(consumerKey, now + OpticalPowerSourceRetries.RETRY_DELAY_TICKS, Set.of());
+                CCBAPI.LOGGER.warn("Failed to scan the optical network for the consumer at {} in dimension '{}'; retrying after {} ticks.", consumerPos, level.dimension().location(), OpticalPowerSourceRetries.RETRY_DELAY_TICKS, failure);
                 continue;
             }
 
             OpticalPowerNetwork network = result.network();
             if (network == null) {
                 long retryAt = result.retryAt();
+                Set<BlockPos> failedContacts = result.failedContacts();
                 for (BlockPos consumer : result.consumers()) {
                     long key = consumer.asLong();
                     CachedNetwork cached = cachedNetworkByConsumer.get(key);
                     if (cached != null) {
-                        invalidateNetwork(level, cached, retryAt);
+                        invalidateNetwork(level, cached, retryAt, failedContacts);
                     }
 
-                    deferRebuild(key, retryAt);
+                    deferRebuild(key, retryAt, failedContacts);
                 }
                 continue;
             }
@@ -246,7 +249,8 @@ final class OpticalPowerNetworkCache {
         consumersPendingRebuild.add(consumerKey);
     }
 
-    private void deferRebuild(long consumerKey, long retryAt) {
+    private void deferRebuild(long consumerKey, long retryAt, Set<BlockPos> failedContacts) {
+        scanner.retries.await(consumerKey, failedContacts);
         consumersPendingRebuild.remove(consumerKey);
         deferredRebuilds.put(consumerKey, Math.max(retryAt, deferredRebuilds.getOrDefault(consumerKey, Long.MIN_VALUE)));
     }
@@ -259,6 +263,7 @@ final class OpticalPowerNetworkCache {
                 continue;
             }
 
+            scanner.retries.release(consumerKey);
             cachedNetworkByConsumer.put(consumerKey, cached);
             consumersPendingRebuild.remove(consumerKey);
             deferredRebuilds.remove(consumerKey);
@@ -269,11 +274,11 @@ final class OpticalPowerNetworkCache {
     }
 
     private void failNetwork(ServerLevel level, CachedNetwork cached, String operation, RuntimeException failure) {
-        CCBAPI.LOGGER.warn("Failed to {} the optical network allocation at {} in dimension '{}'; retrying after {} ticks.", operation, cached.network.getConsumers().getFirst(), level.dimension().location(), OpticalPowerNetworkScanner.RETRY_DELAY_TICKS, failure);
-        invalidateNetwork(level, cached, level.getGameTime() + OpticalPowerNetworkScanner.RETRY_DELAY_TICKS);
+        CCBAPI.LOGGER.warn("Failed to {} the optical network allocation at {} in dimension '{}'; retrying after {} ticks.", operation, cached.network.getConsumers().getFirst(), level.dimension().location(), OpticalPowerSourceRetries.RETRY_DELAY_TICKS, failure);
+        invalidateNetwork(level, cached, level.getGameTime() + OpticalPowerSourceRetries.RETRY_DELAY_TICKS, Set.of());
     }
 
-    private void invalidateNetwork(ServerLevel level, CachedNetwork cached, long retryAt) {
+    private void invalidateNetwork(ServerLevel level, CachedNetwork cached, long retryAt, Set<BlockPos> failedContacts) {
         if (!cached.isValid()) {
             return;
         }
@@ -294,7 +299,7 @@ final class OpticalPowerNetworkCache {
                 queueRebuild(consumerKey);
             }
             else {
-                deferRebuild(consumerKey, retryAt);
+                deferRebuild(consumerKey, retryAt, failedContacts);
             }
             try {
                 applyAllocation(level, consumer, 0, cached);
