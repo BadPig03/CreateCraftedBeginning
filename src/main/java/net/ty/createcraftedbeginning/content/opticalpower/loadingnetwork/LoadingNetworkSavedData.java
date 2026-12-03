@@ -273,11 +273,7 @@ public final class LoadingNetworkSavedData extends SavedData {
                 continue;
             }
 
-            GlobalPos loader = node.loader();
-            nodes.remove(loader);
-            detached.put(loader, node.loaderId());
-            changed.add(loader);
-            setDirty();
+            detachFixed(node);
         }
     }
 
@@ -292,22 +288,7 @@ public final class LoadingNetworkSavedData extends SavedData {
         })) {
             setDirty();
         }
-        Node node = nodes.get(loader);
-        UUID pending = detached.get(loader);
-        boolean removeNode = node != null && !node.loaderId().equals(retained);
-        boolean removePending = pending != null && !pending.equals(retained);
-        if (!removeNode && !removePending) {
-            return;
-        }
-
-        if (removeNode) {
-            nodes.remove(loader);
-        }
-        if (removePending) {
-            detached.remove(loader);
-        }
-        changed.add(loader);
-        setDirty();
+        removeFixedLoaderExcept(loader, retained);
     }
 
     public LoadingNetworkRuntime runtime() {
@@ -495,6 +476,33 @@ public final class LoadingNetworkSavedData extends SavedData {
     public boolean contraptionBeamEnabled(@Nullable UUID identity, boolean train) {
         Node member = train ? trainNode(identity) : assembled.get(identity);
         return member == null || member.beamEnabled();
+    }
+
+    void removeFixedLoaderExcept(GlobalPos loader, @Nullable UUID retained) {
+        Node node = nodes.get(loader);
+        UUID pending = detached.get(loader);
+        boolean removeNode = node != null && !node.loaderId().equals(retained);
+        boolean removePending = pending != null && !pending.equals(retained);
+        if (!removeNode && !removePending) {
+            return;
+        }
+
+        if (removeNode) {
+            nodes.remove(loader);
+        }
+        if (removePending) {
+            detached.remove(loader);
+        }
+        changed.add(loader);
+        setDirty();
+    }
+
+    void detachFixed(Node node) {
+        GlobalPos loader = node.loader();
+        nodes.remove(loader);
+        detached.put(loader, node.loaderId());
+        changed.add(loader);
+        setDirty();
     }
 
     LoadingNetworkTrains trains() {

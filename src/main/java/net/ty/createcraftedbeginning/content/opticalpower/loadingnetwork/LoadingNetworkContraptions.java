@@ -5,8 +5,10 @@ import com.simibubi.create.content.contraptions.Contraption;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.contraptions.behaviour.MovementContext;
 import com.simibubi.create.content.trains.entity.CarriageContraption;
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -34,9 +36,11 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
@@ -54,30 +58,19 @@ public final class LoadingNetworkContraptions {
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
         BlockPos origin = contraption.anchor.offset(offset);
         Map<BlockPos, StructureBlockInfo> blocks = contraption.getBlocks();
-        for (Node node : data.nodes()) {
+        for (Node node : capturedNodes(data, level.dimension(), origin, blocks)) {
             GlobalPos loaderPos = node.loader();
-            GlobalPos antennaPos = node.antenna();
-            if (loaderPos.dimension() != level.dimension()) {
-                continue;
-            }
-
             BlockPos local = loaderPos.pos().subtract(origin);
             StructureBlockInfo loader = blocks.get(local);
-            StructureBlockInfo antenna = blocks.get(antennaPos.pos().subtract(origin));
             boolean hasLoader = loader != null && loader.state().is(CCBBlocks.CHUNK_STABILIZER_BLOCK.get());
-            boolean hasAntenna = antenna != null && antenna.state().is(CCBBlocks.AMETHYST_ANTENNA_BLOCK.get());
-            if (!hasLoader && !hasAntenna) {
-                continue;
-            }
-
             data.runtime().discard(level.getServer(), loaderPos);
             if (!hasLoader) {
-                data.removeAntenna(antennaPos, node.antennaId());
+                data.detachFixed(node);
                 continue;
             }
 
-            data.removeLoader(loaderPos);
-            if (!hasAntenna || !matches(blocks, local, loader, node)) {
+            data.removeFixedLoaderExcept(loaderPos, null);
+            if (!matches(blocks, local, loader, node)) {
                 continue;
             }
 
@@ -238,6 +231,35 @@ public final class LoadingNetworkContraptions {
         for (Node node : transfers(contraption.getBlocks()).values()) {
             data.forgetAssembly(node.loaderId());
         }
+    }
+
+    private static Set<Node> capturedNodes(LoadingNetworkSavedData data, ResourceKey<Level> dimension, BlockPos origin, Map<BlockPos, StructureBlockInfo> blocks) {
+        Set<Node> nodes = new HashSet<>();
+        for (Entry<BlockPos, StructureBlockInfo> entry : blocks.entrySet()) {
+            BlockState state = entry.getValue().state();
+            if (state.is(CCBBlocks.CHUNK_STABILIZER_BLOCK.get())) {
+                Node node = data.nodeAt(GlobalPos.of(dimension, origin.offset(entry.getKey())));
+                if (node != null) {
+                    nodes.add(node);
+                }
+                continue;
+            }
+
+            if (!state.is(CCBBlocks.AMETHYST_ANTENNA_BLOCK.get())) {
+                continue;
+            }
+
+            BlockPos antenna = origin.offset(entry.getKey());
+            for (Direction direction : Iterate.directions) {
+                Node node = data.nodeAt(GlobalPos.of(dimension, antenna.relative(direction)));
+                if (node == null || !node.antenna().pos().equals(antenna)) {
+                    continue;
+                }
+
+                nodes.add(node);
+            }
+        }
+        return nodes;
     }
 
     private static Map<BlockPos, Node> transfers(Map<BlockPos, StructureBlockInfo> blocks) {
