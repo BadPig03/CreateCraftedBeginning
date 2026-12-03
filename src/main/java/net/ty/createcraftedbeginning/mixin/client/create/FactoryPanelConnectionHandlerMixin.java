@@ -25,7 +25,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public abstract class FactoryPanelConnectionHandlerMixin {
     @WrapOperation(method = "clientTick", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z"))
     private static boolean ccb$clientTick(BlockEntry<?> entry, BlockState state, Operation<Boolean> original) {
-        return original.call(entry, state) || (entry == AllBlocks.PACKAGER && state.getBlock() instanceof GasPackagerBlock);
+        return original.call(entry, state) || entry == AllBlocks.PACKAGER && state.getBlock() instanceof GasPackagerBlock;
     }
 
     @Inject(method = "checkForIssues(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;)Ljava/lang/String;", at = @At("HEAD"), cancellable = true)

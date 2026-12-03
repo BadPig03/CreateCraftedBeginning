@@ -18,6 +18,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(value = PackagerItemHandler.class, remap = false)
 public abstract class PackagerItemHandlerMixin {
+    @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "insertItem", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/packager/PackagerBlockEntity;unwrapBox(Lnet/minecraft/world/item/ItemStack;Z)Z"))
     private boolean ccb$insertItem$keepRejectedPackage(PackagerBlockEntity machine, ItemStack stack, boolean simulate, Operation<Boolean> original, @Cancellable CallbackInfoReturnable<ItemStack> callback) {
         boolean accepted = original.call(machine, stack, simulate);

@@ -660,9 +660,9 @@ public final class LaserBeamSurfaces {
         private final List<Face> candidates = new ArrayList<>();
         private List<List<Vec3>> fragments = new ArrayList<>();
         private List<List<Vec3>> remaining = new ArrayList<>();
-        private Iterator<Entry<PlaneKey, List<Face>>> entries = List.<Entry<PlaneKey, List<Face>>>of().iterator();
-        private Iterator<Face> faces = List.<Face>of().iterator();
-        private Iterator<PlaneGroup> neighbors = List.<PlaneGroup>of().iterator();
+        private Iterator<Entry<PlaneKey, List<Face>>> entries = Collections.emptyIterator();
+        private Iterator<Face> faces = Collections.emptyIterator();
+        private Iterator<PlaneGroup> neighbors = Collections.emptyIterator();
         private @Nullable Entry<PlaneKey, List<Face>> entry;
         private @Nullable PlaneLookup lookup;
         private @Nullable PlaneGroup neighbor;

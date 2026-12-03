@@ -108,6 +108,7 @@ public class CrateMountedItemStorage<B extends CratesBlockEntity> extends Mounte
         return handler.getCountInSlot(0);
     }
 
+    @SuppressWarnings("EmptyMethod")
     private void onContentsChanged() {
     }
 }

@@ -15,6 +15,7 @@ import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressAutomationPlanner.SmithingPlan;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.foundation.transaction.TransactionParticipant;
 import net.ty.createcraftedbeginning.gas.storage.SmartGasTank;
@@ -59,7 +60,7 @@ public final class AirtightForgingPressCrafting {
     static ItemStack commitSmithingRecipe(AirtightForgingPressBlockEntity press, SmithingRecipe recipe) {
         return AirtightForgingPressAutomationPlanner.planSmithingRecipe(press, recipe)
                 .filter(plan -> press.commitCraft(plan.consumption(), plan.output()))
-                .map(AirtightForgingPressAutomationPlanner.SmithingPlan::result)
+                .map(SmithingPlan::result)
                 .orElse(ItemStack.EMPTY);
     }
 

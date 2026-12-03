@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.beamrende
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -23,16 +24,18 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
+    @SuppressWarnings("DataFlowIssue")
     @Inject(method = "setBlockDirty(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("TAIL"))
     private void ccb$setBlockDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo callback) {
-        if ((oldState.getBlock() instanceof AmethystCollectorPanelBlock) == (newState.getBlock() instanceof AmethystCollectorPanelBlock)) {
+        if (oldState.getBlock() instanceof AmethystCollectorPanelBlock == newState.getBlock() instanceof AmethystCollectorPanelBlock) {
             return;
         }
 
         AmethystCollectorPanelClientExtensions.refreshArraySections((LevelRenderer) (Object) this, pos);
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=translucent", shift = At.Shift.AFTER))
+    @SuppressWarnings("MethodMayBeStatic")
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE_STRING", target = "Lnet/minecraft/util/profiling/ProfilerFiller;popPush(Ljava/lang/String;)V", args = "ldc=translucent", shift = Shift.AFTER))
     private void ccb$renderLevel$beforeTranslucent(CallbackInfo callback) {
         LaserBeamCoverageRenderer.renderBeforeTranslucent();
     }

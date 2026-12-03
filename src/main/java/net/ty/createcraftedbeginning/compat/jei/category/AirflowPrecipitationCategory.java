@@ -62,7 +62,7 @@ public class AirflowPrecipitationCategory extends CCBRecipeCategory<AirflowPreci
 
         int columns = Math.min(total, 3);
         for (int i = 0; i < total; i++) {
-            int x = 132 + (i % columns) * 19 - (columns - 1) * 19 / 2;
+            int x = 132 + i % columns * 19 - (columns - 1) * 19 / 2;
             int y = 74 - ((total - 1) / columns - i / columns) * 19;
             if (i < items.size()) {
                 ProcessingOutput item = items.get(i);

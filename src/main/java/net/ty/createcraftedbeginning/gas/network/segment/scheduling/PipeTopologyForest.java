@@ -36,6 +36,14 @@ public final class PipeTopologyForest {
         return new PipeTour(true);
     }
 
+    private static void join(Connection link) {
+        PipeTour first = link.first;
+        PipeTour second = link.second;
+        TreeArcs arcs = new TreeArcs(new PipeTour(false), new PipeTour(false));
+        link.treeArcs = arcs;
+        PipeTour.link(first, second, arcs.forward, arcs.back);
+    }
+
     public @Nullable TopologyNode resolvedComponent(TopologyNode node) {
         PipeTour root = ((PipeTour) node).root();
         CutSearch search = cutSearch;
@@ -169,14 +177,6 @@ public final class PipeTopologyForest {
         adjacent.remove(first);
     }
 
-    private void join(Connection link) {
-        PipeTour first = link.first;
-        PipeTour second = link.second;
-        TreeArcs arcs = new TreeArcs(new PipeTour(false), new PipeTour(false));
-        link.treeArcs = arcs;
-        PipeTour.link(first, second, arcs.forward, arcs.back);
-    }
-
     private void cut(TreeArcs arcs) {
         CutRoots roots = PipeTour.cut(arcs.forward, arcs.back);
         PipeTour first = roots.first();
@@ -248,6 +248,7 @@ public final class PipeTopologyForest {
 
     @FunctionalInterface
     public interface EdgeRegistration {
+        @SuppressWarnings("EmptyMethod")
         void setRegistered(boolean registered);
     }
 

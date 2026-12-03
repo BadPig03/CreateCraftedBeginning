@@ -93,11 +93,7 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        if (!GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY)) {
-            return false;
-        }
-
-        return GasPipeTooltips.addReadings(tooltip, lines -> GasPipeTooltips.addOutletSetPressure(lines, getOutletSetPressurePa()));
+        return GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY) && GasPipeTooltips.addReadings(tooltip, lines -> GasPipeTooltips.addOutletSetPressure(lines, getOutletSetPressurePa()));
     }
 
     public long getOutletSetPressurePa() {

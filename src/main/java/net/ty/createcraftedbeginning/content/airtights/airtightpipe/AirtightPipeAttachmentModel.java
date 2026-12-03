@@ -34,16 +34,13 @@ import java.util.List;
 public final class AirtightPipeAttachmentModel extends BakedModelWrapperWithData {
     private static final ModelProperty<PipeModelData> PIPE_PROPERTY = new ModelProperty<>();
 
-    private final boolean ambientOcclusion;
-
-    private AirtightPipeAttachmentModel(BakedModel template, boolean ambientOcclusion) {
+    private AirtightPipeAttachmentModel(BakedModel template) {
         super(template);
-        this.ambientOcclusion = ambientOcclusion;
     }
 
     @Contract("_ -> new")
     public static AirtightPipeAttachmentModel withAO(BakedModel template) {
-        return new AirtightPipeAttachmentModel(template, true);
+        return new AirtightPipeAttachmentModel(template);
     }
 
     private static AirtightPipeAttachmentPartial[] getPartials(AirtightPipeAttachmentTypes attachmentType) {
@@ -90,15 +87,11 @@ public final class AirtightPipeAttachmentModel extends BakedModelWrapperWithData
 
     @Override
     public boolean useAmbientOcclusion() {
-        return ambientOcclusion;
+        return true;
     }
 
     @Override
     public TriState useAmbientOcclusion(BlockState state, ModelData data, RenderType renderType) {
-        if (!ambientOcclusion) {
-            return TriState.FALSE;
-        }
-
         return TriState.TRUE;
     }
 

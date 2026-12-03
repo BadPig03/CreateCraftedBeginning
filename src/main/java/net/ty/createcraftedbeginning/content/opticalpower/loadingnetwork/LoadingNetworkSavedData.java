@@ -327,6 +327,10 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public boolean allowsTrain(@Nullable UUID identity) {
+        if (identity == null) {
+            return true;
+        }
+
         Node node = trainNode(identity);
         return node == null || enabled(node);
     }
@@ -474,6 +478,10 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public boolean contraptionBeamEnabled(@Nullable UUID identity, boolean train) {
+        if (identity == null) {
+            return true;
+        }
+
         Node member = train ? trainNode(identity) : assembled.get(identity);
         return member == null || member.beamEnabled();
     }

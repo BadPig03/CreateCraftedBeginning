@@ -44,13 +44,14 @@ public final class AmethystMirrorSectionIndex {
         }
     }
 
+    @SuppressWarnings("DataFlowIssue")
     public static boolean isPlayerOutline(ClipContext context) {
-        ClipContextAccessor access = (ClipContextAccessor) context;
-        if (context.getClass() != ClipContext.class || access.ccb$getBlockShapeMode() != Block.OUTLINE || !(access.ccb$getCollisionContext() instanceof EntityCollisionContext collision) || !(collision.getEntity() instanceof Player player)) {
+        if (context.getClass() != ClipContext.class) {
             return false;
         }
 
-        return collision.getClass() == EntityCollisionContext.class || collision.getClass() == CollisionContext.of(player).getClass();
+        ClipContextAccessor access = (ClipContextAccessor) context;
+        return access.ccb$getBlockShapeMode() == Block.OUTLINE && access.ccb$getCollisionContext() instanceof EntityCollisionContext collision && collision.getEntity() instanceof Player player && (collision.getClass() == EntityCollisionContext.class || collision.getClass() == CollisionContext.of(player).getClass());
     }
 
     public static BlockHitResult pick(BlockGetter world, ClipContext context, BlockHitResult original) {

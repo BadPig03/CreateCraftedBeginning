@@ -20,6 +20,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.Iterator;
@@ -28,7 +29,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.NavigableMap;
 import java.util.Objects;
-import java.util.TreeMap;
 import java.util.TreeMap;
 import java.util.function.ToDoubleFunction;
 
@@ -258,8 +258,8 @@ public final class LaserBeamShells {
         private ContourPointIndex pointIndex;
         private @Nullable PointIndexWork pointIndexWork;
         private final NavigableMap<Double, List<Face>> ordered = new TreeMap<>(Comparator.reverseOrder());
-        private Iterator<List<Face>> orderedBuckets = List.<List<Face>>of().iterator();
-        private Iterator<Face> orderedFaces = List.<Face>of().iterator();
+        private Iterator<List<Face>> orderedBuckets = Collections.emptyIterator();
+        private Iterator<Face> orderedFaces = Collections.emptyIterator();
         private int preparationPhase;
         private @Nullable BoundaryWork boundaryWork;
         private final List<Face> outer = new ArrayList<>();
@@ -1248,8 +1248,8 @@ public final class LaserBeamShells {
         private final int end;
         private final List<PointNode> children = new ArrayList<>(2);
         private final NavigableMap<Double, List<IndexedFace>> ordered = new TreeMap<>();
-        private Iterator<List<IndexedFace>> buckets = List.<List<IndexedFace>>of().iterator();
-        private Iterator<IndexedFace> bucket = List.<IndexedFace>of().iterator();
+        private Iterator<List<IndexedFace>> buckets = Collections.emptyIterator();
+        private Iterator<IndexedFace> bucket = Collections.emptyIterator();
         private AABB bounds;
         private ToDoubleFunction<IndexedFace> center = face -> 0;
         private int cursor;

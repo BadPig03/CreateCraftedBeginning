@@ -57,11 +57,6 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
     }
 
     @Override
-    public BehaviourType<?> getType() {
-        return super.getType();
-    }
-
-    @Override
     public void sendDataImmediately() {
         if (mutationDepth > 0) {
             mutationDirty = true;

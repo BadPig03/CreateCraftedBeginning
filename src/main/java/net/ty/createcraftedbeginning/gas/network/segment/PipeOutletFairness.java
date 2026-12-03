@@ -13,6 +13,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.NavigableSet;
 import java.util.Objects;
 import java.util.TreeSet;
@@ -49,7 +50,7 @@ final class PipeOutletFairness {
         }
 
         service.lastUse = now;
-        Map.Entry<GasStack, Service> oldest = services.firstEntry();
+        Entry<GasStack, Service> oldest = services.firstEntry();
         if (oldest != null && now - oldest.getValue().lastUse > graceTicks * 2) {
             services.pollFirstEntry();
         }

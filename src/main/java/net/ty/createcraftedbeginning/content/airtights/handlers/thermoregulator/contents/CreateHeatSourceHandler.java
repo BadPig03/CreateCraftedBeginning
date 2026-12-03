@@ -22,7 +22,7 @@ public final class CreateHeatSourceHandler implements AirtightThermoregulatorHan
     public float getHeat(Level level, BlockPos pos, BlockState state) {
         BoilerHeater heater = BoilerHeater.REGISTRY.get(state);
         boolean passiveTag = state.is(AllBlockTags.PASSIVE_BOILER_HEATERS.tag);
-        if (heater == null || (heater == BoilerHeater.PASSIVE && passiveTag)) {
+        if (heater == null || heater == BoilerHeater.PASSIVE && passiveTag) {
             if (passiveTag && !state.hasProperty(BlazeBurnerBlock.HEAT_LEVEL)) {
                 return PASSIVE.getHeat(level, pos, state);
             }

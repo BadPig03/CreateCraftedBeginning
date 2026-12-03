@@ -20,6 +20,8 @@ import java.util.stream.Stream;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class BaseTemplate {
+    private static final int DEFAULT_MAX_AXIS_SIZE = 8;
+
     BaseTemplate() {
     }
 
@@ -106,7 +108,9 @@ public abstract class BaseTemplate {
 
     public abstract int getMinValue(int index);
 
-    public abstract int getMaxValue(int index);
+    public int getMaxValue(int ignoredIndex) {
+        return DEFAULT_MAX_AXIS_SIZE;
+    }
 
     public Set<BlockPos> getOffset(int[] miningSize, Direction direction, int[] relativePosition) {
         if (!areParametersInRange(miningSize, relativePosition)) {

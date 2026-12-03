@@ -36,7 +36,7 @@ import java.util.stream.Stream;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasStack implements MutableDataComponentHolder {
-    public static final GasStack EMPTY = new GasStack(null);
+    public static final GasStack EMPTY = new GasStack();
     public static final Codec<Holder<Gas>> GAS_NON_EMPTY_CODEC = GasRegistries.GAS_REGISTRY.holderByNameCodec().validate(GasStack::validateNonEmptyGas);
     public static final StreamCodec<RegistryFriendlyByteBuf, GasStack> OPTIONAL_STREAM_CODEC = new StreamCodec<>() {
         @Override
@@ -134,7 +134,7 @@ public final class GasStack implements MutableDataComponentHolder {
         this.components = components;
     }
 
-    private GasStack(@Nullable Void ignored) {
+    private GasStack() {
         gasHolder = null;
         components = new PatchedDataComponentMap(DataComponentMap.EMPTY);
     }

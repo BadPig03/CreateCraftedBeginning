@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -73,7 +74,7 @@ public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEnt
         }
 
         BlockState current = tank.getBlockState();
-        if (!current.is(this) || current.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Direction.Axis.Y) != state.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Direction.Axis.Y)) {
+        if (!current.is(this) || current.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Axis.Y) != state.getOptionalValue(HorizontalAirtightTankBlock.HORIZONTAL_AXIS).orElse(Axis.Y)) {
             return state;
         }
 

@@ -40,18 +40,12 @@ public final class AirtightSchematicPlacement {
     }
 
     public static @Nullable BlockPos findCannonObstruction(Level level, BlockPos pos, BlockState state, @Nullable BlockEntity plan) {
-        Block block = state.getBlock();
-        if (block instanceof SchematicMachine machine) {
-            return machine.findSchematicObstruction(level, pos, state);
-        }
-        if (block instanceof AirtightFractionationTowerBlock) {
-            return AirtightFractionationTowerSchematic.findObstruction(level, pos, plan, true);
-        }
-        if (block instanceof TeslaTurbineNozzleBlock && !TeslaTurbineNozzleBlock.hasSchematicSupport(level, pos, state.getValue(TeslaTurbineNozzleBlock.FACING))) {
-            return pos;
-        }
-
-        return null;
+        return switch (state.getBlock()) {
+            case SchematicMachine machine -> machine.findSchematicObstruction(level, pos, state);
+            case AirtightFractionationTowerBlock ignored -> AirtightFractionationTowerSchematic.findObstruction(level, pos, plan, true);
+            case TeslaTurbineNozzleBlock ignored when !TeslaTurbineNozzleBlock.hasSchematicSupport(level, pos, state.getValue(TeslaTurbineNozzleBlock.FACING)) -> pos;
+            default -> null;
+        };
     }
 
     public static @Nullable BlockPos findCreativeObstruction(Level level, SchematicLevel layout, BlockPos anchor, Predicate<BlockPos> canPlaceTarget) {

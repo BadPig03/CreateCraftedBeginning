@@ -10,11 +10,15 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface HumanoidArmorLayerAccess {
+    @SuppressWarnings("EmptyMethod")
     HumanoidModel<?> ccb$getInnerModel();
 
+    @SuppressWarnings("EmptyMethod")
     HumanoidModel<?> ccb$getOuterModel();
 
+    @SuppressWarnings("EmptyMethod")
     TextureAtlas ccb$getArmorTrimAtlas();
 
+    @SuppressWarnings("EmptyMethod")
     void ccb$setPartVisibility(HumanoidModel<?> model, EquipmentSlot slot);
 }

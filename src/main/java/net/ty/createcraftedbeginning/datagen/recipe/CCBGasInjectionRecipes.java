@@ -108,7 +108,7 @@ public class CCBGasInjectionRecipes extends GasInjectionRecipeGen {
     private final GeneratedRecipe THUNDERSTORM_FLARE = create("thunderstorm_flare", builder -> builder.require(CCBItems.UNFILLED_WEATHER_FLARE).require(CCBGases.ETHEREAL_AIR.get(), 5000).output(CCBItems.THUNDERSTORM_FLARE));
 
     private final GeneratedRecipe LAVA_TO_BRIMSTONE = create("lava_to_brimstone", builder -> builder.require(Fluids.LAVA, 1000).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), 1000).output(CCBFluids.BRIMSTONE.get(), 100));
-    private final GeneratedRecipe MAGMA_BLOCK_TO_BRIMSTONE = create("magma_block_to_brimstome", builder -> builder.require(Blocks.MAGMA_BLOCK).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), 1000).output(CCBFluids.BRIMSTONE.get(), 50));
+    private final GeneratedRecipe MAGMA_BLOCK_TO_BRIMSTONE = create("magma_block_to_brimstone", builder -> builder.require(Blocks.MAGMA_BLOCK).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), 1000).output(CCBFluids.BRIMSTONE.get(), 50));
 
     public CCBGasInjectionRecipes(PackOutput output, CompletableFuture<Provider> registries) {
         super(output, registries, CCBAPI.MOD_ID);

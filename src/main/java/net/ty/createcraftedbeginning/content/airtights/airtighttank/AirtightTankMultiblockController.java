@@ -115,11 +115,13 @@ final class AirtightTankMultiblockController {
     }
 
     BlockPos getController() {
-        if (!isController()) {
-            return controllerPos;
+        BlockPos controllerPosition = controllerPos;
+        BlockPos ownerPosition = owner.getBlockPos();
+        if (controllerPosition == null || ownerPosition.equals(controllerPosition)) {
+            return ownerPosition;
         }
 
-        return owner.getBlockPos();
+        return controllerPosition;
     }
 
     @SuppressWarnings("unchecked")

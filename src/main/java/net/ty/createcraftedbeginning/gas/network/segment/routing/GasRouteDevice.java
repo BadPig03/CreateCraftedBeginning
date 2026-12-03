@@ -83,11 +83,7 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
 
     public boolean isContactUnavailable(ServerLevel level) {
         BlockPos pos = pos();
-        if (!GasNetworkChunks.isLoaded(level, pos) || level.getBlockEntity(pos) != entity || entity.isRemoved() || transport.getPendingFaces() != 0) {
-            return true;
-        }
-
-        return !hasAxialFaces(transport, level.getBlockState(pos), positiveFace);
+        return !GasNetworkChunks.isLoaded(level, pos) || level.getBlockEntity(pos) != entity || entity.isRemoved() || transport.getPendingFaces() != 0 || !hasAxialFaces(transport, level.getBlockState(pos), positiveFace);
     }
 
     public @Nullable Direction pumpOutputFace() {

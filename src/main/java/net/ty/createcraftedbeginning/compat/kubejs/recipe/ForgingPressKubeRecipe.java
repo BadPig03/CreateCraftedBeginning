@@ -98,7 +98,12 @@ public final class ForgingPressKubeRecipe extends MachineKubeRecipe {
 
     public ForgingPressKubeRecipe pressHead(Context context, Object from) {
         Ingredient ingredient = IngredientComponent.OPTIONAL_INGREDIENT.instance().wrap(new Impl(context, this), Wrapper.unwrapped(from));
-        List<Either<Ingredient, SizedFluidIngredient>> inputs = new ArrayList<>(getValue(INPUTS));
+        List<Either<Ingredient, SizedFluidIngredient>> currentInputs = getValue(INPUTS);
+        if (currentInputs == null) {
+            throw new IllegalStateException("Forging press base input must be set before setting the press head.");
+        }
+
+        List<Either<Ingredient, SizedFluidIngredient>> inputs = new ArrayList<>(currentInputs);
         int itemSlot = 0;
         for (int index = 0; index < inputs.size(); index++) {
             if (inputs.get(index).left().isEmpty()) {

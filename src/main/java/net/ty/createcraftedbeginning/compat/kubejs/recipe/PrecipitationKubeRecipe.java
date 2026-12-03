@@ -91,7 +91,7 @@ public final class PrecipitationKubeRecipe extends MachineKubeRecipe {
     @SuppressWarnings("unused")
     public PrecipitationKubeRecipe noOutput() {
         List<Either<FluidStack, ProcessingOutput>> outputs = getValue(CCBRecipeSchemas.OPTIONAL_OUTPUTS);
-        if (emptySelected || productSelected || (outputs != null && !outputs.isEmpty())) {
+        if (emptySelected || productSelected || outputs != null && !outputs.isEmpty()) {
             conflictingSelection = true;
             throw new IllegalArgumentException("noOutput cannot be combined with another output selection.");
         }

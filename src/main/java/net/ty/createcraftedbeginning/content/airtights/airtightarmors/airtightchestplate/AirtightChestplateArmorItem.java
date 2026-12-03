@@ -38,8 +38,8 @@ class AirtightChestplateArmorItem extends ArmorItem implements CustomRenderedArm
     private static final ResourceLocation INNER_TEXTURE = CCBAPI.asResource("textures/models/armor/airtight_layer_2.png");
     private static final ResourceLocation OUTER_TEXTURE = CCBAPI.asResource("textures/models/armor/airtight_layer_1.png");
 
-    AirtightChestplateArmorItem(Type type, Properties properties) {
-        super(CCBArmorMaterials.AIRTIGHT, type, properties.stacksTo(1));
+    AirtightChestplateArmorItem(Properties properties) {
+        super(CCBArmorMaterials.AIRTIGHT, Type.CHESTPLATE, properties.stacksTo(1));
     }
 
     private static void renderModel(PoseStack poseStack, MultiBufferSource bufferSource, int light, Model model, ResourceLocation texture) {

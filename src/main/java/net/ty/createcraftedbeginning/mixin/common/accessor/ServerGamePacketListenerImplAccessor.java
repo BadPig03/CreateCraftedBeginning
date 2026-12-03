@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+@FunctionalInterface
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(ServerGamePacketListenerImpl.class)

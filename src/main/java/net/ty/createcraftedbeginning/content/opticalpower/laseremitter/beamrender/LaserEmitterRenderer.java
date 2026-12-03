@@ -218,11 +218,11 @@ public class LaserEmitterRenderer extends SafeBlockEntityRenderer<LaserEmitterBl
         }
 
         VertexConsumer buffer;
-        if (ponder && bufferSource instanceof SuperRenderTypeBuffer ponderBuffer) {
+        if (bufferSource instanceof SuperRenderTypeBuffer ponderBuffer) {
             buffer = ponderBuffer.getLateBuffer(LaserRenderTypes.PONDER_LASER);
         }
         else {
-            buffer = bufferSource.getBuffer(ponder ? LaserRenderTypes.PONDER_LASER : LaserRenderTypes.LASER);
+            buffer = bufferSource.getBuffer(LaserRenderTypes.PONDER_LASER);
         }
 
         for (Layer layer : layers) {

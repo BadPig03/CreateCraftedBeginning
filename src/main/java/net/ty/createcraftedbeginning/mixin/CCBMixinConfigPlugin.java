@@ -18,6 +18,7 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
+    private static final String BLOCK_GETTER_MIXIN = "net.ty.createcraftedbeginning.mixin.common.minecraft.BlockGetterMixin";
     private static final String MIRROR_BUFFER_MIXIN = "net.ty.createcraftedbeginning.mixin.client.minecraft.BufferBuilderMixin";
     private static final boolean CUSTOM_VERTEX_WRITER_AVAILABLE = hasClassResource("net.caffeinemc.mods.sodium.api.vertex.buffer.VertexBufferWriter") || hasClassResource("org.embeddedt.embeddium.api.vertex.buffer.VertexBufferWriter");
     private static final String BASIN_TRANSACTION_ACCESS_MIXIN = "net.ty.createcraftedbeginning.mixin.common.create.BasinBlockEntityTransactionAccessMixin";
@@ -70,15 +71,16 @@ public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (mixinClassName.equals("net.ty.createcraftedbeginning.mixin.common.minecraft.BlockGetterMixin")) {
-            return !SABLE_ASSEMBLY_AVAILABLE;
-        }
-        if (mixinClassName.equals(MIRROR_BUFFER_MIXIN)) {
-            return !CUSTOM_VERTEX_WRITER_AVAILABLE;
-        }
-
-        if (mixinClassName.equals(BASIN_TRANSACTION_ACCESS_MIXIN)) {
-            return BASIN_TRANSACTION_ACCESS_AVAILABLE;
+        switch (mixinClassName) {
+            case BLOCK_GETTER_MIXIN-> {
+                return !SABLE_ASSEMBLY_AVAILABLE;
+            }
+            case MIRROR_BUFFER_MIXIN -> {
+                return !CUSTOM_VERTEX_WRITER_AVAILABLE;
+            }
+            case BASIN_TRANSACTION_ACCESS_MIXIN -> {
+                return BASIN_TRANSACTION_ACCESS_AVAILABLE;
+            }
         }
 
         if (mixinClassName.startsWith("net.ty.createcraftedbeginning.mixin.compat.kubejs.")) {

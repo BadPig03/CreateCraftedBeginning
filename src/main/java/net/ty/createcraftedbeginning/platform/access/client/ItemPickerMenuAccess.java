@@ -8,5 +8,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface ItemPickerMenuAccess {
+    @SuppressWarnings("EmptyMethod")
     int ccb$getRowIndexForScroll(float scrollOffset);
 }

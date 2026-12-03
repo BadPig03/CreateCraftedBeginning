@@ -36,7 +36,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 
@@ -52,22 +51,20 @@ final class GasRouteConnections implements EndpointAssembly {
     private final PipePageIndex index;
     private final SegmentGasNetworkContext context;
     private final Set<PipePageRuntime> prepared;
-    private final BiConsumer<BlockPos, Object> notifyStorageChanged;
     private final @Nullable Consumer<BlockPos> rebindBoundary;
     private final LinkedHashSet<GasBoundaryEdge> boundaries = new LinkedHashSet<>();
 
-    GasRouteConnections(ServerLevel level, PortReceipts portReceipts, PipePageIndex index, SegmentGasNetworkContext context, Set<PipePageRuntime> prepared, BiConsumer<BlockPos, Object> notifyStorageChanged) {
-        this(level, portReceipts, index, context, prepared, notifyStorageChanged, null);
+    GasRouteConnections(ServerLevel level, PortReceipts portReceipts, PipePageIndex index, SegmentGasNetworkContext context, Set<PipePageRuntime> prepared) {
+        this(level, portReceipts, index, context, prepared, null);
     }
 
-    GasRouteConnections(ServerLevel level, PortReceipts portReceipts, PipePageIndex index, SegmentGasNetworkContext context, Set<PipePageRuntime> prepared, BiConsumer<BlockPos, Object> notifyStorageChanged, @Nullable Consumer<BlockPos> rebindBoundary) {
+    GasRouteConnections(ServerLevel level, PortReceipts portReceipts, PipePageIndex index, SegmentGasNetworkContext context, Set<PipePageRuntime> prepared, @Nullable Consumer<BlockPos> rebindBoundary) {
         this.level = level;
         this.rebindBoundary = rebindBoundary;
         this.portReceipts = portReceipts;
         this.index = index;
         this.context = context;
         this.prepared = prepared;
-        this.notifyStorageChanged = notifyStorageChanged;
     }
 
     @Override

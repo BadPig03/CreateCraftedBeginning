@@ -22,15 +22,7 @@ import java.util.Optional;
 @MethodsReturnNonnullByDefault
 final class GasInjectionChamberBasinOutputs {
     static boolean canAccept(BasinBlockEntity basin, List<ItemStack> items, List<FluidStack> fluids) {
-        if (!basin.canContinueProcessing()) {
-            return false;
-        }
-
-        if (items.size() > 1 && basin.getBlockState().getOptionalValue(BasinBlock.FACING).orElse(Direction.DOWN) == Direction.DOWN && !BasinItemOutputCapacity.canFit(basin.getOutputInventory(), items)) {
-            return false;
-        }
-
-        return basin.acceptOutputs(items, fluids, true);
+        return basin.canContinueProcessing() && (items.size() <= 1 || basin.getBlockState().getOptionalValue(BasinBlock.FACING).orElse(Direction.DOWN) != Direction.DOWN || BasinItemOutputCapacity.canFit(basin.getOutputInventory(), items)) && basin.acceptOutputs(items, fluids, true);
     }
 
     static List<ItemStack> createPotentialItemResults(GasInjectionRecipe recipe, int batchSize) {

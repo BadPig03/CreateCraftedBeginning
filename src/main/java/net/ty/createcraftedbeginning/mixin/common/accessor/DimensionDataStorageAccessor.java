@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.io.File;
 
+@FunctionalInterface
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(DimensionDataStorage.class)

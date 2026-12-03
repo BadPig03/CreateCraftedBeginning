@@ -89,18 +89,11 @@ public final class MultiblockAssemblyCompat {
             return pos;
         }
 
-        if (block instanceof AirtightReactorKettleStructural structural && structural.stillValid(level, pos, state)) {
-            return AirtightReactorKettleStructural.getMaster(pos, state);
-        }
-
-        if (block instanceof AirtightForgingPressStructural structural && structural.stillValid(level, pos, state)) {
-            return AirtightForgingPressStructural.getMaster(pos, state);
-        }
-
-        if (block instanceof TeslaTurbineStructuralBlock structural && structural.stillValid(level, pos, state)) {
-            return TeslaTurbineStructuralBlock.getMaster(pos, state);
-        }
-
-        return null;
+        return switch (block) {
+            case AirtightReactorKettleStructural structural when structural.stillValid(level, pos, state) -> AirtightReactorKettleStructural.getMaster(pos, state);
+            case AirtightForgingPressStructural structural when structural.stillValid(level, pos, state) -> AirtightForgingPressStructural.getMaster(pos, state);
+            case TeslaTurbineStructuralBlock structural when structural.stillValid(level, pos, state) -> TeslaTurbineStructuralBlock.getMaster(pos, state);
+            default -> null;
+        };
     }
 }

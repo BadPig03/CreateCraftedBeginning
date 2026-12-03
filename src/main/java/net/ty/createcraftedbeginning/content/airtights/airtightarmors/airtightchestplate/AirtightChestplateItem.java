@@ -37,7 +37,7 @@ public class AirtightChestplateItem extends AirtightChestplateArmorItem implemen
     private static final ResourceLocation ID = CCBAPI.asResource("airtight_chestplate");
 
     public AirtightChestplateItem(Properties properties) {
-        super(Type.CHESTPLATE, properties);
+        super(properties);
     }
 
     @Override

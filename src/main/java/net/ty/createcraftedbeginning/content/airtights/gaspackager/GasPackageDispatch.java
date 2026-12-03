@@ -26,7 +26,6 @@ public final class GasPackageDispatch {
     }
 
     public void finish(Collection<PackagingRequest> requests) {
-        // Create discards the request list here, even when the last request could not ship.
         Map<Link, ItemStack> tails = new HashMap<>();
         if (machine.heldBox != previousTray && PackageItem.hasOrderData(machine.heldBox)) {
             tails.put(Link.of(machine.heldBox), machine.heldBox);

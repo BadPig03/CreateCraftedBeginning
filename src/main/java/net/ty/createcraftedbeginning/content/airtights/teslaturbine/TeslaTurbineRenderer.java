@@ -21,7 +21,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineRenderer extends KineticBlockEntityRenderer<TeslaTurbineBlockEntity> {
-    private static final double ROTOR_OVERHANG = 1.5 * Math.sqrt(2) - 0.5;
+    private static final double ROTOR_OVERHANG = 1.6213203435596428;
 
     public TeslaTurbineRenderer(Context context) {
         super(context);

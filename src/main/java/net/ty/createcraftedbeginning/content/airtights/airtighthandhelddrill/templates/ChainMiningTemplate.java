@@ -198,11 +198,6 @@ final class ChainMiningTemplate extends BaseTemplate {
     }
 
     @Override
-    public int getMaxValue(int index) {
-        return 8;
-    }
-
-    @Override
     Stream<BlockPos> getBaseAreaStream(int @NotNull [] miningSize) {
         return Stream.of(BlockPos.ZERO);
     }

@@ -109,17 +109,17 @@ final class LaserBeamMeshCache {
         return true;
     }
 
-    static @Nullable CachedMesh request(LaserEmitterBlockEntity owner, RenderState renderState, LaserRenderSnapshot snapshot, Vec3 blockOrigin, double radius) {
+    static void request(LaserEmitterBlockEntity owner, RenderState renderState, LaserRenderSnapshot snapshot, Vec3 blockOrigin, double radius) {
         Source source = source(owner, renderState);
         if (source.lastSnapshot == snapshot && source.lastRadius == radius) {
-            return renderState.mesh;
+            return;
         }
 
         Content content = Content.from(snapshot, radius);
         source.lastSnapshot = snapshot;
         source.lastRadius = radius;
         if (supports(snapshot) && content.equals(source.content)) {
-            return renderState.mesh;
+            return;
         }
 
         CachedMesh candidate = renderState.mesh;
@@ -130,7 +130,7 @@ final class LaserBeamMeshCache {
                 source.invalidate();
                 source.content = content;
                 renderState.mesh = restored;
-                return restored;
+                return;
             }
 
             candidate = null;
@@ -145,13 +145,12 @@ final class LaserBeamMeshCache {
         source.content = content;
         source.job = new Job(snapshot, null, blockOrigin, radius, renderState.staticWorldPath, candidate, source.completedCache);
         BASE_QUEUE.addLast(source);
-        return null;
     }
 
-    static @Nullable CachedMesh requestSynchronized(LaserEmitterBlockEntity owner, RenderState renderState, LaserDisplaySnapshot snapshot, Vec3 blockOrigin) {
+    static void requestSynchronized(LaserEmitterBlockEntity owner, RenderState renderState, LaserDisplaySnapshot snapshot, Vec3 blockOrigin) {
         Source source = source(owner, renderState);
         if (source.synchronizedInput == snapshot) {
-            return renderState.mesh;
+            return;
         }
 
         LaserBeamDisplayInput input = snapshot.input();
@@ -163,7 +162,7 @@ final class LaserBeamMeshCache {
             source.retained = LaserBeamRetainedMesh.captureSynchronized(owner, candidate, snapshot);
             source.baseContent = null;
             source.completedCache = candidate.geometryCache;
-            return candidate;
+            return;
         }
 
         source.invalidate();
@@ -171,7 +170,6 @@ final class LaserBeamMeshCache {
         source.baseContent = null;
         source.job = new Job(null, input, blockOrigin, input.context().sourceRadius(), true, null, source.completedCache);
         BASE_QUEUE.addLast(source);
-        return null;
     }
 
     static void advance() {

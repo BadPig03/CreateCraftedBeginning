@@ -21,6 +21,6 @@ public abstract class StockTickerBlockEntityMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "isKeeperPresent", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntityEntry;is(Lnet/minecraft/world/level/block/entity/BlockEntity;)Z"))
     private boolean ccb$isKeeperPresent(BlockEntityEntry<?> entry, @Nullable BlockEntity blockEntity, Operation<Boolean> original) {
-        return original.call(entry, blockEntity) || (entry == AllBlockEntityTypes.HEATER && blockEntity instanceof BreezeCoolerBlockEntity);
+        return original.call(entry, blockEntity) || entry == AllBlockEntityTypes.HEATER && blockEntity instanceof BreezeCoolerBlockEntity;
     }
 }

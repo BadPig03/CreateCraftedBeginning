@@ -97,15 +97,7 @@ public final class AirtightHandheldDrillMining {
     }
 
     static boolean canMineNow(ItemStack drill, ServerLevel level, ServerPlayer player, BlockPos pos, BlockState state) {
-        if (!hasDrill(player, level, drill) || !level.isLoaded(pos) || !AirtightHandheldDrillMiningContext.mayMine(level, player, pos, player.gameMode.getGameModeForPlayer()) || level.getBlockState(pos) != state || state.isAir() || state.getDestroySpeed(level, pos) < 0) {
-            return false;
-        }
-
-        if (state.getBlock() instanceof LiquidBlock && !LiquidReplacementUpgrade.INSTANCE.canApply(drill)) {
-            return false;
-        }
-
-        return !AirtightHandheldDrillMiningContext.isProtected(level, pos, state, AirtightHandheldDrillMiningContext.getFilter(drill), null, HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill));
+        return hasDrill(player, level, drill) && level.isLoaded(pos) && AirtightHandheldDrillMiningContext.mayMine(level, player, pos, player.gameMode.getGameModeForPlayer()) && level.getBlockState(pos) == state && !state.isAir() && !(state.getDestroySpeed(level, pos) < 0) && (!(state.getBlock() instanceof LiquidBlock) || LiquidReplacementUpgrade.INSTANCE.canApply(drill)) && !AirtightHandheldDrillMiningContext.isProtected(level, pos, state, AirtightHandheldDrillMiningContext.getFilter(drill), null, HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill));
     }
 
     static ItemStack createDrillUsedTool(ItemStack drill, ServerLevel level) {

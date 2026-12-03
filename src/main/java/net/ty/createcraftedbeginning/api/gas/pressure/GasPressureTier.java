@@ -82,12 +82,7 @@ public enum GasPressureTier {
     @SuppressWarnings("unused")
     public static long pressureNeededForNextTier(long pressurePa) {
         long normalizedPressurePa = normalizePressurePa(pressurePa);
-        Optional<GasPressureTier> nextTier = nextTier(resolveNormalized(normalizedPressurePa));
-        if (nextTier.isEmpty()) {
-            return 0;
-        }
-
-        return Math.max(0, minimumPressureFor(nextTier.get()) - normalizedPressurePa);
+        return nextTier(resolveNormalized(normalizedPressurePa)).map(tier -> Math.max(0, minimumPressureFor(tier) - normalizedPressurePa)).orElse(0L);
     }
 
     public static long normalizePressurePa(long pressurePa) {

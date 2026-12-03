@@ -156,7 +156,13 @@ final class AmethystMirrorReflectionPlanner {
 
                 Vec3 end = outgoingOrigin.add(outgoingDirection.scale(targetDistance + TARGET_TOLERANCE));
                 BlockHitResult targetHit = targetGeometry.getCollisionShape().clip(outgoingOrigin, end, targetPos);
-                if (targetHit == null || (targetGeometry.getSurface(targetHit, outgoingDirection).aperture() != null) != (hit.surface().aperture() != null)) {
+                if (targetHit == null) {
+                    continue;
+                }
+
+                boolean targetHasAperture = targetGeometry.getSurface(targetHit, outgoingDirection).aperture() != null;
+                boolean hitHasAperture = hit.surface().aperture() != null;
+                if (targetHasAperture != hitHasAperture) {
                     continue;
                 }
 

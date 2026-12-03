@@ -105,6 +105,21 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
         return level.isAreaLoaded(target, 0);
     }
 
+    private static boolean removeWithWrench(UseOnContext context, ServerLevel level, Player player, @Nullable BlockEntity original) {
+        BlockPos pos = context.getClickedPos();
+        BlockState current = level.getBlockState(pos);
+        List<ItemStack> drops;
+        if (player.isCreative()) {
+            ItemStack canister = original instanceof AirtightHatchBlockEntity hatch ? hatch.getCanisterDrop() : ItemStack.EMPTY;
+            drops = canister.isEmpty() ? List.of() : List.of(canister);
+        }
+        else {
+            drops = getDrops(current, level, pos, original, player, context.getItemInHand());
+        }
+
+        return level.getBlockEntity(pos) == original && level.getBlockState(pos) == current && AirtightHatchWrenchRemoval.remove(context, level, player, current, drops);
+    }
+
     @Override
     protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
         return simpleCodec(AirtightHatchBlock::new);
@@ -345,21 +360,6 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
             level.destroyBlock(pos, true);
         }
         return true;
-    }
-
-    private boolean removeWithWrench(UseOnContext context, ServerLevel level, Player player, @Nullable BlockEntity original) {
-        BlockPos pos = context.getClickedPos();
-        BlockState current = level.getBlockState(pos);
-        List<ItemStack> drops;
-        if (player.isCreative()) {
-            ItemStack canister = original instanceof AirtightHatchBlockEntity hatch ? hatch.getCanisterDrop() : ItemStack.EMPTY;
-            drops = canister.isEmpty() ? List.of() : List.of(canister);
-        }
-        else {
-            drops = getDrops(current, level, pos, original, player, context.getItemInHand());
-        }
-
-        return level.getBlockEntity(pos) == original && level.getBlockState(pos) == current && AirtightHatchWrenchRemoval.remove(context, level, player, current, drops);
     }
 
     enum Attachment {

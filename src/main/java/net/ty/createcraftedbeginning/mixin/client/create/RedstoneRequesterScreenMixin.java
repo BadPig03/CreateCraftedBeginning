@@ -47,6 +47,7 @@ public abstract class RedstoneRequesterScreenMixin extends AbstractSimiContainer
         super(container, inv, title);
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @Override
     @Unique
     protected void slotClicked(@Nullable Slot slot, int slotId, int mouseButton, ClickType clickType) {

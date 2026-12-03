@@ -69,6 +69,7 @@ public abstract class GasIngredient implements Predicate<GasStack> {
     @Nullable
     private GasStack[] stacks;
 
+    @SuppressWarnings("SameReturnValue")
     public static GasIngredient empty() {
         return EmptyGasIngredient.INSTANCE;
     }

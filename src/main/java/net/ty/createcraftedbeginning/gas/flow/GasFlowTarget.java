@@ -30,15 +30,7 @@ final class GasFlowTarget {
     private double intakeStrength;
 
     static boolean canAffect(Entity entity) {
-        if (!entity.isAlive() || entity.isSpectator() || entity instanceof ArmorStand) {
-            return false;
-        }
-
-        if (entity instanceof Player player && player.isCreative() && player.getAbilities().flying) {
-            return false;
-        }
-
-        return entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof Boat || entity instanceof AbstractMinecart;
+        return entity.isAlive() && !entity.isSpectator() && !(entity instanceof ArmorStand) && (!(entity instanceof Player player) || !player.isCreative() || !player.getAbilities().flying) && (entity instanceof LivingEntity || entity instanceof ItemEntity || entity instanceof ExperienceOrb || entity instanceof Boat || entity instanceof AbstractMinecart);
     }
 
     void add(Vec3 impulse, boolean sustained) {

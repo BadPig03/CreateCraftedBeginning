@@ -161,8 +161,12 @@ public final class WrenchRemoval {
             return InteractionResult.SUCCESS;
         }
 
-        BlockPos pos = target.immutable();
         Player player = context.getPlayer();
+        if (player == null) {
+            return InteractionResult.FAIL;
+        }
+
+        BlockPos pos = target.immutable();
         BlockEntity original = level.getBlockEntity(pos);
         captureTarget(context, level, pos);
         BreakEvent event = new BreakEvent(level, pos, state, player);
@@ -171,15 +175,13 @@ public final class WrenchRemoval {
             return InteractionResult.SUCCESS;
         }
 
-        List<ItemStack> drops = player == null || player.isCreative() && (original == null || !keepCreativeDrop.test(original)) ? List.of() : Block.getDrops(state, level, pos, original, player, context.getItemInHand());
+        List<ItemStack> drops = player.isCreative() && (original == null || !keepCreativeDrop.test(original)) ? List.of() : Block.getDrops(state, level, pos, original, player, context.getItemInHand());
         if (level.getBlockEntity(pos) != original || level.getBlockState(pos) != state) {
             return InteractionResult.SUCCESS;
         }
 
         boolean removed = remove(context, level, pos, () -> {
-            if (player != null) {
-                drops.forEach(player.getInventory()::placeItemBackInInventory);
-            }
+            drops.forEach(player.getInventory()::placeItemBackInInventory);
             state.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
             IWrenchable.playRemoveSound(level, pos);
         });

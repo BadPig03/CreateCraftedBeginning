@@ -83,7 +83,6 @@ final class GasRepackagerExtraction {
             }
         }
         catch (RuntimeException | Error failure) {
-            // The throwing insertion has unknown ownership; only hand back untouched packages.
             acquired.forEach(item -> remainders.add(item.stack()));
             try {
                 recover.accept(remainders);

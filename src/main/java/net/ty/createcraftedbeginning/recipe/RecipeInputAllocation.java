@@ -41,7 +41,7 @@ final class RecipeInputAllocation {
             }
         }
 
-        if (!RecipeInputAllocation.plan(availableTankAmounts, requiredAmounts, ingredientMatches, plannedTankAmounts)) {
+        if (!plan(availableTankAmounts, requiredAmounts, ingredientMatches, plannedTankAmounts)) {
             return false;
         }
 
@@ -84,7 +84,7 @@ final class RecipeInputAllocation {
             }
         }
 
-        if (!RecipeInputAllocation.plan(availableSlotAmounts, requiredAmounts, ingredientMatches, plannedSlotAmounts)) {
+        if (!plan(availableSlotAmounts, requiredAmounts, ingredientMatches, plannedSlotAmounts)) {
             return false;
         }
 

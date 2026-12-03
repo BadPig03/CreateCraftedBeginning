@@ -19,6 +19,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(value = PackagerBlockEntity.class, remap = false)
 public abstract class PackagerBlockEntityMixin {
+    @SuppressWarnings({"DataFlowIssue", "ConstantValue"})
     @Inject(method = "isTargetingSameInventory", at = @At("HEAD"), cancellable = true)
     private void ccb$checkInventoryDimension(@Nullable IdentifiedInventory inventory, CallbackInfoReturnable<Boolean> callback) {
         if (inventory != null && inventory.identifier() instanceof GasInventorySource source && !source.isIn(((PackagerBlockEntity) (Object) this).getLevel())) {

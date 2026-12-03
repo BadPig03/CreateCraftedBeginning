@@ -44,6 +44,14 @@ public final class ReactorKettleKubeRecipe extends MachineKubeRecipe {
 
     static RecipeSchema schema() {
         return new RecipeSchema(OUTPUTS, INPUTS, GAS_INPUTS, GAS_OUTPUTS, DURATION, CCBRecipeSchemas.TEMPERATURE, CCBRecipeSchemas.TEMPERATURE_MATCHING).factory(new KubeRecipeFactory(CCBAPI.asResource("reactor_kettle"), ReactorKettleKubeRecipe.class, ReactorKettleKubeRecipe::new)).constructor(new RecipeConstructor(MIXED_OUTPUTS, MIXED_INPUTS) {
+            private static Iterable<?> requireArray(@Nullable Object from, String side) {
+                if (!(from instanceof Iterable<?> entries) || !entries.iterator().hasNext()) {
+                    throw new IllegalArgumentException("Reactor kettle " + side + " must be a non-empty array of item, fluid or gas entries; got " + from + '.');
+                }
+
+                return entries;
+            }
+
             @Override
             public void setValues(RecipeScriptContext context, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Iterable<?> mixedOutputs = requireArray(values.get(MIXED_OUTPUTS), "outputs");
@@ -80,14 +88,6 @@ public final class ReactorKettleKubeRecipe extends MachineKubeRecipe {
                 recipe.setValue(GAS_OUTPUTS, gasOutputs);
             }
         });
-    }
-
-    private static Iterable<?> requireArray(@Nullable Object from, String side) {
-        if (!(from instanceof Iterable<?> entries) || !entries.iterator().hasNext()) {
-            throw new IllegalArgumentException("Reactor kettle " + side + " must be a non-empty array of item, fluid or gas entries; got " + from + '.');
-        }
-
-        return entries;
     }
 
     public ReactorKettleKubeRecipe processingTime() {

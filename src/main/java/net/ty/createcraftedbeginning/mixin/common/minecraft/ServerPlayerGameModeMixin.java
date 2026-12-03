@@ -107,6 +107,7 @@ public abstract class ServerPlayerGameModeMixin implements DrillMiningProgressAc
         callback.setReturnValue(AirtightHandheldDrillMining.mineBlock(drill, source.get(), state, pos, player, (actual, canHarvest) -> removeBlock(pos, actual, canHarvest)));
     }
 
+    @SuppressWarnings("MethodMayBeStatic")
     @Shadow
     private boolean removeBlock(BlockPos pos, BlockState state, boolean canHarvest) {
         throw new AssertionError();

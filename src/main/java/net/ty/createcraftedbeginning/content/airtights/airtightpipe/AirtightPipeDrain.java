@@ -11,6 +11,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface AirtightPipeDrain {
+    @SuppressWarnings("SameReturnValue")
     default boolean shouldRenderDrain(BlockAndTintGetter ignoredLevel, BlockPos ignoredPos, BlockState ignoredState, Direction ignoredFace) {
         return true;
     }

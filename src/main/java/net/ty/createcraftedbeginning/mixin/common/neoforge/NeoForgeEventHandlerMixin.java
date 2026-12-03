@@ -14,8 +14,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
+@SuppressWarnings("UnstableApiUsage")
 @Mixin(value = NeoForgeEventHandler.class, remap = false)
 public abstract class NeoForgeEventHandlerMixin {
+    @SuppressWarnings("MethodMayBeStatic")
     @Inject(method = "onEntityJoinWorld", at = @At("HEAD"), cancellable = true)
     private void ccb$onEntityJoinWorld(EntityJoinLevelEvent event, CallbackInfo callback) {
         if (!(event.getEntity() instanceof ItemEntity drop) || !WeatherFlareRefund.isResolvedDrop(drop)) {

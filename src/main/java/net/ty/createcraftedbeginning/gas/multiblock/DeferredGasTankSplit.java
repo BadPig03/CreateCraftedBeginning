@@ -6,6 +6,7 @@ import net.minecraft.server.level.ServerLevel;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+@FunctionalInterface
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface DeferredGasTankSplit {

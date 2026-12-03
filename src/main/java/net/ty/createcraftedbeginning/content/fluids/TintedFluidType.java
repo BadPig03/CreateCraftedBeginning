@@ -48,8 +48,10 @@ public abstract class TintedFluidType extends FluidType {
         return getFogDistanceModifier();
     }
 
+    @SuppressWarnings("SameReturnValue")
     abstract int getTintColor(FluidStack stack);
 
+    @SuppressWarnings("SameReturnValue")
     abstract int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos);
 
     @Nullable Vector3f getCustomFogColor() {

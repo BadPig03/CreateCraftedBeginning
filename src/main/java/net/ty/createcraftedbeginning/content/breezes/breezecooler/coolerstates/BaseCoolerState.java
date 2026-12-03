@@ -34,7 +34,7 @@ public abstract class BaseCoolerState {
     public static final String COMPOUND_KEY_IS_CREATIVE = "isCreative";
 
     protected int remainingTime;
-    protected boolean isCreative;
+    protected final boolean isCreative;
 
     protected BaseCoolerState(int remainingTime, boolean isCreative) {
         this.remainingTime = remainingTime;

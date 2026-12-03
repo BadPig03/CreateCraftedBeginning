@@ -33,7 +33,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
     private static final float BASE_GAS_MULTIPLIER = 0.5F;
-    private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 1 << 24;
+    private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 16777216;
 
     private static final ResourceLocation ID = CCBAPI.asResource("effects_protection");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);
@@ -136,10 +136,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
 
             return (double) durationCost * headMultiplier * costMultiplier;
         });
-        if (fuel.isEmpty()) {
-            return false;
-        }
 
-        return player.level().isClientSide || CanisterContainerConsumers.interactContainer(player, fuel.get(), () -> true, false);
+        return fuel.map(availableFuel -> player.level().isClientSide || CanisterContainerConsumers.interactContainer(player, availableFuel, () -> true, false)).orElse(false);
     }
 }

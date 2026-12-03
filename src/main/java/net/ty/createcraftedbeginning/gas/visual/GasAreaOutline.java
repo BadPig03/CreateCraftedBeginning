@@ -113,6 +113,7 @@ public final class GasAreaOutline extends AABBOutline {
         Outliner.getInstance().keep(slot);
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @Override
     public void render(PoseStack poseStack, SuperRenderTypeBuffer buffer, Vec3 camera, float partialTicks) {
         Minecraft minecraft = Minecraft.getInstance();

@@ -81,11 +81,7 @@ public final class GasPipeConnection {
 
     public static boolean recoverRetired(ServerLevel level, BlockEntity owner, CompoundTag data) {
         Direction side = retiredSide(data);
-        if (side == null) {
-            return false;
-        }
-
-        return recoverExternal(level, owner, side, data) && data.size() == 1;
+        return side != null && recoverExternal(level, owner, side, data) && data.size() == 1;
     }
 
     public static void finishRemoval(ServerLevel level, BlockPos pos, CompoundTag data) {

@@ -148,6 +148,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         original.call(player);
     }
 
+    @SuppressWarnings("DataFlowIssue")
     @WrapOperation(method = "renderForeground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
     private void ccb$renderForeground(GuiGraphics graphics, Font font, ItemStack stack, int mouseX, int mouseY, Operation<Void> original, @Local BigItemStack entry, @Local Couple<Integer> hoveredSlot) {
         StockKeeperRequestScreen screen = (StockKeeperRequestScreen) (Object) this;
@@ -160,6 +161,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         graphics.renderComponentTooltip(font, tooltip, mouseX, mouseY, stack);
     }
 
+    @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "renderItemEntry", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/stockTicker/StockKeeperRequestScreen;drawItemCount(Lnet/minecraft/client/gui/GuiGraphics;II)V"))
     private void ccb$renderItemEntry(StockKeeperRequestScreen screen, GuiGraphics graphics, int count, int customCount, Operation<Void> original, @Local(argsOnly = true) BigItemStack entry) {
         if (VirtualGasItems.isVirtualItem(entry.stack)) {

@@ -41,7 +41,7 @@ public class GasCraftableBigItemStack extends CraftableBigItemStack {
 
     public int getOrderedSets() {
         int visibleSets = count / outputPerCraft;
-        if (count == BigItemStack.INF) {
+        if (count == INF) {
             return visibleSets + undisplayedSets;
         }
 
@@ -50,7 +50,7 @@ public class GasCraftableBigItemStack extends CraftableBigItemStack {
 
     public void setOrderedSets(int sets) {
         int orderedSets = Math.max(0, sets);
-        count = (int) Math.min((long) orderedSets * outputPerCraft, BigItemStack.INF);
+        count = (int) Math.min((long) orderedSets * outputPerCraft, INF);
         undisplayedSets = orderedSets - count / outputPerCraft;
     }
 

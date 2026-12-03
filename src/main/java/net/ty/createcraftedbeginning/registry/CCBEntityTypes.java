@@ -22,6 +22,7 @@ public class CCBEntityTypes {
     public static final EntityEntry<AirtightCannonWindChargeProjectileEntity> AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE = CCBEntityTypes.<AirtightCannonWindChargeProjectileEntity>register("airtight_cannon_wind_charge_projectile", AirtightCannonWindChargeProjectileEntity::new, false, AirtightCannonWindChargeProjectileEntity::build).register();
     public static final EntityEntry<WeatherFlareProjectileEntity> WEATHER_FLARE_PROJECTILE = CCBEntityTypes.<WeatherFlareProjectileEntity>register("weather_flare_projectile", WeatherFlareProjectileEntity::new, true, WeatherFlareProjectileEntity::build).register();
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 

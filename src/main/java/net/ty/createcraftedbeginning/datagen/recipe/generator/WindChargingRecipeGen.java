@@ -23,6 +23,7 @@ public abstract class WindChargingRecipeGen extends BaseRecipeProvider {
         return create(name, action, 0, transform);
     }
 
+    @SuppressWarnings("SameParameterValue")
     protected GeneratedRecipe create(String name, WindChargingAction action, int priority, UnaryOperator<Builder<WindChargingRecipe>> transform) {
         GeneratedRecipe recipe = consumer -> transform.apply(new Builder<>(params -> new WindChargingRecipe(params, action, priority), asResource(name))).build(consumer);
         all.add(recipe);

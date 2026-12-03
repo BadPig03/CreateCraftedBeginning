@@ -32,7 +32,7 @@ final class PipePageClaims<P extends LedgerPage> {
     }
 
     private static int stripOffset(BlockPos pos, Axis axis) {
-        return axis.choose(pos.getX(), pos.getY(), pos.getZ()) & (STRIP_LENGTH - 1);
+        return axis.choose(pos.getX(), pos.getY(), pos.getZ()) & STRIP_LENGTH - 1;
     }
 
     private static long stripKey(BlockPos pos, Axis axis) {
@@ -52,7 +52,8 @@ final class PipePageClaims<P extends LedgerPage> {
         BlockPos origin = page.origin();
         Direction direction = page.direction();
         int length = page.length();
-        for (int i = 0; i < length;) {
+        int i = 0;
+        while (i < length) {
             BlockPos start = origin.relative(direction, i);
             P[] strip = axisStrips.get(stripKey(start, axis));
             if (strip == null) {
@@ -98,7 +99,8 @@ final class PipePageClaims<P extends LedgerPage> {
 
         Axis axis = direction.getAxis();
         Map<Long, P[]> axisStrips = stripsOn(axis);
-        for (int i = 0; i < length;) {
+        int i = 0;
+        while (i < length) {
             BlockPos start = origin.relative(direction, i);
             P[] strip = axisStrips.computeIfAbsent(stripKey(start, axis), createStrip);
             int offset = stripOffset(start, axis);
@@ -115,8 +117,9 @@ final class PipePageClaims<P extends LedgerPage> {
         Axis axis = direction.getAxis();
         Map<Long, P[]> axisStrips = stripsOn(axis);
         requirePageClaims(page, axis, axisStrips);
+        int i = 0;
         Strips:
-        for (int i = 0; i < length;) {
+        while (i < length) {
             BlockPos start = origin.relative(direction, i);
             long key = stripKey(start, axis);
             P[] strip = Objects.requireNonNull(axisStrips.get(key), "Missing prevalidated gas ledger claim strip.");

@@ -98,27 +98,16 @@ public class CCBTags {
         public final boolean alwaysDataGen;
 
         CCBBlockTags() {
-            this(MOD);
+            this(MOD, null);
         }
 
-        CCBBlockTags(NameSpace namespace) {
-            this(namespace, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
-        CCBBlockTags(NameSpace namespace, boolean optional, boolean alwaysDataGen) {
-            this(namespace, null, optional, alwaysDataGen);
-        }
-
-        CCBBlockTags(NameSpace namespace, @Nullable String path, boolean optional, boolean always) {
+        CCBBlockTags(NameSpace namespace, @Nullable String path) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace.id, path == null ? Lang.asId(name()) : path);
-            tag = optional ? optionalTag(BuiltInRegistries.BLOCK, id) : BlockTags.create(id);
-            alwaysDataGen = always;
+            tag = namespace.optionalDefault ? optionalTag(BuiltInRegistries.BLOCK, id) : BlockTags.create(id);
+            alwaysDataGen = namespace.alwaysDataGenDefault;
         }
 
-        CCBBlockTags(NameSpace namespace, String path) {
-            this(namespace, path, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
+        @SuppressWarnings("EmptyMethod")
         private static void init() {
         }
 
@@ -159,27 +148,16 @@ public class CCBTags {
         public final boolean alwaysDataGen;
 
         CCBItemTags() {
-            this(MOD);
+            this(MOD, null);
         }
 
-        CCBItemTags(NameSpace namespace) {
-            this(namespace, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
-        CCBItemTags(NameSpace namespace, boolean optional, boolean alwaysDataGen) {
-            this(namespace, null, optional, alwaysDataGen);
-        }
-
-        CCBItemTags(NameSpace namespace, @Nullable String path, boolean optional, boolean always) {
+        CCBItemTags(NameSpace namespace, @Nullable String path) {
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(namespace.id, path == null ? Lang.asId(name()) : path);
-            tag = optional ? optionalTag(BuiltInRegistries.ITEM, id) : ItemTags.create(id);
-            alwaysDataGen = always;
+            tag = namespace.optionalDefault ? optionalTag(BuiltInRegistries.ITEM, id) : ItemTags.create(id);
+            alwaysDataGen = namespace.alwaysDataGenDefault;
         }
 
-        CCBItemTags(NameSpace namespace, String path) {
-            this(namespace, path, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
+        @SuppressWarnings("EmptyMethod")
         private static void init() {
         }
 
@@ -195,15 +173,7 @@ public class CCBTags {
         public final boolean alwaysDataGen;
 
         CCBFluidTags() {
-            this(MOD);
-        }
-
-        CCBFluidTags(NameSpace namespace) {
-            this(namespace, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
-        CCBFluidTags(NameSpace namespace, boolean optional, boolean alwaysDataGen) {
-            this(namespace, null, optional, alwaysDataGen);
+            this(MOD, null, MOD.optionalDefault, MOD.alwaysDataGenDefault);
         }
 
         CCBFluidTags(NameSpace namespace, @Nullable String path, boolean optional, boolean always) {
@@ -216,6 +186,7 @@ public class CCBTags {
             this(namespace, path, namespace.optionalDefault, namespace.alwaysDataGenDefault);
         }
 
+        @SuppressWarnings("EmptyMethod")
         private static void init() {
         }
     }
@@ -228,15 +199,7 @@ public class CCBTags {
         public final boolean alwaysDataGen;
 
         CCBEntityFlags() {
-            this(MOD);
-        }
-
-        CCBEntityFlags(NameSpace namespace) {
-            this(namespace, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
-        CCBEntityFlags(NameSpace namespace, boolean optional, boolean alwaysDataGen) {
-            this(namespace, null, optional, alwaysDataGen);
+            this(MOD, null, MOD.optionalDefault, MOD.alwaysDataGenDefault);
         }
 
         CCBEntityFlags(NameSpace namespace, @Nullable String path, boolean optional, boolean always) {
@@ -249,6 +212,7 @@ public class CCBTags {
             this(namespace, path, namespace.optionalDefault, namespace.alwaysDataGenDefault);
         }
 
+        @SuppressWarnings("EmptyMethod")
         private static void init() {
         }
 
@@ -275,15 +239,7 @@ public class CCBTags {
         public final boolean alwaysDataGen;
 
         CCBGasTags() {
-            this(MOD);
-        }
-
-        CCBGasTags(NameSpace namespace) {
-            this(namespace, namespace.optionalDefault, namespace.alwaysDataGenDefault);
-        }
-
-        CCBGasTags(NameSpace namespace, boolean optional, boolean alwaysDataGen) {
-            this(namespace, null, optional, alwaysDataGen);
+            this(MOD, null, MOD.optionalDefault, MOD.alwaysDataGenDefault);
         }
 
         CCBGasTags(NameSpace namespace, @Nullable String path, boolean optional, boolean always) {
@@ -296,6 +252,7 @@ public class CCBTags {
             this(namespace, path, namespace.optionalDefault, namespace.alwaysDataGenDefault);
         }
 
+        @SuppressWarnings("EmptyMethod")
         private static void init() {
         }
     }

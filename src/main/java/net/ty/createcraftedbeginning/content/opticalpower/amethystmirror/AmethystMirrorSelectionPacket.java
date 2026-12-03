@@ -20,7 +20,13 @@ public record AmethystMirrorSelectionPacket(ResourceLocation dimension, BlockPos
     public static final StreamCodec<RegistryFriendlyByteBuf, AmethystMirrorSelectionPacket> STREAM_CODEC = StreamCodec.of((buffer, packet) -> {
         buffer.writeResourceLocation(packet.dimension);
         buffer.writeBlockPos(packet.pos);
-        buffer.writeNullable(packet.point, FriendlyByteBuf::writeVec3);
+        Vec3 point = packet.point;
+        buffer.writeBoolean(point != null);
+        if (point == null) {
+            return;
+        }
+
+        buffer.writeVec3(point);
     }, buffer -> new AmethystMirrorSelectionPacket(buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readNullable(FriendlyByteBuf::readVec3)));
 
     public AmethystMirrorSelectionPacket {

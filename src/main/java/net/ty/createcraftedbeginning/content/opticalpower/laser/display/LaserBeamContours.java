@@ -13,6 +13,7 @@ import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -134,7 +135,7 @@ public final class LaserBeamContours {
         private @Nullable MergeBoundaryWork boundaryWork;
         private @Nullable NormalKey groupKey;
         private final NavigableMap<Integer, Integer> candidates = new TreeMap<>();
-        private Iterator<Integer> candidateBucket = List.<Integer>of().iterator();
+        private Iterator<Integer> candidateBucket = Collections.emptyIterator();
         private int bucket;
 
         private MergeWork(List<Face> faces, List<DisplaySegment> segments, Budget budget) {
@@ -529,10 +530,10 @@ public final class LaserBeamContours {
         private final NavigableMap<Double, PointKey> split = new TreeMap<>();
         private final List<Face> output = new ArrayList<>();
         private final List<Vec3> loop = new ArrayList<>();
-        private Iterator<Entry<PointKey, Vec3>> pointIterator = Map.<PointKey, Vec3>of().entrySet().iterator();
-        private Iterator<List<PointSample>> buckets = List.<List<PointSample>>of().iterator();
-        private Iterator<PointSample> bucket = List.<PointSample>of().iterator();
-        private Iterator<Edge> edgeIterator = List.<Edge>of().iterator();
+        private Iterator<Entry<PointKey, Vec3>> pointIterator = Collections.emptyIterator();
+        private Iterator<List<PointSample>> buckets = Collections.emptyIterator();
+        private Iterator<PointSample> bucket = Collections.emptyIterator();
+        private Iterator<Edge> edgeIterator = Collections.emptyIterator();
         private @Nullable PointKey previous;
         private @Nullable PointKey loopStart;
         private @Nullable PointKey loopCursor;

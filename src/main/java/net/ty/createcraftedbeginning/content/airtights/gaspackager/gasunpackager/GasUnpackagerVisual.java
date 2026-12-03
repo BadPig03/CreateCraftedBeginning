@@ -12,6 +12,7 @@ import net.createmod.catnip.math.AngleHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -32,7 +33,7 @@ public class GasUnpackagerVisual extends AbstractBlockEntityVisual<GasUnpackager
 
         lastHatchPartial = GasUnpackagerRenderer.getHatchModel(blockEntity);
         hatch = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(lastHatchPartial)).createInstance();
-        tray = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(GasUnpackagerRenderer.getTrayModel())).createInstance();
+        tray = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(CCBPartialModels.GAS_PACKAGER_TRAY_REGULAR)).createInstance();
         hatch.setIdentityTransform().translate(getVisualPosition()).translate(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.5)).rotateYCenteredDegrees(AngleHelper.horizontalAngle(facing)).rotateXCenteredDegrees(AngleHelper.verticalAngle(facing)).setChanged();
 
         animate(partialTick);

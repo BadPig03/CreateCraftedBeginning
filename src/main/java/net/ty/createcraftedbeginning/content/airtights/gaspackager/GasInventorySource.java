@@ -18,6 +18,6 @@ public record GasInventorySource(ResourceKey<Level> dimension, InventoryIdentifi
     }
 
     public boolean isIn(@Nullable Level level) {
-        return level != null && dimension.equals(level.dimension());
+        return level != null && dimension == level.dimension();
     }
 }

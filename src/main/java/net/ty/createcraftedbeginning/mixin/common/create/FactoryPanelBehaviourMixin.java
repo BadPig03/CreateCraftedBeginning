@@ -35,6 +35,6 @@ public abstract class FactoryPanelBehaviourMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "moveTo", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z"))
     private boolean ccb$moveTo(BlockEntry<?> entry, BlockState state, Operation<Boolean> original) {
-        return original.call(entry, state) || (entry == AllBlocks.FACTORY_GAUGE && state.getBlock() instanceof GasFactoryGaugeBlock);
+        return original.call(entry, state) || entry == AllBlocks.FACTORY_GAUGE && state.getBlock() instanceof GasFactoryGaugeBlock;
     }
 }

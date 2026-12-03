@@ -144,11 +144,6 @@ final class OpenPipeOutlineRenderer {
         return !level.getChunkSource().hasChunk(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
     }
 
-    private static boolean matchesCurrentFlowDirection(Face face, Sample sample) {
-        Sample current = RECENT.get(face);
-        return current != null && current.transport == sample.transport && current.exhaust == sample.exhaust;
-    }
-
     private static @Nullable BlockPos selectedPos(Minecraft minecraft) {
         if (!(minecraft.hitResult instanceof BlockHitResult hit) || hit.getType() != Type.BLOCK) {
             return null;
@@ -172,12 +167,17 @@ final class OpenPipeOutlineRenderer {
                 }
             }
 
-            GasAreaOutline.show(slot, sample.bounds, sample.color, exhaust ? AllSpecialTextures.CHECKERED : AllSpecialTextures.THIN_CHECKERED, !exhaust, () -> sample.visible(level, face) && matchesCurrentFlowDirection(face, sample), fadeBase);
+            GasAreaOutline.show(slot, sample.bounds, sample.color, exhaust ? AllSpecialTextures.CHECKERED : AllSpecialTextures.THIN_CHECKERED, !exhaust, () -> sample.visible(level, face) && sample.matchesCurrentFlowDirection(face), fadeBase);
             return true;
         }
     }
 
     private record Sample(GasTransportBehaviour transport, boolean exhaust, int color, AABB bounds, long expires) {
+        private boolean matchesCurrentFlowDirection(Face face) {
+            Sample current = RECENT.get(face);
+            return current != null && current.transport == transport && current.exhaust == exhaust;
+        }
+
         private boolean visible(ClientLevel level, Face face) {
             if (expires <= tick || transport.getWorld() != level || isChunkUnloaded(level, face.pos) || face.direction != null && isChunkUnloaded(level, face.pos.relative(face.direction))) {
                 return false;

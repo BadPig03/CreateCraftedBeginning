@@ -18,9 +18,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public final class AirtightBasinRenderer extends BasinRenderer {
     private static final ResourceLocation FILM = CCBAPI.asResource("textures/block/airtight_basin/aerogel.png");
-    private static final float INNER_MIN = 2 / 16.0F;
-    private static final float INNER_MAX = 14 / 16.0F;
-    private static final float FILM_HEIGHT = 15 / 16.0F;
+    private static final float INNER_MIN = 0.125F;
+    private static final float INNER_MAX = 0.875F;
+    private static final float FILM_HEIGHT = 0.9375F;
 
     public AirtightBasinRenderer(Context context) {
         super(context);

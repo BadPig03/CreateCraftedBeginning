@@ -8,7 +8,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface ItemInHandRendererAccess {
+    @SuppressWarnings("EmptyMethod")
     ItemStack ccb$getMainHandItem();
 
+    @SuppressWarnings("EmptyMethod")
     ItemStack ccb$getOffHandItem();
 }

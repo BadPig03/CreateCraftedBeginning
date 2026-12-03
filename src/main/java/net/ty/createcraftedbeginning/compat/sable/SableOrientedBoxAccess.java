@@ -9,7 +9,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface SableOrientedBoxAccess {
+    @SuppressWarnings("EmptyMethod")
     Quaterniond ccb$getOrientation();
 
+    @SuppressWarnings("EmptyMethod")
     Vector3d ccb$getDimensions();
 }

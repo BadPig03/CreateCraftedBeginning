@@ -40,11 +40,7 @@ public class AirtightPipeBlockEntity extends AbstractAirtightPipeBlockEntity imp
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        if (level == null || !level.isClientSide || !GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
-            return false;
-        }
-
-        return AirtightPipeTooltip.addGasNetworkInfo(tooltip, inspection().read(level, worldPosition));
+        return level != null && level.isClientSide && GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE) && AirtightPipeTooltip.addGasNetworkInfo(tooltip, inspection().read(level, worldPosition));
     }
 
     @Override

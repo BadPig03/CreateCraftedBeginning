@@ -8,9 +8,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface SmithingRecipeAccess {
+    @SuppressWarnings("EmptyMethod")
     Ingredient ccb$getTemplate();
 
+    @SuppressWarnings("EmptyMethod")
     Ingredient ccb$getBase();
 
+    @SuppressWarnings("EmptyMethod")
     Ingredient ccb$getAddition();
 }

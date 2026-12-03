@@ -21,7 +21,7 @@ final class SmartAirtightPipeFilterSlot extends ValueBoxTransform {
     @Override
     public Vec3 getLocalOffset(LevelAccessor level, BlockPos pos, BlockState state) {
         Direction panel = GasPipeOrientation.panel(state, state.getValue(SmartAirtightPipeBlock.AXIS));
-        return new Vec3(0.5, 0.5, 0.5).relative(panel, 6.5 / 16.0);
+        return new Vec3(0.5, 0.5, 0.5).relative(panel, 0.40625);
     }
 
     @Override

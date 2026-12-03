@@ -127,9 +127,9 @@ final class TeslaTurbineFlowMeter {
         return (float) value;
     }
 
-    GasTransferSnapshot beforeFill() {
+    GasTransferSnapshot beforeFill(Level level) {
         if (gasType.isEmpty()) {
-            Provider provider = turbine.getLevel().registryAccess();
+            Provider provider = level.registryAccess();
             CompoundTag meter = write(provider, false);
             TeslaTurbineLevelCalculator calculator = core.getLevelCalculator();
             CompoundTag levels = calculator.write();

@@ -307,6 +307,7 @@ public class CCBBlocks {
         CCBCreativeSectionTracker.set(CCB_REGISTRATE, CCBCreativeTabSection.CANISTERS);
     }
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 }

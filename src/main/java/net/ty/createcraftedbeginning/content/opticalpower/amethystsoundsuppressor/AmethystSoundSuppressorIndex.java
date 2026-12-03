@@ -81,22 +81,22 @@ final class AmethystSoundSuppressorIndex {
 
         Map<AmethystSoundSuppressorIdentity, AmethystSoundSuppressorInstance> instances = instancesByDimension.computeIfAbsent(dimension, ignored -> new HashMap<>());
         AmethystSoundSuppressorInstance previousInstance = instances.get(identity);
-        if (previousInstance != null && previousInstance.hasSameCoverage(effectCenter, range)) {
-            if (previousInstance.nativeOwner() != nativeOwner || !previousInstance.effectCenter().equals(effectCenter)) {
-                instances.put(identity, new AmethystSoundSuppressorInstance(identity, effectCenter, dimension, range, nativeOwner));
-            }
-
+        boolean coverageChanged = previousInstance == null || !previousInstance.hasSameCoverage(effectCenter, range);
+        if (!coverageChanged && previousInstance.nativeOwner() == nativeOwner && previousInstance.effectCenter().equals(effectCenter)) {
             return false;
         }
 
-        if (previousInstance != null) {
+        if (coverageChanged && previousInstance != null) {
             unindex(previousInstance);
         }
 
         AmethystSoundSuppressorInstance updatedInstance = new AmethystSoundSuppressorInstance(identity, effectCenter, dimension, range, nativeOwner);
         instances.put(identity, updatedInstance);
-        index(updatedInstance);
-        return true;
+        if (coverageChanged) {
+            index(updatedInstance);
+        }
+
+        return coverageChanged;
     }
 
     synchronized boolean remove(AmethystSoundSuppressorIdentity identity, ResourceLocation dimension, @Nullable AmethystSoundSuppressorBlockEntity nativeOwner) {

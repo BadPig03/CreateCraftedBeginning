@@ -241,6 +241,7 @@ final class LocalGasExchange {
         void record(long now, LocalGasNode target, GasStack gas, long confirmedGu);
     }
 
+    @FunctionalInterface
     interface Recovery {
         void retain(LocalGasNode source, LocalGasNode target, TransferCustody custody);
     }

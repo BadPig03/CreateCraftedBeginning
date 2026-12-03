@@ -16,11 +16,6 @@ class HollowCuboidTemplate extends BaseTemplate {
     }
 
     @Override
-    public int getMaxValue(int index) {
-        return 8;
-    }
-
-    @Override
     Stream<BlockPos> getBaseAreaStream(int @NotNull [] miningSize) {
         int sizeX = miningSize[0];
         int sizeY = miningSize[1];

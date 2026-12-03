@@ -68,7 +68,7 @@ final class SegmentGasNetwork {
     SegmentGasNetwork(ServerLevel level, SegmentGasLedger<PipePageStorage, PumpFaceChambers> ledger) {
         this.level = level;
         this.ledger = ledger;
-        GasRouteConnections connections = new GasRouteConnections(level, ledger.portReceipts(), index, context, prepared, this::portStorageChanged, pendingBoundaryChanges::add);
+        GasRouteConnections connections = new GasRouteConnections(level, ledger.portReceipts(), index, context, prepared, pendingBoundaryChanges::add);
         routes = new GasDeviceRoutes(level, connections);
         ledger.forEachPage(pendingRestoration::add);
     }

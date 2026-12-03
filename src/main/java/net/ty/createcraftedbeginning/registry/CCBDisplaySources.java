@@ -20,6 +20,7 @@ public class CCBDisplaySources {
     public static final RegistryEntry<DisplaySource, AirtightManometerDisplaySource> AIRTIGHT_MANOMETER_MAX_PRESSURE = CCB_REGISTRATE.displaySource("airtight_manometer_max_pressure", () -> new AirtightManometerDisplaySource(Reading.MAX_PRESSURE)).register();
     public static final RegistryEntry<DisplaySource, AirtightManometerDisplaySource> AIRTIGHT_MANOMETER_PRESSURE_DIFFERENCE = CCB_REGISTRATE.displaySource("airtight_manometer_pressure_difference", () -> new AirtightManometerDisplaySource(Reading.PRESSURE_DIFFERENCE)).register();
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 }

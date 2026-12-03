@@ -141,11 +141,7 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
     @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockPos tankPos = getAttachedTankPos(state, pos);
-        if (level instanceof Level world && !world.isLoaded(tankPos)) {
-            return false;
-        }
-
-        return level.getBlockState(tankPos).getBlock() instanceof FluidTankBlock;
+        return (!(level instanceof Level world) || world.isLoaded(tankPos)) && level.getBlockState(tankPos).getBlock() instanceof FluidTankBlock;
     }
 
     @Override

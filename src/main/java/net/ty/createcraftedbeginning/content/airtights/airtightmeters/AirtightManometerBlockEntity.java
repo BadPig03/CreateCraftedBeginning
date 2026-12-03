@@ -31,6 +31,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
     private static final float NEEDLE_MAX_ANGLE = 85;
     private static final long NO_PRESSURE_READING = -1;
     private static final long PRESSURE_DISPLAY_STEP_PA = GasPressure.REFERENCE_PRESSURE_PA / 100;
+    private static final long PRESSURE_ROUNDING_THRESHOLD_PA = Math.ceilDiv(PRESSURE_DISPLAY_STEP_PA, 2);
     private static final String COMPOUND_KEY_MIN_PRESSURE = "MeterMinPressure";
     private static final String COMPOUND_KEY_MAX_PRESSURE = "MeterMaxPressure";
     private static final String COMPOUND_KEY_AVERAGE_MAX_PRESSURE = "MeterAverageMaxPressure";
@@ -69,7 +70,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
     private static long roundNonNegative(long value) {
         long quotient = value / PRESSURE_DISPLAY_STEP_PA;
         long remainder = value % PRESSURE_DISPLAY_STEP_PA;
-        if (remainder >= (PRESSURE_DISPLAY_STEP_PA + 1) / 2) {
+        if (remainder >= PRESSURE_ROUNDING_THRESHOLD_PA) {
             return quotient + 1;
         }
 

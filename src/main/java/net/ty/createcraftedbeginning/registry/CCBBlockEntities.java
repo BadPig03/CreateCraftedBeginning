@@ -125,6 +125,7 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<CardboardCrateBlockEntity> CARDBOARD_CRATE = CCB_REGISTRATE.blockEntity("cardboard_crate", CardboardCrateBlockEntity::new).validBlock(CCBBlocks.CARDBOARD_CRATE_BLOCK).register();
     public static final BlockEntityEntry<AirVentBlockEntity> AIR_VENT = CCB_REGISTRATE.blockEntity("air_vent", AirVentBlockEntity::new).validBlock(CCBBlocks.AIR_VENT_BLOCK).register();
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 }

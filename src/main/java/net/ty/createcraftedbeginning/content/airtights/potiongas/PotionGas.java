@@ -85,6 +85,7 @@ public final class PotionGas extends Gas {
         return effect;
     }
 
+    @SuppressWarnings("DataFlowIssue")
     private static MobEffectInstance copyEffect(MobEffectInstance effect) {
         MobEffectInstance copy = new MobEffectInstance(effect);
         copy.copyBlendState(effect);

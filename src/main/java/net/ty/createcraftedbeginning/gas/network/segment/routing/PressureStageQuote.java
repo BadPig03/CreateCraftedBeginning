@@ -24,6 +24,7 @@ interface PressureStageQuote {
         return new ValveLimit(device, valve, ceiling, valve.remainingFlow(now));
     }
 
+    @SuppressWarnings("SameReturnValue")
     long pressureRisePa();
 
     long outletCeilingPa();

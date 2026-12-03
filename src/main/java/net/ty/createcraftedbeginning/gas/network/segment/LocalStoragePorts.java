@@ -259,18 +259,16 @@ final class LocalStoragePorts {
     }
 
     private static boolean footprintLoaded(ServerLevel level, BlockPos origin, BlockPos end) {
-        if (SectionPos.blockToSectionCoord(origin.getX()) == SectionPos.blockToSectionCoord(end.getX()) && SectionPos.blockToSectionCoord(origin.getZ()) == SectionPos.blockToSectionCoord(end.getZ())) {
-            return true;
-        }
-
-        return visitFootprint(origin, end, pos -> GasNetworkChunks.isLoaded(level, pos));
+        return SectionPos.blockToSectionCoord(origin.getX()) == SectionPos.blockToSectionCoord(end.getX()) && SectionPos.blockToSectionCoord(origin.getZ()) == SectionPos.blockToSectionCoord(end.getZ()) || visitFootprint(origin, end, pos -> GasNetworkChunks.isLoaded(level, pos));
     }
 
     private static boolean visitFootprint(BlockPos origin, BlockPos end, Predicate<BlockPos> visit) {
         int endX = end.getX();
         int endZ = end.getZ();
-        for (int x = origin.getX(); ; x = Math.min(x + SectionPos.SECTION_SIZE, endX)) {
-            for (int z = origin.getZ(); ; z = Math.min(z + SectionPos.SECTION_SIZE, endZ)) {
+        int x = origin.getX();
+        while (true) {
+            int z = origin.getZ();
+            while (true) {
                 if (!visit.test(new BlockPos(x, origin.getY(), z))) {
                     return false;
                 }
@@ -278,11 +276,15 @@ final class LocalStoragePorts {
                 if (z == endZ) {
                     break;
                 }
+
+                z = Math.min(z + SectionPos.SECTION_SIZE, endZ);
             }
 
             if (x == endX) {
                 return true;
             }
+
+            x = Math.min(x + SectionPos.SECTION_SIZE, endX);
         }
     }
 

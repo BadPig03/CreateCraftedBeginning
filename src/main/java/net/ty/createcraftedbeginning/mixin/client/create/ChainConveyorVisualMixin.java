@@ -35,7 +35,6 @@ public abstract class ChainConveyorVisualMixin extends SingleAxisRotatingVisual<
         super(context, blockEntity, partialTick, model);
     }
 
-    @SuppressWarnings("SuspiciousNameCombination")
     @Inject(method = "setupBoxVisual", at = @At("HEAD"), cancellable = true)
     private void ccb$setupBoxVisual(ChainConveyorBlockEntity conveyor, ChainConveyorPackage box, float partialTicks, CallbackInfo callback) {
         if (!ChainBalloonRenderer.renderVisual(conveyor, box, partialTicks, pos, getVisualPosition(), rigging, boxes)) {

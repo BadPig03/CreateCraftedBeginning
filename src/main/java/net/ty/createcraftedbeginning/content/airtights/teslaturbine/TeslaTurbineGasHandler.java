@@ -30,11 +30,12 @@ final class TeslaTurbineGasHandler implements GasPressureBoundary {
 
     @Override
     public @Nullable GasTransferSnapshot captureTransferSnapshot() {
-        if (turbine.getLevel() == null || turbine.getLevel().isClientSide || turbine.isRemoved()) {
+        Level level = turbine.getLevel();
+        if (level == null || level.isClientSide || turbine.isRemoved()) {
             return null;
         }
 
-        return flowMeter.beforeFill();
+        return flowMeter.beforeFill(level);
     }
 
     @Override

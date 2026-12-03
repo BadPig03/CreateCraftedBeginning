@@ -66,13 +66,13 @@ public final class MountedGasStorageState {
         for (Entry<BlockPos, MountedGasStorage> entry : packet.gases().entrySet()) {
             BlockPos pos = entry.getKey();
             MountedGasStorage storage = entry.getValue();
-            if (!(storage instanceof SyncedMountedStorage synced)) {
+            if (!(storage instanceof SyncedMountedStorage syncedStorage)) {
                 CCBAPI.LOGGER.warn("Rejected mounted gas storage sync for contraption {}: storage at {} does not support synchronization.", packet.contraptionId(), pos);
                 return;
             }
 
             updated.put(pos, storage);
-            callbacks.put(synced, pos);
+            callbacks.put(syncedStorage, pos);
         }
 
         replaceStorages(updated);

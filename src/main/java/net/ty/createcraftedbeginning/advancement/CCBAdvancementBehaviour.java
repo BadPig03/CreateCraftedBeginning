@@ -114,6 +114,7 @@ public class CCBAdvancementBehaviour extends BlockEntityBehaviour {
         blockEntity.setChanged();
     }
 
+    @SuppressWarnings("SameParameterValue")
     protected @Nullable Player getPlayerAwaiting(CCBAdvancement advancement) {
         if (playerId == null || !advancements.contains(advancement)) {
             return null;

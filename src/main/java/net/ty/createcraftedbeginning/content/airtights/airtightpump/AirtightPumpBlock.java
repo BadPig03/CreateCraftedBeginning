@@ -67,7 +67,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
 
         Direction former = state.getValue(FACING);
         boolean replaced = !newState.is(state.getBlock());
-        if ((!replaced && newState.getValue(FACING).getAxis() == former.getAxis()) || !(server.getBlockEntity(pos) instanceof AirtightPumpBlockEntity pump)) {
+        if (!replaced && newState.getValue(FACING).getAxis() == former.getAxis() || !(server.getBlockEntity(pos) instanceof AirtightPumpBlockEntity pump)) {
             return;
         }
 

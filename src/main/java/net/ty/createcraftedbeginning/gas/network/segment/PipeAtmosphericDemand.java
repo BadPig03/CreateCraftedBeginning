@@ -47,10 +47,6 @@ final class PipeAtmosphericDemand {
         return GasPressureTransferService.transferPassive(source, receiver, 1, GasAction.SIMULATE).transferableAmount() == 1;
     }
 
-    private static boolean accepts(GasStack held, GasStack gas) {
-        return held.isEmpty() || GasStack.isSameGasSameComponents(held, gas);
-    }
-
     boolean allows(GasBoundaryEdge mouth, AtmosphereState atmosphere, long now) {
         if (atmosphere.pressurePa() <= GasPressure.VACUUM_PA || atmosphere.gas().isEmpty()) {
             return false;
@@ -79,16 +75,16 @@ final class PipeAtmosphericDemand {
 
     int tick(long now) {
         filledThisTick.clear();
-        int checks = 0;
-        for (; checks < SEARCH_CHECKS_PER_TICK && !searches.isEmpty(); checks++) {
+        int checks;
+        for (checks = 0; checks < SEARCH_CHECKS_PER_TICK && !searches.isEmpty(); checks++) {
             Search search = searches.removeFirst();
             if (search.advance(now)) {
                 searches.add(search);
             }
         }
 
-        int remainderChecks = 0;
-        for (; remainderChecks < REMAINDER_CHECKS_PER_TICK && !remainders.isEmpty(); remainderChecks++) {
+        int remainderChecks;
+        for (remainderChecks = 0; remainderChecks < REMAINDER_CHECKS_PER_TICK && !remainders.isEmpty(); remainderChecks++) {
             refill(remainders.removeFirst(), now);
         }
 
@@ -206,6 +202,10 @@ final class PipeAtmosphericDemand {
             this.atmosphere = atmosphere;
             gas = new GasStack(atmosphere.gas(), 1);
             source = AtmosphericSource.at(atmosphere, atmosphere.pressurePa());
+        }
+
+        private boolean accepts(GasStack held) {
+            return held.isEmpty() || GasStack.isSameGasSameComponents(held, gas);
         }
 
         private boolean hasDemand(long now) {
@@ -342,7 +342,7 @@ final class PipeAtmosphericDemand {
 
             LocalGasNode last = span == null ? first : span.last();
             GasPressureCompartment stock = first.contents();
-            boolean compatible = accepts(stock.getGasStack(), gas);
+            boolean compatible = accepts(stock.getGasStack());
             Watch firstWatch = watch(first);
             firstWatch.compatible = compatible;
             firstWatch.amount = stock.getStoredAmount();
@@ -391,7 +391,7 @@ final class PipeAtmosphericDemand {
             }
 
             Watch watch = watched.get(node);
-            if (watch.compatible != null && watch.compatible != accepts(held, gas)) {
+            if (watch.compatible != null && watch.compatible != accepts(held)) {
                 invalidate();
                 return;
             }
@@ -523,15 +523,7 @@ final class PipeAtmosphericDemand {
                 return true;
             }
 
-            if (!contact.equals(demandPath.get(contact.edge)) || cannotRefillRemainder(contact.from.contents(), stock)) {
-                return false;
-            }
-
-            if (!canSettle(contact, stock, from, now)) {
-                return false;
-            }
-
-            return mouth.refillRemainder(now, contact.to, atmosphere, () -> canSettle(contact, stock, from, now), (transferred, amount) -> {
+            return contact.equals(demandPath.get(contact.edge)) && !cannotRefillRemainder(contact.from.contents(), stock) && canSettle(contact, stock, from, now) && mouth.refillRemainder(now, contact.to, atmosphere, () -> canSettle(contact, stock, from, now), (transferred, amount) -> {
                 contact.edge.recordDelivery(now, contact.to, transferred, amount);
                 from.recordDelivery(now, transferred, amount);
             }) > 0;
@@ -558,7 +550,7 @@ final class PipeAtmosphericDemand {
                 }
 
                 GasPressureCompartment stock = link.first.contents();
-                if (!accepts(stock.getGasStack(), gas) || requireAmbient && cannotRelayAtmosphericGas(stock)) {
+                if (!accepts(stock.getGasStack()) || requireAmbient && cannotRelayAtmosphericGas(stock)) {
                     return false;
                 }
             }
@@ -577,7 +569,7 @@ final class PipeAtmosphericDemand {
 
             long targetVolume = to.getVolume();
             long targetAmount = to.getStoredAmount();
-            if (targetAmount >= GasPressure.amount(targetVolume, atmosphere.pressurePa()) || !accepts(to.getGasStack(), gas)) {
+            if (targetAmount >= GasPressure.amount(targetVolume, atmosphere.pressurePa()) || !accepts(to.getGasStack())) {
                 return true;
             }
 

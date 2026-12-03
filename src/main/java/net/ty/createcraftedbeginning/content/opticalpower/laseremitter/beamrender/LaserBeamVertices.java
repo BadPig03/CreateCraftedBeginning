@@ -484,5 +484,5 @@ final class LaserBeamVertices {
         }
     }
 
-    private record LayerColor(int red, int green, int blue, int alpha) {}
+    private record LayerColor(@SuppressWarnings("SameParameterValue") int red, int green, int blue, int alpha) {}
 }

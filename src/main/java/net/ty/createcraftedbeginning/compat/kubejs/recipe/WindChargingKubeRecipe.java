@@ -34,7 +34,7 @@ import java.util.Map;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class WindChargingKubeRecipe extends MachineKubeRecipe {
-    private static final long MAX_SUBTRACTED_WIND = -(long) Integer.MIN_VALUE;
+    private static final long MAX_SUBTRACTED_WIND = 2147483648L;
     private static final RecipeKey<Ingredient> INPUT = IngredientComponent.INGREDIENT.instance().inputKey("input");
     private static final RecipeKey<List<ProcessingOutput>> RETURN_ITEMS = CCBRecipeComponents.ITEM_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("results").optional(List.of()).alwaysWrite();
     private static final RecipeKey<Integer> DURATION = NumberComponent.intRange(Integer.MIN_VALUE, Integer.MAX_VALUE).otherKey("processing_time").optional(0).noFunctions();
@@ -46,6 +46,7 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
 
     static RecipeSchema schema() {
         return new RecipeSchema(RETURN_ITEMS, CCBRecipeSchemas.ITEM_INPUTS, DURATION, ACTION, PRIORITY).factory(new KubeRecipeFactory(CCBAPI.asResource("wind_charging"), WindChargingKubeRecipe.class, WindChargingKubeRecipe::new)).constructor(RETURN_ITEMS, CCBRecipeSchemas.ITEM_INPUTS).constructor(new RecipeConstructor(INPUT) {
+            @SuppressWarnings("DataFlowIssue")
             @Override
             public KubeRecipe create(Context cx, SourceLine sourceLine, RecipeTypeFunction type, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Object input = values.get(INPUT);

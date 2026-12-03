@@ -44,6 +44,7 @@ public abstract class LevelChunkSectionMixin implements ExperienceCrystalSection
     @Nullable
     private WeakReference<ChunkStabilizerMapChanges> ccb$mapChanges;
 
+    @SuppressWarnings("DataFlowIssue")
     @Override
     public LaserSectionCandidates ccb$getLaserCandidates() {
         LaserSectionCandidates candidates = ccb$laserCandidates;

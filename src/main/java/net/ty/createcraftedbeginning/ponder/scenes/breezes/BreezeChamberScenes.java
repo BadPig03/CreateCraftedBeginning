@@ -302,7 +302,7 @@ public class BreezeChamberScenes {
 
         Vec3 inletVec = util.vector().blockSurface(basinPos, Direction.EAST);
         Vec3 pipeVec = util.vector().topOf(pipeEndPos);
-        Vec3 rimVec = util.vector().topOf(basinPos).add(0, -1 / 16.0, 0);
+        Vec3 rimVec = util.vector().topOf(basinPos).add(0, -0.0625, 0);
         Vec3 chamberVec = util.vector().centerOf(chamberPos);
         Vec3 feedVec = util.vector().topOf(chamberPos);
         Vec3 outletVec = util.vector().blockSurface(basinPos, Direction.WEST);

@@ -271,6 +271,7 @@ public abstract class CCBRecipeCategory<T extends Recipe<?>> implements IRecipeC
             return this;
         }
 
+        @SuppressWarnings("UnusedReturnValue")
         public CCBRecipeCategory<T> build(String name, Factory<T> factory) {
             return build(CCBAPI.asResource(name), factory);
         }

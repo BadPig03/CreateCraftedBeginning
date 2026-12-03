@@ -23,11 +23,7 @@ final class AirtightAssemblyDriverGasHandler implements GasPressureBoundary {
 
     @Override
     public boolean isGasValid(int tank, GasStack gasStack) {
-        if (tank != 0 || gasStack.isEmpty()) {
-            return false;
-        }
-
-        return GameplayPressureProfiles.orderedProfiles().stream().anyMatch(profile -> {
+        return tank == 0 && !gasStack.isEmpty() && GameplayPressureProfiles.orderedProfiles().stream().anyMatch(profile -> {
             AirtightEngineHandler engineHandler = AirtightEngineHandlers.resolve(gasStack, profile);
             double workFactor = engineHandler.getWorkFactor();
             return GasConsumptionMath.isFinite(workFactor) && workFactor > 0 && engineHandler.getMaxLevel() > 0;

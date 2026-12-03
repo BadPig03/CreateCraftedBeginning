@@ -11,7 +11,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface StockKeeperRequestScreenAccess {
+    @SuppressWarnings("EmptyMethod")
     StockTickerBlockEntity ccb$getBlockEntity();
 
+    @SuppressWarnings("EmptyMethod")
     @Nullable BigItemStack ccb$getOrderForItem(ItemStack stack);
 }

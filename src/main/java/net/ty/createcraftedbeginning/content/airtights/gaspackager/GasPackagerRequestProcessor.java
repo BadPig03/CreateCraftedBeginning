@@ -173,10 +173,10 @@ final class GasPackagerRequestProcessor {
                 break;
             }
 
-            queueIndex++;
-            while (queueIndex < queuedRequests.size() && GasPackagerRequestPlanner.isSameLink(metadata, queuedRequests.get(queueIndex)) && !GasPackagerRequestPlanner.isValidGasRequest(queuedRequests.get(queueIndex))) {
+            do {
                 queueIndex++;
-            }
+            } while (queueIndex < queuedRequests.size() && GasPackagerRequestPlanner.isSameLink(metadata, queuedRequests.get(queueIndex)) && !GasPackagerRequestPlanner.isValidGasRequest(queuedRequests.get(queueIndex)));
+
             finalPackageAtLink = queueIndex == queuedRequests.size() || !GasPackagerRequestPlanner.isSameLink(metadata, queuedRequests.get(queueIndex));
         }
         return new GasRequestCommit(orderContext, packageIndexAtLink, finalPackageAtLink, queueIndex, List.copyOf(deductions));

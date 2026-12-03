@@ -53,11 +53,7 @@ public enum CCBGUITextures implements ScreenElement, TextureSheetSegment {
     private final int startY;
 
     CCBGUITextures(String texturePath, int startX, int startY, int width, int height) {
-        this(CCBAPI.MOD_ID, texturePath, startX, startY, width, height);
-    }
-
-    CCBGUITextures(String namespace, String texturePath, int startX, int startY, int width, int height) {
-        location = ResourceLocation.fromNamespaceAndPath(namespace, "textures/gui/" + texturePath + ".png");
+        location = CCBAPI.asResource("textures/gui/" + texturePath + ".png");
         this.width = width;
         this.height = height;
         this.startX = startX;

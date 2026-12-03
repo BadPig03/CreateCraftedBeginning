@@ -41,9 +41,6 @@ public class CCBRegistrateTags {
         CCB_REGISTRATE.addDataGenerator(ProviderType.ENTITY_TAGS, CCBRegistrateTags::genEntityTags);
     }
 
-    public static void register() {
-    }
-
     private static void genBlockTags(RegistrateTagsProvider<Block> provider) {
         provider.addTag(CCBBlockTags.GAS_SOURCES.tag).addTag(BlockTags.LEAVES);
         for (int size : List.of(1, 2, 4)) {

@@ -54,10 +54,6 @@ public final class GasObserverBehaviour extends GasManipulationBehaviour {
             compiledFilter = GasFilters.compile(compiledStack);
         }
 
-        if (transport.watchIncoming(level.getGameTime(), compiledFilter)) {
-            return true;
-        }
-
-        return level instanceof ServerLevel server && SegmentGasNetworkRuntime.hasStraightPipeInflow(server, targetPos, compiledFilter);
+        return transport.watchIncoming(level.getGameTime(), compiledFilter) || level instanceof ServerLevel server && SegmentGasNetworkRuntime.hasStraightPipeInflow(server, targetPos, compiledFilter);
     }
 }

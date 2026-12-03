@@ -58,6 +58,7 @@ public class FilteredCrateMountedItemStorage<B extends FilteredCrateBlockEntity>
         this.level = level;
     }
 
+    @FunctionalInterface
     public interface CrateLevelAccess {
         void ccb$recordCrateLevel(@Nullable Level level);
     }

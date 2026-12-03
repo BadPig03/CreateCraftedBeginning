@@ -162,11 +162,11 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
             boolean hasTotal = !total.isEmpty();
             GasStack preview;
-            if (!hasTotal) {
-                preview = handler.drain(remaining, GasAction.SIMULATE);
+            if (hasTotal) {
+                preview = handler.drain(total.copyWithAmount(remaining), GasAction.SIMULATE);
             }
             else {
-                preview = handler.drain(total.copyWithAmount(remaining), GasAction.SIMULATE);
+                preview = handler.drain(remaining, GasAction.SIMULATE);
             }
 
             if (preview.isEmpty() || hasTotal && !GasStack.isSameGasSameComponents(preview, total)) {
@@ -180,11 +180,11 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
             }
 
             long partAmount = part.getAmount();
-            if (!hasTotal) {
-                total = part.copy();
+            if (hasTotal) {
+                total.grow(partAmount);
             }
             else {
-                total.grow(partAmount);
+                total = part.copy();
             }
             remaining -= partAmount;
         }

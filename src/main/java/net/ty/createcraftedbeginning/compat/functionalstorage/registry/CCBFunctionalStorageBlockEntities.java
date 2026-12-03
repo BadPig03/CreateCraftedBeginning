@@ -27,6 +27,7 @@ public final class CCBFunctionalStorageBlockEntities {
         };
     }
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 }

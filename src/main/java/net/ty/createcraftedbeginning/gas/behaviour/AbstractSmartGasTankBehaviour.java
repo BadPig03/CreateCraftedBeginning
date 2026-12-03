@@ -184,7 +184,7 @@ abstract class AbstractSmartGasTankBehaviour extends BlockEntityBehaviour {
     }
 
     private String getTankDataKey() {
-        return getType().getName() + COMPOUND_KEY_TANKS_SUFFIX;
+        return behaviourType.getName() + COMPOUND_KEY_TANKS_SUFFIX;
     }
 
     private void updateTankState() {

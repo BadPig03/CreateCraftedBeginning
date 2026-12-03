@@ -32,10 +32,6 @@ public class GasUnpackagerRenderer extends SmartBlockEntityRenderer<GasUnpackage
         super(context);
     }
 
-    static PartialModel getTrayModel() {
-        return CCBPartialModels.GAS_PACKAGER_TRAY_REGULAR;
-    }
-
     static PartialModel getHatchModel(GasUnpackagerBlockEntity unpackager) {
         if (!isHatchOpen(unpackager)) {
             return CCBPartialModels.GAS_PACKAGER_HATCH_CLOSED;
@@ -64,7 +60,7 @@ public class GasUnpackagerRenderer extends SmartBlockEntityRenderer<GasUnpackage
             SuperByteBuffer hatch = CachedBuffers.partial(getHatchModel(unpackager), blockState);
             hatch.translate(Vec3.atLowerCornerOf(facing.getNormal()).scale(0.5)).rotateYCenteredDegrees(AngleHelper.horizontalAngle(facing)).rotateXCenteredDegrees(AngleHelper.verticalAngle(facing)).light(light).renderInto(poseStack, buffer.getBuffer(RenderType.solid()));
 
-            SuperByteBuffer tray = CachedBuffers.partial(getTrayModel(), blockState);
+            SuperByteBuffer tray = CachedBuffers.partial(CCBPartialModels.GAS_PACKAGER_TRAY_REGULAR, blockState);
             tray.translate(Vec3.atLowerCornerOf(facing.getNormal()).scale(trayOffset)).rotateYCenteredDegrees(facing.toYRot()).light(light).renderInto(poseStack, buffer.getBuffer(RenderType.cutoutMipped()));
         }
 

@@ -9,5 +9,6 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface RedstoneRequesterScreenAccess {
+    @SuppressWarnings("EmptyMethod")
     List<Integer> ccb$getAmounts();
 }

@@ -57,10 +57,11 @@ public final class ReactorKettleMixingRecipe extends ReactorKettleRecipe {
         return new RecipeHolder<>(holder.id(), converted);
     }
 
+    @SuppressWarnings("UnnecessaryDefault")
     private static @Nullable TemperatureCondition getSupportedTemperature(RecipeHolder<?> holder) {
         Recipe<?> recipe = holder.value();
         Class<?> recipeClass = recipe.getClass();
-        if ((recipeClass != MixingRecipe.class && recipeClass != ChilledMixingRecipe.class) || recipe.getType() != AllRecipeTypes.MIXING.getType() || AllRecipeTypes.shouldIgnoreInAutomation(holder)) {
+        if (recipeClass != MixingRecipe.class && recipeClass != ChilledMixingRecipe.class || recipe.getType() != AllRecipeTypes.MIXING.getType() || AllRecipeTypes.shouldIgnoreInAutomation(holder)) {
             return null;
         }
 

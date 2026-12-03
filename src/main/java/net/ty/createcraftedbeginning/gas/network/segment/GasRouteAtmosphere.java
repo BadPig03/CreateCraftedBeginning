@@ -232,17 +232,13 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         BlockPos terminalPos = terminal.pos();
         if (!exhaust) {
             GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
-            if (terminal.entity() instanceof AbstractAirtightPumpBlockEntity pump) {
-                pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
-            }
-            else if (terminal.entity() instanceof AirtightCheckValveBlockEntity valve) {
-                valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
-            }
-            else if (terminal.entity() instanceof SmartAirtightPipeBlockEntity pipe) {
-                pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
-            }
-            else if (terminal.entity() instanceof AirtightValveBlockEntity valve) {
-                GasIntakeAdvancement.award(valve.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
+            switch (terminal.entity()) {
+                case AbstractAirtightPumpBlockEntity pump -> pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
+                case AirtightCheckValveBlockEntity valve -> valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
+                case SmartAirtightPipeBlockEntity pipe -> pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
+                case AirtightValveBlockEntity valve -> GasIntakeAdvancement.award(valve.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
+                default -> {
+                }
             }
 
             terminal.transport().showMouthOutline(level, face, false, pressurePa, gas);

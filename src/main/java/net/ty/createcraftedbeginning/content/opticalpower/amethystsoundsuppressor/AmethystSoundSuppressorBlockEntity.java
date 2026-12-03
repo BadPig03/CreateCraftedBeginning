@@ -155,6 +155,7 @@ public final class AmethystSoundSuppressorBlockEntity extends SmartBlockEntity i
         return !clientStateRejected && controller.isIlluminated();
     }
 
+    @SuppressWarnings("SameReturnValue")
     short getWorkingRange() {
         return BASE_WORKING_RANGE;
     }

@@ -15,6 +15,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @Mixin(value = BasinFluidParticle.class, remap = false)
 public abstract class BasinFluidParticleMixin {
+    @SuppressWarnings("MethodMayBeStatic")
     @ModifyExpressionValue(method = "tick", at = @At(value = "CONSTANT", args = "floatValue=2000.0"))
     private float ccb$tick(float capacity, @Local BlockEntity basin) {
         return AirtightBasinBlockEntity.getFluidSurfaceCapacity(basin, capacity);

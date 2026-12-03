@@ -147,6 +147,7 @@ public class CCBPartialModels {
         }
     }
 
+    @SuppressWarnings("EmptyMethod")
     public static void register() {
     }
 

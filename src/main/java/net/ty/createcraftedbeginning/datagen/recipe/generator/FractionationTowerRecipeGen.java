@@ -17,6 +17,7 @@ import java.util.concurrent.CompletableFuture;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class FractionationTowerRecipeGen extends GasProcessingRecipeGen<FractionationTowerRecipeParams, FractionationTowerRecipe, Builder> {
+    @SuppressWarnings("SameParameterValue")
     protected FractionationTowerRecipeGen(PackOutput output, CompletableFuture<Provider> registries, String defaultNamespace) {
         super(output, registries, defaultNamespace);
     }

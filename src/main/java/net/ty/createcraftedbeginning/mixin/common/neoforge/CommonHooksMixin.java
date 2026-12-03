@@ -53,6 +53,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.Ph
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -102,12 +103,12 @@ public abstract class CommonHooksMixin {
         return AirtightFractionationTowerPlacement.ownsRestore(context, snapshot) || original.call(snapshot, flags);
     }
 
-    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 0, shift = At.Shift.AFTER))
+    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 0, shift = Shift.AFTER))
     private static void ccb$onPlaceItemIntoWorld$restoreEventCount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         AirtightFractionationTowerPlacement.useEventCount(context, true);
     }
 
-    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 1, shift = At.Shift.AFTER))
+    @Inject(method = "onPlaceItemIntoWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;setCount(I)V", ordinal = 1, shift = Shift.AFTER))
     private static void ccb$onPlaceItemIntoWorld$applyAcceptedCount(UseOnContext context, CallbackInfoReturnable<InteractionResult> cir) {
         AirtightFractionationTowerPlacement.useEventCount(context, false);
     }
