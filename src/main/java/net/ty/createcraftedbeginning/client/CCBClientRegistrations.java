@@ -16,6 +16,7 @@ import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.client.render.DualHalfShaftVisual;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.AirtightBootsScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateScreen;
@@ -207,6 +208,9 @@ public final class CCBClientRegistrations {
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_FORGING_PRESS.get()).factory(AirtightForgingPressVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_FORGING_PRESS_STRUCTURAL_SHAFT.get()).factory(AirtightForgingPressStructuralShaftVisual::new).skipVanillaRender(shaft -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_PUMP.get()).factory(SingleAxisRotatingVisual.ofZ(CCBPartialModels.AIRTIGHT_PUMP_COGS)).skipVanillaRender(pump -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.SHAFT_DRIVEN_AIRTIGHT_PUMP.get()).factory(DualHalfShaftVisual::new).skipVanillaRender(pump -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REGULATOR_PUMP.get()).factory(DualHalfShaftVisual::new).skipVanillaRender(pump -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_VALVE.get()).factory(DualHalfShaftVisual::new).skipVanillaRender(valve -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE.get()).factory(AirtightReactorKettleVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL_COG.get()).factory(AirtightReactorKettleStructuralCogVisual::new).skipVanillaRender(cog -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BREEZE_CHAMBER.get()).factory(BreezeChamberVisual::new).skipVanillaRender(chamber -> true).apply();
