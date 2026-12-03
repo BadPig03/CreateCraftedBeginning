@@ -55,33 +55,30 @@ public final class ResourceTransaction {
     }
 
     private static void rollback(List<CapturedParticipant> participants, int attemptedParticipants, @Nullable Throwable primaryFailure) {
-        Throwable rollbackFailure = null;
+        Throwable firstFailure = primaryFailure;
         for (int index = attemptedParticipants - 1; index >= 0; index--) {
             try {
                 participants.get(index).restore();
             }
             catch (RuntimeException | Error throwable) {
-                if (primaryFailure != null) {
-                    primaryFailure.addSuppressed(throwable);
+                if (firstFailure == null) {
+                    firstFailure = throwable;
                 }
-                else if (rollbackFailure == null) {
-                    rollbackFailure = throwable;
-                }
-                else {
-                    rollbackFailure.addSuppressed(throwable);
+                else if (throwable != firstFailure) {
+                    firstFailure.addSuppressed(throwable);
                 }
             }
         }
 
-        if (primaryFailure != null || rollbackFailure == null) {
+        if (primaryFailure != null || firstFailure == null) {
             return;
         }
 
-        if (rollbackFailure instanceof RuntimeException runtimeException) {
+        if (firstFailure instanceof RuntimeException runtimeException) {
             throw runtimeException;
         }
 
-        throw (Error) rollbackFailure;
+        throw (Error) firstFailure;
     }
 
     public ResourceTransaction require(BooleanSupplier requirement) {

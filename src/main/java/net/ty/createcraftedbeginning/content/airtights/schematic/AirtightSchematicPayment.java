@@ -160,7 +160,9 @@ final class AirtightSchematicPayment implements TransactionParticipant<Integer> 
                 }
             }
             catch (RuntimeException | Error inspectionFailure) {
-                failure.addSuppressed(inspectionFailure);
+                if (inspectionFailure != failure) {
+                    failure.addSuppressed(inspectionFailure);
+                }
             }
             throw failure;
         }

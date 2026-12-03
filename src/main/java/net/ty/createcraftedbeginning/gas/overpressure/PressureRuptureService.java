@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.config.CCBGas.PressureRupture;
+import net.ty.createcraftedbeginning.foundation.transaction.SettlementFailures;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
 
@@ -56,15 +57,16 @@ public final class PressureRuptureService {
 
     public static void finishMultiblockRupture(Level level, List<GasReleaseRequest> releases, Vec3 center, int blockCount) {
         boolean blastEnabled = CCBConfig.server().gas.pressureRupture.explosionStrength.getF() > 0;
-        try {
-            GasReleaseService.releaseAll(level, releases, blastEnabled);
+        if (!blastEnabled) {
+            GasReleaseService.releaseAll(level, releases, false);
+            return;
         }
-        finally {
-            if (blastEnabled) {
-                float strength = (float) (1 + MULTIBLOCK_STRENGTH_SCALE * (Math.cbrt(blockCount) - 1));
-                createMechanicalBlast(level, center, strength);
-            }
-        }
+
+        SettlementFailures failures = new SettlementFailures();
+        failures.run(() -> GasReleaseService.releaseAll(level, releases, true));
+        float strength = (float) (1 + MULTIBLOCK_STRENGTH_SCALE * (Math.cbrt(blockCount) - 1));
+        failures.run(() -> createMechanicalBlast(level, center, strength));
+        failures.throwIfPresent();
     }
 
     private static void createMechanicalBlast(Level level, Vec3 center, float strength) {

@@ -84,31 +84,17 @@ public final class GasReleaseService {
         long sourcePressurePa = context.sourcePressurePa().orElse(GasPressure.REFERENCE_PRESSURE_PA);
         boolean feedbackDue = state.recordFeedback(gameTime);
         GasReleaseHandler releaseHandler = GasReleaseHandlers.resolve(gas, sourcePressurePa);
-        boolean effectDue;
-        try {
-            effectDue = state.recordEffect(gas, sourcePressurePa, gas.getAmount(), gameTime, releaseHandler.getEffectInterval(gas), releaseHandler.getEffectCooldown(gas));
-            if (feedbackDue) {
-                applyFeedback(context, GasReleaseFeedback.of(context), true);
-            }
-
-            if (effectDue) {
-                releaseHandler.apply(context);
-            }
-        }
-        catch (RuntimeException | Error failure) {
-            try {
-                showContinuousOutline(releaseHandler, context, outline);
-            }
-            catch (RuntimeException | Error outlineFailure) {
-                if (outlineFailure != failure) {
-                    failure.addSuppressed(outlineFailure);
-                }
-            }
-
-            throw failure;
+        boolean effectDue = state.recordEffect(gas, sourcePressurePa, gas.getAmount(), gameTime, releaseHandler.getEffectInterval(gas), releaseHandler.getEffectCooldown(gas));
+        if (feedbackDue) {
+            applyFeedback(context, GasReleaseFeedback.of(context), true);
         }
 
-        showContinuousOutline(releaseHandler, context, outline);
+        if (effectDue) {
+            releaseHandler.apply(context);
+        }
+        if (outline != null && releaseHandler.shouldShowOutline()) {
+            outline.accept(context);
+        }
         return new GasReleaseResult(context, feedbackDue, effectDue);
     }
 
@@ -151,14 +137,6 @@ public final class GasReleaseService {
     private static GasReleaseContext createContext(Level level, GasReleaseRequest request, GasStack gas) {
         BlockPos effectPos = request.effectPos();
         return new GasReleaseContext(level, gas, request.sourcePos(), effectPos, request.direction(), request.cause(), request.mode(), request.sourcePressurePa(), AtmosphereStateResolver.resolve(level, effectPos).pressurePa());
-    }
-
-    private static void showContinuousOutline(GasReleaseHandler handler, GasReleaseContext context, @Nullable Consumer<GasReleaseContext> outline) {
-        if (outline == null || !handler.shouldShowOutline()) {
-            return;
-        }
-
-        outline.accept(context);
     }
 
     private static void applyFeedback(GasReleaseContext context, GasReleaseFeedback feedback, boolean continuous) {

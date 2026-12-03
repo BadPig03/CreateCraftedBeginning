@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import com.google.common.base.Throwables;
 import com.mojang.serialization.Codec;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import it.unimi.dsi.fastutil.objects.ObjectSet;
@@ -77,6 +78,7 @@ final class SableChunkStabilizerAccess {
             LOADER_TYPE = lookup.findStatic(ticketType, "create", MethodType.methodType(ticketType, ResourceLocation.class, Codec.class)).invoke(CCBAPI.asResource("chunk_stabilizer"), BlockPos.CODEC);
         }
         catch (Throwable exception) {
+            Throwables.throwIfInstanceOf(exception, Error.class);
             throw new IllegalStateException("Failed to bind Sable Chunk Stabilizer tickets.", exception);
         }
     }
@@ -84,6 +86,7 @@ final class SableChunkStabilizerAccess {
     private SableChunkStabilizerAccess() {
     }
 
+    @SuppressWarnings("EmptyMethod")
     static void initialize() {
     }
 
@@ -160,6 +163,7 @@ final class SableChunkStabilizerAccess {
             return method.invokeWithArguments(arguments);
         }
         catch (Throwable exception) {
+            Throwables.throwIfInstanceOf(exception, Error.class);
             throw new IllegalStateException("Failed to invoke Sable loader API " + method + '.', exception);
         }
     }

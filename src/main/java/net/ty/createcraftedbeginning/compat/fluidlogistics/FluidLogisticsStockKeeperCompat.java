@@ -27,39 +27,43 @@ public final class FluidLogisticsStockKeeperCompat {
     }
 
     public static ItemStack createFluidKey(FluidStack fluid) {
-        if (fluid.isEmpty() || CREATE_FLUID_KEY == null) {
+        if (fluid.isEmpty()) {
             return ItemStack.EMPTY;
         }
 
-        try {
-            Object fluidKeyResult = CREATE_FLUID_KEY.invoke(null, fluid);
-            if (!(fluidKeyResult instanceof ItemStack fluidKey) || fluidKey.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-
-            return fluidKey.copyWithCount(1);
-        }
-        catch (IllegalAccessException | InvocationTargetException exception) {
-            CCBAPI.LOGGER.warn("Failed to create a CreateFluidLogistic stock-keeper fluid key.", exception);
+        Object result = invoke(CREATE_FLUID_KEY, "Failed to create a CreateFluidLogistic stock-keeper fluid key.", fluid);
+        if (!(result instanceof ItemStack fluidKey) || fluidKey.isEmpty()) {
             return ItemStack.EMPTY;
         }
+
+        return fluidKey.copyWithCount(1);
     }
 
     public static int getFluidPerPackage(int fallback) {
-        if (GET_FLUID_PER_PACKAGE == null) {
+        Object result = invoke(GET_FLUID_PER_PACKAGE, "Failed to query CreateFluidLogistic fluid package capacity.");
+        if (!(result instanceof Number number)) {
             return Math.max(1, fallback);
         }
 
+        return Math.max(1, number.intValue());
+    }
+
+    private static @Nullable Object invoke(@Nullable Method method, String failureMessage, Object... arguments) {
+        if (method == null) {
+            return null;
+        }
+
         try {
-            Object capacityResult = GET_FLUID_PER_PACKAGE.invoke(null);
-            if (capacityResult instanceof Number number) {
-                return Math.max(1, number.intValue());
-            }
+            return method.invoke(null, arguments);
         }
         catch (IllegalAccessException | InvocationTargetException exception) {
-            CCBAPI.LOGGER.warn("Failed to query CreateFluidLogistic fluid package capacity.", exception);
+            if (exception instanceof InvocationTargetException target && target.getCause() instanceof Error error) {
+                throw error;
+            }
+
+            CCBAPI.LOGGER.warn(failureMessage, exception);
+            return null;
         }
-        return Math.max(1, fallback);
     }
 
     private static @Nullable Class<?> findResourceTypesClass() {

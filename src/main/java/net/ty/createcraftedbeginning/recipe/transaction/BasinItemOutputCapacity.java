@@ -4,6 +4,7 @@ import com.simibubi.create.content.processing.basin.BasinInventory;
 import com.simibubi.create.foundation.item.SmartInventory;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.neoforged.neoforge.items.ItemStackHandler;
 
@@ -32,24 +33,40 @@ public final class BasinItemOutputCapacity {
                 continue;
             }
 
-            int target = -1;
-            for (int i = 0; i < slots; i++) {
-                ItemStack stored = simulated.getStackInSlot(i);
-                if (ItemStack.isSameItemSameComponents(stored, item)) {
-                    target = i;
-                    break;
-                }
-
-                if (target >= 0 || !stored.isEmpty()) {
-                    continue;
-                }
-
-                target = i;
-            }
+            int target = findNormalOutputSlot(simulated, item);
             if (target < 0 || !simulated.insertItem(target, item.copy(), false).isEmpty()) {
                 return false;
             }
         }
         return true;
+    }
+
+    public static int findNormalOutputSlot(IItemHandler inventory, ItemStack item) {
+        int firstEmpty = -1;
+        int matching = -1;
+        int slots = inventory.getSlots();
+        for (int slot = 0; slot < slots; slot++) {
+            ItemStack stored = inventory.getStackInSlot(slot);
+            if (stored.isEmpty()) {
+                if (firstEmpty < 0) {
+                    firstEmpty = slot;
+                }
+
+                continue;
+            }
+            if (!ItemStack.isSameItemSameComponents(stored, item)) {
+                continue;
+            }
+            if (matching >= 0) {
+                return -1;
+            }
+
+            matching = slot;
+        }
+        if (matching >= 0) {
+            return matching;
+        }
+
+        return firstEmpty;
     }
 }

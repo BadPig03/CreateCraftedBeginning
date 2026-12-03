@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.mixin;
 
+import com.mojang.logging.LogUtils;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import org.jetbrains.annotations.Nullable;
 import org.objectweb.asm.ClassReader;
@@ -10,6 +11,7 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URL;
 import java.util.List;
 import java.util.Set;
 
@@ -37,19 +39,24 @@ public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
             return false;
         }
 
-        String resourceName = className.replace('.', '/') + ".class";
-        try (InputStream inputStream = classLoader.getResourceAsStream(resourceName)) {
-            if (inputStream == null) {
+        ClassNode classNode;
+        try {
+            URL resource = classLoader.getResource(className.replace('.', '/') + ".class");
+            if (resource == null) {
                 return false;
             }
 
-            ClassNode classNode = new ClassNode();
-            new ClassReader(inputStream).accept(classNode, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
-            return classNode.fields.stream().anyMatch(field -> field.name.equals(fieldName) && field.desc.equals(descriptor));
+            try (InputStream inputStream = resource.openStream()) {
+                classNode = new ClassNode();
+                new ClassReader(inputStream).accept(classNode, ClassReader.SKIP_CODE | ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
+            }
         }
         catch (IOException | RuntimeException exception) {
+            LogUtils.getLogger().warn("Failed to inspect field '{}' in '{}'; disabling basin transaction access.", fieldName, className, exception);
             return false;
         }
+
+        return classNode.fields.stream().anyMatch(field -> field.name.equals(fieldName) && field.desc.equals(descriptor));
     }
 
     @Override

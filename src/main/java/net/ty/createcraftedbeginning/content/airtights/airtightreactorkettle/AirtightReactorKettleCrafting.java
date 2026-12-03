@@ -2,8 +2,8 @@ package net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle;
 
 import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
 import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
-import com.simibubi.create.foundation.item.SmartInventory;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.world.item.ItemStack;
@@ -15,7 +15,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
@@ -23,6 +22,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleBlockEntity.CraftPlan;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
+import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour.InternalGasHandler;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import net.ty.createcraftedbeginning.gas.storage.handler.CombinedGasStorageHandler;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleCraftPreparation;
@@ -33,15 +33,19 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.function.ToIntFunction;
+import java.util.function.ToLongFunction;
 
 @Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightReactorKettleCrafting {
     private final AirtightReactorKettleBlockEntity kettle;
+    private final AirtightReactorKettleInventory outputInventory;
 
-    AirtightReactorKettleCrafting(AirtightReactorKettleBlockEntity kettle) {
+    AirtightReactorKettleCrafting(AirtightReactorKettleBlockEntity kettle, AirtightReactorKettleInventory outputInventory) {
         this.kettle = kettle;
+        this.outputInventory = outputInventory;
     }
 
     @Internal
@@ -54,9 +58,9 @@ public final class AirtightReactorKettleCrafting {
         return AirtightReactorKettleMixingPlanner.planCraftingRecipe(kettle, recipe).map(kettle::commitCraft).orElse(false);
     }
 
-    private static boolean insertFluidOutputs(IFluidHandler outputHandler, List<FluidStack> outputFluids) {
+    private static boolean insertFluidOutputs(List<FluidStack> outputFluids, ToIntFunction<FluidStack> fill) {
         for (FluidStack outputFluid : outputFluids) {
-            if (outputFluid.isEmpty() || outputHandler.fill(outputFluid.copy(), FluidAction.EXECUTE) == outputFluid.getAmount()) {
+            if (outputFluid.isEmpty() || fill.applyAsInt(outputFluid.copy()) == outputFluid.getAmount()) {
                 continue;
             }
 
@@ -66,9 +70,9 @@ public final class AirtightReactorKettleCrafting {
         return true;
     }
 
-    private static boolean insertGasOutputs(GasHandler outputHandler, List<GasStack> outputGases) {
+    private static boolean insertGasOutputs(List<GasStack> outputGases, ToLongFunction<GasStack> fill) {
         for (GasStack outputGas : outputGases) {
-            if (outputGas.isEmpty() || outputHandler.fill(outputGas.copy(), GasAction.EXECUTE) == outputGas.getAmount()) {
+            if (outputGas.isEmpty() || fill.applyAsLong(outputGas.copy()) == outputGas.getAmount()) {
                 continue;
             }
 
@@ -120,18 +124,6 @@ public final class AirtightReactorKettleCrafting {
         return true;
     }
 
-    private static boolean insertItemOutputs(IItemHandler outputHandler, List<ItemStack> outputItems) {
-        for (ItemStack outputItem : outputItems) {
-            if (outputItem.isEmpty() || ItemHandlerHelper.insertItemStacked(outputHandler, outputItem.copy(), false).isEmpty()) {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
-    }
-
     private static boolean canAcceptFluidOutputs(IFluidHandler outputHandler, List<FluidStack> outputFluids) {
         int outputTankCount = outputHandler.getTanks();
         FluidTank[] simulatedTanks = new FluidTank[outputTankCount];
@@ -141,7 +133,7 @@ public final class AirtightReactorKettleCrafting {
             simulatedTanks[tank] = simulatedTank;
         }
         IFluidHandler simulatedHandler = new CombinedTankWrapper(simulatedTanks).enforceVariety();
-        return insertFluidOutputs(simulatedHandler, outputFluids);
+        return insertFluidOutputs(outputFluids, fluid -> simulatedHandler.fill(fluid, FluidAction.EXECUTE));
     }
 
     private static boolean canAcceptGasOutputs(GasStorageHandler outputHandler, List<GasStack> outputGases) {
@@ -158,7 +150,7 @@ public final class AirtightReactorKettleCrafting {
         }
         CombinedGasStorageHandler simulatedHandler = new CombinedGasStorageHandler(simulatedTanks);
         simulatedHandler.enforceVariety();
-        return insertGasOutputs(simulatedHandler, outputGases);
+        return insertGasOutputs(outputGases, gas -> simulatedHandler.fill(gas, GasAction.EXECUTE));
     }
 
     CraftPlan createCraftPlan(int[] itemAmounts, int[] fluidAmounts, GasConsumptionPlan gasPlan, List<ItemStack> outputItems, List<FluidStack> outputFluids, List<GasStack> outputGases) {
@@ -214,7 +206,7 @@ public final class AirtightReactorKettleCrafting {
         IFluidHandler outputFluidHandler = kettle.getOutputFluidTank().getCapability();
         GasStorageHandler outputGasHandler = kettle.getOutputGasTank().getCapability();
         boolean hasItemOutputs = outputItems.stream().anyMatch(outputItem -> !outputItem.isEmpty());
-        if (hasItemOutputs && !canAcceptItemOutputs(outputItems)) {
+        if (hasItemOutputs && !outputInventory.canAcceptOutputs(outputItems)) {
             return false;
         }
 
@@ -228,27 +220,16 @@ public final class AirtightReactorKettleCrafting {
     }
 
     private ItemTransactionSnapshot snapshotItemInventories() {
-        return new ItemTransactionSnapshot(MachineResourceSnapshots.copyItems(kettle.getInputInventory()), MachineResourceSnapshots.copyItems(kettle.getOutputInventory()));
+        return new ItemTransactionSnapshot(MachineResourceSnapshots.copyItems(kettle.getInputInventory()), MachineResourceSnapshots.copyItems(outputInventory));
     }
 
     private void restoreItemInventories(ItemTransactionSnapshot snapshot) {
         MachineResourceSnapshots.restoreItems(kettle.getInputInventory(), snapshot.inputItems());
-        MachineResourceSnapshots.restoreItems(kettle.getOutputInventory(), snapshot.outputItems());
+        MachineResourceSnapshots.restoreItems(outputInventory, snapshot.outputItems());
     }
 
     private boolean executeItemPlan(CraftPlan plan) {
-        if (!consumeItems(kettle.getAvailableItems(), plan.expectedItems(), plan.itemAmounts())) {
-            return false;
-        }
-
-        SmartInventory output = kettle.getOutputInventory();
-        output.allowInsertion();
-        try {
-            return insertItemOutputs(output, plan.outputItems());
-        }
-        finally {
-            output.forbidInsertion();
-        }
+        return consumeItems(kettle.getAvailableItems(), plan.expectedItems(), plan.itemAmounts()) && outputInventory.insertOutputs(plan.outputItems());
     }
 
     private boolean executeFluidPlan(CraftPlan plan) {
@@ -256,14 +237,8 @@ public final class AirtightReactorKettleCrafting {
             return false;
         }
 
-        SmartFluidTankBehaviour output = kettle.getOutputFluidTank();
-        output.allowInsertion();
-        try {
-            return insertFluidOutputs(output.getCapability(), plan.outputFluids());
-        }
-        finally {
-            output.forbidInsertion();
-        }
+        InternalFluidHandler output = (InternalFluidHandler) kettle.getOutputFluidTank().getCapability();
+        return insertFluidOutputs(plan.outputFluids(), fluid -> output.forceFill(fluid, FluidAction.EXECUTE));
     }
 
     private boolean executeGasPlan(CraftPlan plan) {
@@ -271,33 +246,8 @@ public final class AirtightReactorKettleCrafting {
             return false;
         }
 
-        SmartGasTankBehaviour output = kettle.getOutputGasTank();
-        output.allowInsertion();
-        try {
-            return insertGasOutputs(output.getCapability(), plan.outputGases());
-        }
-        finally {
-            output.forbidInsertion();
-        }
-    }
-
-    private boolean canAcceptItemOutputs(List<ItemStack> outputItems) {
-        IItemHandler output = kettle.getOutputInventory();
-        int outputSlotCount = output.getSlots();
-        IItemHandlerModifiable simulatedInventory = AirtightReactorKettleInventory.createSimulation(outputSlotCount);
-        for (int slot = 0; slot < outputSlotCount; slot++) {
-            simulatedInventory.setStackInSlot(slot, output.getStackInSlot(slot).copy());
-        }
-
-        for (ItemStack outputItem : outputItems) {
-            if (outputItem.isEmpty() || ItemHandlerHelper.insertItemStacked(simulatedInventory, outputItem.copy(), false).isEmpty()) {
-                continue;
-            }
-
-            return false;
-        }
-
-        return true;
+        InternalGasHandler output = kettle.getOutputGasTank().getInternalGasHandler();
+        return insertGasOutputs(plan.outputGases(), gas -> output.forceFill(gas, GasAction.EXECUTE));
     }
 
     private record ItemTransactionSnapshot(List<ItemStack> inputItems, List<ItemStack> outputItems) {}

@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.gas.mounted;
 
 import com.google.common.collect.ImmutableMap;
-import com.mojang.datafixers.util.Pair;
 import com.simibubi.create.api.contraption.storage.SyncedMountedStorage;
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import com.simibubi.create.content.contraptions.Contraption;
@@ -19,12 +18,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 
@@ -60,23 +61,23 @@ public final class MountedGasStorageState {
     }
 
     public void handleSync(MountedGasStorageSyncPacket packet, AbstractContraptionEntity entity) {
-        Map<BlockPos, MountedGasStorage> gases = new HashMap<>(getStorage().storages);
-        Map<SyncedMountedStorage, BlockPos> syncedStorages = new IdentityHashMap<>();
-        try {
-            packet.gases().forEach((pos, storage) -> {
-                SyncedMountedStorage synced = (SyncedMountedStorage) storage;
-                gases.put(pos, storage);
-                syncedStorages.put(synced, pos);
-            });
-            replaceStorages(gases);
-        }
-        catch (Throwable failure) {
-            CCBAPI.LOGGER.error("Failed to synchronize mounted gas storage.", failure);
-            return;
+        Map<BlockPos, MountedGasStorage> updated = new HashMap<>(getStorage().storages);
+        Map<SyncedMountedStorage, BlockPos> callbacks = new IdentityHashMap<>();
+        for (Entry<BlockPos, MountedGasStorage> entry : packet.gases().entrySet()) {
+            BlockPos pos = entry.getKey();
+            MountedGasStorage storage = entry.getValue();
+            if (!(storage instanceof SyncedMountedStorage synced)) {
+                CCBAPI.LOGGER.warn("Rejected mounted gas storage sync for contraption {}: storage at {} does not support synchronization.", packet.contraptionId(), pos);
+                return;
+            }
+
+            updated.put(pos, storage);
+            callbacks.put(synced, pos);
         }
 
+        replaceStorages(updated);
         Contraption contraption = entity.getContraption();
-        syncedStorages.forEach((storage, pos) -> storage.afterSync(contraption, pos));
+        callbacks.forEach((storage, pos) -> storage.afterSync(contraption, pos));
     }
 
     public void initialize() {
@@ -220,20 +221,31 @@ public final class MountedGasStorageState {
     }
 
     public void read(CompoundTag nbt) {
-        try {
-            if (!nbt.contains(COMPOUND_KEY_GASES)) {
-                return;
+        ListTag entries = nbt.getList(COMPOUND_KEY_GASES, Tag.TAG_COMPOUND);
+        for (int i = 0; i < entries.size(); i++) {
+            CompoundTag entry = entries.getCompound(i);
+            BlockPos pos = readStoragePos(entry);
+            if (pos == null) {
+                CCBAPI.LOGGER.error("Skipping mounted gas storage at gases[{}]: missing or invalid 'pos'.", i);
+                continue;
             }
 
-            NBTHelper.iterateCompoundList(nbt.getList(COMPOUND_KEY_GASES, Tag.TAG_COMPOUND), tag -> {
-                BlockPos pos = NBTHelper.readBlockPos(tag, COMPOUND_KEY_POS);
-                CompoundTag data = tag.getCompound(COMPOUND_KEY_STORAGE);
-                MountedGasStorage.CODEC.decode(NbtOps.INSTANCE, data).resultOrPartial(err -> CCBAPI.LOGGER.error("Failed to deserialize mounted gas storage: {}", err)).map(Pair::getFirst).ifPresent(storage -> addStorage(storage, pos));
-            });
+            MountedGasStorage.CODEC.parse(NbtOps.INSTANCE, entry.getCompound(COMPOUND_KEY_STORAGE))
+                    .resultOrPartial(err -> CCBAPI.LOGGER.error("Failed to deserialize mounted gas storage at {}: {}", pos, err))
+                    .ifPresent(storage -> addStorage(storage, pos));
         }
-        catch (Throwable failure) {
-            CCBAPI.LOGGER.error("Failed to deserialize mounted gas storage.", failure);
+    }
+
+    private static @Nullable BlockPos readStoragePos(CompoundTag entry) {
+        if (entry.get(COMPOUND_KEY_POS) instanceof CompoundTag legacy) {
+            if (!legacy.contains(COMPOUND_KEY_X, Tag.TAG_ANY_NUMERIC) || !legacy.contains(COMPOUND_KEY_Y, Tag.TAG_ANY_NUMERIC) || !legacy.contains(COMPOUND_KEY_Z, Tag.TAG_ANY_NUMERIC)) {
+                return null;
+            }
+
+            return new BlockPos(legacy.getInt(COMPOUND_KEY_X), legacy.getInt(COMPOUND_KEY_Y), legacy.getInt(COMPOUND_KEY_Z));
         }
+
+        return NbtUtils.readBlockPos(entry, COMPOUND_KEY_POS).orElse(null);
     }
 
     public void afterSync(Contraption contraption) {

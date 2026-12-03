@@ -20,7 +20,6 @@
     "common.accessor.PotionMixingRecipesAccessor",
     "common.accessor.SchematicPrinterAccessor",
     "common.accessor.ServerGamePacketListenerImplAccessor",
-    "common.accessor.SmartInventoryAccessor",
     "common.accessor.SmithingTransformRecipeAccessor",
     "common.accessor.SmithingTrimRecipeAccessor",
     "common.accessor.ZombieAccessor",

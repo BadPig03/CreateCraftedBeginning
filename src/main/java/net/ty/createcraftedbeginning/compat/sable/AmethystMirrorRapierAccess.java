@@ -5,6 +5,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -58,7 +59,7 @@ public final class AmethystMirrorRapierAccess {
             WAKE.invoke(pipeline, body);
         }
         catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to refresh physical mirror bounds.", exception);
+            throw invocationFailure("Failed to refresh physical mirror bounds.", exception);
         }
     }
 
@@ -87,11 +88,19 @@ public final class AmethystMirrorRapierAccess {
             return handle;
         }
         catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to upload a mirror collider to Rapier.", exception);
+            throw invocationFailure("Failed to upload a mirror collider to Rapier.", exception);
         }
     }
 
     static synchronized void release(BlockState material, int handle) {
         AVAILABLE.computeIfAbsent(material, ignored -> new ArrayDeque<>()).addLast(handle);
+    }
+
+    private static IllegalStateException invocationFailure(String message, ReflectiveOperationException exception) {
+        if (exception instanceof InvocationTargetException target && target.getCause() instanceof Error error) {
+            throw error;
+        }
+
+        return new IllegalStateException(message, exception);
     }
 }

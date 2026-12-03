@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import com.google.common.base.Throwables;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -62,6 +63,7 @@ final class SableRenderBounds {
             return new AABB(bounds.minX(), bounds.minY(), bounds.minZ(), bounds.maxX() + 1.0, bounds.maxY() + 1.0, bounds.maxZ() + 1.0);
         }
         catch (Throwable failure) {
+            Throwables.throwIfInstanceOf(failure, Error.class);
             throw new IllegalStateException("Failed to read Sable optical local bounds.", failure);
         }
     }
@@ -119,6 +121,7 @@ final class SableRenderBounds {
             return List.copyOf(result);
         }
         catch (Throwable failure) {
+            Throwables.throwIfInstanceOf(failure, Error.class);
             throw new IllegalStateException("Failed to query Sable optical render bounds.", failure);
         }
     }

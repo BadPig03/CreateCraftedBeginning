@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import com.google.common.base.Throwables;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
@@ -187,6 +188,7 @@ public final class SableSubLevelCompat implements Service {
             return level.players().stream().filter(player -> tracked.contains(player.getUUID())).toList();
         }
         catch (Throwable failure) {
+            Throwables.throwIfInstanceOf(failure, Error.class);
             throw new IllegalStateException("Failed to read Sable tracking players.", failure);
         }
     }

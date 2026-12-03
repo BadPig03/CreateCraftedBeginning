@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.DissipationRecipe;
 import net.ty.createcraftedbeginning.recipe.EnergizationRecipe;
+import net.ty.createcraftedbeginning.recipe.gas.GasAwareRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 import net.ty.createcraftedbeginning.recipe.gas.ingredient.DataComponentGasIngredient;
 import net.ty.createcraftedbeginning.recipe.gas.ingredient.GasIngredient;
@@ -24,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Supplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -102,13 +104,7 @@ public final class BreezeChamberRecipeIndex {
                     continue;
                 }
 
-                ResourceLocation recipeId = holder.id();
-                try {
-                    addRecipe(energization, recipeId.toString(), recipe.getGasRequirements().getFirst(), recipe.getGasResult());
-                }
-                catch (RuntimeException exception) {
-                    CCBAPI.LOGGER.error("Failed to index breeze chamber energization recipe '{}'.", recipeId, exception);
-                }
+                energization.addRecipe(CCBRecipeTypes.ENERGIZATION, holder.id(), recipe, recipe::getGasResult);
             }
 
             ConversionLookup dissipation = new ConversionLookup();
@@ -117,27 +113,12 @@ public final class BreezeChamberRecipeIndex {
                     continue;
                 }
 
-                ResourceLocation recipeId = holder.id();
-                try {
-                    addRecipe(dissipation, recipeId.toString(), recipe.getGasRequirements().getFirst(), recipe.getGasResult());
-                }
-                catch (RuntimeException exception) {
-                    CCBAPI.LOGGER.error("Failed to index breeze chamber dissipation recipe '{}'.", recipeId, exception);
-                }
+                dissipation.addRecipe(CCBRecipeTypes.DISSIPATION, holder.id(), recipe, recipe::getGasResult);
             }
 
             energization.freeze();
             dissipation.freeze();
             return new Index(energization, dissipation);
-        }
-
-        private static void addRecipe(ConversionLookup lookup, String recipeId, GasRecipeRequirement input, GasStack output) {
-            if (output.isEmpty()) {
-                CCBAPI.LOGGER.warn("Ignoring breeze chamber recipe '{}': gas output is empty.", recipeId);
-                return;
-            }
-
-            lookup.add(recipeId, new GasConversion(input, output));
         }
 
         private List<GasConversion> findEnergizationCandidates(GasStack input) {
@@ -163,24 +144,38 @@ public final class BreezeChamberRecipeIndex {
             }
         }
 
-        private void add(String recipeId, GasConversion conversion) {
-            IndexedConversion indexedConversion = new IndexedConversion(recipeId, conversion);
+        private void addRecipe(CCBRecipeTypes recipeType, ResourceLocation recipeId, GasAwareRecipe recipe, Supplier<GasStack> gasResult) {
             Set<Gas> indexedGases = Collections.newSetFromMap(new IdentityHashMap<>());
-            GasRecipeRequirement input = conversion.input();
-            for (GasStack candidateStack : input.getGases()) {
-                if (candidateStack.isEmpty()) {
-                    continue;
+            GasConversion conversion;
+            boolean needsFallback;
+            try {
+                GasRecipeRequirement input = recipe.getGasRequirements().getFirst();
+                GasStack output = gasResult.get();
+                if (output.isEmpty()) {
+                    CCBAPI.LOGGER.warn("Ignoring breeze chamber recipe '{}': gas output is empty.", recipeId);
+                    return;
                 }
 
-                Gas candidateGas = candidateStack.getGasType();
-                if (!indexedGases.add(candidateGas)) {
-                    continue;
-                }
+                conversion = new GasConversion(input, output);
+                for (GasStack candidateStack : input.getGases()) {
+                    if (candidateStack.isEmpty()) {
+                        continue;
+                    }
 
-                byGas.computeIfAbsent(candidateGas, ignored -> new ArrayList<>()).add(indexedConversion);
+                    indexedGases.add(candidateStack.getGasType());
+                }
+                needsFallback = indexedGases.isEmpty() || !input.ingredient().isSimple();
+            }
+            catch (RuntimeException exception) {
+                CCBAPI.LOGGER.error("Failed to index breeze chamber {} recipe '{}'.", recipeType.getId().getPath(), recipeId, exception);
+                return;
             }
 
-            if (!indexedGases.isEmpty() && input.ingredient().isSimple()) {
+            IndexedConversion indexedConversion = new IndexedConversion(recipeId.toString(), conversion);
+            for (Gas gas : indexedGases) {
+                byGas.computeIfAbsent(gas, ignored -> new ArrayList<>()).add(indexedConversion);
+            }
+            if (!needsFallback) {
                 return;
             }
 

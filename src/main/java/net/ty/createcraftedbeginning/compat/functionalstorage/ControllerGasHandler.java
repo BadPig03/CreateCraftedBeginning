@@ -16,6 +16,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.compat.functionalstorage.access.GasControllerAccess;
+import net.ty.createcraftedbeginning.foundation.transaction.SettlementFailures;
 import net.ty.createcraftedbeginning.gas.storage.GasTankState;
 import net.ty.createcraftedbeginning.gas.storage.NetworkStorageSlots;
 import net.ty.createcraftedbeginning.gas.storage.handler.CombinedGasStorageHandler;
@@ -25,6 +26,7 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -70,30 +72,14 @@ public final class ControllerGasHandler implements NetworkStorageSlots {
         return compartment.fill(gasStack, GasAction.EXECUTE);
     }
 
-    private static List<GasTankState[]> snapshotStates(List<GasDrawerHandler> drawers) {
-        List<GasTankState[]> snapshots = new ArrayList<>(drawers.size());
-        for (GasDrawerHandler drawer : drawers) {
-            snapshots.add(drawer.snapshotStates());
-        }
-        return snapshots;
-    }
-
-    private static void restoreStates(List<GasDrawerHandler> drawers, List<GasTankState[]> snapshots) {
-        if (drawers.size() != snapshots.size()) {
-            throw new IllegalArgumentException("Gas drawer snapshot count mismatch: expected " + drawers.size() + ", got " + snapshots.size() + '.');
-        }
-
+    private static void restoreStates(List<GasDrawerHandler> drawers, List<GasTankState[]> snapshots, SettlementFailures failures) {
         for (int drawerIndex = 0; drawerIndex < drawers.size(); drawerIndex++) {
             drawers.get(drawerIndex).validateStates(snapshots.get(drawerIndex));
         }
         for (int drawerIndex = 0; drawerIndex < drawers.size(); drawerIndex++) {
-            drawers.get(drawerIndex).restoreStates(snapshots.get(drawerIndex));
-        }
-    }
-
-    private static void endTransactions(List<GasDrawerHandler> drawers, int begunTransactions, boolean commit) {
-        for (int drawerIndex = 0; drawerIndex < begunTransactions; drawerIndex++) {
-            drawers.get(drawerIndex).endTransaction(commit);
+            GasDrawerHandler drawer = drawers.get(drawerIndex);
+            GasTankState[] snapshot = snapshots.get(drawerIndex);
+            failures.run(() -> drawer.restoreStates(snapshot));
         }
     }
 
@@ -143,80 +129,12 @@ public final class ControllerGasHandler implements NetworkStorageSlots {
 
     @Override
     public AtomicFillResult tryFillAtomically(List<GasStack> resources, GasAction action) {
-        if (!GasDrawerHandler.hasResources(resources)) {
-            return AtomicFillResult.SUCCESS;
-        }
-
-        List<GasDrawerHandler> drawers = new ArrayList<>(handlers.size());
-        if (!collectDrawers(drawers)) {
-            return AtomicFillResult.UNSUPPORTED;
-        }
-
-        if (drawers.isEmpty()) {
-            return AtomicFillResult.REJECTED;
-        }
-
-        List<GasTankState[]> snapshots = snapshotStates(drawers);
-        boolean shouldCommit = false;
-        int transactionCount = 0;
-        try {
-            for (GasDrawerHandler drawer : drawers) {
-                drawer.beginTransaction();
-                transactionCount++;
-            }
-            boolean filledAllResources = fillAll(resources);
-            shouldCommit = filledAllResources && action.execute();
-            if (!filledAllResources) {
-                return AtomicFillResult.REJECTED;
-            }
-
-            return AtomicFillResult.SUCCESS;
-        }
-        finally {
-            if (!shouldCommit) {
-                restoreStates(drawers, snapshots);
-            }
-            endTransactions(drawers, transactionCount, shouldCommit);
-        }
+        return fillAtomically(resources, action, () -> fillAll(resources));
     }
 
     @Override
     public AtomicFillResult tryFillAtomicallyFromPressure(List<GasStack> resources, long sourcePressurePa, GasAction action) {
-        if (!GasDrawerHandler.hasResources(resources)) {
-            return AtomicFillResult.SUCCESS;
-        }
-
-        List<GasDrawerHandler> drawers = new ArrayList<>(handlers.size());
-        if (!collectDrawers(drawers)) {
-            return AtomicFillResult.UNSUPPORTED;
-        }
-
-        if (drawers.isEmpty()) {
-            return AtomicFillResult.REJECTED;
-        }
-
-        List<GasTankState[]> snapshots = snapshotStates(drawers);
-        boolean shouldCommit = false;
-        int transactionCount = 0;
-        try {
-            for (GasDrawerHandler drawer : drawers) {
-                drawer.beginTransaction();
-                transactionCount++;
-            }
-            boolean filledAllResources = GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa);
-            shouldCommit = filledAllResources && action.execute();
-            if (filledAllResources) {
-                return AtomicFillResult.SUCCESS;
-            }
-
-            return AtomicFillResult.REJECTED;
-        }
-        finally {
-            if (!shouldCommit) {
-                restoreStates(drawers, snapshots);
-            }
-            endTransactions(drawers, transactionCount, shouldCommit);
-        }
+        return fillAtomically(resources, action, () -> GasPressureFillService.fillAllFromFixedPressure(this, resources, sourcePressurePa));
     }
 
     @Override
@@ -265,6 +183,49 @@ public final class ControllerGasHandler implements NetworkStorageSlots {
         }
 
         networkSlots = List.copyOf(slots);
+    }
+
+    private AtomicFillResult fillAtomically(List<GasStack> resources, GasAction action, BooleanSupplier fill) {
+        if (!GasDrawerHandler.hasResources(resources)) {
+            return AtomicFillResult.SUCCESS;
+        }
+
+        List<GasDrawerHandler> drawers = new ArrayList<>(handlers.size());
+        if (!collectDrawers(drawers)) {
+            return AtomicFillResult.UNSUPPORTED;
+        }
+
+        if (drawers.isEmpty()) {
+            return AtomicFillResult.REJECTED;
+        }
+
+        SettlementFailures failures = new SettlementFailures();
+        boolean execute = action.execute();
+        List<GasTankState[]> openedSnapshots = new ArrayList<>(drawers.size());
+        boolean filled = failures.attempt(() -> {
+            for (GasDrawerHandler drawer : drawers) {
+                GasTankState[] snapshot = drawer.snapshotStates();
+                drawer.beginTransaction();
+                openedSnapshots.add(snapshot);
+            }
+            return fill.getAsBoolean();
+        });
+
+        boolean commit = filled && execute;
+        if (!commit && openedSnapshots.size() == drawers.size()) {
+            failures.run(() -> restoreStates(drawers, openedSnapshots, failures));
+        }
+
+        for (int index = 0; index < openedSnapshots.size(); index++) {
+            GasDrawerHandler drawer = drawers.get(index);
+            failures.run(() -> drawer.endTransaction(commit));
+        }
+        failures.throwIfPresent();
+        if (!filled) {
+            return AtomicFillResult.REJECTED;
+        }
+
+        return AtomicFillResult.SUCCESS;
     }
 
     private long fillExisting(GasStack resource, GasAction action) {

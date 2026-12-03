@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import com.google.common.base.Throwables;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
@@ -74,6 +75,7 @@ public final class SableRenderRaycast {
             }
         }
         catch (Throwable exception) {
+            Throwables.throwIfInstanceOf(exception, Error.class);
             throw new IllegalStateException("Failed to trace a laser using the Sable render pose.", exception);
         }
     }

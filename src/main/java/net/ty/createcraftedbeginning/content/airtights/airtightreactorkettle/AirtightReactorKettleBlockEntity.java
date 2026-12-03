@@ -85,7 +85,7 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
     private final AirtightReactorKettleCrafting crafting;
     private final AirtightReactorKettleSerialization serialization;
     private final AirtightReactorKettleInventory inputInventory;
-    private final SmartInventory outputInventory;
+    private final AirtightReactorKettleInventory outputInventory;
     private final Couple<SmartInventory> inventories;
     private final IItemHandlerModifiable recipeItemCapability;
     private final IItemHandler itemPortCapability;
@@ -111,15 +111,15 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
 
         inputInventory = new AirtightReactorKettleInventory(MAX_ITEM_SLOT, this);
         inputInventory.whenContentsChanged(ignored -> notifyContentsChanged());
-        outputInventory = new AirtightReactorKettleInventory(MAX_ITEM_SLOT, this).forbidInsertion();
-        outputInventory.whenContentsChanged(ignored -> notifyContentsChanged());
+        outputInventory = new AirtightReactorKettleInventory(MAX_ITEM_SLOT, this);
+        outputInventory.forbidInsertion().whenContentsChanged(ignored -> notifyContentsChanged());
         recipeItemCapability = new CombinedInvWrapper(inputInventory, outputInventory);
         itemPortCapability = new AirtightReactorKettlePortHandler(inputInventory, outputInventory);
         inventories = Couple.create(inputInventory, outputInventory);
 
         animationState = new AirtightReactorKettleAnimationState(this);
         controller = new AirtightReactorKettleController(this, animationState);
-        crafting = new AirtightReactorKettleCrafting(this);
+        crafting = new AirtightReactorKettleCrafting(this, outputInventory);
         serialization = new AirtightReactorKettleSerialization(this, controller);
     }
 

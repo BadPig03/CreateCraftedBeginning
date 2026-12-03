@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
+import com.simibubi.create.content.processing.basin.BasinInventory;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour.InternalFluidHandler;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
 import com.simibubi.create.foundation.fluid.CombinedTankWrapper;
@@ -12,7 +13,6 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
-import net.ty.createcraftedbeginning.mixin.common.accessor.SmartInventoryAccessor;
 import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 
@@ -66,22 +66,34 @@ final class AirtightBasinPrecipitation {
     }
 
     private static boolean depositItems(SmartInventory outputInventory, List<ItemStack> items) {
-        boolean wasOpen = ((SmartInventoryAccessor) outputInventory).ccb$isInsertionAllowed();
-        if (!wasOpen) {
-            outputInventory.allowInsertion();
-        }
-        try {
-            for (ItemStack item : items) {
-                if (!ItemHandlerHelper.insertItemStacked(outputInventory, item, false).isEmpty()) {
+        for (ItemStack item : items) {
+            if (item.isEmpty()) {
+                continue;
+            }
+            if (outputInventory instanceof BasinInventory basin && basin.packagerMode) {
+                if (!ItemHandlerHelper.insertItemStacked(outputInventory, item.copy(), false).isEmpty()) {
                     return false;
                 }
+
+                continue;
             }
-            return true;
-        }
-        finally {
-            if (!wasOpen) {
-                outputInventory.forbidInsertion();
+
+            int slot = BasinItemOutputCapacity.findNormalOutputSlot(outputInventory, item);
+            if (slot < 0 || !outputInventory.isItemValid(slot, item)) {
+                return false;
+            }
+
+            int stored = outputInventory.getStackInSlot(slot).getCount();
+            int accepted = Math.min(item.getCount(), outputInventory.getStackLimit(slot, item) - stored);
+            if (accepted <= 0) {
+                return false;
+            }
+
+            outputInventory.setStackInSlot(slot, item.copyWithCount(stored + accepted));
+            if (accepted < item.getCount()) {
+                return false;
             }
         }
+        return true;
     }
 }
