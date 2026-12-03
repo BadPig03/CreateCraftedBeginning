@@ -16,6 +16,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.util.FakePlayer;
@@ -128,6 +129,13 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (!(context instanceof SkyLightCollisionContext) && level instanceof ServerLevel serverLevel && serverLevel.getServer().isSameThread()) {
+            LevelChunk chunk = serverLevel.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
+            if (chunk != null && chunk.getBlockEntities().get(pos) instanceof AmethystCollectorPanelBlockEntity panel && panel.getLevel() == serverLevel && panel.getBlockPos().equals(pos)) {
+                return shapeForLayout(panel.getShapeLayout(serverLevel));
+            }
+        }
+
         AmethystCollectorPanelGeometry geometry = AmethystCollectorPanelGeometry.scanGeometry(level, pos);
         VoxelShape shape = shapeForLayout(AmethystCollectorPanelLayout.at(geometry, pos));
         if (!(context instanceof SkyLightCollisionContext skyLight) || !skyLight.isQueryFor(level) || !geometry.topologyValid()) {

@@ -33,7 +33,7 @@ record AmethystCollectorPanelGeometry(BlockPos anchor, List<BlockPos> dependenci
     }
 
     static AmethystCollectorPanelGeometry scanGeometry(Level level, BlockPos origin) {
-        return scanGeometry(origin, pos -> level.isLoaded(pos) && isCollector(level, pos));
+        return scanGeometry(origin, pos -> isLoadedCollector(level, pos));
     }
 
     static AmethystCollectorPanelGeometry scanGeometry(BlockGetter level, BlockPos origin) {
@@ -131,6 +131,10 @@ record AmethystCollectorPanelGeometry(BlockPos anchor, List<BlockPos> dependenci
         return new ConnectionScan(visited, minX, maxX, minZ, maxZ, true);
     }
 
+    private static boolean isLoadedCollector(Level level, BlockPos pos) {
+        return level.isLoaded(pos) && isCollector(level, pos);
+    }
+
     @SuppressWarnings("ConstantValue")
     private static boolean isCollector(BlockGetter level, BlockPos pos) {
         BlockState state = level.getBlockState(pos);
@@ -151,6 +155,37 @@ record AmethystCollectorPanelGeometry(BlockPos anchor, List<BlockPos> dependenci
     @Contract("_, _ -> new")
     private static AmethystCollectorPanelGeometry invalid(BlockPos anchor, List<BlockPos> dependencies) {
         return new AmethystCollectorPanelGeometry(anchor, dependencies, List.of(), null, false);
+    }
+
+    @Nullable ShapeSnapshot shapeSnapshot(BlockPos pos) {
+        if (!topologyValid) {
+            return null;
+        }
+
+        Set<BlockPos> boundary = new HashSet<>();
+        for (BlockPos member : dependencies) {
+            for (Direction direction : Plane.HORIZONTAL) {
+                boundary.add(member.relative(direction));
+            }
+        }
+        boundary.removeAll(dependencies);
+        return new ShapeSnapshot(AmethystCollectorPanelLayout.at(this, pos), dependencies, List.copyOf(boundary));
+    }
+
+    record ShapeSnapshot(AmethystCollectorPanelLayout layout, List<BlockPos> members, List<BlockPos> boundary) {
+        boolean matches(Level level) {
+            for (BlockPos member : members) {
+                if (!isLoadedCollector(level, member)) {
+                    return false;
+                }
+            }
+            for (BlockPos neighbor : boundary) {
+                if (isLoadedCollector(level, neighbor)) {
+                    return false;
+                }
+            }
+            return true;
+        }
     }
 
     private record ConnectionScan(Set<BlockPos> positions, int minX, int maxX, int minZ, int maxZ, boolean topologyValid) {

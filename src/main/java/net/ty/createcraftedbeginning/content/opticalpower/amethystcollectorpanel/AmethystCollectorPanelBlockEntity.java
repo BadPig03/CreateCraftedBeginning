@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.PendingPlacementAdvancement;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelGeometry.ShapeSnapshot;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -27,6 +28,7 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
     private static final long TOOLTIP_RETRY_DELAY_NS = 1000000000L;
     private static final AmethystCollectorPanelOutput TOOLTIP_UNAVAILABLE = new AmethystCollectorPanelOutput(0, Limitation.UNAVAILABLE);
     final PendingPlacementAdvancement placementAdvancement = new PendingPlacementAdvancement(this::awardPlacement);
+    private @Nullable ShapeSnapshot shapeSnapshot;
     private long tooltipRetryAtNs = Long.MIN_VALUE;
 
     public AmethystCollectorPanelBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -82,6 +84,21 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
             tooltipRetryAtNs = System.nanoTime() + TOOLTIP_RETRY_DELAY_NS;
             return TOOLTIP_UNAVAILABLE;
         }
+    }
+
+    AmethystCollectorPanelLayout getShapeLayout(ServerLevel level) {
+        ShapeSnapshot previous = shapeSnapshot;
+        if (previous != null && previous.matches(level)) {
+            return previous.layout();
+        }
+
+        ShapeSnapshot current = AmethystCollectorPanelGeometry.scanGeometry(level, worldPosition).shapeSnapshot(worldPosition);
+        shapeSnapshot = current;
+        if (current == null) {
+            return AmethystCollectorPanelLayout.SINGLE;
+        }
+
+        return current.layout();
     }
 
     @Nullable AmethystCollectorPanelOutput getOutput() {
