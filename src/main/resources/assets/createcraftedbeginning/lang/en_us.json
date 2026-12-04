@@ -884,7 +884,7 @@
   "createcraftedbeginning.ponder.airtight_check_valve.text_4": "Use a Wrench to swap the input and output sides",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.header": "Generating Rotational Force with an Airtight Assembly Driver",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_1": "Supplying a supported gas starts the Driver",
-  "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_2": "Gas type and pressure determine how much output that supply can sustain",
+  "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_2": "At the same flow rate, the type of gas affects how much output the Driver can sustain",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_3": "Insufficient wind makes the Driver slow down even with gas available",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_4": "Restoring wind lets the Driver recover within its other limits",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_5": "Adding another Airtight Engine adds another output point...",

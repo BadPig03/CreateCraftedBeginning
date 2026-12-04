@@ -44,7 +44,7 @@ public final class AirtightAssemblyDriverCore {
     }
 
     public static double getStressCapacityPerGasUnit(double workFactor, int rpmPerLevel) {
-        return getStressCapacityPerGasUnit(workFactor, rpmPerLevel, AirtightAssemblyDriverFlowMeter.SUPPLY_PER_LEVEL);
+        return getStressCapacityPerGasUnit(workFactor, rpmPerLevel, AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK);
     }
 
     public static double getStressCapacityPerGasUnit(double workFactor, int rpmPerLevel, int supplyPerLevel) {

@@ -207,7 +207,7 @@ public class AirtightEngineScenes {
 
         scene.idle(73);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, gasSupplyObject, gasSupplyStartArea, 3);
-        scene.overlay().showText(60).text("Gas type and pressure determine how much output that supply can sustain").colored(PonderPalette.INPUT).pointAt(outerGasPipeVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("At the same flow rate, the type of gas affects how much output the Driver can sustain").colored(PonderPalette.INPUT).pointAt(outerGasPipeVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, gasSupplyObject, gasSupplyArea, 57);

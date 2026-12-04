@@ -150,29 +150,24 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
 
     @Override
     public long getVolume() {
-        return BoilerSteamOutletProduction.getOutputVolume();
+        return BoilerSteamOutletProduction.OUTPUT_VOLUME;
     }
 
     @Override
     public long getPressurePa() {
         outlet.ensureCurrentTick();
         normalizeStoredSteam();
-        long volume = getVolume();
-        if (volume <= 0) {
-            return GasPressure.VACUUM_PA;
-        }
-
-        return GasPressure.pressure(storedSteam, volume);
+        return GasPressure.pressure(storedSteam, getVolume());
     }
 
     @Override
     public long getMaxPressurePa() {
-        return BoilerSteamOutletProduction.getMaximumOutputPressurePa();
+        return BoilerSteamOutletProduction.MAXIMUM_OUTPUT_PRESSURE_PA;
     }
 
     @Override
     public long getMaxAmount() {
-        return BoilerSteamOutletProduction.getMaximumOutputCapacity();
+        return BoilerSteamOutletProduction.MAXIMUM_OUTPUT_CAPACITY;
     }
 
     @Override

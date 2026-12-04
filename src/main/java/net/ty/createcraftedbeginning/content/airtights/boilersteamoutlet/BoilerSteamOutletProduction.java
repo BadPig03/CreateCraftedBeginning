@@ -18,6 +18,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class BoilerSteamOutletProduction {
     private static final int OUTPUT_BUFFER_TICKS = 5;
+    static final long OUTPUT_VOLUME = BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK;
+    static final long MAXIMUM_OUTPUT_PRESSURE_PA = GasPressure.pascals(OUTPUT_BUFFER_TICKS);
+    static final long MAXIMUM_OUTPUT_CAPACITY = GasPressure.amount(OUTPUT_VOLUME, MAXIMUM_OUTPUT_PRESSURE_PA);
 
     private static final String COMPOUND_KEY_PRODUCTION_RATE = "ProductionRate";
     private static final String COMPOUND_KEY_PRODUCTION_REMAINDER = "ProductionRemainder";
@@ -31,46 +34,6 @@ final class BoilerSteamOutletProduction {
 
     BoilerSteamOutletProduction(BoilerSteamOutletBlockEntity outlet) {
         this.outlet = outlet;
-    }
-
-    static long getOutputVolume() {
-        double fullLoadProductionRate = getFullLoadProductionRate();
-        if (!GasConsumptionMath.isFinite(fullLoadProductionRate) || fullLoadProductionRate <= 0) {
-            return 0;
-        }
-
-        if (fullLoadProductionRate >= Long.MAX_VALUE) {
-            return Long.MAX_VALUE;
-        }
-
-        return Math.max(1, (long) Math.ceil(fullLoadProductionRate));
-    }
-
-    static long getMaximumOutputPressurePa() {
-        return GasPressure.pascals(OUTPUT_BUFFER_TICKS);
-    }
-
-    static long getMaximumOutputCapacity() {
-        long outputVolume = getOutputVolume();
-        if (outputVolume <= 0) {
-            return 0;
-        }
-
-        return GasPressure.amount(outputVolume, getMaximumOutputPressurePa());
-    }
-
-    static double getFullLoadProductionRate() {
-        double stressPerGasUnit = BoilerSteamOutletIntegration.getNormalPressureSteamStressCapacityPerGasUnit();
-        if (!GasConsumptionMath.isFinite(stressPerGasUnit) || stressPerGasUnit <= 0) {
-            return 0;
-        }
-
-        double fullLoadStressCapacity = BoilerSteamOutletIntegration.getSteamEngineFullLoadStressCapacity();
-        if (!GasConsumptionMath.isFinite(fullLoadStressCapacity) || fullLoadStressCapacity <= 0) {
-            return 0;
-        }
-
-        return fullLoadStressCapacity / stressPerGasUnit;
     }
 
     boolean accountedThisTick() {
@@ -97,18 +60,16 @@ final class BoilerSteamOutletProduction {
             return productionRateChanged;
         }
 
-        long maximumOutputAmount = getMaximumOutputCapacity();
-        double maximumProductionRate = getMaximumProductionRate(level);
-        double pressureLimitedProductionRate = Math.min(maximumProductionRate, maximumOutputAmount);
-        boolean productionRateChanged = currentProductionRate != pressureLimitedProductionRate;
-        currentProductionRate = pressureLimitedProductionRate;
-        if (!GasConsumptionMath.isFinite(pressureLimitedProductionRate) || pressureLimitedProductionRate <= 0) {
+        double productionRate = getMaximumProductionRate(level);
+        boolean productionRateChanged = currentProductionRate != productionRate;
+        currentProductionRate = productionRate;
+        if (productionRate <= 0) {
             return productionRateChanged;
         }
 
-        double accumulatedProduction = productionRemainder + pressureLimitedProductionRate;
-        long steamProducedThisTick = accumulatedProduction >= Long.MAX_VALUE ? Long.MAX_VALUE : Mth.lfloor(accumulatedProduction);
-        double nextRemainder = accumulatedProduction >= Long.MAX_VALUE ? 0 : accumulatedProduction - steamProducedThisTick;
+        double accumulatedProduction = productionRemainder + productionRate;
+        long steamProducedThisTick = Mth.lfloor(accumulatedProduction);
+        double nextRemainder = accumulatedProduction - steamProducedThisTick;
         if (productionRemainder != nextRemainder) {
             productionRemainder = nextRemainder;
             outlet.setChanged();
@@ -118,12 +79,7 @@ final class BoilerSteamOutletProduction {
     }
 
     double getProductionRatio() {
-        double fullLoadProductionRate = getFullLoadProductionRate();
-        if (fullLoadProductionRate <= 0) {
-            return 0;
-        }
-
-        return Mth.clamp(currentProductionRate / fullLoadProductionRate, 0.0, 1.0);
+        return Mth.clamp(currentProductionRate / BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK, 0.0, 1.0);
     }
 
     void write(CompoundTag compoundTag, boolean clientPacket) {
@@ -182,11 +138,6 @@ final class BoilerSteamOutletProduction {
             return 0;
         }
 
-        double productionRate = getFullLoadProductionRate() * Mth.clamp(boilerEfficiency, 0.0, 1.0);
-        if (!GasConsumptionMath.isFinite(productionRate) || productionRate <= 0) {
-            return 0;
-        }
-
-        return productionRate;
+        return BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK * Mth.clamp(boilerEfficiency, 0.0, 1.0);
     }
 }

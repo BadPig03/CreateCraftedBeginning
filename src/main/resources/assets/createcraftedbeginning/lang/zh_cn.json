@@ -778,7 +778,7 @@
   "createcraftedbeginning.ponder.airtight_check_valve.text_4": "使用扳手可以交换输入侧与输出侧",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.header": "使用气密驱动组产生旋转力",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_1": "持续供给可用气体即可启动驱动组",
-  "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_2": "气体种类和压力决定这份供气能维持多少输出",
+  "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_2": "供气流量相同时，气体种类会影响持续输出",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_3": "风力不足时，即使仍有气体，驱动组也会减速",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_4": "恢复风力后，输出仍受供气限制",
   "createcraftedbeginning.ponder.airtight_engine_generating_rotational_force.text_5": "增加一台气密引擎会增加一个输出点……",

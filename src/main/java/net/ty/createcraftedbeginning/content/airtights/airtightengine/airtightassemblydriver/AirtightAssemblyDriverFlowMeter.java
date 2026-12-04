@@ -11,7 +11,6 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.enginehandlers.AirtightEngineHandler;
 import net.ty.createcraftedbeginning.api.enginehandlers.AirtightEngineHandlers;
-import net.ty.createcraftedbeginning.api.enginehandlers.DefaultEngineHandler;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
@@ -25,13 +24,12 @@ import java.util.Arrays;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 class AirtightAssemblyDriverFlowMeter {
-    static final int SUPPLY_PER_LEVEL = 250;
     private static final int SAMPLE_RATE = 5;
     private static final int SAMPLES_COUNT = 10;
     private static final int SAMPLE_WINDOW_TICKS = SAMPLE_RATE * SAMPLES_COUNT;
     private static final long MAX_SAMPLE_INPUT = Long.MAX_VALUE / SAMPLES_COUNT;
     private static final float MIN_DISPLAYED_GAS_SUPPLY = 0.005F;
-    private static final double MAX_SAMPLE_WORK = AirtightAssemblyDriverCore.MAX_LEVEL * SUPPLY_PER_LEVEL * SAMPLE_RATE;
+    private static final double MAX_SAMPLE_WORK = AirtightAssemblyDriverCore.MAX_LEVEL * AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK * SAMPLE_RATE;
 
     private static final String COMPOUND_KEY_GAS = "Gas";
     private static final String COMPOUND_KEY_PRESSURE_PROFILE = "PressureProfile";
@@ -64,14 +62,6 @@ class AirtightAssemblyDriverFlowMeter {
 
     AirtightAssemblyDriverFlowMeter(AirtightAssemblyDriverCore driverCore) {
         this.driverCore = driverCore;
-    }
-
-    private static AirtightEngineHandler getHandler(GasStack gasStack, GameplayPressureProfile pressureProfile) {
-        if (gasStack.isEmpty()) {
-            return DefaultEngineHandler.INSTANCE;
-        }
-
-        return AirtightEngineHandlers.resolve(gasStack, pressureProfile);
     }
 
     private static double getWorkFactor(AirtightEngineHandler engineHandler) {
@@ -130,10 +120,10 @@ class AirtightAssemblyDriverFlowMeter {
         }
 
         GameplayPressureProfile incomingProfile = GameplayPressureProfiles.resolve(sourcePressurePa);
-        AirtightEngineHandler incomingHandler = getHandler(resource, incomingProfile);
+        AirtightEngineHandler incomingHandler = AirtightEngineHandlers.resolve(resource, incomingProfile);
         double workFactor = getWorkFactor(incomingHandler);
         int intakeLevel = Math.min(getMaxLevel(incomingHandler), driverCore.getLevelCalculator().getWindChargingLevel());
-        double remainingWork = Math.max(0, intakeLevel * SUPPLY_PER_LEVEL * SAMPLE_RATE - gatheredWork);
+        double remainingWork = Math.max(0, intakeLevel * AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK * SAMPLE_RATE - gatheredWork);
         if (workFactor <= 0 || remainingWork <= 0) {
             return 0;
         }
@@ -263,7 +253,7 @@ class AirtightAssemblyDriverFlowMeter {
         gasType = readNormalizedGas(compoundTag, provider);
         pressureProfile = gasType.isEmpty() ? GameplayPressureProfiles.NORMAL : GameplayPressureProfileCompoundTags.read(compoundTag, COMPOUND_KEY_PRESSURE_PROFILE);
         float storedSupply = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_GAS_SUPPLY, 0);
-        gasSupply = GasConsumptionMath.isFinite(storedSupply) ? Mth.clamp(storedSupply, 0.0F, (float) AirtightAssemblyDriverCore.MAX_LEVEL * SUPPLY_PER_LEVEL) : 0;
+        gasSupply = GasConsumptionMath.isFinite(storedSupply) ? Math.max(0.0F, storedSupply) : 0;
         if (!gasType.isEmpty()) {
             return;
         }
@@ -274,9 +264,14 @@ class AirtightAssemblyDriverFlowMeter {
     private void readPersistent(CompoundTag compoundTag, Provider provider) {
         clearRuntimeState();
         gasType = readNormalizedGas(compoundTag, provider);
-        pressureProfile = gasType.isEmpty() ? GameplayPressureProfiles.NORMAL : GameplayPressureProfileCompoundTags.read(compoundTag, COMPOUND_KEY_PRESSURE_PROFILE);
-        AirtightEngineHandler engineHandler = getHandler(gasType, pressureProfile);
-        if (gasType.isEmpty() || getWorkFactor(engineHandler) <= 0 || getMaxLevel(engineHandler) <= 0) {
+        if (gasType.isEmpty()) {
+            driverCore.getLevelCalculator().loadSupplyLevel(0);
+            return;
+        }
+
+        pressureProfile = GameplayPressureProfileCompoundTags.read(compoundTag, COMPOUND_KEY_PRESSURE_PROFILE);
+        AirtightEngineHandler engineHandler = AirtightEngineHandlers.resolve(gasType, pressureProfile);
+        if (getWorkFactor(engineHandler) <= 0 || getMaxLevel(engineHandler) <= 0) {
             gasType = GasStack.EMPTY;
             pressureProfile = GameplayPressureProfiles.NORMAL;
             driverCore.getLevelCalculator().loadSupplyLevel(0);
@@ -341,8 +336,8 @@ class AirtightAssemblyDriverFlowMeter {
             workTolerance = Math.max(workTolerance, workTolerancePerSample[index]);
         }
 
-        double rawLevels = rollingWork / (SAMPLE_WINDOW_TICKS * SUPPLY_PER_LEVEL);
-        double quantizedLevels = Math.floor((rollingWork + workTolerance) / (SAMPLE_WINDOW_TICKS * SUPPLY_PER_LEVEL));
+        double rawLevels = rollingWork / (SAMPLE_WINDOW_TICKS * AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK);
+        double quantizedLevels = Math.floor((rollingWork + workTolerance) / (SAMPLE_WINDOW_TICKS * AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK));
         double supplyLevel = Math.min(AirtightAssemblyDriverCore.MAX_LEVEL, Math.max(rawLevels, quantizedLevels));
         if (notifyChanges) {
             driverCore.getLevelCalculator().updateSupplyLevel(supplyLevel);
