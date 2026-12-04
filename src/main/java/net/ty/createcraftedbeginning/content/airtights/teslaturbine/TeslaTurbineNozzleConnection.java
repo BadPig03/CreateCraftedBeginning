@@ -9,7 +9,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.ICapabilityInvalidationListener;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import org.jetbrains.annotations.Nullable;
@@ -75,7 +74,7 @@ final class TeslaTurbineNozzleConnection {
             turbine = master;
             gasCapabilityPort = port;
             gasCapabilityFacing = facing;
-            gasCapability = new TeslaTurbineNozzleGasHandler(this, (GasPressureBoundary) master.createGasHandler(port.clockwise()));
+            gasCapability = new TeslaTurbineNozzleGasHandler(nozzle, this);
         }
         return gasCapability;
     }
@@ -104,6 +103,11 @@ final class TeslaTurbineNozzleConnection {
 
     boolean isCurrent(TeslaTurbineNozzleGasHandler handler) {
         return gasCapability == handler && getGasCapability(gasCapabilityFacing) == handler;
+    }
+
+    boolean isMountedOn(TeslaTurbineBlockEntity master, boolean clockwise) {
+        Direction facing = nozzle.getBlockState().getValue(TeslaTurbineNozzleBlock.FACING);
+        return getGasCapability(facing) != null && turbine == master && gasCapabilityPort != null && gasCapabilityPort.clockwise() == clockwise;
     }
 
     void invalidate() {

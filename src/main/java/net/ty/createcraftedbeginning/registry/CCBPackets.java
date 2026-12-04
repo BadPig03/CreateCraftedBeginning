@@ -32,6 +32,7 @@ import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanist
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeConfigurationPacket;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterGhostItemSubmitPacket;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzlePressureRequest;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimReplyPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotatePacket;
@@ -72,6 +73,7 @@ public enum CCBPackets implements PacketTypeProvider {
     AIRTIGHT_HANDHELD_DRILL_SINGLE_BLOCK(AirtightHandheldDrillSingleBlockPacket.class, AirtightHandheldDrillSingleBlockPacket.STREAM_CODEC),
     AIRTIGHT_HANDHELD_DRILL_GHOST_ITEM_SUBMIT(AirtightHandheldDrillGhostItemSubmitPacket.class, AirtightHandheldDrillGhostItemSubmitPacket.STREAM_CODEC),
 
+    TESLA_TURBINE_NOZZLE_PRESSURE_REQUEST(TeslaTurbineNozzlePressureRequest.class, TeslaTurbineNozzlePressureRequest.STREAM_CODEC),
     AIRTIGHT_PIPE_CONTENTS_REQUEST(AirtightPipeContentsRequest.class, AirtightPipeContentsRequest.STREAM_CODEC),
     AIRTIGHT_PIPE_CONTENTS(AirtightPipeContentsPacket.class, AirtightPipeContentsPacket.STREAM_CODEC),
 

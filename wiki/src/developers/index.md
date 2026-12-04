@@ -16,3 +16,4 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [气密分离塔](./kubejs/fractionation-tower.md)——混合原料，按层输出分馏或冷凝产物。
 - [旋风人蓄风室](./kubejs/breeze-chamber.md)——设置投喂效果和返还物品。
 - [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。
+- [特斯拉涡轮机](./kubejs/tesla-turbine.md)——设置气体随喷嘴气室压力变化的等级上限。

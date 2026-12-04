@@ -2,20 +2,18 @@ package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.Level.ExplosionInteraction;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -28,6 +26,8 @@ class TeslaTurbineStructureManager {
     private final TeslaTurbineCore core;
     private final TeslaTurbineBlockEntity turbine;
 
+    private final TeslaTurbineNozzleBank clockwiseBank = new TeslaTurbineNozzleBank(true);
+    private final TeslaTurbineNozzleBank counterClockwiseBank = new TeslaTurbineNozzleBank(false);
     private boolean structureValid;
     private int attachedClockwiseNozzles;
     private int attachedCounterClockwiseNozzles;
@@ -63,46 +63,29 @@ class TeslaTurbineStructureManager {
         return true;
     }
 
-    private static int countNozzles(List<NozzlePort> ports, BlockPos turbinePos, Axis axis, Level level) {
-        int nozzleCount = 0;
-        for (NozzlePort port : ports) {
-            BlockPos nozzlePos = port.getWorldPosition(turbinePos, axis);
-            if (!level.isLoaded(nozzlePos)) {
-                continue;
-            }
-
-            BlockState nozzleState = level.getBlockState(nozzlePos);
-            if (!(nozzleState.getBlock() instanceof TeslaTurbineNozzleBlock)) {
-                continue;
-            }
-
-            Direction inwardDirection = nozzleState.getValue(TeslaTurbineNozzleBlock.FACING).getOpposite();
-            BlockPos structuralPos = nozzlePos.relative(inwardDirection);
-            if (!level.isLoaded(structuralPos)) {
-                continue;
-            }
-
-            BlockState structuralState = level.getBlockState(structuralPos);
-            if (!(structuralState.getBlock() instanceof TeslaTurbineStructuralBlock)) {
-                continue;
-            }
-
-            BlockPos masterPos = TeslaTurbineStructuralBlock.getMaster(structuralPos, structuralState);
-            if (!masterPos.equals(turbinePos)) {
-                continue;
-            }
-
-            nozzleCount++;
-        }
-        return nozzleCount;
-    }
-
     void tick() {
         if (!evaluate()) {
             return;
         }
 
         core.markForClientSync();
+    }
+
+    void spray(Level level) {
+        if (!isActive()) {
+            return;
+        }
+
+        int rotorLevel = core.getLevelCalculator().getRotorLevel();
+        if (rotorLevel == 0) {
+            return;
+        }
+
+        long outsidePressurePa = AtmosphereStateResolver.resolvePressurePa(level, turbine.getBlockPos());
+        long now = level.getGameTime();
+        TeslaTurbineFlowMeter meter = core.getFlowMeter();
+        clockwiseBank.spray(turbine, meter, rotorLevel, outsidePressurePa, now);
+        counterClockwiseBank.spray(turbine, meter, rotorLevel, outsidePressurePa, now);
     }
 
     void triggerExplosion() {
@@ -189,17 +172,18 @@ class TeslaTurbineStructureManager {
         boolean previousStructureValid = structureValid;
         structureValid = isStructureValid(turbinePos, turbineAxis, level);
         if (structureValid) {
-            attachedClockwiseNozzles = countNozzles(TeslaTurbineGeometry.getNozzlePorts(true), turbinePos, turbineAxis, level);
-            attachedCounterClockwiseNozzles = countNozzles(TeslaTurbineGeometry.getNozzlePorts(false), turbinePos, turbineAxis, level);
+            attachedClockwiseNozzles = clockwiseBank.scan(level, turbine, turbineAxis);
+            attachedCounterClockwiseNozzles = counterClockwiseBank.scan(level, turbine, turbineAxis);
         }
         else {
-            attachedClockwiseNozzles = 0;
-            attachedCounterClockwiseNozzles = 0;
+            clearDerivedState();
         }
         return attachedClockwiseNozzles != previousClockwiseNozzles || attachedCounterClockwiseNozzles != previousCounterClockwiseNozzles || structureValid != previousStructureValid;
     }
 
     private void clearDerivedState() {
+        clockwiseBank.clear();
+        counterClockwiseBank.clear();
         attachedClockwiseNozzles = 0;
         attachedCounterClockwiseNozzles = 0;
         structureValid = false;

@@ -25,7 +25,7 @@ final class TeslaTurbineFlowMeter {
     private static final float MIN_GAS_SUPPLY_THRESHOLD = 0.01F;
     private static final int FLOW_SAMPLE_COUNT = 10;
     private static final int FLOW_SAMPLE_RATE = 5;
-    private static final int FLOW_PER_SUPPLY_LEVEL = 64;
+    static final int FLOW_PER_SUPPLY_LEVEL = 64;
     private static final String COMPOUND_KEY_GAS = "Gas";
     private static final String COMPOUND_KEY_NET_FLOW = "NetFlow";
     private static final String COMPOUND_KEY_ABSOLUTE_FLOW = "AbsoluteFlow";

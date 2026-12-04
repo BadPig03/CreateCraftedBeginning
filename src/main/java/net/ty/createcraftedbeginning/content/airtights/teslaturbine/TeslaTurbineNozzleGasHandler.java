@@ -2,23 +2,44 @@ package net.ty.createcraftedbeginning.content.airtights.teslaturbine;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
+import net.ty.createcraftedbeginning.gas.storage.GasPressureCompartmentView;
+import net.ty.createcraftedbeginning.gas.storage.NetworkStorageSlots;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class TeslaTurbineNozzleGasHandler implements GasPressureBoundary {
+final class TeslaTurbineNozzleGasHandler extends GasPressureCompartmentView implements NetworkStorageSlots {
     private final TeslaTurbineNozzleConnection connection;
-    private final GasPressureBoundary delegate;
+    private final Slot slot;
 
-    TeslaTurbineNozzleGasHandler(TeslaTurbineNozzleConnection connection, GasPressureBoundary delegate) {
+    TeslaTurbineNozzleGasHandler(TeslaTurbineNozzleBlockEntity nozzle, TeslaTurbineNozzleConnection connection) {
+        super(nozzle.getChamber());
         this.connection = connection;
-        this.delegate = delegate;
+        slot = new Slot(nozzle, this);
+    }
+
+    @Override
+    public @Nullable Slot networkSlot(int index) {
+        if (index != 0 || !connection.isCurrent(this)) {
+            return null;
+        }
+
+        return slot;
+    }
+
+    @Override
+    public GasPressureCompartment getPressureCompartment(int tank) {
+        if (tank != 0) {
+            throw new IndexOutOfBoundsException("Tank index must be 0; got " + tank + '.');
+        }
+
+        return this;
     }
 
     @Override
@@ -27,12 +48,21 @@ final class TeslaTurbineNozzleGasHandler implements GasPressureBoundary {
             return null;
         }
 
-        return delegate.captureTransferSnapshot();
+        return wrapped.captureTransferSnapshot();
     }
 
     @Override
-    public boolean isGasValid(int tank, GasStack stack) {
-        return connection.isCurrent(this) && delegate.isGasValid(tank, stack);
+    public boolean isGasValid(GasStack stack) {
+        return !stack.isEmpty() && AirtightTurbineHandlers.resolve(stack).getMaxLevel() > 0 && connection.isCurrent(this);
+    }
+
+    @Override
+    public long fill(GasStack resource, GasAction action) {
+        if (!isGasValid(resource)) {
+            return 0;
+        }
+
+        return wrapped.fill(resource, action);
     }
 
     @Override
@@ -46,48 +76,26 @@ final class TeslaTurbineNozzleGasHandler implements GasPressureBoundary {
     }
 
     @Override
-    public GasStack getGasInTank(int tank) {
-        return GasStack.EMPTY;
+    public boolean supportsExactDrainRecovery() {
+        return false;
     }
 
     @Override
-    public int getTanks() {
-        return 1;
+    public long restoreDrainedGas(GasStack resource, GasAction action) {
+        return 0;
     }
 
     @Override
-    public long fill(GasStack resource, GasAction action) {
-        if (!connection.isCurrent(this)) {
-            return 0;
+    public @Nullable PredictedTransferLimits predictTransferLimits(GasStack gas, long storedAmount) {
+        if (!isGasValid(gas)) {
+            return new PredictedTransferLimits(0, 0);
         }
 
-        return delegate.fill(resource, action);
-    }
-
-    @Override
-    public long getFillPressurePa(int tank, GasStack gas) {
-        if (!connection.isCurrent(this)) {
-            return GasPressure.VACUUM_PA;
+        PredictedTransferLimits limits = wrapped.predictTransferLimits(gas, storedAmount);
+        if (limits == null) {
+            return null;
         }
 
-        return delegate.getFillPressurePa(tank, gas);
-    }
-
-    @Override
-    public double getFillFlowResistanceFactor(int tank, GasStack gas) {
-        if (!connection.isCurrent(this)) {
-            return 0;
-        }
-
-        return delegate.getFillFlowResistanceFactor(tank, gas);
-    }
-
-    @Override
-    public long fillFromPressure(GasStack resource, long sourcePressurePa, GasAction action) {
-        if (!connection.isCurrent(this)) {
-            return 0;
-        }
-
-        return delegate.fillFromPressure(resource, sourcePressurePa, action);
+        return new PredictedTransferLimits(0, limits.fillLimit());
     }
 }

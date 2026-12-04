@@ -16,8 +16,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class TeslaTurbineGasHandler implements GasPressureBoundary {
-    private static final double NOZZLE_FLOW_RESISTANCE = 28;
-
     private final TeslaTurbineBlockEntity turbine;
     private final TeslaTurbineFlowMeter flowMeter;
     private final boolean clockwise;
@@ -80,15 +78,6 @@ final class TeslaTurbineGasHandler implements GasPressureBoundary {
         }
 
         return AtmosphereStateResolver.resolvePressurePa(level, turbine.getBlockPos());
-    }
-
-    @Override
-    public double getFillFlowResistanceFactor(int tank, GasStack gas) {
-        if (tank != 0) {
-            return 0;
-        }
-
-        return NOZZLE_FLOW_RESISTANCE;
     }
 
     @Override

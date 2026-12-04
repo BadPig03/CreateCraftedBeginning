@@ -39,6 +39,10 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
           {
             text: english ? 'Airtight Engine' : '气密引擎',
             link: `${prefix}/developers/kubejs/airtight-engine`
+          },
+          {
+            text: english ? 'Tesla Turbine' : '特斯拉涡轮机',
+            link: `${prefix}/developers/kubejs/tesla-turbine`
           }
         ]
       }

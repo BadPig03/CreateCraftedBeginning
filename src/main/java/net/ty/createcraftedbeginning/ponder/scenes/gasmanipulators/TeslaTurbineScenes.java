@@ -312,7 +312,7 @@ public class TeslaTurbineScenes {
 
         scene.idle(80);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, rightDownObject, rightDownStartArea, 3);
-        scene.overlay().showText(60).text("Gas flows only when source pressure exceeds local atmospheric pressure").colored(PonderPalette.RED).pointAt(rightDownNozzleVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("A nozzle sprays up to 256 GU/t while its chamber pressure exceeds local atmospheric pressure").colored(PonderPalette.RED).pointAt(rightDownNozzleVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, rightDownObject, rightDownArea, 57);

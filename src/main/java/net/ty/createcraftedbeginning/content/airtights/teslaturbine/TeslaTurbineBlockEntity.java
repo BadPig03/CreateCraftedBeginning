@@ -142,7 +142,7 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
         behaviours.add(advancementBehaviour);
     }
 
-    public GasHandler createGasHandler(boolean clockwise) {
+    GasHandler createGasHandler(boolean clockwise) {
         return core.createGasHandler(clockwise);
     }
 

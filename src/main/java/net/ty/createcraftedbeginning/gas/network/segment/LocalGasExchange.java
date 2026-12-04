@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.network.segment.ActiveGasNetworks.EdgeMembership;
@@ -36,7 +37,7 @@ import java.util.function.ObjLongConsumer;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class LocalGasExchange {
-    static final long LITERS_PER_PIPE = 1000;
+    static final long LITERS_PER_PIPE = GasUnits.LITERS_PER_PIPE;
     private static final int STRAIGHT_PORTS = 2;
     private final Map<GasPressureCompartment, LocalGasNode> nodes = new IdentityHashMap<>();
     private final Map<LocalGasNode, List<ScheduledEdge>> neighbors = new WeakHashMap<>();

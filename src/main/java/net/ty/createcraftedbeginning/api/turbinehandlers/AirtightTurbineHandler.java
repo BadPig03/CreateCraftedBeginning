@@ -12,7 +12,7 @@ public interface AirtightTurbineHandler {
     int MAX_LEVEL = 16;
 
     long BASE_PRESSURE_PA = GasPressure.REFERENCE_PRESSURE_PA;
-    long MAX_LEVEL_PRESSURE_PA = 10 * GasPressure.REFERENCE_PRESSURE_PA;
+    long MAX_LEVEL_PRESSURE_PA = 16 * GasPressure.REFERENCE_PRESSURE_PA;
 
     float getBaseLevel();
 

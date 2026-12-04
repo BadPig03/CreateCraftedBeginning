@@ -57,6 +57,11 @@ public final class GasUnitsTooltips {
         CCBLang.translate("gui.gas_container.pressure").style(ChatFormatting.GRAY).add(CCBLang.text(GasPressure.formatAtm(pressurePa)).style(pressureValueColor(pressurePa))).forGoggles(tooltip, indent);
     }
 
+    public static void addStackedPressure(List<Component> tooltip, long pressurePa, int indent) {
+        CCBLang.translate("gui.gas_container.pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
+        CCBLang.text(GasPressure.formatAtm(pressurePa)).style(pressureValueColor(pressurePa)).forGoggles(tooltip, indent + 1);
+    }
+
     private static void addTankState(List<Component> tooltip, GasStorageHandler handler, int tank, int indent, boolean infinite, boolean includeCapacity, boolean includePressure) {
         if (tank < 0 || tank >= handler.getTanks()) {
             return;
@@ -99,9 +104,7 @@ public final class GasUnitsTooltips {
             return;
         }
 
-        long pressurePa = handler.getTankPressurePa(tank);
-        CCBLang.translate("gui.gas_container.pressure").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
-        CCBLang.text(GasPressure.formatAtm(pressurePa)).style(pressureValueColor(pressurePa)).forGoggles(tooltip, indent + 1);
+        addStackedPressure(tooltip, handler.getTankPressurePa(tank), indent);
     }
 
     private static ChatFormatting pressureValueColor(long pressurePa) {

@@ -16,3 +16,4 @@ Customize recipes, gases and machine behavior with KubeJS. This section covers s
 - [Airtight Fractionation Tower](./kubejs/fractionation-tower.md)—mix inputs and route fractionation or condensation products by layer.
 - [Breeze Chamber](./kubejs/breeze-chamber.md)—set feeding effects and return items.
 - [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.
+- [Tesla Turbine](./kubejs/tesla-turbine.md)—set how a gas's level limit changes with nozzle chamber pressure.

@@ -28,6 +28,7 @@ final class TeslaTurbineController {
             return;
         }
 
+        core.getStructureManager().spray(level);
         core.getFlowMeter().tick();
         flushDirtyState();
         refreshGeneratedRotationIfNeeded();
