@@ -15,3 +15,4 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [气密反应釜](./kubejs/reactor-kettle.md)——混合物品、流体和气体，设置加工时间与温度条件。
 - [气密分离塔](./kubejs/fractionation-tower.md)——混合原料，按层输出分馏或冷凝产物。
 - [旋风人蓄风室](./kubejs/breeze-chamber.md)——设置投喂效果和返还物品。
+- [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。

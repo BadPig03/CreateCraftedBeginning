@@ -15,3 +15,4 @@ Customize recipes, gases and machine behavior with KubeJS. This section covers s
 - [Airtight Reactor Kettle](./kubejs/reactor-kettle.md)—mix items, fluids and gases and set processing time and temperature conditions.
 - [Airtight Fractionation Tower](./kubejs/fractionation-tower.md)—mix inputs and route fractionation or condensation products by layer.
 - [Breeze Chamber](./kubejs/breeze-chamber.md)—set feeding effects and return items.
+- [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.

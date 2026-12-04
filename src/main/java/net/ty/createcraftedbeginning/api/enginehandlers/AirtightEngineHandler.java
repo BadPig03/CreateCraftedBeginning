@@ -14,6 +14,6 @@ public interface AirtightEngineHandler {
     double getWorkFactor();
 
     default int getMaxLevel() {
-        return 8;
+        return MAX_LEVEL;
     }
 }

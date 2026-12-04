@@ -6,59 +6,50 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureHandlerRegistry;
-import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
-import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.HashMap;
+import java.util.Map;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightEngineHandlers {
     public static final double MAX_WORK_FACTOR = 32;
-    private static final GameplayPressureHandlerRegistry<AirtightEngineHandler> HANDLERS = GameplayPressureHandlerRegistry.create();
+    private static final Map<Gas, AirtightEngineHandler> HANDLERS = new HashMap<>();
 
     private AirtightEngineHandlers() {
     }
 
-    public static AirtightEngineHandler resolve(GasStack gasStack, long sourcePressurePa) throws IllegalArgumentException {
-        return resolve(gasStack.getGasType(), GameplayPressureProfiles.resolve(sourcePressurePa));
+    public static AirtightEngineHandler resolve(GasStack gasStack) throws IllegalArgumentException {
+        return resolve(gasStack.getGasType());
     }
 
-    public static AirtightEngineHandler resolve(GasStack gasStack, GameplayPressureProfile profile) throws IllegalArgumentException {
-        return resolve(gasStack.getGasType(), profile);
-    }
-
-    public static AirtightEngineHandler resolve(Gas gasType, long sourcePressurePa) throws IllegalArgumentException {
-        return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
-    }
-
-    public static AirtightEngineHandler resolve(Gas gasType, GameplayPressureProfile profile) throws IllegalArgumentException {
+    public static AirtightEngineHandler resolve(Gas gasType) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight engine handler resolution requires a non-empty gas.");
         }
 
-        AirtightEngineHandler engineHandler = HANDLERS.get(gasType, profile);
-        if (engineHandler == null) {
+        AirtightEngineHandler handler = HANDLERS.get(gasType);
+        if (handler == null) {
             return DefaultEngineHandler.INSTANCE;
         }
 
-        return engineHandler;
+        return handler;
     }
 
-    public static void register(ResourceLocation location, GameplayPressureProfile profile, double workFactor) {
-        register(location, profile, workFactor, AirtightEngineHandler.MAX_LEVEL);
+    public static void register(ResourceLocation location, double workFactor) {
+        register(location, workFactor, AirtightEngineHandler.MAX_LEVEL);
     }
 
-    public static void register(ResourceLocation location, GameplayPressureProfile profile, double workFactor, int maxLevel) {
+    public static void register(ResourceLocation location, double workFactor, int maxLevel) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
             CCBAPI.LOGGER.error("Failed to register airtight engine handler: gas '{}' does not exist.", location);
             return;
         }
 
-        if (HANDLERS.containsExact(gasType, profile)) {
-            CCBAPI.LOGGER.error("Failed to register airtight engine handler for gas '{}' and gameplay pressure profile '{}': a handler is already registered.", location, profile.id());
+        if (HANDLERS.containsKey(gasType)) {
+            CCBAPI.LOGGER.error("Failed to register airtight engine handler for gas '{}': a handler is already registered.", location);
             return;
         }
 
@@ -67,22 +58,13 @@ public final class AirtightEngineHandlers {
             return;
         }
 
-        if (maxLevel < 0 || maxLevel > AirtightEngineHandler.MAX_LEVEL) {
-            CCBAPI.LOGGER.error("Failed to register airtight engine handler for gas '{}': maximum level must be in [0, {}], got {}.", location, AirtightEngineHandler.MAX_LEVEL, maxLevel);
+        if (maxLevel < 1 || maxLevel > AirtightEngineHandler.MAX_LEVEL) {
+            CCBAPI.LOGGER.error("Failed to register airtight engine handler for gas '{}': maximum level must be in [1, {}], got {}.", location, AirtightEngineHandler.MAX_LEVEL, maxLevel);
             return;
         }
 
-        AirtightEngineHandler handler = new AirtightEngineHandler() {
-            @Override
-            public double getWorkFactor() {
-                return workFactor;
-            }
-
-            @Override
-            public int getMaxLevel() {
-                return maxLevel;
-            }
-        };
-        HANDLERS.register(gasType, profile, handler);
+        HANDLERS.put(gasType, new FuelValue(workFactor, maxLevel));
     }
+
+    private record FuelValue(double getWorkFactor, int getMaxLevel) implements AirtightEngineHandler {}
 }

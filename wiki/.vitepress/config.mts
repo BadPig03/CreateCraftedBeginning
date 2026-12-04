@@ -35,6 +35,10 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
           {
             text: english ? 'Breeze Chamber' : '旋风人蓄风室',
             link: `${prefix}/developers/kubejs/breeze-chamber`
+          },
+          {
+            text: english ? 'Airtight Engine' : '气密引擎',
+            link: `${prefix}/developers/kubejs/airtight-engine`
           }
         ]
       }

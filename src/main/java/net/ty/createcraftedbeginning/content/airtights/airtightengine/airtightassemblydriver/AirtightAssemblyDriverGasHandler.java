@@ -1,13 +1,10 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightengine.airtightassemblydriver;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
-import net.ty.createcraftedbeginning.api.enginehandlers.AirtightEngineHandler;
 import net.ty.createcraftedbeginning.api.enginehandlers.AirtightEngineHandlers;
+import net.ty.createcraftedbeginning.api.enginehandlers.DefaultEngineHandler;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -23,11 +20,7 @@ final class AirtightAssemblyDriverGasHandler implements GasPressureBoundary {
 
     @Override
     public boolean isGasValid(int tank, GasStack gasStack) {
-        return tank == 0 && !gasStack.isEmpty() && GameplayPressureProfiles.orderedProfiles().stream().anyMatch(profile -> {
-            AirtightEngineHandler engineHandler = AirtightEngineHandlers.resolve(gasStack, profile);
-            double workFactor = engineHandler.getWorkFactor();
-            return GasConsumptionMath.isFinite(workFactor) && workFactor > 0 && engineHandler.getMaxLevel() > 0;
-        });
+        return tank == 0 && !gasStack.isEmpty() && AirtightEngineHandlers.resolve(gasStack) != DefaultEngineHandler.INSTANCE;
     }
 
     @Override
@@ -52,11 +45,6 @@ final class AirtightAssemblyDriverGasHandler implements GasPressureBoundary {
 
     @Override
     public long fill(GasStack resource, GasAction action) {
-        return fillFromPressure(resource, GasPressure.REFERENCE_PRESSURE_PA, action);
-    }
-
-    @Override
-    public long fillFromPressure(GasStack resource, long sourcePressurePa, GasAction action) {
-        return flowMeter.fill(resource, sourcePressurePa, action);
+        return flowMeter.fill(resource, action);
     }
 }

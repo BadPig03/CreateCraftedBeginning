@@ -4,7 +4,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
+import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
 
@@ -98,9 +98,8 @@ final class AirtightAssemblyDriverController {
             return;
         }
 
-        long sourcePressurePa = gasBuffer.getPressurePa();
-        GasPressureBoundary gasHandler = driverCore.getGasHandler();
-        long acceptedAmount = gasHandler.fillFromPressure(storedGas, sourcePressurePa, GasAction.SIMULATE);
+        GasHandler gasHandler = driverCore.getGasHandler();
+        long acceptedAmount = gasHandler.fill(storedGas, GasAction.SIMULATE);
         if (acceptedAmount <= 0) {
             return;
         }
@@ -110,7 +109,7 @@ final class AirtightAssemblyDriverController {
             return;
         }
 
-        long consumedAmount = gasHandler.fillFromPressure(drainableGas, sourcePressurePa, GasAction.EXECUTE);
+        long consumedAmount = gasHandler.fill(drainableGas, GasAction.EXECUTE);
         if (consumedAmount <= 0) {
             return;
         }

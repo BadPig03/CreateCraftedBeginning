@@ -62,12 +62,12 @@ public final class RegisterAirtightHandlersEvent extends Event implements IModBu
         AirtightDrillHandlers.register(gas, profile, damage, consumption);
     }
 
-    public void registerEngine(ResourceLocation gas, GameplayPressureProfile profile, double workFactor) {
-        AirtightEngineHandlers.register(gas, profile, workFactor);
+    public void registerEngine(ResourceLocation gas, double workFactor) {
+        AirtightEngineHandlers.register(gas, workFactor);
     }
 
-    public void registerEngine(ResourceLocation gas, GameplayPressureProfile profile, double workFactor, int maxLevel) {
-        AirtightEngineHandlers.register(gas, profile, workFactor, maxLevel);
+    public void registerEngine(ResourceLocation gas, double workFactor, int maxLevel) {
+        AirtightEngineHandlers.register(gas, workFactor, maxLevel);
     }
 
     public void registerThermoregulator(Block block, AirtightThermoregulatorHandler handler) {
