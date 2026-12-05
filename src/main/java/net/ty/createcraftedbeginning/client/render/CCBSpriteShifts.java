@@ -27,7 +27,7 @@ public class CCBSpriteShifts {
     public static final CTSpriteShiftEntry AIRTIGHT_TANK_TOP = rectangle("airtight_tank/top_outer");
     public static final CTSpriteShiftEntry AIRTIGHT_TANK_TOP_INNER = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE, CCBAPI.asResource("block/airtight_tank/top_outer"), CCBAPI.asResource("block/airtight_tank/top_connected"));
     public static final CTSpriteShiftEntry AIRTIGHT_TANK = rectangle("airtight_tank/vertical");
-    public static final CTSpriteShiftEntry AIRTIGHT_FRACTIONATION_TOWER_TOP = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE, CCBAPI.asResource("block/airtight_fractionation_tower/top_connected"), CCBAPI.asResource("block/airtight_fractionation_tower/top_connected"));
+    public static final CTSpriteShiftEntry AIRTIGHT_FRACTIONATION_TOWER_BOTTOM = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE, CCBAPI.asResource("block/airtight_fractionation_tower/top_connected"), CCBAPI.asResource("block/airtight_fractionation_tower/top_connected"));
     public static final CTSpriteShiftEntry AIRTIGHT_FRACTIONATION_TOWER = CTSpriteShifter.getCT(AllCTTypes.RECTANGLE, CCBAPI.asResource("block/airtight_fractionation_tower/vertical_connected"), CCBAPI.asResource("block/airtight_fractionation_tower/vertical_connected"));
     public static final CTSpriteShiftEntry HORIZONTAL_AIRTIGHT_TANK = rectangle("airtight_tank/horizontal/vertical");
     public static final CTSpriteShiftEntry CREATIVE_AIRTIGHT_TANK_TOP = rectangle("airtight_tank/creative_top");

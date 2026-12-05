@@ -6,7 +6,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.client.render.CCBSpriteShifts;
@@ -29,10 +28,10 @@ public final class AirtightFractionationTowerCTBehaviour extends Base {
 
     @Override
     public CTSpriteShiftEntry getShift(BlockState state, Direction direction, @Nullable TextureAtlasSprite sprite) {
-        if (direction.getAxis() == Axis.Y) {
-            return CCBSpriteShifts.AIRTIGHT_FRACTIONATION_TOWER_TOP;
-        }
-
-        return CCBSpriteShifts.AIRTIGHT_FRACTIONATION_TOWER;
+        return switch (direction) {
+            case UP -> CCBSpriteShifts.AIRTIGHT_TANK_TOP;
+            case DOWN -> CCBSpriteShifts.AIRTIGHT_FRACTIONATION_TOWER_BOTTOM;
+            default -> CCBSpriteShifts.AIRTIGHT_FRACTIONATION_TOWER;
+        };
     }
 }
