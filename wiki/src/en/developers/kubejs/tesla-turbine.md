@@ -16,20 +16,25 @@ A Tesla Turbine uses gas jets from its nozzles to spin the rotors and deliver po
 
 - Use a specific registered gas ID for `gas`.
 - Each gas can have only one set of [parameters](#turbine-settings).
+- At intake, the nozzle accepts only gases with registered parameters and stores them in its chamber. The nozzle emits a jet only when the chamber pressure is above the ambient pressure.
 
 ## Parameters {#turbine-settings}
 
-- `baseLevel` sets the level limit at a chamber pressure of 1 atm or less.
-- `maxLevel` sets the level limit at a chamber pressure of 16 atm or more. Between 1 and 16 atm, the level limit changes linearly with the chamber pressure just before the jet fires.
+- `add` requires both `baseLevel` and `maxLevel`.
+- Between 1 and 16 atm, the level limit changes linearly between the two settings.
+
+| Parameter | Effect | Accepted values |
+| --- | --- | --- |
+| `baseLevel` | Level limit at a chamber pressure of 1 atm or less | $(0, \mathtt{maxLevel}]$; decimals are allowed |
+| `maxLevel` | Level limit at a chamber pressure of 16 atm or more | $[\mathtt{baseLevel}, 16]$; decimals are allowed |
 
 ## Examples {#recipe}
 
-Place the script in `kubejs/startup_scripts/` and restart the game or server after editing it.
-
-This example assumes that `tutorial:violet_air` (Violet Air) is already registered. At chamber pressures of 1, 8.5 and 16 atm, the level limits are 8.5, 10.25 and 12, respectively.
+This example assumes that `tutorial:violet_air` (Violet Air) is already registered.
 
 ```js
 CCBEvents.airtightTurbineHandler(event => {
+    // At 1, 8.5 and 16 atm, Violet Air has level limits of 8.5, 10.25 and 12, respectively.
     event.add('tutorial:violet_air', 8.5, 12)
 })
 ```

@@ -1,0 +1,96 @@
+---
+title: 升级材料
+description: 用KubeJS更换气密盔甲和气密手持钻的升级材料，查看升级ID和默认材料。
+editLink: false
+---
+
+# 升级材料 {#upgrade-materials}
+
+**语法：** `CCBEvents.airtightUpgradeMaterials(...)`中调用`event.set(upgradeId, itemId)`
+
+::: info 用途
+更换气密盔甲和气密手持钻安装升级所需的物品。
+:::
+
+**功能：**
+
+- 安装升级时消耗1个材料，创造模式无需材料即可安装。
+- 更换材料不影响已安装的升级。
+
+## 参数 {#material-settings}
+
+- `set`必须填写升级ID和材料ID。
+- 安装升级时只匹配物品类型。
+- 同一升级设置多次时，以最后一次有效设置为准。
+- 未设置的升级使用[默认材料](#default-materials)。
+
+| 参数          | 取值                                |
+|-------------|-----------------------------------|
+| `upgradeId` | [升级表](#default-materials)中的完整升级ID |
+| `itemId`    | 单个已注册物品的完整ID，不能使用`minecraft:air`  |
+
+## 升级与默认材料 {#default-materials}
+
+### 气密头盔 {#airtight-helmet}
+
+| 升级     | 升级ID与默认材料                                                                             |
+|--------|---------------------------------------------------------------------------------------|
+| 效果保护升级 | `createcraftedbeginning:effects_protection`<br>材料：`minecraft:milk_bucket`             |
+| 水下呼吸升级 | `createcraftedbeginning:water_breathing`<br>材料：`create:copper_diving_helmet`          |
+| 护目镜升级  | `createcraftedbeginning:goggles`<br>材料：`create:goggles`                               |
+| 视野升级   | `createcraftedbeginning:vision`<br>材料：`createcraftedbeginning:amethyst_crystal_sheet` |
+| 光灵升级   | `createcraftedbeginning:spectral`<br>材料：`minecraft:spectral_arrow`                    |
+| 抗性升级   | `createcraftedbeginning:helmet_resistance`<br>材料：`minecraft:netherite_helmet`         |
+
+### 气密胸甲 {#airtight-chestplate}
+
+| 升级     | 升级ID与默认材料                                                                                 |
+|--------|-------------------------------------------------------------------------------------------|
+| 鞘翅升级   | `createcraftedbeginning:elytra`<br>材料：`minecraft:elytra`                                  |
+| 创造飞行升级 | `createcraftedbeginning:creative_flight`<br>材料：`createcraftedbeginning:gas_canister_pack` |
+| 隐身升级   | `createcraftedbeginning:invisibility`<br>材料：`create:cardboard_chestplate`                 |
+| 生命恢复升级 | `createcraftedbeginning:regeneration`<br>材料：`minecraft:enchanted_golden_apple`            |
+| 急迫升级   | `createcraftedbeginning:haste`<br>材料：`create:mechanical_drill`                            |
+| 抗性升级   | `createcraftedbeginning:chestplate_resistance`<br>材料：`minecraft:netherite_chestplate`     |
+
+### 气密护腿 {#airtight-leggings}
+
+| 升级      | 升级ID与默认材料                                                                         |
+|---------|-----------------------------------------------------------------------------------|
+| 弹射物反弹升级 | `createcraftedbeginning:projectile_deflection`<br>材料：`minecraft:shield`           |
+| 快速游泳升级  | `createcraftedbeginning:quick_swimming`<br>材料：`minecraft:axolotl_bucket`          |
+| 迅捷潜行升级  | `createcraftedbeginning:swift_sneak`<br>材料：`minecraft:soul_sand`                  |
+| 挤压保护升级  | `createcraftedbeginning:cramming_protection`<br>材料：`minecraft:minecart`           |
+| 爆炸抗性升级  | `createcraftedbeginning:blast_resistance`<br>材料：`minecraft:respawn_anchor`        |
+| 抗性升级    | `createcraftedbeginning:leggings_resistance`<br>材料：`minecraft:netherite_leggings` |
+
+### 气密靴子 {#airtight-boots}
+
+| 升级       | 升级ID与默认材料                                                                                  |
+|----------|--------------------------------------------------------------------------------------------|
+| 环境伤害保护升级 | `createcraftedbeginning:environmental_damage_protection`<br>材料：`minecraft:armadillo_scute` |
+| 摔落保护升级   | `createcraftedbeginning:fall_protection`<br>材料：`minecraft:slime_block`                     |
+| 跳跃力度升级   | `createcraftedbeginning:jump_strength`<br>材料：`minecraft:rabbit_foot`                       |
+| 移动效率升级   | `createcraftedbeginning:movement_efficiency`<br>材料：`minecraft:saddle`                      |
+| 行走高度升级   | `createcraftedbeginning:step_height`<br>材料：`minecraft:wind_charge`                         |
+| 抗性升级     | `createcraftedbeginning:boots_resistance`<br>材料：`minecraft:netherite_boots`                |
+
+### 气密手持钻 {#airtight-handheld-drill}
+
+| 升级     | 升级ID与默认材料                                                                        |
+|--------|----------------------------------------------------------------------------------|
+| 采集优化升级 | `createcraftedbeginning:harvest_optimization`<br>材料：`create:precision_mechanism` |
+| 磁铁升级   | `createcraftedbeginning:magnet`<br>材料：`minecraft:hopper`                         |
+| 经验转换升级 | `createcraftedbeginning:experience_conversion`<br>材料：`minecraft:echo_shard`      |
+| 液体替换升级 | `createcraftedbeginning:liquid_replacement`<br>材料：`minecraft:sponge`             |
+
+过滤模式、破坏容器类方块、显示轮廓、攻击模式和气凝胶保护层是手持钻的自带功能，无需安装材料。
+
+## 示例 {#examples}
+
+```js
+CCBEvents.airtightUpgradeMaterials(event => {
+    // 将气密手持钻磁铁升级的安装材料从漏斗换成铁块。
+    event.set('createcraftedbeginning:magnet', 'minecraft:iron_block')
+})
+```

@@ -1,6 +1,9 @@
 package net.ty.createcraftedbeginning.compat.kubejs.events;
 
 import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.rhino.Context;
+import dev.latvian.mods.rhino.Function;
+import dev.latvian.mods.rhino.type.TypeInfo;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -12,49 +15,80 @@ import net.ty.createcraftedbeginning.api.gas.GasRegistries;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Map;
 import java.util.OptionalLong;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AtmosphereProviderEvent implements KubeEvent {
+    private static final Set<String> SETTINGS_FIELDS = Set.of("priority", "composition", "pressurePa");
     private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
-    public void add(ResourceLocation id, CompositionHandler handler) {
-        add(id, AtmosphereProviderRegistry.DEFAULT_PRIORITY, handler);
+    @Nullable
+    private static <T> T readCallback(Context context, Map<?, ?> fields, String field, Class<T> type) {
+        if (!fields.containsKey(field)) {
+            return null;
+        }
+
+        Object value = fields.get(field);
+        if (!(value instanceof Function)) {
+            throw new IllegalArgumentException("Atmosphere provider field '" + field + "' must be a function; got " + value + '.');
+        }
+
+        return type.cast(context.jsToJava(value, TypeInfo.of(type)));
     }
 
-    public void add(ResourceLocation id, int priority, CompositionHandler handler) {
+    public void add(Context context, ResourceLocation id, @Nullable Object settings) {
+        if (!(settings instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("Atmosphere provider settings must be an object.");
+        }
+
+        for (Object key : fields.keySet()) {
+            if (!(key instanceof String field) || !SETTINGS_FIELDS.contains(field)) {
+                throw new IllegalArgumentException("Unknown atmosphere provider field '" + key + "'.");
+            }
+        }
+
+        int priority = AtmosphereProviderRegistry.DEFAULT_PRIORITY;
+        if (fields.containsKey("priority")) {
+            Object value = fields.get("priority");
+            double number = value instanceof Number priorityValue ? priorityValue.doubleValue() : Double.NaN;
+            if (!(number >= Integer.MIN_VALUE && number <= Integer.MAX_VALUE && number == Math.rint(number))) {
+                throw new IllegalArgumentException("Atmosphere provider field 'priority' must be a signed 32-bit integer; got " + value + '.');
+            }
+
+            priority = (int) number;
+        }
+
+        CompositionHandler composition = readCallback(context, fields, "composition", CompositionHandler.class);
+        PressureHandler pressure = readCallback(context, fields, "pressurePa", PressureHandler.class);
+        if (composition == null && pressure == null) {
+            throw new IllegalArgumentException("Atmosphere provider settings must include 'composition' or 'pressurePa'.");
+        }
+
         AtmosphereProviderRegistry.register(id, priority, new AtmosphereProvider() {
             @Override
             public @Nullable Gas resolveComposition(Level level, BlockPos pos) {
-                if (!level.isLoaded(pos)) {
+                if (composition == null || !level.isLoaded(pos)) {
                     return null;
                 }
 
-                ResourceLocation gasId = handler.apply(level, pos);
+                ResourceLocation gasId = composition.apply(level, pos);
                 if (gasId == null) {
                     return null;
                 }
 
                 return GasRegistries.GAS_REGISTRY.getOptional(gasId).orElseThrow(() -> new IllegalArgumentException("Atmosphere provider '" + id + "' must return a registered gas ID; got '" + gasId + "'."));
             }
-        });
-    }
 
-    @SuppressWarnings("unused")
-    public void addPressure(ResourceLocation id, PressureHandler handler) {
-        addPressure(id, AtmosphereProviderRegistry.DEFAULT_PRIORITY, handler);
-    }
-
-    public void addPressure(ResourceLocation id, int priority, PressureHandler handler) {
-        AtmosphereProviderRegistry.register(id, priority, new AtmosphereProvider() {
             @Override
             public OptionalLong resolvePressurePa(Level level, BlockPos pos) {
-                if (!level.isLoaded(pos)) {
+                if (pressure == null || !level.isLoaded(pos)) {
                     return OptionalLong.empty();
                 }
 
-                Object result = handler.apply(level, pos);
+                Object result = pressure.apply(level, pos);
                 if (result == null) {
                     return OptionalLong.empty();
                 }

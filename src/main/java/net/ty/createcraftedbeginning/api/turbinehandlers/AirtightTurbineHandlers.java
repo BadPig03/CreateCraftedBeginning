@@ -52,10 +52,10 @@ public final class AirtightTurbineHandlers {
             return;
         }
 
-        HANDLERS.put(gasType, new PressureCurve(baseLevel, maxLevel));
+        HANDLERS.put(gasType, new LevelParameters(baseLevel, maxLevel));
     }
 
-    private record PressureCurve(float baseLevel, float maxLevel) implements AirtightTurbineHandler {
+    private record LevelParameters(float baseLevel, float maxLevel) implements AirtightTurbineHandler {
         @Override
         public float getBaseLevel() {
             return baseLevel;

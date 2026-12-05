@@ -16,7 +16,7 @@ The Gas Injection Chamber processes items on a Belt or Depot. Recipes involving 
 
 - Takes one item or fluid ingredient and one gas ingredient.
 - Produces one item or fluid result.
-- Supports [gas tags and pressure conditions](./gas-conditions.md) and chance-based item outputs.
+- Supports [gas tags and pressure conditions](./gas-inputs-and-outputs.md) and [chance-based item outputs](./item-outputs.md#chance).
 
 ## Examples {#recipe}
 
@@ -36,11 +36,11 @@ ServerEvents.recipes(event => {
         CCBGas.of('createcraftedbeginning:ultrawarm_air', 75)
     ]).id('tutorial:injection_fluid')
 
-    // 1 sapling of any type + 50 GU energized natural air
+    // 1 sapling of any type + 50 GU moist air
     // → 1 block of acacia leaves (50% chance)
     ccb.gas_injection(CCBItem.of('minecraft:acacia_leaves').withChance(0.5), [
         Ingredient.of('#minecraft:saplings'),
-        CCBGas.of('createcraftedbeginning:energized_natural_air', 50)
+        CCBGas.of('createcraftedbeginning:moist_air', 50)
     ]).id('tutorial:injection_chance')
 })
 ```

@@ -1,10 +1,10 @@
 ---
-title: Breeze Chamber
-description: "Breeze Chamber KubeJS feeding recipes: add or subtract wind time, switch states and set return items."
+title: Breeze Chamber Feeding
+description: "Breeze Chamber KubeJS feeding recipes: set wind time, state and return items."
 editLink: false
 ---
 
-# Breeze Chamber {#breeze-chamber}
+# Breeze Chamber Feeding {#breeze-chamber}
 
 **Syntax:** `wind_charging(input)`
 
@@ -21,29 +21,31 @@ Feed the Breeze Chamber to add or subtract wind time, clear its ill state or swi
 
 ## Feeding effects {#feeding-effect}
 
-- Use `.addWind(...)` or `.subtractWind(...)` to add or subtract wind time in ticks. Pass a positive integer.
+- Use `.addWind(...)` or `.subtractWind(...)` to add or subtract wind time in ticks. Use an integer in $[1, 2147483647]$ when adding time and an integer in $[1, 2147483648]$ when subtracting it.
 
-| Method                 | Effect                                                                |
-|------------------------|-----------------------------------------------------------------------|
-| `.addWind(ticks)`       | Adds to the remaining wind time.                                      |
-| `.subtractWind(ticks)`  | Subtracts from the remaining wind time.                                |
-| `.clearIll()`           | Clears the ill state and restores calm in non-creative states.          |
-| `.cycleCreative()`      | Cycles from calm to creative gale, then creative ill, then back to calm. |
+| Method                 | Effect                                                                   |
+|------------------------|--------------------------------------------------------------------------|
+| `.addWind(ticks)`      | Adds to the remaining wind time.                                         |
+| `.subtractWind(ticks)` | Subtracts from the remaining wind time.                                  |
+| `.clearIll()`          | Clears the ill state and restores calm in non-creative states.           |
+| `.cycleCreative()`     | Cycles from calm to creative gale, then creative ill, then back to calm. |
 
 ## Return items and recipe priority {#recipe-options}
 
-- Use `.returnItem(...)` to set the item to return. Omit it to use the default return rules.
-- Use `.priority(...)` to set the priority. Pass an integer or omit the call to use the default of `0`.
+- Use `.returnItem(...)` to set the return item. Its chance must be 1. Omit the call to use the ingredient's default remainder.
+- Use `.priority(...)` to set the priority. Use an integer in $[-2147483648, 2147483647]$ when creating or editing a recipe. New recipes default to 0 if you omit the call.
 - If multiple recipes match, the highest priority wins. Ties go to the first recipe in recipe ID order.
 
 ## Default wind time calculation {#default-wind}
 
 - Applies only to items with food properties and a food value $F$ above 0 that are not in the `#createcraftedbeginning:wind_charging_excluded` tag.
-- The time change $T$ is rounded up to a whole tick and capped at 2147483647 ticks:
+- The amount of time to add or subtract, $T$, is rounded up to a whole tick and capped at 2147483647 ticks:
 
 $$
 T = \min\left(2^{31}-1,\,\left\lceil 100\,F^{1.39858}\,|M| \right\rceil\right)
 $$
+
+If the wind multiplier $M$ is positive, add $T$ ticks. If it is negative, subtract $T$ ticks.
 
 ::: details Calculation steps
 

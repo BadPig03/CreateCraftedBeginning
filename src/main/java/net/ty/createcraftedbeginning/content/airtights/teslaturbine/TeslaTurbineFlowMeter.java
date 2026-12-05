@@ -12,6 +12,7 @@ import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
+import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
@@ -309,8 +310,14 @@ final class TeslaTurbineFlowMeter {
     }
 
     private void readPersistent(CompoundTag compoundTag, Provider provider) {
+        GasStack savedGas = readNormalizedGas(compoundTag, provider);
+        if (!savedGas.isEmpty() && AirtightTurbineHandlers.resolve(savedGas).getMaxLevel() <= 0) {
+            loadEmptyState();
+            return;
+        }
+
         clearRuntimeState();
-        gasType = readNormalizedGas(compoundTag, provider);
+        gasType = savedGas;
         hasMixedGases = !gasType.isEmpty() && compoundTag.getBoolean(COMPOUND_KEY_HAS_MIXED_GASES);
         currentSampleIndex = Mth.positiveModulo(compoundTag.getInt(COMPOUND_KEY_CURRENT_INDEX), FLOW_SAMPLE_COUNT);
         ticksUntilNextSample = Mth.clamp(NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_TICKS_UNTIL_NEXT_SAMPLE, FLOW_SAMPLE_RATE), 1, FLOW_SAMPLE_RATE);

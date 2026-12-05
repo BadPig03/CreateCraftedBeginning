@@ -12,7 +12,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedBreezeChamber;
@@ -58,7 +57,7 @@ public class WindChargingCategory extends CCBRecipeCategory<WindChargingRecipe> 
 
         boolean isBadFood = recipe.isBadFood();
         MutableComponent time = isBadFood ? CCBLang.text("-").component() : Component.empty();
-        time.append(CCBLang.secondsWithGameTicks(Mth.abs(recipe.getProcessingDuration()), 20).component());
+        time.append(CCBLang.secondsWithGameTicks(Math.abs((long) recipe.getProcessingDuration()), 20).component());
         int textX = background.getWidth() / 2 - font.width(time) / 2 - 12;
         int color = isBadFood ? COLOR_BAD : COLOR_NORMAL;
         graphics.drawString(font, time, textX, 22, color, false);

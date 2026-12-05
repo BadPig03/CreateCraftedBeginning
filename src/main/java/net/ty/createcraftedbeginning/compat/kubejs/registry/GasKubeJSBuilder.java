@@ -6,7 +6,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasBuilder;
+import net.ty.createcraftedbeginning.compat.kubejs.KubeJSIntegers;
 import net.ty.createcraftedbeginning.registry.CCBRegistries;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -45,8 +47,8 @@ public class GasKubeJSBuilder extends BuilderBase<Gas> {
     }
 
     @SuppressWarnings("unused")
-    public GasKubeJSBuilder tint(int tint) {
-        builder.tint(tint);
+    public GasKubeJSBuilder tint(@Nullable Object tint) {
+        builder.tint((int) KubeJSIntegers.requireInRange(tint, "Gas tint", 0, 0xFFFFFF));
         return this;
     }
 
@@ -57,8 +59,8 @@ public class GasKubeJSBuilder extends BuilderBase<Gas> {
     }
 
     @SuppressWarnings("unused")
-    public GasKubeJSBuilder alpha(int alpha) {
-        builder.alpha(alpha);
+    public GasKubeJSBuilder alpha(@Nullable Object alpha) {
+        builder.alpha((int) KubeJSIntegers.requireInRange(alpha, "Gas alpha", 0, 255));
         return this;
     }
 }

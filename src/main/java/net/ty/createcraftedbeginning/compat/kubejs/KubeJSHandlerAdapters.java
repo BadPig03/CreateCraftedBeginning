@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.compat.kubejs;
 
-import dev.latvian.mods.kubejs.block.state.BlockStatePredicate;
 import dev.latvian.mods.rhino.Context;
 import dev.latvian.mods.rhino.Function;
 import dev.latvian.mods.rhino.type.TypeInfo;
@@ -15,7 +14,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item.TooltipContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.level.block.Block;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlerPatch;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
@@ -23,16 +21,15 @@ import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.drillhandlers.AirtightDrillHandler;
 import net.ty.createcraftedbeginning.api.drillhandlers.AirtightDrillHandlers;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
+import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseContext;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandler;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandlers;
-import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandler;
-import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandlers;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightArmorsHandlerEvent.ArmorsHandler;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightDrillHandlerEvent.HitDrillHandler;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightDrillHandlerEvent.TooltipDrillHandler;
-import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightThermoregulatorHandlerEvent.ThermoregulatorHandler;
 import net.ty.createcraftedbeginning.compat.kubejs.events.GasReleaseHandlerEvent.ReleaseHandler;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,97 +39,60 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Set;
 import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class KubeJSHandlerAdapters {
+    private static final Set<String> ARMOR_FIELDS = Set.of("consumption", "elytraBoostMultiplier", "canCureEffect");
     private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
     private KubeJSHandlerAdapters() {
     }
 
-    public static void registerThermoregulator(Block block, ThermoregulatorHandler handler) {
-        AirtightThermoregulatorHandlers.register(block, handler::apply);
-    }
+    public static void registerArmors(Context context, ResourceLocation gasId, @Nullable Object settings) {
+        Map<?, ?> fields = readArmorsFields(settings);
+        if (fields.size() != ARMOR_FIELDS.size()) {
+            throw new IllegalArgumentException("Armor handler settings must include 'consumption', 'elytraBoostMultiplier', and 'canCureEffect'.");
+        }
 
-    public static void registerThermoregulator(BlockStatePredicate predicate, ThermoregulatorHandler handler) {
-        AirtightThermoregulatorHandler thermoregulatorHandler = handler::apply;
-        AirtightThermoregulatorHandler.REGISTRY.registerProvider(block -> predicate.testBlock(block) ? thermoregulatorHandler : null);
-    }
+        Map<EquipmentSlot, Float> consumption = readArmorsConsumption(fields.get("consumption"));
+        if (consumption.size() != 4) {
+            throw new IllegalArgumentException("Armor handler field 'consumption' must include 'helmet', 'chestplate', 'leggings', and 'boots'.");
+        }
 
-    public static void registerArmors(ResourceLocation location, GameplayPressureProfile profile, ArmorsHandler handler, float helmet, float chestplate, float leggings, float boots, float elytra) {
-        AirtightArmorsHandlers.register(location, profile, new AirtightArmorsHandler() {
+        float elytraBoostMultiplier = readArmorsMultiplier("elytraBoostMultiplier", fields.get("elytraBoostMultiplier"));
+        Predicate<MobEffectInstance> canCureEffect = readArmorsPredicate(context, fields.get("canCureEffect"));
+        AirtightArmorsHandlers.register(gasId, GameplayPressureProfiles.NORMAL, new AirtightArmorsHandler() {
             @Override
             public boolean canCureEffect(MobEffectInstance effectInstance) {
-                return handler.apply(effectInstance);
+                return canCureEffect.test(effectInstance);
             }
 
             @Override
             public float getConsumptionMultiplier(EquipmentSlot slot) {
-                return switch (slot) {
-                    case HEAD -> helmet;
-                    case CHEST -> chestplate;
-                    case LEGS -> leggings;
-                    case FEET -> boots;
-                    default -> 1;
-                };
+                return consumption.getOrDefault(slot, 1.0F);
             }
 
             @Override
             public float getMultiplierForBoostingElytra() {
-                return elytra;
+                return elytraBoostMultiplier;
             }
         });
     }
 
-    public static void modifyArmors(Context context, ResourceLocation location, GameplayPressureProfile profile, @Nullable Object changes) {
-        if (!(changes instanceof Map<?, ?> fields)) {
-            throw new IllegalArgumentException("Armor handler changes must be an object.");
-        }
-
-        Map<EquipmentSlot, Float> consumption = new EnumMap<>(EquipmentSlot.class);
-        Float elytraBoostMultiplier = null;
-        Predicate<MobEffectInstance> canCureEffect = null;
-        for (Entry<?, ?> field : fields.entrySet()) {
-            Object value = field.getValue();
-            switch (String.valueOf(field.getKey())) {
-                case "consumption" -> {
-                    if (!(value instanceof Map<?, ?> slots)) {
-                        throw new IllegalArgumentException("Armor handler field 'consumption' must be an object.");
-                    }
-
-                    for (Entry<?, ?> slot : slots.entrySet()) {
-                        String name = String.valueOf(slot.getKey());
-                        EquipmentSlot equipmentSlot = switch (name) {
-                            case "helmet" -> EquipmentSlot.HEAD;
-                            case "chestplate" -> EquipmentSlot.CHEST;
-                            case "leggings" -> EquipmentSlot.LEGS;
-                            case "boots" -> EquipmentSlot.FEET;
-                            default -> throw new IllegalArgumentException("Unknown armor handler field 'consumption." + name + "'.");
-                        };
-                        consumption.put(equipmentSlot, readArmorsMultiplier("consumption." + name, slot.getValue()));
-                    }
-                }
-                case "elytraBoostMultiplier" -> elytraBoostMultiplier = readArmorsMultiplier("elytraBoostMultiplier", value);
-                case "canCureEffect" -> {
-                    if (!(value instanceof Function)) {
-                        throw new IllegalArgumentException("Armor handler field 'canCureEffect' must be a function.");
-                    }
-
-                    ArmorsHandler handler = (ArmorsHandler) context.jsToJava(value, TypeInfo.of(ArmorsHandler.class));
-                    canCureEffect = handler::apply;
-                }
-                default -> throw new IllegalArgumentException("Unknown armor handler field '" + field.getKey() + "'.");
-            }
-        }
-
-        AirtightArmorsHandlers.modify(location, profile, new AirtightArmorsHandlerPatch(consumption, elytraBoostMultiplier, canCureEffect));
+    public static void modifyArmors(Context context, ResourceLocation gasId, @Nullable Object changes) {
+        Map<?, ?> fields = readArmorsFields(changes);
+        Map<EquipmentSlot, Float> consumption = fields.containsKey("consumption") ? readArmorsConsumption(fields.get("consumption")) : Map.of();
+        Float elytraBoostMultiplier = fields.containsKey("elytraBoostMultiplier") ? readArmorsMultiplier("elytraBoostMultiplier", fields.get("elytraBoostMultiplier")) : null;
+        Predicate<MobEffectInstance> canCureEffect = fields.containsKey("canCureEffect") ? readArmorsPredicate(context, fields.get("canCureEffect")) : null;
+        AirtightArmorsHandlers.modify(gasId, GameplayPressureProfiles.NORMAL, new AirtightArmorsHandlerPatch(consumption, elytraBoostMultiplier, canCureEffect));
     }
 
-    public static void registerDrill(Context context, ResourceLocation location, GameplayPressureProfile profile, @Nullable Object options) {
-        if (!(options instanceof Map<?, ?> fields)) {
-            throw new IllegalArgumentException("Drill handler options must be an object.");
+    public static void registerDrill(Context context, ResourceLocation gasId, @Nullable Object settings) {
+        if (!(settings instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("Drill handler settings must be an object.");
         }
 
         for (Object key : fields.keySet()) {
@@ -142,21 +102,8 @@ public final class KubeJSHandlerAdapters {
             }
         }
 
-        Object damageValue = fields.get("damageBonus");
-        if (!(damageValue instanceof Number damage)) {
-            throw new IllegalArgumentException("Drill handler field 'damageBonus' must be a number; got " + damageValue + '.');
-        }
-
-        double damageAmount = damage.doubleValue();
-        if (!GasConsumptionMath.isNonNegativeFinite(damageAmount) || damageAmount != Math.rint(damageAmount) || damageAmount > Integer.MAX_VALUE - AirtightDrillHandler.BASE_DAMAGE_AMOUNT) {
-            throw new IllegalArgumentException("Drill handler field 'damageBonus' must be an integer in [0, " + (Integer.MAX_VALUE - AirtightDrillHandler.BASE_DAMAGE_AMOUNT) + "]; got " + damageValue + '.');
-        }
-
-        Object consumptionValue = fields.get("consumptionMultiplier");
-        if (!(consumptionValue instanceof Number consumption) || !GasConsumptionMath.isNonNegativeFinite(consumption.doubleValue())) {
-            throw new IllegalArgumentException("Drill handler field 'consumptionMultiplier' must be a finite, non-negative number; got " + consumptionValue + '.');
-        }
-
+        int damageBonus = KubeJSToolHandlerPatches.readDrillDamageBonus(fields.get("damageBonus"));
+        double consumptionMultiplier = KubeJSToolHandlerPatches.readNumber("consumptionMultiplier", fields.get("consumptionMultiplier"));
         HitDrillHandler hitHandler = null;
         if (fields.containsKey("onHit")) {
             Object callback = fields.get("onHit");
@@ -177,11 +124,9 @@ public final class KubeJSHandlerAdapters {
             tooltipHandler = (TooltipDrillHandler) context.jsToJava(callback, TypeInfo.of(TooltipDrillHandler.class));
         }
 
-        int damageBonus = (int) damageAmount;
-        double consumptionMultiplier = consumption.doubleValue();
         HitDrillHandler onHit = hitHandler;
         TooltipDrillHandler appendTooltip = tooltipHandler;
-        AirtightDrillHandlers.register(location, profile, new AirtightDrillHandler() {
+        AirtightDrillHandlers.register(gasId, GameplayPressureProfiles.NORMAL, new AirtightDrillHandler() {
             @Override
             public int getDamageAddition() {
                 return damageBonus;
@@ -215,33 +160,34 @@ public final class KubeJSHandlerAdapters {
         });
     }
 
-    public static void registerGasRelease(ResourceLocation location, GameplayPressureProfile profile, boolean showOutline, ReleaseHandler handler) {
-        GasReleaseHandlers.register(location, profile, new GasReleaseHandler() {
-            @Override
-            public boolean shouldShowOutline() {
-                return showOutline;
-            }
-
-            @Override
-            public void apply(GasReleaseContext context) {
-                handler.apply(context);
-            }
-        });
-    }
-
-    public static void registerGasRelease(Context context, ResourceLocation location, GameplayPressureProfile profile, @Nullable Object options) {
-        if (!(options instanceof Map<?, ?> fields)) {
-            throw new IllegalArgumentException("Gas release handler options must be an object.");
+    public static void registerGasRelease(Context context, ResourceLocation gasId, @Nullable Object settings) {
+        if (!(settings instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("Gas release handler settings must be an object.");
         }
 
         for (Object key : fields.keySet()) {
             switch (String.valueOf(key)) {
-                case "amountPerEffectGU", "cooldownTicks", "showOutline", "apply" -> {}
+                case "profileId", "amountPerEffectGU", "cooldownTicks", "showOutline", "apply" -> {}
                 default -> throw new IllegalArgumentException("Unknown gas release handler field '" + key + "'.");
             }
         }
 
-        long amountPerEffectGU = fields.containsKey("amountPerEffectGU") ? readGasReleaseInteger("amountPerEffectGU", fields.get("amountPerEffectGU"), MAX_SAFE_INTEGER) : 1000;
+        GameplayPressureProfile profile = GameplayPressureProfiles.NORMAL;
+        if (fields.containsKey("profileId")) {
+            Object value = fields.get("profileId");
+            if (!(value instanceof CharSequence id)) {
+                throw new IllegalArgumentException("Gas release handler field 'profileId' must be a pressure profile ID string; got " + value + '.');
+            }
+
+            ResourceLocation profileId = ResourceLocation.tryParse(id.toString());
+            if (profileId == null) {
+                throw new IllegalArgumentException("Invalid gas release pressure profile ID '" + id + "'.");
+            }
+
+            profile = GameplayPressureProfiles.require(profileId);
+        }
+
+        long amountPerEffectGU = fields.containsKey("amountPerEffectGU") ? readGasReleaseInteger("amountPerEffectGU", fields.get("amountPerEffectGU"), MAX_SAFE_INTEGER) : GasUnits.GU_PER_KGU;
         int cooldownTicks = fields.containsKey("cooldownTicks") ? (int) readGasReleaseInteger("cooldownTicks", fields.get("cooldownTicks"), Integer.MAX_VALUE) : 1;
         boolean showOutline;
         if (fields.containsKey("showOutline")) {
@@ -262,7 +208,7 @@ public final class KubeJSHandlerAdapters {
         }
 
         ReleaseHandler handler = (ReleaseHandler) context.jsToJava(callback, TypeInfo.of(ReleaseHandler.class));
-        GasReleaseHandlers.register(location, profile, new GasReleaseHandler() {
+        GasReleaseHandlers.register(gasId, profile, new GasReleaseHandler() {
             @Override
             public long getEffectInterval(GasStack gas) {
                 return amountPerEffectGU;
@@ -283,6 +229,50 @@ public final class KubeJSHandlerAdapters {
                 handler.apply(releaseContext);
             }
         });
+    }
+
+    private static Map<?, ?> readArmorsFields(@Nullable Object input) {
+        if (!(input instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("Armor handler parameters must be an object.");
+        }
+
+        for (Object key : fields.keySet()) {
+            if (!(key instanceof String field) || !ARMOR_FIELDS.contains(field)) {
+                throw new IllegalArgumentException("Unknown armor handler field '" + key + "'.");
+            }
+        }
+
+        return fields;
+    }
+
+    private static Map<EquipmentSlot, Float> readArmorsConsumption(@Nullable Object value) {
+        if (!(value instanceof Map<?, ?> slots)) {
+            throw new IllegalArgumentException("Armor handler field 'consumption' must be an object.");
+        }
+
+        Map<EquipmentSlot, Float> consumption = new EnumMap<>(EquipmentSlot.class);
+        for (Entry<?, ?> slot : slots.entrySet()) {
+            String name = String.valueOf(slot.getKey());
+            EquipmentSlot equipmentSlot = switch (name) {
+                case "helmet" -> EquipmentSlot.HEAD;
+                case "chestplate" -> EquipmentSlot.CHEST;
+                case "leggings" -> EquipmentSlot.LEGS;
+                case "boots" -> EquipmentSlot.FEET;
+                default -> throw new IllegalArgumentException("Unknown armor handler field 'consumption." + name + "'.");
+            };
+            consumption.put(equipmentSlot, readArmorsMultiplier("consumption." + name, slot.getValue()));
+        }
+
+        return consumption;
+    }
+
+    private static Predicate<MobEffectInstance> readArmorsPredicate(Context context, @Nullable Object value) {
+        if (!(value instanceof Function)) {
+            throw new IllegalArgumentException("Armor handler field 'canCureEffect' must be a function.");
+        }
+
+        ArmorsHandler handler = (ArmorsHandler) context.jsToJava(value, TypeInfo.of(ArmorsHandler.class));
+        return handler::apply;
     }
 
     private static float readArmorsMultiplier(String field, @Nullable Object value) {

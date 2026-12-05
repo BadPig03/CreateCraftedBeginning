@@ -27,10 +27,14 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class KubeJSCannonHandler extends DefaultCannonHandler {
+    private static final Set<String> SETTINGS_FIELDS = Set.of("directHitDamage", "consumptionMultiplier", "rotationMultiplier", "texture", "modelType", "animationType", "icon", "particles", "explode", "afterExplode", "text");
+    private static final Set<String> PRESSURE_EFFECT_FIELDS = Set.of("particles", "explode", "afterExplode");
+
     private final float directHitDamage;
     private final double consumptionMultiplier;
     private final float rotationSpeed;
@@ -48,18 +52,7 @@ public final class KubeJSCannonHandler extends DefaultCannonHandler {
     @Nullable
     private final TextCannonHandler text;
 
-    public KubeJSCannonHandler(Context context, @Nullable Object options) {
-        if (!(options instanceof Map<?, ?> fields)) {
-            throw new IllegalArgumentException("Cannon handler options must be an object.");
-        }
-
-        for (Object key : fields.keySet()) {
-            switch (String.valueOf(key)) {
-                case "directHitDamage", "consumptionMultiplier", "rotationMultiplier", "texture", "modelType", "animationType", "icon", "particles", "explode", "afterExplode", "text" -> {}
-                default -> throw new IllegalArgumentException("Unknown cannon handler field '" + key + "'.");
-            }
-        }
-
+    private KubeJSCannonHandler(Context context, Map<?, ?> fields) {
         if (fields.containsKey("explode") && fields.containsKey("afterExplode")) {
             throw new IllegalArgumentException("Cannon handler fields 'explode' and 'afterExplode' are mutually exclusive.");
         }
@@ -95,6 +88,28 @@ public final class KubeJSCannonHandler extends DefaultCannonHandler {
         explode = readCallback(context, fields, "explode", ExplodeCannonHandler.class);
         afterExplode = readCallback(context, fields, "afterExplode", ExplodeCannonHandler.class);
         text = readCallback(context, fields, "text", TextCannonHandler.class);
+    }
+
+    public static KubeJSCannonHandler readSettings(Context context, @Nullable Object settings) {
+        return new KubeJSCannonHandler(context, readFields(settings, SETTINGS_FIELDS, "settings"));
+    }
+
+    public static KubeJSCannonHandler readPressureEffects(Context context, @Nullable Object effects) {
+        return new KubeJSCannonHandler(context, readFields(effects, PRESSURE_EFFECT_FIELDS, "pressure effects"));
+    }
+
+    private static Map<?, ?> readFields(@Nullable Object input, Set<String> allowedFields, String kind) {
+        if (!(input instanceof Map<?, ?> fields)) {
+            throw new IllegalArgumentException("Cannon handler " + kind + " must be an object.");
+        }
+
+        for (Object field : fields.keySet()) {
+            if (!(field instanceof String name) || !allowedFields.contains(name)) {
+                throw new IllegalArgumentException("Field '" + field + "' is not supported in cannon handler " + kind + '.');
+            }
+        }
+
+        return fields;
     }
 
     private static double readNumber(Map<?, ?> fields, String name, double fallback, double minimum, double maximum) {

@@ -14,11 +14,11 @@ public final class DefaultTurbineHandler implements AirtightTurbineHandler {
 
     @Override
     public float getBaseLevel() {
-        return 1;
+        return 0;
     }
 
     @Override
     public float getMaxLevel() {
-        return 1;
+        return 0;
     }
 }

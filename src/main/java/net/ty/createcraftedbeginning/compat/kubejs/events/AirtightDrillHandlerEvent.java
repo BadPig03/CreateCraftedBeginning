@@ -23,26 +23,22 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightDrillHandlerEvent implements KubeEvent {
-    public void add(ResourceLocation location, ResourceLocation profileId, int damage, double consumption) {
-        AirtightDrillHandlers.register(location, GameplayPressureProfiles.require(profileId), damage, consumption);
-    }
-
-    public void add(Context context, ResourceLocation location, ResourceLocation profileId, @Nullable Object options) {
+public final class AirtightDrillHandlerEvent implements KubeEvent {
+    public void add(Context context, ResourceLocation gasId, @Nullable Object settings) {
         try {
-            KubeJSHandlerAdapters.registerDrill(context, location, GameplayPressureProfiles.require(profileId), options);
+            KubeJSHandlerAdapters.registerDrill(context, gasId, settings);
         }
         catch (IllegalArgumentException | IllegalStateException failure) {
-            CCBAPI.LOGGER.error("Failed to register configured airtight drill handler for gas '{}' and gameplay pressure profile '{}': {}", location, profileId, failure.getMessage());
+            CCBAPI.LOGGER.error("Failed to register airtight drill handler for gas '{}': {}", gasId, failure.getMessage());
         }
     }
 
-    public void modify(ResourceLocation location, ResourceLocation profileId, @Nullable Object changes) {
+    public void modify(ResourceLocation gasId, @Nullable Object changes) {
         try {
-            AirtightDrillHandlers.modify(location, GameplayPressureProfiles.require(profileId), KubeJSToolHandlerPatches.readDrill(changes));
+            AirtightDrillHandlers.modify(gasId, GameplayPressureProfiles.NORMAL, KubeJSToolHandlerPatches.readDrill(changes));
         }
         catch (IllegalArgumentException | IllegalStateException failure) {
-            CCBAPI.LOGGER.error("Failed to modify airtight drill handler for gas '{}' and gameplay pressure profile '{}': {}", location, profileId, failure.getMessage());
+            CCBAPI.LOGGER.error("Failed to modify airtight drill handler for gas '{}': {}", gasId, failure.getMessage());
         }
     }
 

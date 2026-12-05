@@ -9,14 +9,14 @@ editLink: false
 **语法：** `gas_injection(output, inputs[])`
 
 ::: info 用途
-注气室使用传送带或置物台加工物品；涉及流体的配方使用工作盆。
+注气室使用传送带或置物台加工物品；涉及流体的配方需要使用工作盆。
 :::
 
 **功能：**
 
 - 输入为1项物品原料或流体原料，以及1项气体原料。
 - 输出为1项物品或流体。
-- 支持[气体标签和压力条件](./gas-conditions.md)和概率物品产物。
+- 支持[气体标签和压力条件](./gas-inputs-and-outputs.md)和[概率物品产物](./item-outputs.md#chance)。
 
 ## 示例 {#recipe}
 
@@ -36,10 +36,10 @@ ServerEvents.recipes(event => {
         CCBGas.of('createcraftedbeginning:ultrawarm_air', 75)
     ]).id('tutorial:injection_fluid')
 
-    // 1任意树苗+50GU高能自然空气→1金合欢树叶(50%概率)
+    // 1任意树苗+50GU潮湿空气→1金合欢树叶(50%概率)
     ccb.gas_injection(CCBItem.of('minecraft:acacia_leaves').withChance(0.5), [
         Ingredient.of('#minecraft:saplings'),
-        CCBGas.of('createcraftedbeginning:energized_natural_air', 50)
+        CCBGas.of('createcraftedbeginning:moist_air', 50)
     ]).id('tutorial:injection_chance')
 })
 ```

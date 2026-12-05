@@ -62,12 +62,16 @@ public class CCBLang extends Lang {
     }
 
     public static LangBuilder secondsWithGameTicks(int ticks, float tickRate) {
-        float totalSeconds = ticks / tickRate;
+        return secondsWithGameTicks((long) ticks, tickRate);
+    }
+
+    public static LangBuilder secondsWithGameTicks(long ticks, float tickRate) {
+        double totalSeconds = ticks / (double) tickRate;
         if (totalSeconds < 1) {
             return builder().translate("gui.ticks", ticks);
         }
 
-        return formatSeconds(Mth.floor(totalSeconds));
+        return formatSeconds((long) totalSeconds);
     }
 
     public static MutableComponent translateDirect(String translationKey, Object... args) {
@@ -88,13 +92,13 @@ public class CCBLang extends Lang {
         }
     }
 
-    private static LangBuilder formatSeconds(int totalSeconds) {
+    private static LangBuilder formatSeconds(long totalSeconds) {
         if (totalSeconds < 60) {
             return builder().translate("gui.seconds", totalSeconds);
         }
 
-        int minutes = totalSeconds / 60;
-        int seconds = totalSeconds % 60;
+        long minutes = totalSeconds / 60;
+        long seconds = totalSeconds % 60;
         if (seconds == 0) {
             return builder().translate("gui.minutes", minutes);
         }

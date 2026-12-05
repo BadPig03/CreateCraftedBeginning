@@ -13,36 +13,131 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
         text: 'KubeJS',
         items: [
           {
-            text: english ? 'Gas conditions' : '气体条件',
-            link: `${prefix}/developers/kubejs/gas-conditions`
+            text: english ? 'Gas Registration' : '气体注册',
+            link: `${prefix}/developers/kubejs/gas-registration`
           },
           {
-            text: english ? 'Gas Injection Chamber' : '注气室',
-            link: `${prefix}/developers/kubejs/gas-injection`
+            text: english ? 'Gas Tags' : '气体标签',
+            link: `${prefix}/developers/kubejs/gas-tags`
           },
           {
-            text: english ? 'Airtight Forging Press' : '气密锻造机',
-            link: `${prefix}/developers/kubejs/forging-press`
+            text: english ? 'Recipe Basics' : '配方基础',
+            items: [
+              {
+                text: english ? 'Gas Inputs and Outputs' : '气体原料与产物',
+                link: `${prefix}/developers/kubejs/gas-inputs-and-outputs`
+              },
+              {
+                text: english ? 'Item Outputs' : '物品产物',
+                link: `${prefix}/developers/kubejs/item-outputs`
+              }
+            ]
           },
           {
-            text: english ? 'Airtight Reactor Kettle' : '气密反应釜',
-            link: `${prefix}/developers/kubejs/reactor-kettle`
+            text: english ? 'Machine Recipes' : '机器配方',
+            items: [
+              {
+                text: english ? 'Gas Injection Chamber' : '注气室',
+                link: `${prefix}/developers/kubejs/gas-injection`
+              },
+              {
+                text: english ? 'Airtight Forging Press' : '气密锻造机',
+                link: `${prefix}/developers/kubejs/forging-press`
+              },
+              {
+                text: english ? 'Airtight Reactor Kettle' : '气密反应釜',
+                link: `${prefix}/developers/kubejs/reactor-kettle`
+              },
+              {
+                text: english ? 'Airtight Fractionation Tower' : '气密分离塔',
+                link: `${prefix}/developers/kubejs/fractionation-tower`
+              },
+              {
+                text: english ? 'Breeze Chamber Feeding' : '旋风人蓄风室投喂',
+                link: `${prefix}/developers/kubejs/breeze-chamber`
+              },
+              {
+                text: english ? 'Breeze Chamber Gas Conversion' : '旋风人蓄风室气体转换',
+                link: `${prefix}/developers/kubejs/breeze-chamber-gas-conversion`
+              },
+              {
+                text: english ? 'Breeze Cooler' : '旋风人冷却室',
+                link: `${prefix}/developers/kubejs/breeze-cooler`
+              },
+              {
+                text: english ? 'Airflow Precipitation' : '气流析出',
+                link: `${prefix}/developers/kubejs/airflow-precipitation`
+              },
+              {
+                text: english ? 'Chilled Mixing' : '低温搅拌',
+                link: `${prefix}/developers/kubejs/chilled-mixing`
+              },
+              {
+                text: english ? 'Chilled Compacting' : '低温压制',
+                link: `${prefix}/developers/kubejs/chilled-compacting`
+              },
+              {
+                text: english ? 'Bulk Chilling' : '批量冰镇',
+                link: `${prefix}/developers/kubejs/chilling`
+              }
+            ]
           },
           {
-            text: english ? 'Airtight Fractionation Tower' : '气密分离塔',
-            link: `${prefix}/developers/kubejs/fractionation-tower`
-          },
-          {
-            text: english ? 'Breeze Chamber' : '旋风人蓄风室',
-            link: `${prefix}/developers/kubejs/breeze-chamber`
-          },
-          {
-            text: english ? 'Airtight Engine' : '气密引擎',
-            link: `${prefix}/developers/kubejs/airtight-engine`
-          },
-          {
-            text: english ? 'Tesla Turbine' : '特斯拉涡轮机',
-            link: `${prefix}/developers/kubejs/tesla-turbine`
+            text: english ? 'Device Handlers' : '设备处理器',
+            items: [
+              {
+                text: english ? 'Pressure Profiles' : '压力档位',
+                link: `${prefix}/developers/kubejs/pressure-profiles`
+              },
+              {
+                text: english ? 'Airtight Engine' : '气密引擎',
+                link: `${prefix}/developers/kubejs/airtight-engine`
+              },
+              {
+                text: english ? 'Tesla Turbine' : '特斯拉涡轮机',
+                link: `${prefix}/developers/kubejs/tesla-turbine`
+              },
+              {
+                text: english ? 'Thermoregulator' : '温控器',
+                link: `${prefix}/developers/kubejs/thermoregulator`
+              },
+              {
+                text: english ? 'Airtight Extend Arm' : '气密伸缩臂',
+                link: `${prefix}/developers/kubejs/airtight-extend-arm`
+              },
+              {
+                text: english ? 'Airtight Armor' : '气密盔甲',
+                link: `${prefix}/developers/kubejs/airtight-armor`
+              },
+              {
+                text: english ? 'Airtight Handheld Drill' : '气密手持钻',
+                link: `${prefix}/developers/kubejs/airtight-handheld-drill`
+              },
+              {
+                text: english ? 'Upgrade Materials' : '升级材料',
+                link: `${prefix}/developers/kubejs/upgrade-materials`
+              },
+              {
+                text: english ? 'Airtight Cannon' : '气密加农炮',
+                link: `${prefix}/developers/kubejs/airtight-cannon`
+              },
+              {
+                text: english ? 'Cannon Balloon Effects' : '加农炮气球效果',
+                link: `${prefix}/developers/kubejs/cannon-balloon-effects`
+              },
+              {
+                text: english ? 'Weather Flares' : '天气弹',
+                link: `${prefix}/developers/kubejs/weather-flares`
+              },
+              {
+                text: english ? 'Gas Release Effects' : '气体释放效果',
+                link: `${prefix}/developers/kubejs/gas-release`
+              },
+              {
+                text: english ? 'Atmospheric Intake and Pressure' : '大气抽气与环境压力',
+                link: `${prefix}/developers/kubejs/atmosphere-provider`
+              }
+            ]
           }
         ]
       }

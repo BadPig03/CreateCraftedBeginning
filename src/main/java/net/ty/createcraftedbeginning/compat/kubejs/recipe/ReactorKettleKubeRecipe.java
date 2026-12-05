@@ -15,6 +15,7 @@ import dev.latvian.mods.kubejs.recipe.schema.RecipeConstructor;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchema;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchemaType;
 import dev.latvian.mods.kubejs.util.IntBounds;
+import dev.latvian.mods.rhino.Context;
 import dev.latvian.mods.rhino.Wrapper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -88,6 +89,15 @@ public final class ReactorKettleKubeRecipe extends MachineKubeRecipe {
                 recipe.setValue(GAS_OUTPUTS, gasOutputs);
             }
         });
+    }
+
+    @Override
+    public KubeRecipe set(Context cx, String key, @Nullable Object value) {
+        if (DURATION.name.equals(key)) {
+            return processingTime(value);
+        }
+
+        return super.set(cx, key, value);
     }
 
     public ReactorKettleKubeRecipe processingTime() {

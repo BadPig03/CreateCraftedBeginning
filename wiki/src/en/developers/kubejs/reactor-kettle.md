@@ -16,8 +16,8 @@ The Airtight Reactor Kettle processes a mix of items, fluids and gases. It can a
 
 - Both inputs and outputs can mix items, fluids and gases. Each list needs at least one entry.
 - Inputs: up to 64 item, 3 fluid and 3 gas entries. Outputs: up to 4 item, 2 fluid and 2 gas entries.
-- Use `.processingTime(...)` to set the processing time in ticks. Pass a positive integer or omit the call to use a 1-tick processing stage.
-- Supports [temperature tiers and matching modes](#temperature), [gas tags and pressure conditions](./gas-conditions.md) and chance-based item outputs.
+- `.processingTime(ticks)` sets the processing time in ticks. Use a positive integer. If omitted, the processing stage takes 1 tick.
+- Supports [temperature tiers and matching modes](#temperature), [gas tags and pressure conditions](./gas-inputs-and-outputs.md) and [chance-based item outputs](./item-outputs.md#chance).
 
 ## Temperature tiers and matching modes {#temperature}
 

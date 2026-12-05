@@ -8,6 +8,7 @@ import dev.latvian.mods.kubejs.registry.BuilderTypeRegistry;
 import dev.latvian.mods.kubejs.script.BindingRegistry;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandlers;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightArmHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightArmorsHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightCannonHandlerEvent;
@@ -55,7 +56,9 @@ public class CCBKubeJSPlugin implements KubeJSPlugin {
         CCBEvents.AIRTIGHT_CANNON_HANDLER.post(ScriptType.STARTUP, new AirtightCannonHandlerEvent());
         CCBEvents.AIRTIGHT_DRILL_HANDLER.post(ScriptType.STARTUP, new AirtightDrillHandlerEvent());
         CCBEvents.AIRTIGHT_ENGINE_HANDLER.post(ScriptType.STARTUP, new AirtightEngineHandlerEvent());
-        CCBEvents.AIRTIGHT_THERMOREGULATOR_HANDLER.post(ScriptType.STARTUP, new AirtightThermoregulatorHandlerEvent());
+        AirtightThermoregulatorHandlerEvent thermoregulatorEvent = new AirtightThermoregulatorHandlerEvent();
+        CCBEvents.AIRTIGHT_THERMOREGULATOR_HANDLER.post(ScriptType.STARTUP, thermoregulatorEvent);
+        AirtightThermoregulatorHandlers.setScriptRules(thermoregulatorEvent::findHandler);
         CCBEvents.AIRTIGHT_TURBINE_HANDLER.post(ScriptType.STARTUP, new AirtightTurbineHandlerEvent());
         CCBEvents.AIRTIGHT_UPGRADE_MATERIALS.post(ScriptType.STARTUP, new AirtightUpgradeMaterialsEvent());
         CCBEvents.GAS_RELEASE_HANDLER.post(ScriptType.STARTUP, new GasReleaseHandlerEvent());

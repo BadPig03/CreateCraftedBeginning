@@ -35,23 +35,19 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public final class FractionationTowerKubeRecipe extends MachineKubeRecipe {
     private static final int DEFAULT_PROCESSING_TIME = 200;
+    private static final RecipeKey<List<Either<Ingredient, SizedFluidIngredient>>> INPUTS = CCBRecipeSchemas.ITEM_OR_FLUID_INPUT.asList().withBounds(IntBounds.OPTIONAL).inputKey("ingredients").noFunctions();
+    private static final RecipeKey<List<GasRecipeRequirement>> GAS_INPUTS = CCBRecipeComponents.GAS_INPUT.instance().asList().withBounds(IntBounds.OPTIONAL).inputKey("gas_ingredients").optional(List.of()).noFunctions();
     private static final RecipeKey<List<Either<Either<Ingredient, SizedFluidIngredient>, GasRecipeRequirement>>> MIXED_INPUTS = CCBRecipeSchemas.ITEM_OR_FLUID_INPUT.or(CCBRecipeComponents.GAS_INPUT.instance()).asList().inputKey("inputs");
-    private static final RecipeKey<List<FractionationTowerOutput>> LAYER_OUTPUTS = CCBRecipeComponents.LAYER_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("layer_outputs").optional(List.of()).alwaysWrite().functionNames("layerOutputs");
+    private static final RecipeKey<List<FractionationTowerOutput>> LAYER_OUTPUTS = CCBRecipeComponents.LAYER_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("layer_outputs").optional(List.of()).alwaysWrite().noFunctions();
     private static final RecipeKey<Integer> DURATION = NumberComponent.intRange(1, Integer.MAX_VALUE).otherKey("processing_time").optional(DEFAULT_PROCESSING_TIME).alwaysWrite().noFunctions();
 
     static RecipeSchema schema() {
-        return new RecipeSchema(CCBRecipeSchemas.INPUTS, CCBRecipeSchemas.EMPTY_OUTPUTS, CCBRecipeSchemas.GAS_INPUTS, LAYER_OUTPUTS, DURATION, CCBRecipeSchemas.TEMPERATURE, CCBRecipeSchemas.TEMPERATURE_MATCHING).factory(new KubeRecipeFactory(CCBAPI.asResource("fractionation"), FractionationTowerKubeRecipe.class, FractionationTowerKubeRecipe::new)).constructor(new RecipeConstructor(MIXED_INPUTS) {
+        return new RecipeSchema(INPUTS, CCBRecipeSchemas.EMPTY_OUTPUTS, GAS_INPUTS, LAYER_OUTPUTS, DURATION, CCBRecipeSchemas.TEMPERATURE, CCBRecipeSchemas.TEMPERATURE_MATCHING).factory(new KubeRecipeFactory(CCBAPI.asResource("fractionation"), FractionationTowerKubeRecipe.class, FractionationTowerKubeRecipe::new)).constructor(new RecipeConstructor(MIXED_INPUTS) {
             @Override
             public void setValues(RecipeScriptContext context, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Object from = values.get(MIXED_INPUTS);
-                if (from == null) {
-                    throw new IllegalArgumentException("Fractionation tower inputs must be an array or a single item or fluid ingredient; got null.");
-                }
-
-                KubeRecipe recipe = context.recipe();
                 if (!(from instanceof Iterable<?> mixedInputs)) {
-                    recipe.setValue(CCBRecipeSchemas.INPUTS, CCBRecipeSchemas.INPUTS.component.wrap(context, from));
-                    return;
+                    throw new IllegalArgumentException("Fractionation tower inputs must be an array of item, fluid or gas entries; got " + from + '.');
                 }
 
                 List<Either<Ingredient, SizedFluidIngredient>> inputs = new ArrayList<>();
@@ -66,8 +62,9 @@ public final class FractionationTowerKubeRecipe extends MachineKubeRecipe {
                     inputs.add(CCBRecipeSchemas.ITEM_OR_FLUID_INPUT.wrap(context, input));
                 }
 
-                recipe.setValue(CCBRecipeSchemas.INPUTS, inputs);
-                recipe.setValue(CCBRecipeSchemas.GAS_INPUTS, gasInputs);
+                KubeRecipe recipe = context.recipe();
+                recipe.setValue(INPUTS, inputs);
+                recipe.setValue(GAS_INPUTS, gasInputs);
             }
         });
     }
@@ -83,6 +80,15 @@ public final class FractionationTowerKubeRecipe extends MachineKubeRecipe {
 
         Object argument = value instanceof CharSequence ? "'" + value + '\'' : value;
         throw new IllegalArgumentException(parameter + " must be an integer in [1, " + max + "]; got " + argument + '.');
+    }
+
+    @Override
+    public KubeRecipe set(Context cx, String key, @Nullable Object value) {
+        if (DURATION.name.equals(key)) {
+            return processingTime(value);
+        }
+
+        return super.set(cx, key, value);
     }
 
     public FractionationTowerKubeRecipe outputAt(Context cx, @Nullable Object offset, @Nullable Object product) {

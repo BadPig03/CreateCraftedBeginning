@@ -20,6 +20,7 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -96,36 +97,45 @@ public final class ForgingPressKubeRecipe extends MachineKubeRecipe {
         });
     }
 
-    public ForgingPressKubeRecipe pressHead(Context context, Object from) {
-        Ingredient ingredient = IngredientComponent.OPTIONAL_INGREDIENT.instance().wrap(new Impl(context, this), Wrapper.unwrapped(from));
-        List<Either<Ingredient, SizedFluidIngredient>> currentInputs = getValue(INPUTS);
-        if (currentInputs == null) {
-            throw new IllegalStateException("Forging press base input must be set before setting the press head.");
-        }
-
-        List<Either<Ingredient, SizedFluidIngredient>> inputs = new ArrayList<>(currentInputs);
-        int itemSlot = 0;
-        for (int index = 0; index < inputs.size(); index++) {
-            if (inputs.get(index).left().isEmpty()) {
-                continue;
+    public ForgingPressKubeRecipe pressHead(Context context, @Nullable Object from) {
+        try {
+            Ingredient ingredient = IngredientComponent.OPTIONAL_INGREDIENT.instance().wrap(new Impl(context, this), Wrapper.unwrapped(from));
+            List<Either<Ingredient, SizedFluidIngredient>> currentInputs = getValue(INPUTS);
+            if (currentInputs == null) {
+                throw new IllegalStateException("Forging press base input must be set before setting the press head.");
             }
 
-            if (itemSlot++ != PRESS_HEAD_SLOT) {
-                continue;
+            List<Either<Ingredient, SizedFluidIngredient>> inputs = new ArrayList<>(currentInputs);
+            int itemSlot = 0;
+            for (int index = 0; index < inputs.size(); index++) {
+                if (inputs.get(index).left().isEmpty()) {
+                    continue;
+                }
+
+                if (itemSlot++ != PRESS_HEAD_SLOT) {
+                    continue;
+                }
+
+                inputs.set(index, Either.left(ingredient));
+                setValue(INPUTS, inputs);
+                return this;
             }
 
-            inputs.set(index, Either.left(ingredient));
+            while (itemSlot < PRESS_HEAD_SLOT) {
+                inputs.add(Either.left(Ingredient.EMPTY));
+                itemSlot++;
+            }
+
+            inputs.add(Either.left(ingredient));
             setValue(INPUTS, inputs);
             return this;
         }
+        catch (RuntimeException exception) {
+            if (newRecipe) {
+                remove();
+            }
 
-        while (itemSlot < PRESS_HEAD_SLOT) {
-            inputs.add(Either.left(Ingredient.EMPTY));
-            itemSlot++;
+            throw exception;
         }
-
-        inputs.add(Either.left(ingredient));
-        setValue(INPUTS, inputs);
-        return this;
     }
 }

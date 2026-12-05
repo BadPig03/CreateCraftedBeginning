@@ -30,7 +30,7 @@ public final class ThermoregulatorSampling {
 
                 TemperatureSource source = SubLevelBridge.findAt(level, origin, sample, pos -> {
                     BlockState state = level.getBlockState(pos);
-                    AirtightThermoregulatorHandler handler = AirtightThermoregulatorHandlers.resolve(state.getBlock());
+                    AirtightThermoregulatorHandler handler = AirtightThermoregulatorHandlers.resolve(state);
                     float temperature = handler.getHeat(level, pos, state);
                     if (!Float.isFinite(temperature) || temperature == AirtightThermoregulatorHandler.NONE) {
                         return null;

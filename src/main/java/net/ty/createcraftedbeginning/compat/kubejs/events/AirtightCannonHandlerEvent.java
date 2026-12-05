@@ -13,6 +13,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandlers;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonShotContext;
+import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
 import net.ty.createcraftedbeginning.compat.kubejs.KubeJSCannonHandler;
 import net.ty.createcraftedbeginning.compat.kubejs.KubeJSToolHandlerPatches;
@@ -23,22 +24,36 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightCannonHandlerEvent implements KubeEvent {
-    public void add(Context context, ResourceLocation location, ResourceLocation profileId, @Nullable Object options) {
+public final class AirtightCannonHandlerEvent implements KubeEvent {
+    public void add(Context context, ResourceLocation gasId, @Nullable Object settings) {
         try {
-            AirtightCannonHandlers.register(location, GameplayPressureProfiles.require(profileId), new KubeJSCannonHandler(context, options));
+            AirtightCannonHandlers.register(gasId, GameplayPressureProfiles.NORMAL, KubeJSCannonHandler.readSettings(context, settings));
         }
         catch (IllegalArgumentException | IllegalStateException failure) {
-            CCBAPI.LOGGER.error("Failed to register configured airtight cannon handler for gas '{}' and gameplay pressure profile '{}': {}", location, profileId, failure.getMessage());
+            CCBAPI.LOGGER.error("Failed to register configured airtight cannon handler for gas '{}': {}", gasId, failure.getMessage());
         }
     }
 
-    public void modify(ResourceLocation location, ResourceLocation profileId, @Nullable Object changes) {
+    public void modify(ResourceLocation gasId, @Nullable Object changes) {
         try {
-            AirtightCannonHandlers.modify(location, GameplayPressureProfiles.require(profileId), KubeJSToolHandlerPatches.readCannon(changes));
+            AirtightCannonHandlers.modify(gasId, GameplayPressureProfiles.NORMAL, KubeJSToolHandlerPatches.readCannon(changes));
         }
         catch (IllegalArgumentException | IllegalStateException failure) {
-            CCBAPI.LOGGER.error("Failed to modify airtight cannon handler for gas '{}' and gameplay pressure profile '{}': {}", location, profileId, failure.getMessage());
+            CCBAPI.LOGGER.error("Failed to modify airtight cannon handler for gas '{}': {}", gasId, failure.getMessage());
+        }
+    }
+
+    public void addPressureEffects(Context context, ResourceLocation gasId, ResourceLocation profileId, @Nullable Object effects) {
+        try {
+            GameplayPressureProfile profile = GameplayPressureProfiles.require(profileId);
+            if (profile.equals(GameplayPressureProfiles.NORMAL)) {
+                throw new IllegalArgumentException("Pressure effects require a non-normal gameplay pressure profile; use 'add' for the normal profile.");
+            }
+
+            AirtightCannonHandlers.register(gasId, profile, KubeJSCannonHandler.readPressureEffects(context, effects));
+        }
+        catch (IllegalArgumentException | IllegalStateException failure) {
+            CCBAPI.LOGGER.error("Failed to register airtight cannon pressure effects for gas '{}' and gameplay pressure profile '{}': {}", gasId, profileId, failure.getMessage());
         }
     }
 

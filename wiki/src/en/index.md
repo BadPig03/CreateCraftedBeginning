@@ -2,7 +2,7 @@
 layout: home
 hero:
   name: Create Crafted Beginning Wiki
-  text: Gas and light
+  text: 'Someone once said, “Let there be gas. And light.”'
 features:
   - title: For Players
     details: Read the starter guide, explore the systems and find answers to common questions.

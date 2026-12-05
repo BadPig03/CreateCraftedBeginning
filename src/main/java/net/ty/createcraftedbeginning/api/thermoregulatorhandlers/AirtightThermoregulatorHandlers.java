@@ -3,15 +3,20 @@ package net.ty.createcraftedbeginning.api.thermoregulatorhandlers;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.handlers.thermoregulator.contents.CreateHeatSourceHandler;
+import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Function;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightThermoregulatorHandlers {
     private static final AirtightThermoregulatorHandler CREATE_HEAT_SOURCE = new CreateHeatSourceHandler();
+    private static Function<BlockState, @Nullable AirtightThermoregulatorHandler> scriptRules = state -> null;
 
     private AirtightThermoregulatorHandlers() {
     }
@@ -23,6 +28,21 @@ public final class AirtightThermoregulatorHandlers {
         }
 
         return CREATE_HEAT_SOURCE;
+    }
+
+    @Internal
+    public static AirtightThermoregulatorHandler resolve(BlockState state) {
+        AirtightThermoregulatorHandler handler = scriptRules.apply(state);
+        if (handler != null) {
+            return handler;
+        }
+
+        return resolve(state.getBlock());
+    }
+
+    @Internal
+    public static void setScriptRules(Function<BlockState, @Nullable AirtightThermoregulatorHandler> lookup) {
+        scriptRules = lookup;
     }
 
     public static void register(Block block, AirtightThermoregulatorHandler handler) {

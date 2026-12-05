@@ -16,15 +16,19 @@ editLink: false
 
 - `gas`使用已注册的具体气体ID。
 - 每种气体只允许注册一套[参数](#turbine-settings)。
+- 喷嘴只接收已配置参数的气体，并将其储存在气室中。气室压力高于环境压力时才能喷气。
 
 ## 参数 {#turbine-settings}
 
-- `baseLevel`设置气室压力不高于1atm时的等级上限。
-- `maxLevel`设置气室压力达到16atm及以上时的等级上限。两者之间按喷气前的气室压力线性变化。
+- `add`必须同时填写`baseLevel`和`maxLevel`。
+- 压力在1atm与16atm之间时，等级上限在两个参数值之间线性变化。
+
+| 参数          | 作用                 | 取值范围                            |
+|-------------|--------------------|---------------------------------|
+| `baseLevel` | 气室压力不高于1atm时的等级上限  | $(0, \mathtt{maxLevel}]$，允许小数   |
+| `maxLevel`  | 气室压力不低于16atm时的等级上限 | $[\mathtt{baseLevel}, 16]$，允许小数 |
 
 ## 示例 {#recipe}
-
-将脚本放在`kubejs/startup_scripts/`中，修改后需重启。
 
 假设已注册`tutorial:violet_air`（紫辉空气）。
 

@@ -16,8 +16,8 @@ editLink: false
 
 - 输入和输出均可混合物品、流体和气体，每侧至少1项。
 - 输入最多64项物品、3项流体和3项气体；输出最多4项物品、2项流体和2项气体。
-- 使用`.processingTime(...)`设置加工时间，单位为tick，传入值必须为正整数。省略此调用时，加工阶段按1tick计时。
-- 支持[温度档位与匹配方式](#temperature)、[气体标签和压力条件](./gas-conditions.md)和概率物品产物。
+- `.processingTime(ticks)`设置加工时间，单位为tick，必须为正整数。默认为1tick。
+- 支持[温度档位与匹配方式](#temperature)、[气体标签和压力条件](./gas-inputs-and-outputs.md)和[概率物品产物](./item-outputs.md#chance)。
 
 ## 温度档位与匹配方式 {#temperature}
 

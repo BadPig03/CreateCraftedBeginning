@@ -16,25 +16,26 @@ The Airtight Fractionation Tower uses heat for fractionation or cooling for cond
 
 - Inputs can mix items, fluids and gases. At least one input is required.
 - Inputs: up to 64 entries per type. Outputs: 2–8 entries.
-- Use `.processingTime(...)` to set the processing time in ticks. Pass a positive integer or omit the call to use the default of 200 ticks.
-- Supports [temperature tiers and matching modes](#temperature) and [gas tags and pressure conditions](./gas-conditions.md).
+- `.processingTime(ticks)` sets the processing time in ticks. Use a positive integer. If omitted, processing takes 200 ticks.
+- Supports [temperature tiers and matching modes](#temperature) and [gas tags and pressure conditions](./gas-inputs-and-outputs.md).
 
 ## Layer outputs {#layer-outputs}
 
 - Use `.outputAt(layerOffset, product)` to specify the output layer.
-- The input layer has offset `0`. Count up from the bottom when heating and down from the top when condensing.
-- Output offsets must be integers from `1` to `8`.
-- Set one product per output layer. You can skip layers.
+- The input layer has offset 0. Count up from the bottom when heating and down from the top when condensing.
+- Use an integer in $[1, 8]$ for the output offset.
+- Set one item, fluid or gas product per output layer. You can skip layers.
+- Item outputs must have an output chance of 1.
 - The minimum tower height is the largest offset plus one layer.
 
 The numbers in this table are the offsets for a 4-layer tower:
 
 | Tower layer                | Heating (fractionation) | Cooling (condensation) |
 |----------------------------|:-----------------------:|:----------------------:|
-| Top                        |      `3` (output)       |      `0` (input)       |
-| One layer below the top    |      `2` (output)       |      `1` (output)      |
-| One layer above the bottom |      `1` (output)       |      `2` (output)      |
-| Bottom                     |       `0` (input)       |      `3` (output)      |
+| Top                        |      3 (output)       |      0 (input)       |
+| One layer below the top    |      2 (output)       |      1 (output)      |
+| One layer above the bottom |      1 (output)       |      2 (output)      |
+| Bottom                     |       0 (input)       |      3 (output)      |
 
 ## Temperature tiers and matching modes {#temperature}
 

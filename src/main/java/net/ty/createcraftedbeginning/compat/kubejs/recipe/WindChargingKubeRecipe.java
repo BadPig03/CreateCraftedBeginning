@@ -24,6 +24,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.compat.kubejs.KubeJSIntegers;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipe.WindChargingAction;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +37,7 @@ import java.util.Map;
 public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     private static final long MAX_SUBTRACTED_WIND = 2147483648L;
     private static final RecipeKey<Ingredient> INPUT = IngredientComponent.INGREDIENT.instance().inputKey("input");
+    private static final RecipeKey<List<Ingredient>> INGREDIENTS = IngredientComponent.INGREDIENT.instance().asList().withBounds(IntBounds.of(1, 1)).inputKey("ingredients");
     private static final RecipeKey<List<ProcessingOutput>> RETURN_ITEMS = CCBRecipeComponents.ITEM_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("results").optional(List.of()).alwaysWrite();
     private static final RecipeKey<Integer> DURATION = NumberComponent.intRange(Integer.MIN_VALUE, Integer.MAX_VALUE).otherKey("processing_time").optional(0).noFunctions();
     private static final RecipeKey<String> ACTION = StringComponent.STRING.instance().otherKey("action").optional(WindChargingAction.CHARGE.getSerializedName()).alwaysWrite().noFunctions();
@@ -45,14 +47,14 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     private boolean effectSelected;
 
     static RecipeSchema schema() {
-        return new RecipeSchema(RETURN_ITEMS, CCBRecipeSchemas.ITEM_INPUTS, DURATION, ACTION, PRIORITY).factory(new KubeRecipeFactory(CCBAPI.asResource("wind_charging"), WindChargingKubeRecipe.class, WindChargingKubeRecipe::new)).constructor(RETURN_ITEMS, CCBRecipeSchemas.ITEM_INPUTS).constructor(new RecipeConstructor(INPUT) {
+        return new RecipeSchema(RETURN_ITEMS, INGREDIENTS, DURATION, ACTION, PRIORITY).factory(new KubeRecipeFactory(CCBAPI.asResource("wind_charging"), WindChargingKubeRecipe.class, WindChargingKubeRecipe::new)).constructor(new RecipeConstructor(INPUT) {
             @SuppressWarnings("DataFlowIssue")
             @Override
             public KubeRecipe create(Context cx, SourceLine sourceLine, RecipeTypeFunction type, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Object input = values.get(INPUT);
                 if (input instanceof Map<?, ?> || input instanceof JsonObject) {
                     JsonObject json = JsonUtils.objectOf(cx, input);
-                    if (json.has(CCBRecipeSchemas.ITEM_INPUTS.name)) {
+                    if (json.has(INGREDIENTS.name)) {
                         return schemaType.schema.deserialize(sourceLine, type, null, json);
                     }
                 }
@@ -64,10 +66,24 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
             public void setValues(RecipeScriptContext context, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Ingredient input = values.getValue(context, INPUT);
                 WindChargingKubeRecipe recipe = (WindChargingKubeRecipe) context.recipe();
-                recipe.setValue(CCBRecipeSchemas.ITEM_INPUTS, List.of(input));
+                recipe.setValue(INGREDIENTS, List.of(input));
                 recipe.requiresNamedEffect = true;
             }
         });
+    }
+
+    @Override
+    public KubeRecipe set(Context cx, String key, @Nullable Object value) {
+        if (PRIORITY.name.equals(key)) {
+            return priority(value);
+        }
+
+        if (DURATION.name.equals(key)) {
+            setValue(DURATION, (int) requireInteger(value, "Wind charging processing time in ticks", Integer.MIN_VALUE, Integer.MAX_VALUE));
+            return this;
+        }
+
+        return super.set(cx, key, value);
     }
 
     @Override
@@ -78,12 +94,12 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     }
 
     public WindChargingKubeRecipe addWind(@Nullable Object ticks) {
-        int duration = (int) requireInteger(ticks, "added wind in ticks", 1, Integer.MAX_VALUE);
+        int duration = (int) requireInteger(ticks, "Wind charging added wind in ticks", 1, Integer.MAX_VALUE);
         return selectEffect(WindChargingAction.CHARGE, duration);
     }
 
     public WindChargingKubeRecipe subtractWind(@Nullable Object ticks) {
-        int duration = (int) -requireInteger(ticks, "subtracted wind in ticks", 1, MAX_SUBTRACTED_WIND);
+        int duration = (int) -requireInteger(ticks, "Wind charging subtracted wind in ticks", 1, MAX_SUBTRACTED_WIND);
         return selectEffect(WindChargingAction.CHARGE, duration);
     }
 
@@ -117,22 +133,9 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
         }
     }
 
-    public WindChargingKubeRecipe priority(Context cx, @Nullable Object from) {
-        if (!requiresNamedEffect) {
-            setValue(PRIORITY, PRIORITY.component.wrap(new Impl(cx, this), Wrapper.unwrapped(from)));
-            return this;
-        }
-
-        setValue(PRIORITY, (int) requireInteger(from, "priority", Integer.MIN_VALUE, Integer.MAX_VALUE));
+    public WindChargingKubeRecipe priority(@Nullable Object from) {
+        setValue(PRIORITY, (int) requireInteger(from, "Wind charging priority", Integer.MIN_VALUE, Integer.MAX_VALUE));
         return this;
-    }
-
-    public WindChargingKubeRecipe action(Context cx, @Nullable Object from) {
-        return setLegacyEffectField(cx, ACTION, from);
-    }
-
-    public WindChargingKubeRecipe processingTime(Context cx, @Nullable Object from) {
-        return setLegacyEffectField(cx, DURATION, from);
     }
 
     private WindChargingKubeRecipe selectEffect(WindChargingAction action, int duration) {
@@ -146,26 +149,17 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
         return this;
     }
 
-    private <T> WindChargingKubeRecipe setLegacyEffectField(Context cx, RecipeKey<T> key, @Nullable Object from) {
-        if (requiresNamedEffect) {
-            throw invalidRecipe("Wind charging recipes with one input argument must use addWind, subtractWind, clearIll or cycleCreative; got field '" + key.name + "'.");
-        }
-
-        setValue(key, key.component.wrap(new Impl(cx, this), Wrapper.unwrapped(from)));
-        return this;
-    }
-
     private long requireInteger(@Nullable Object from, String parameter, long min, long max) {
-        Object value = Wrapper.unwrapped(from);
-        if (value instanceof Number number) {
-            double integer = number.doubleValue();
-            if (integer >= min && integer <= max && integer % 1 == 0) {
-                return (long) integer;
-            }
+        try {
+            return KubeJSIntegers.requireInRange(from, parameter, min, max);
         }
+        catch (IllegalArgumentException exception) {
+            if (newRecipe) {
+                remove();
+            }
 
-        Object argument = value instanceof CharSequence ? "'" + value + '\'' : value;
-        throw invalidRecipe("Wind charging " + parameter + " must be an integer in [" + min + ", " + max + "]; got " + argument + '.');
+            throw exception;
+        }
     }
 
     private IllegalArgumentException invalidRecipe(String message) {
