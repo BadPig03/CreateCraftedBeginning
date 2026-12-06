@@ -53,7 +53,7 @@ ServerEvents.recipes(event => {
         .id('tutorial:forging_three_items')
 
     // 1木炭(基底)+2500GU高能炽热空气(附加原料)→1钻石(20%概率)
-    // 使用沉重核心作为压头；扣气后，供气压力不得低于1000000Pa
+    // 使用沉重核心作为压头；每份扣气前，供气压力不得低于1000000Pa
     ccb.forging_press(CCBItem.of('minecraft:diamond').withChance(0.2), [
         Ingredient.of('minecraft:charcoal'),
         CCBGas.of('createcraftedbeginning:energized_ultrawarm_air', 2500).minimumPressure(1000000)

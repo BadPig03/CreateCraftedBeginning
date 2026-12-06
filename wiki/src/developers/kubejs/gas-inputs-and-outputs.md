@@ -15,8 +15,10 @@ editLink: false
 
 - `amount`：每份配方的气体量，单位为`GU`，必须为正整数。
 - 压力值以`Pa`为单位，必须为非负整数。游戏内`1atm`等价于`100000Pa`。
-- `.minimumPressure(Pa)`：扣气后必须保留的最低压力。
-- `.maximumPressure(Pa)`：扣气前允许的最高供气压力。
+- `.minimumPressure(Pa)`：每份扣气前所需的最低供气压力。
+- `.maximumPressure(Pa)`：每份扣气前允许的最高供气压力。
+
+刚好达到最低压力且气量足够时，可以加工一份。扣气后如果低于门槛，这一份仍算完成；批量加工时，下一份要重新满足压力条件。
 
 ## 示例 {#examples}
 
@@ -27,9 +29,9 @@ const air = CCBGas.of('createcraftedbeginning:natural_air', 100)
 // 100GU高能气体标签中的气体
 const energizedAir = CCBGas.of('#createcraftedbeginning:energized', 100)
 
-// 扣除100GU自然空气后，供气压力仍须至少为1000000Pa
+// 供气压力至少为1000000Pa时，可扣除100GU自然空气
 const pressurizedAir = air.minimumPressure(1000000)
 
-// 扣气前的供气压力不得高于2000000Pa；扣除100GU后不得低于1000000Pa
+// 扣除每份100GU前，供气压力须在1000000Pa至2000000Pa之间（含两端）
 const pressurizedEnergizedAir = energizedAir.minimumPressure(1000000).maximumPressure(2000000)
 ```

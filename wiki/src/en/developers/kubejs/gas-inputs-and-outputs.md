@@ -15,8 +15,10 @@ editLink: false
 
 - `amount`: gas per recipe, in `GU`. Use a positive integer.
 - Pressure values are non-negative integers in `Pa`. In-game, `1 atm` equals `100,000 Pa`.
-- `.minimumPressure(Pa)`: minimum pressure that must remain after the draw.
-- `.maximumPressure(Pa)`: highest supply pressure allowed before the draw.
+- `.minimumPressure(Pa)`: lowest supply pressure allowed before each craft draws gas.
+- `.maximumPressure(Pa)`: highest supply pressure allowed before each craft draws gas.
+
+A craft can start exactly at the minimum if enough gas is available. The draw may take pressure below the minimum; the next craft in the batch must qualify again.
 
 ## Examples {#examples}
 
@@ -27,9 +29,9 @@ const air = CCBGas.of('createcraftedbeginning:natural_air', 100)
 // 100 GU of a gas in the energized tag
 const energizedAir = CCBGas.of('#createcraftedbeginning:energized', 100)
 
-// After drawing 100 GU of natural air, the supply pressure must still be at least 1,000,000 Pa
+// Draw 100 GU of natural air if supply pressure is at least 1,000,000 Pa
 const pressurizedAir = air.minimumPressure(1000000)
 
-// Supply pressure must be at most 2,000,000 Pa before drawing 100 GU and at least 1,000,000 Pa afterward
+// Draw each 100 GU at a supply pressure of 1,000,000 to 2,000,000 Pa, inclusive
 const pressurizedEnergizedAir = energizedAir.minimumPressure(1000000).maximumPressure(2000000)
 ```

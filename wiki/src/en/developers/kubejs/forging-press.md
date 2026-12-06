@@ -54,7 +54,7 @@ ServerEvents.recipes(event => {
 
     // 1 charcoal (base) + 2500 GU energized ultrawarm air (additional ingredient)
     // → 1 diamond (20% chance)
-    // Use a heavy core as the press head. After the draw, supply pressure must be at least 1,000,000 Pa.
+    // Use a heavy core as the press head. Before each craft, supply pressure must be at least 1,000,000 Pa.
     ccb.forging_press(CCBItem.of('minecraft:diamond').withChance(0.2), [
         Ingredient.of('minecraft:charcoal'),
         CCBGas.of('createcraftedbeginning:energized_ultrawarm_air', 2500).minimumPressure(1000000)

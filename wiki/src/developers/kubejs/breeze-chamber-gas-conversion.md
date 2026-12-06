@@ -38,7 +38,7 @@ ServerEvents.recipes(event => {
     const energizedVioletAir = 'tutorial:energized_violet_air'
 
     // 100GU紫辉空气→90GU高能紫辉空气
-    // 扣气后，下方气密储罐的压力不得低于1000000Pa
+    // 每份扣气前，下方气密储罐的压力不得低于1000000Pa
     ccb.energization(
         CCBGas.of(energizedVioletAir, 90),
         CCBGas.of(violetAir, 100).minimumPressure(1000000)

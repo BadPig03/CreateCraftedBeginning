@@ -9,17 +9,13 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan.TankDrain;
-import net.ty.createcraftedbeginning.recipe.pressure.PressureRequirement;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.OptionalLong;
-import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -41,7 +37,7 @@ public final class GasConsumptionPlanner {
         for (int tankIndex = 0; tankIndex < tankCount; tankIndex++) {
             sources.add(new Source(tankIndex, storage.getPressureCompartment(tankIndex)));
         }
-        return planScaled(requirements, sources, tankCount, multiplier);
+        return planBatch(requirements, sources, multiplier);
     }
 
     public static Optional<GasConsumptionPlan> plan(GasRecipeRequirement requirement, GasPressureCompartment compartment) {
@@ -53,7 +49,7 @@ public final class GasConsumptionPlanner {
             return Optional.empty();
         }
 
-        return planScaled(List.of(requirement), List.of(new Source(0, compartment)), 1, multiplier);
+        return planBatch(List.of(requirement), List.of(new Source(0, compartment)), multiplier);
     }
 
     public static int findMaximumMultiplier(GasRecipeRequirement requirement, GasPressureCompartment compartment, int maximumMultiplier) {
@@ -85,153 +81,36 @@ public final class GasConsumptionPlanner {
         return best;
     }
 
-    private static Optional<GasConsumptionPlan> planScaled(List<GasRecipeRequirement> requirements, List<Source> sources, int tankCount, long multiplier) {
+    private static Optional<GasConsumptionPlan> planBatch(List<GasRecipeRequirement> requirements, List<Source> sources, long crafts) {
         if (requirements.isEmpty()) {
-            return Optional.of(GasConsumptionPlan.empty(tankCount));
+            return Optional.of(GasConsumptionPlan.empty(sources.size()));
         }
 
-        if (sources.isEmpty()) {
-            return Optional.empty();
-        }
-
-        List<ScaledRequirement> scaledRequirements = new ArrayList<>(requirements.size());
-        long totalRequired = 0;
+        long perCraft = 0;
         for (GasRecipeRequirement requirement : requirements) {
-            long amountPerCraft = requirement.amount();
-            if (amountPerCraft <= 0 || amountPerCraft > Long.MAX_VALUE / multiplier) {
+            long amount = requirement.amount();
+            if (amount <= 0 || amount > Long.MAX_VALUE / crafts - perCraft) {
                 return Optional.empty();
             }
 
-            long requiredAmount = amountPerCraft * multiplier;
-            if (Long.MAX_VALUE - totalRequired < requiredAmount) {
-                return Optional.empty();
-            }
-
-            scaledRequirements.add(new ScaledRequirement(requirement, requiredAmount));
-            totalRequired += requiredAmount;
+            perCraft += amount;
         }
 
-        List<long[]> floorOptions = new ArrayList<>(sources.size());
         for (Source source : sources) {
-            floorOptions.add(createFloorOptions(source, scaledRequirements));
-        }
-
-        long[] selectedFloors = new long[sources.size()];
-        return searchFloorAssignments(0, selectedFloors, floorOptions, sources, scaledRequirements, tankCount, totalRequired);
-    }
-
-    private static long[] createFloorOptions(Source source, List<ScaledRequirement> requirements) {
-        if (source.compartment.getPressureModel() == PressureModel.FIXED) {
-            return new long[] {GasPressure.VACUUM_PA};
-        }
-
-        GasStack sourceGas = source.compartment.getGasStack();
-        if (sourceGas.isEmpty()) {
-            return new long[] {GasPressure.VACUUM_PA};
-        }
-
-        long sourcePressurePa = source.compartment.getPressurePa();
-        Set<Long> floors = new LinkedHashSet<>();
-        floors.add(GasPressure.VACUUM_PA);
-        for (ScaledRequirement scaledRequirement : requirements) {
-            GasRecipeRequirement requirement = scaledRequirement.requirement;
-            if (!requirement.ingredient().test(sourceGas)) {
-                continue;
-            }
-
-            if (requirement.pressure().hasMaximumPressure() && sourcePressurePa > requirement.pressure().maximumPressurePaOrUnbounded()) {
-                continue;
-            }
-
-            floors.add(requirement.pressure().minimumPressurePaOrVacuum());
-        }
-
-        return floors.stream().mapToLong(Long::longValue).sorted().toArray();
-    }
-
-    private static Optional<GasConsumptionPlan> searchFloorAssignments(int sourceIndex, long[] selectedFloors, List<long[]> floorOptions, List<Source> sources, List<ScaledRequirement> requirements, int tankCount, long totalRequired) {
-        if (sourceIndex >= sources.size()) {
-            return buildPlan(selectedFloors, sources, requirements, tankCount, totalRequired);
-        }
-
-        for (long floor : floorOptions.get(sourceIndex)) {
-            selectedFloors[sourceIndex] = floor;
-            Optional<GasConsumptionPlan> plan = searchFloorAssignments(sourceIndex + 1, selectedFloors, floorOptions, sources, requirements, tankCount, totalRequired);
-            if (plan.isPresent()) {
-                return plan;
-            }
-        }
-        return Optional.empty();
-    }
-
-    private static Optional<GasConsumptionPlan> buildPlan(long[] selectedFloors, List<Source> sources, List<ScaledRequirement> requirements, int tankCount, long totalRequired) {
-        int sourceCount = sources.size();
-        int requirementCount = requirements.size();
-        int sourceNode = 0;
-        int tankOffset = 1;
-        int requirementOffset = tankOffset + sourceCount;
-        int sinkNode = requirementOffset + requirementCount;
-        long[][] residual = new long[sinkNode + 1][sinkNode + 1];
-        long[] sourceCapacities = new long[sourceCount];
-
-        for (int tankIndex = 0; tankIndex < sourceCount; tankIndex++) {
-            Source source = sources.get(tankIndex);
-            long sourceCapacity = getSourceCapacity(source, selectedFloors[tankIndex], totalRequired);
-            sourceCapacities[tankIndex] = sourceCapacity;
-            residual[sourceNode][tankOffset + tankIndex] = sourceCapacity;
-        }
-
-        for (int requirementIndex = 0; requirementIndex < requirementCount; requirementIndex++) {
-            ScaledRequirement scaledRequirement = requirements.get(requirementIndex);
-            residual[requirementOffset + requirementIndex][sinkNode] = scaledRequirement.amount;
-            for (int tankIndex = 0; tankIndex < sourceCount; tankIndex++) {
-                if (sourceCapacities[tankIndex] <= 0 || !canSourceSatisfyRequirement(sources.get(tankIndex), selectedFloors[tankIndex], scaledRequirement.requirement)) {
-                    continue;
-                }
-
-                residual[tankOffset + tankIndex][requirementOffset + requirementIndex] = Math.min(sourceCapacities[tankIndex], scaledRequirement.amount);
-            }
-        }
-
-        long totalFlow = findMaximumFlow(residual, sourceNode, sinkNode, totalRequired);
-        if (totalFlow != totalRequired) {
-            return Optional.empty();
+            source.measureCapacity(perCraft * crafts);
         }
 
         List<TankDrain> drains = new ArrayList<>();
-        for (int tankIndex = 0; tankIndex < sourceCount; tankIndex++) {
-            long drainedAmount = sourceCapacities[tankIndex] - residual[sourceNode][tankOffset + tankIndex];
-            if (drainedAmount <= 0) {
-                continue;
+        for (long remaining = crafts; remaining > 0;) {
+            long count = allocateCrafts(requirements, sources, perCraft, remaining, drains);
+            if (count == 0) {
+                return Optional.empty();
             }
 
-            OptionalLong minimumPressure = OptionalLong.empty();
-            OptionalLong maximumPressure = OptionalLong.empty();
-            for (int requirementIndex = 0; requirementIndex < requirementCount; requirementIndex++) {
-                long assignedAmount = residual[requirementOffset + requirementIndex][tankOffset + tankIndex];
-                if (assignedAmount <= 0) {
-                    continue;
-                }
-
-                PressureRequirement pressure = requirements.get(requirementIndex).requirement.pressure();
-                if (pressure.hasMinimumPressure()) {
-                    long minimum = pressure.minimumPressurePaOrVacuum();
-                    minimumPressure = OptionalLong.of(minimumPressure.isPresent() ? Math.max(minimumPressure.getAsLong(), minimum) : minimum);
-                }
-                if (!pressure.hasMaximumPressure()) {
-                    continue;
-                }
-
-                long maximum = pressure.maximumPressurePaOrUnbounded();
-                maximumPressure = OptionalLong.of(maximumPressure.isPresent() ? Math.min(maximumPressure.getAsLong(), maximum) : maximum);
-            }
-
-            PressureRequirement combinedPressure = new PressureRequirement(minimumPressure.isPresent() ? Optional.of(minimumPressure.getAsLong()) : Optional.empty(), maximumPressure.isPresent() ? Optional.of(maximumPressure.getAsLong()) : Optional.empty());
-            Source source = sources.get(tankIndex);
-            drains.add(new TankDrain(source.tankIndex, source.compartment, source.compartment.getGasStack(), drainedAmount, combinedPressure));
+            remaining -= count;
         }
 
-        GasConsumptionPlan plan = new GasConsumptionPlan(tankCount, drains);
+        GasConsumptionPlan plan = new GasConsumptionPlan(sources.size(), drains);
         if (!plan.canExecute()) {
             return Optional.empty();
         }
@@ -239,46 +118,72 @@ public final class GasConsumptionPlanner {
         return Optional.of(plan);
     }
 
-    private static long getSourceCapacity(Source source, long minimumPressurePa, long totalRequired) {
-        GasPressureCompartment compartment = source.compartment;
-        GasStack sourceGas = compartment.getGasStack();
-        if (sourceGas.isEmpty()) {
+    private static long allocateCrafts(List<GasRecipeRequirement> requirements, List<Source> sources, long perCraft, long remaining, List<TankDrain> drains) {
+        int firstIngredient = 1 + sources.size();
+        int sink = firstIngredient + requirements.size();
+        long[][] residual = new long[sink + 1][sink + 1];
+        for (int i = 0; i < requirements.size(); i++) {
+            residual[firstIngredient + i][sink] = requirements.get(i).amount();
+        }
+
+        for (Source source : sources) {
+            int tank = 1 + source.tankIndex;
+            long capacity = Math.min(source.capacity - source.planned, perCraft);
+            residual[0][tank] = capacity;
+            if (capacity == 0) {
+                continue;
+            }
+
+            long pressure = TankDrain.pressureBeforeDraw(source.compartment, source.planned);
+            for (int i = 0; i < requirements.size(); i++) {
+                GasRecipeRequirement requirement = requirements.get(i);
+                if (!requirement.ingredient().test(source.gas) || !requirement.pressure().allowsPressure(pressure)) {
+                    continue;
+                }
+
+                residual[tank][firstIngredient + i] = requirement.amount();
+            }
+        }
+
+        if (findMaximumFlow(residual, 0, sink, perCraft) != perCraft) {
             return 0;
         }
 
-        long requestedCapacity;
-        if (compartment.getPressureModel() == PressureModel.FIXED) {
-            requestedCapacity = totalRequired;
-        }
-        else {
-            requestedCapacity = Math.min(sourceGas.getAmount(), GasPressure.amountAbovePressureFloor(compartment.getStoredAmount(), compartment.getVolume(), minimumPressurePa));
-            requestedCapacity = Math.min(requestedCapacity, totalRequired);
-        }
-        if (requestedCapacity <= 0) {
-            return 0;
-        }
+        long count = remaining;
+        for (Source source : sources) {
+            long draw = residual[1 + source.tankIndex][0];
+            if (count == 1) {
+                break;
+            }
+            if (draw == 0) {
+                continue;
+            }
 
-        GasStack simulatedDrain = compartment.drain(sourceGas.copyWithAmount(requestedCapacity), GasAction.SIMULATE);
-        if (simulatedDrain.isEmpty() || !GasStack.isSameGasSameComponents(simulatedDrain, sourceGas)) {
-            return 0;
+            count = Math.min(count, source.repeatLimit(requirements, draw));
         }
+        for (Source source : sources) {
+            int tank = 1 + source.tankIndex;
+            long draw = residual[tank][0];
+            if (draw == 0) {
+                continue;
+            }
 
-        return Math.min(requestedCapacity, simulatedDrain.getAmount());
-    }
+            long minimum = GasPressure.VACUUM_PA;
+            long maximum = Long.MAX_VALUE;
+            for (int i = 0; i < requirements.size(); i++) {
+                if (residual[firstIngredient + i][tank] == 0) {
+                    continue;
+                }
 
-    private static boolean canSourceSatisfyRequirement(Source source, long selectedFloorPa, GasRecipeRequirement requirement) {
-        GasPressureCompartment compartment = source.compartment;
-        GasStack sourceGas = compartment.getGasStack();
-        if (sourceGas.isEmpty() || !requirement.ingredient().test(sourceGas)) {
-            return false;
+                GasRecipeRequirement requirement = requirements.get(i);
+                minimum = Math.max(minimum, requirement.pressure().minimumPressurePaOrVacuum());
+                maximum = Math.min(maximum, requirement.pressure().maximumPressurePaOrUnbounded());
+            }
+            long amount = draw * count;
+            drains.add(new TankDrain(source.tankIndex, source.compartment, source.gas, source.planned, draw, amount, minimum, maximum));
+            source.planned += amount;
         }
-
-        long sourcePressurePa = compartment.getPressurePa();
-        if (compartment.getPressureModel() == PressureModel.FIXED) {
-            return requirement.pressure().allowsPressure(sourcePressurePa);
-        }
-
-        return (!requirement.pressure().hasMaximumPressure() || sourcePressurePa <= requirement.pressure().maximumPressurePaOrUnbounded()) && selectedFloorPa >= requirement.pressure().minimumPressurePaOrVacuum();
+        return count;
     }
 
     private static long findMaximumFlow(long[][] residual, int sourceNode, int sinkNode, long targetFlow) {
@@ -318,9 +223,68 @@ public final class GasConsumptionPlanner {
         return totalFlow;
     }
 
-    private record Source(int tankIndex, GasPressureCompartment compartment) {
-    }
+    private static final class Source {
+        private final int tankIndex;
+        private final GasPressureCompartment compartment;
+        private final GasStack gas;
+        private long capacity;
+        private long planned;
 
-    private record ScaledRequirement(GasRecipeRequirement requirement, long amount) {
+        private Source(int tankIndex, GasPressureCompartment compartment) {
+            this.tankIndex = tankIndex;
+            this.compartment = compartment;
+            gas = compartment.getGasStack();
+        }
+
+        private void measureCapacity(long requested) {
+            if (gas.isEmpty()) {
+                return;
+            }
+
+            if (compartment.getPressureModel() != PressureModel.FIXED) {
+                requested = Math.min(requested, Math.min(gas.getAmount(), compartment.getStoredAmount()));
+            }
+            GasStack simulated = compartment.drain(gas.copyWithAmount(requested), GasAction.SIMULATE);
+            if (simulated.isEmpty() || !GasStack.isSameGasSameComponents(gas, simulated)) {
+                return;
+            }
+
+            capacity = Math.min(requested, simulated.getAmount());
+        }
+
+        private long repeatLimit(List<GasRecipeRequirement> requirements, long draw) {
+            long capacityLimit = (capacity - planned) / draw;
+            if (compartment.getPressureModel() == PressureModel.FIXED) {
+                return capacityLimit;
+            }
+
+            long currentPressure = TankDrain.pressureBeforeDraw(compartment, planned);
+            long unchangedAbove = GasPressure.VACUUM_PA;
+            for (GasRecipeRequirement requirement : requirements) {
+                if (!requirement.ingredient().test(gas)) {
+                    continue;
+                }
+
+                long minimum = requirement.pressure().minimumPressurePaOrVacuum();
+                long maximum = requirement.pressure().maximumPressurePaOrUnbounded();
+                if (currentPressure > maximum) {
+                    unchangedAbove = Math.max(unchangedAbove, maximum + 1);
+                    continue;
+                }
+                if (currentPressure < minimum) {
+                    continue;
+                }
+
+                unchangedAbove = Math.max(unchangedAbove, minimum);
+            }
+
+            if (unchangedAbove == GasPressure.VACUUM_PA) {
+                return capacityLimit;
+            }
+
+            long thresholdAmount = GasPressure.minimumAmountForPressure(compartment.getVolume(), unchangedAbove);
+            long excess = Math.max(0, compartment.getStoredAmount() - planned - thresholdAmount);
+            return Math.min(capacityLimit, 1 + excess / draw);
+        }
     }
 }

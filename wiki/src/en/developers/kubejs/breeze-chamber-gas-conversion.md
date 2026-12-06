@@ -38,7 +38,7 @@ ServerEvents.recipes(event => {
     const energizedVioletAir = 'tutorial:energized_violet_air'
 
     // 100 GU Violet Air → 90 GU Energized Violet Air
-    // After the draw, pressure in the Airtight Tank below must be at least 1,000,000 Pa.
+    // Before each conversion, pressure in the Airtight Tank below must be at least 1,000,000 Pa.
     ccb.energization(
         CCBGas.of(energizedVioletAir, 90),
         CCBGas.of(violetAir, 100).minimumPressure(1000000)

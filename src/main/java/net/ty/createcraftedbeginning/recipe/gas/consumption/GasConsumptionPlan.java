@@ -6,7 +6,6 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
-import net.ty.createcraftedbeginning.recipe.pressure.PressureRequirement;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -67,7 +66,7 @@ public final class GasConsumptionPlan {
 
         double minimumHeadroomPa = Double.POSITIVE_INFINITY;
         for (TankDrain drain : drains) {
-            minimumHeadroomPa = Math.min(minimumHeadroomPa, drain.postConsumptionPressureHeadroomPa());
+            minimumHeadroomPa = Math.min(minimumHeadroomPa, drain.postConsumptionPressureHeadroomPa(tankAmounts[drain.tankIndex]));
         }
         return Math.max(GasPressure.VACUUM_PA, minimumHeadroomPa);
     }
@@ -108,18 +107,32 @@ public final class GasConsumptionPlan {
         private final Object compartmentIdentity;
         private final GasStack gas;
         private final long amount;
-        private final PressureRequirement pressure;
+        private final long priorAmount;
+        private final long amountPerCraft;
+        private final long minimumPressurePa;
+        private final long maximumPressurePa;
 
-        TankDrain(int tankIndex, GasPressureCompartment compartment, GasStack gas, long amount, PressureRequirement pressure) {
+        TankDrain(int tankIndex, GasPressureCompartment compartment, GasStack gas, long priorAmount, long amountPerCraft, long amount, long minimumPressurePa, long maximumPressurePa) {
             this.tankIndex = tankIndex;
             this.compartment = compartment;
             compartmentIdentity = compartment.getCompartmentIdentity();
             this.gas = gas.copy();
             this.amount = amount;
-            this.pressure = pressure;
+            this.priorAmount = priorAmount;
+            this.amountPerCraft = amountPerCraft;
+            this.minimumPressurePa = minimumPressurePa;
+            this.maximumPressurePa = maximumPressurePa;
             if (gas.isEmpty() || amount <= 0) {
                 throw new IllegalArgumentException("Gas consumption plan drain requires a non-empty gas stack and a positive amount; got gas='" + gas.getGasType() + "', stackAmount=" + gas.getAmount() + " GU, drainAmount=" + amount + " GU.");
             }
+        }
+
+        static long pressureBeforeDraw(GasPressureCompartment compartment, long priorAmount) {
+            if (priorAmount == 0 || compartment.getPressureModel() == PressureModel.FIXED) {
+                return compartment.getPressurePa();
+            }
+
+            return GasPressure.pressure(compartment.getStoredAmount() - priorAmount, compartment.getVolume());
         }
 
         private boolean canExecute() {
@@ -132,38 +145,25 @@ public final class GasConsumptionPlan {
                 return false;
             }
 
-            long currentPressurePa = compartment.getPressurePa();
-            PressureModel pressureModel = compartment.getPressureModel();
-            if (pressureModel == PressureModel.FIXED) {
-                if (!pressure.allowsPressure(currentPressurePa)) {
-                    return false;
-                }
-            }
-            else {
-                if (pressure.hasMaximumPressure() && currentPressurePa > pressure.maximumPressurePaOrUnbounded()) {
-                    return false;
-                }
-
-                long availableAboveFloor = GasPressure.amountAbovePressureFloor(compartment.getStoredAmount(), compartment.getVolume(), pressure.minimumPressurePaOrVacuum());
-                if (amount > availableAboveFloor) {
-                    return false;
-                }
+            long cumulativeAmount = priorAmount + amount;
+            if (pressureBeforeDraw(compartment, priorAmount) > maximumPressurePa || pressureBeforeDraw(compartment, cumulativeAmount - amountPerCraft) < minimumPressurePa) {
+                return false;
             }
 
-            GasStack request = gas.copyWithAmount(amount);
+            GasStack request = gas.copyWithAmount(cumulativeAmount);
             GasStack simulatedDrain = compartment.drain(request, GasAction.SIMULATE);
-            return simulatedDrain.getAmount() == amount && GasStack.isSameGasSameComponents(simulatedDrain, gas);
+            return simulatedDrain.getAmount() == cumulativeAmount && GasStack.isSameGasSameComponents(simulatedDrain, gas);
         }
 
-        private double postConsumptionPressureHeadroomPa() {
-            long baselinePressurePa = Math.max(GasPressure.REFERENCE_PRESSURE_PA, pressure.minimumPressurePaOrVacuum());
+        private double postConsumptionPressureHeadroomPa(long totalDraw) {
+            long baselinePressurePa = Math.max(GasPressure.REFERENCE_PRESSURE_PA, minimumPressurePa);
             double postConsumptionPressurePa;
             if (compartment.getPressureModel() == PressureModel.FIXED) {
                 postConsumptionPressurePa = Math.max(GasPressure.VACUUM_PA, compartment.getPressurePa());
             }
             else {
                 long storedAmount = compartment.getStoredAmount();
-                long remainingAmount = storedAmount <= amount ? 0 : storedAmount - amount;
+                long remainingAmount = Math.max(0, storedAmount - totalDraw);
                 postConsumptionPressurePa = GasPressure.pressureExact(remainingAmount, compartment.getVolume());
             }
 
