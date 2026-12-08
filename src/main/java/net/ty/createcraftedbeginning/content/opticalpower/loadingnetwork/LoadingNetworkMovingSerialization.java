@@ -5,11 +5,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkMoving.Host;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -25,6 +27,7 @@ final class LoadingNetworkMovingSerialization {
     private static final String COMPOUND_KEY_SUPPORT = "Support";
     private static final String COMPOUND_KEY_MEMBERS = "Members";
     private static final String COMPOUND_KEY_IDENTITY = "Identity";
+    private static final String COMPOUND_KEY_WORK_CHUNK = "WorkChunk";
     private static final String COMPOUND_KEY_INDEPENDENT = "Independent";
 
     private LoadingNetworkMovingSerialization() {
@@ -37,13 +40,20 @@ final class LoadingNetworkMovingSerialization {
             GlobalPos position = GlobalPos.of(LoadingNetworkSerialization.readDimension(tag, COMPOUND_KEY_DIMENSION), LoadingNetworkSerialization.readPos(tag, COMPOUND_KEY_POSITION));
             List<BlockPos> support = Arrays.stream(tag.getLongArray(COMPOUND_KEY_SUPPORT)).mapToObj(BlockPos::of).toList();
             Set<UUID> members = new HashSet<>();
-            LoadingNetworkSerialization.readEntries(tag, COMPOUND_KEY_MEMBERS, member -> members.add(LoadingNetworkSerialization.readUuid(member, COMPOUND_KEY_IDENTITY)));
-            result.add(new StoredHost(identity, new Host(position, support, members, tag.getBoolean(COMPOUND_KEY_INDEPENDENT))));
+            Map<UUID, Long> workChunks = new HashMap<>();
+            LoadingNetworkSerialization.readEntries(tag, COMPOUND_KEY_MEMBERS, member -> {
+                UUID loader = LoadingNetworkSerialization.readUuid(member, COMPOUND_KEY_IDENTITY);
+                members.add(loader);
+                if (member.contains(COMPOUND_KEY_WORK_CHUNK, Tag.TAG_LONG)) {
+                    workChunks.put(loader, member.getLong(COMPOUND_KEY_WORK_CHUNK));
+                }
+            });
+            result.add(new StoredHost(identity, new Host(position, support, members, tag.getBoolean(COMPOUND_KEY_INDEPENDENT)), Map.copyOf(workChunks)));
         });
         return result;
     }
 
-    static ListTag write(Map<UUID, Host> hosts) {
+    static ListTag write(Map<UUID, Host> hosts, Map<UUID, Long> workChunks) {
         ListTag result = new ListTag();
         hosts.forEach((identity, host) -> {
             CompoundTag tag = new CompoundTag();
@@ -57,6 +67,10 @@ final class LoadingNetworkMovingSerialization {
             for (UUID member : host.members()) {
                 CompoundTag saved = new CompoundTag();
                 saved.putUUID(COMPOUND_KEY_IDENTITY, member);
+                Long chunk = workChunks.get(member);
+                if (chunk != null) {
+                    saved.putLong(COMPOUND_KEY_WORK_CHUNK, chunk);
+                }
                 members.add(saved);
             }
             tag.put(COMPOUND_KEY_MEMBERS, members);
@@ -65,5 +79,5 @@ final class LoadingNetworkMovingSerialization {
         return result;
     }
 
-    record StoredHost(UUID identity, Host host) {}
+    record StoredHost(UUID identity, Host host, Map<UUID, Long> workChunks) {}
 }

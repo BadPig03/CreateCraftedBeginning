@@ -27,6 +27,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.Loading
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.apache.commons.lang3.tuple.MutablePair;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -41,11 +42,35 @@ import java.util.UUID;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
-final class ChunkStabilizerMovingTickets {
+@Internal
+public final class ChunkStabilizerMovingTickets {
     private static final int RECOVERY_TICKS = 200;
     private static final Map<ServerLevel, Map<UUID, MovingOwner>> OWNERS = new HashMap<>();
 
     private ChunkStabilizerMovingTickets() {
+    }
+
+    public static void collect(ServerLevel level, UUID host, UUID member, LongSet chunks) {
+        MovingOwner state = OWNERS.getOrDefault(level, Map.of()).get(host);
+        if (state == null) {
+            return;
+        }
+
+        LoadingNetworkMoving moving = LoadingNetworkSavedData.get(level).moving();
+        Long loader = moving.workChunk(member);
+        if (loader == null || !state.chunks.contains(loader.longValue())) {
+            return;
+        }
+
+        chunks.add(loader.longValue());
+        for (BlockPos pos : moving.support(host)) {
+            long chunk = new ChunkPos(pos).toLong();
+            if (!state.chunks.contains(chunk)) {
+                continue;
+            }
+
+            chunks.add(chunk);
+        }
     }
 
     static void restore(ServerLevel level, UUID owner, LongSet chunks) {
@@ -111,6 +136,7 @@ final class ChunkStabilizerMovingTickets {
                 continue;
             }
 
+            Map<UUID, Long> members = new HashMap<>();
             LongSet targets = new LongOpenHashSet();
             Contraption contraption = entity == null ? null : entity.getContraption();
             if (entity != null && !(contraption instanceof CarriageContraption) && ChunkStabilizerMovementBehaviour.supports(entity)) {
@@ -158,7 +184,11 @@ final class ChunkStabilizerMovingTickets {
                             continue;
                         }
                     }
-                    targets.add(new ChunkPos(position).toLong());
+                    long chunk = new ChunkPos(position).toLong();
+                    targets.add(chunk);
+                    if (identity != null) {
+                        members.put(identity, chunk);
+                    }
                     boolean running = loaded && ready && level.isPositionEntityTicking(position);
                     if (identity != null && moving.contains(identity)) {
                         moving.state(identity, running ? Status.RUNNING : Status.RECOVERING);
@@ -172,7 +202,8 @@ final class ChunkStabilizerMovingTickets {
                 moving.requireRetry(level.getServer(), owner, suspended && targets.isEmpty());
                 if (!targets.isEmpty()) {
                     for (BlockPos pos : support) {
-                        targets.add(new ChunkPos(pos).toLong());
+                        long chunk = new ChunkPos(pos).toLong();
+                        targets.add(chunk);
                     }
                 }
                 ChunkStabilizerMovementBehaviour.syncActive(entity, active);
@@ -193,6 +224,7 @@ final class ChunkStabilizerMovingTickets {
             }
             state.chunks.clear();
             state.chunks.addAll(targets);
+            moving.updateWorkChunks(owner, members);
             if (entity != null && !targets.isEmpty()) {
                 moving.claimed(level.getServer(), owner);
             }

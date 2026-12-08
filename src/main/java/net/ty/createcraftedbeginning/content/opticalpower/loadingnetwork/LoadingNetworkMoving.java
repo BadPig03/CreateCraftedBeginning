@@ -39,6 +39,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -51,6 +52,7 @@ public final class LoadingNetworkMoving {
     private final LoadingNetworkSavedData data;
     private final Map<UUID, Host> hosts = new HashMap<>();
     private final Map<UUID, UUID> memberHosts = new HashMap<>();
+    private final Map<UUID, Long> workChunks = new HashMap<>();
     private final Map<UUID, Layout> layouts = new HashMap<>();
     private final Map<UUID, Recovery> pending = new HashMap<>();
     private final Set<UUID> attempted = new HashSet<>();
@@ -88,6 +90,49 @@ public final class LoadingNetworkMoving {
 
     public boolean contains(UUID identity) {
         return memberHosts.containsKey(identity);
+    }
+
+    public @Nullable UUID host(UUID member) {
+        return memberHosts.get(member);
+    }
+
+    public List<BlockPos> recoverySupport(ServerLevel level, UUID host) {
+        Recovery recovery = pending.get(host);
+        if (recovery == null || recovery.host().position().dimension() != level.dimension()) {
+            return List.of();
+        }
+
+        return recovery.host().support();
+    }
+
+    public void updateWorkChunks(UUID identity, Map<UUID, Long> contributions) {
+        Host host = hosts.get(identity);
+        if (host == null) {
+            return;
+        }
+
+        for (UUID member : host.members()) {
+            Long next = contributions.get(member);
+            Long previous = next == null ? workChunks.remove(member) : workChunks.put(member, next);
+            if (Objects.equals(previous, next)) {
+                continue;
+            }
+
+            data.setDirty();
+        }
+    }
+
+    public @Nullable Long workChunk(UUID member) {
+        return workChunks.get(member);
+    }
+
+    public List<BlockPos> support(UUID identity) {
+        Host host = hosts.get(identity);
+        if (host == null) {
+            return List.of();
+        }
+
+        return host.support();
     }
 
     public boolean hasHost(UUID host) {
@@ -180,6 +225,7 @@ public final class LoadingNetworkMoving {
                 }
 
                 memberHosts.remove(member, identity);
+                workChunks.remove(member);
                 states.remove(member);
                 data.forgetAssembly(member);
             }
@@ -304,6 +350,7 @@ public final class LoadingNetworkMoving {
         for (StoredHost stored : LoadingNetworkMovingSerialization.read(saved)) {
             UUID identity = stored.identity();
             Host host = stored.host();
+            workChunks.putAll(stored.workChunks());
             for (UUID member : host.members()) {
                 memberHosts.put(member, identity);
             }
@@ -312,7 +359,7 @@ public final class LoadingNetworkMoving {
     }
 
     ListTag save() {
-        return LoadingNetworkMovingSerialization.write(hosts);
+        return LoadingNetworkMovingSerialization.write(hosts, workChunks);
     }
 
     private void forget(MinecraftServer server, UUID identity) {
@@ -328,6 +375,7 @@ public final class LoadingNetworkMoving {
         for (UUID member : removed.members()) {
             memberHosts.remove(member, identity);
             states.remove(member);
+            workChunks.remove(member);
         }
         data.setDirty();
     }

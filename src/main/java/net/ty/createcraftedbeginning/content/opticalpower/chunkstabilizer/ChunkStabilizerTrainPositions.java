@@ -16,14 +16,17 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Map.Entry;
 import java.util.Set;
 import java.util.UUID;
@@ -35,38 +38,53 @@ public final class ChunkStabilizerTrainPositions {
     }
 
     public static @Nullable ChunkStabilizerLocation resolve(MinecraftServer server, UUID identity) {
+        return resolve(server, Set.of(identity)).get(identity);
+    }
+
+    public static Map<UUID, ChunkStabilizerLocation> resolve(MinecraftServer server, Set<UUID> identities) {
+        Map<UUID, ChunkStabilizerLocation> positions = new HashMap<>();
+        Set<UUID> remaining = new HashSet<>(identities);
         for (Train train : Create.RAILWAYS.trains.values()) {
+            if (remaining.isEmpty()) {
+                break;
+            }
+
             if (train.invalid) {
                 continue;
             }
 
             for (Carriage carriage : train.carriages) {
-                ChunkStabilizerTrainCarriage layout = ChunkStabilizerTrainCarriage.capture(server, train.id, carriage);
-                if (layout == null) {
+                ChunkStabilizerTrainCarriage layout = ChunkStabilizerTrainTickets.mapLayout(carriage);
+                if (layout == null || ChunkStabilizerTrainCarriage.waitingToRetry(server, carriage)) {
                     continue;
                 }
 
+                List<ResourceKey<Level>> dimensions = null;
                 for (Entry<BlockPos, UUID> entry : layout.identities().entrySet()) {
-                    if (!entry.getValue().equals(identity)) {
+                    UUID identity = entry.getValue();
+                    if (!remaining.remove(identity)) {
                         continue;
                     }
 
                     try {
-                        Position position = locate(server, carriage, layout.direction(), entry.getKey(), dimensions(carriage));
-                        if (position == null) {
-                            return null;
+                        if (dimensions == null) {
+                            dimensions = dimensions(carriage);
                         }
-
-                        return new ChunkStabilizerLocation(position.level().dimension(), position.worldPosition(), train.id, carriage.id);
+                        Position position = locate(server, carriage, layout.direction(), entry.getKey(), dimensions);
+                        if (position != null) {
+                            positions.put(identity, new ChunkStabilizerLocation(position.level().dimension(), position.worldPosition(), train.id, carriage.id));
+                        }
                     }
                     catch (RuntimeException failure) {
-                        ChunkStabilizerTrainCarriage.suspendWork(server, train.id, carriage, "locate the loader", failure);
-                        return null;
+                        CCBAPI.LOGGER.debug("Cannot locate stabilizer '{}' on carriage {} of train '{}' for the map.", identity, carriage.id, train.id, failure);
+                    }
+                    if (remaining.isEmpty()) {
+                        return positions;
                     }
                 }
             }
         }
-        return null;
+        return positions;
     }
 
     static List<ResourceKey<Level>> dimensions(Carriage carriage) {

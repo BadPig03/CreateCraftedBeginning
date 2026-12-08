@@ -83,6 +83,11 @@ public final class LoadingNetworkRuntime {
         return true;
     }
 
+    public boolean holdsRecovery(GlobalPos pos, UUID identity) {
+        Recovery recovery = pending.get(pos);
+        return recovery != null && recovery.identity().equals(identity) && !recovery.detached();
+    }
+
     public Status status(Node node) {
         if (!CCBConfig.server().opticalPower.chunkStabilizer.enableChunkLoading.get()) {
             return Status.SERVER_DISABLED;

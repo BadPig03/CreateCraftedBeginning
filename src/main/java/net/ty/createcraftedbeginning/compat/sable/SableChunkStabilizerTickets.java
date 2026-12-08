@@ -20,6 +20,7 @@ import net.neoforged.neoforge.event.tick.LevelTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerBlockEntity;
+import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerTickets;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 
@@ -50,6 +51,7 @@ final class SableChunkStabilizerTickets {
         boolean enabled = CCBConfig.server().opticalPower.chunkStabilizer.enableChunkLoading.get();
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
         Map<UUID, LongSet> targets = new HashMap<>();
+        Map<UUID, Long> contributions = new HashMap<>();
         for (Entry<UUID, Object> entry : new ArrayList<>(SableChunkStabilizerAccess.tickets(container).entrySet())) {
             UUID owner = entry.getKey();
             SubLevelAccess subLevel = SableChunkStabilizerAccess.subLevel(container, owner);
@@ -72,6 +74,7 @@ final class SableChunkStabilizerTickets {
                 loader.refreshLoading();
                 long chunk = new ChunkPos(SubLevelBridge.resolve(level, pos).blockPos()).toLong();
                 targets.computeIfAbsent(owner, ignored -> new LongOpenHashSet()).add(chunk);
+                contributions.put(networkNodeId, chunk);
             }
         }
         Map<UUID, LongSet> previous = OWNERS.getOrDefault(level, Map.of());
@@ -96,6 +99,7 @@ final class SableChunkStabilizerTickets {
             }
         }
         OWNERS.put(level, targets);
+        ChunkStabilizerTickets.recordPhysical(level, contributions);
     }
 
     static void register() {

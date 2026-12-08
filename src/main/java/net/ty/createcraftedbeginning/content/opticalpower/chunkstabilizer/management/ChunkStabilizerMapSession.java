@@ -20,6 +20,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.manage
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapCache;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapChunk;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapLayer;
+import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapOverlay;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapSelection;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapSnapshot;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.map.ChunkStabilizerMapSubscription;
@@ -53,6 +54,8 @@ final class ChunkStabilizerMapSession {
     private int mapTicks;
     private boolean mapPending;
     private boolean mapUnavailable;
+    private ChunkStabilizerMapOverlay sentOverlay = ChunkStabilizerMapOverlay.EMPTY;
+    private long overlayGeneration = -1;
 
     ChunkStabilizerMapSession(ChunkStabilizerMenu menu, Player player) {
         this.menu = menu;
@@ -154,6 +157,8 @@ final class ChunkStabilizerMapSession {
     }
 
     void select(@Nullable UUID loader, UUID request) {
+        overlayGeneration = -1;
+        sentOverlay = ChunkStabilizerMapOverlay.EMPTY;
         selectedMap = loader;
         mapRequest = request;
         mapView = null;
@@ -178,6 +183,22 @@ final class ChunkStabilizerMapSession {
         }
 
         mapView.acceptPosition(incoming.request(), incoming.identity(), incoming.generation(), incoming.sequence(), incoming.tick(), incoming.location(), incoming.selection());
+    }
+
+    ChunkStabilizerMapOverlay overlay() {
+        if (mapView == null) {
+            return ChunkStabilizerMapOverlay.EMPTY;
+        }
+
+        return mapView.overlay();
+    }
+
+    void accept(ChunkStabilizerMapOverlayPacket incoming) {
+        if (mapView == null) {
+            return;
+        }
+
+        mapView.acceptOverlay(incoming.request(), incoming.identity(), incoming.generation(), incoming.sequence(), incoming.overlay());
     }
 
     void accept(ChunkStabilizerMapSyncPacket incoming) {
@@ -214,7 +235,17 @@ final class ChunkStabilizerMapSession {
             ServerLevel source = position == null ? null : server.getLevel(position.dimension());
             if (source == null || source.registryAccess().registry(Registries.BIOME).isPresent()) {
                 Target current = target == null || source == null ? null : new Target(source, target.position(), target.train(), target.moving(), target.physical(), target.status() == Status.ASSEMBLED, position.host(), position.part());
-                List<CustomPacketPayload> packets = mapPackets(identity, subscription.refresh(server, current, position, terrain));
+                Update update = subscription.refresh(server, current, position, terrain);
+                List<CustomPacketPayload> packets = mapPackets(identity, update);
+                if (source != null && (terrain || overlayGeneration != update.generation())) {
+                    List<Member> members = ChunkStabilizerMembers.create(level, network, player.getUUID()).members();
+                    ChunkStabilizerMapOverlay overlay = ChunkStabilizerMapCoverage.capture(source, members, identity, position.blockPosition().pos());
+                    if (overlayGeneration != update.generation() || !overlay.equals(sentOverlay)) {
+                        packets.add(new ChunkStabilizerMapOverlayPacket(menu.containerId, mapRequest, identity, update.generation(), update.sequence(), overlay));
+                        sentOverlay = overlay;
+                        overlayGeneration = update.generation();
+                    }
+                }
                 mapUnavailable = false;
                 return packets;
             }
@@ -240,12 +271,12 @@ final class ChunkStabilizerMapSession {
         ChunkStabilizerMapSelection selection = update.selection();
         ChunkStabilizerMapPositionPacket position = new ChunkStabilizerMapPositionPacket(menu.containerId, mapRequest, identity, generation, sequence, update.tick(), location, selection);
         ChunkStabilizerMapLayer layer = selection.current();
-        if (location == null || layer == null) {
-            return List.of(position);
-        }
-
         List<CustomPacketPayload> packets = new ArrayList<>();
         packets.add(position);
+        if (location == null || layer == null) {
+            return packets;
+        }
+
         List<ChunkStabilizerMapChunk> chunks = update.chunks();
         ResourceKey<Level> dimension = location.dimension();
         if (!chunks.isEmpty()) {

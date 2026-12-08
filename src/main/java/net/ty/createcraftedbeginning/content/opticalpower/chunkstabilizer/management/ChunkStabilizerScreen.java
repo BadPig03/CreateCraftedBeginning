@@ -608,7 +608,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         Vec3 point = maps.point(nanos);
         Vec3 origin = maps.origin(nanos);
         if (member != null && map != null && map.state() == State.READY && point != null && origin != null) {
-            mapTexture.render(graphics, map, point, origin, detailsLeft + 54, detailsTop + 25, member.status() == Status.RUNNING);
+            mapTexture.render(graphics, map, point, origin, detailsLeft + 54, detailsTop + 25, maps.overlay());
         }
         else {
             mapTexture.renderUnknown(graphics, detailsLeft + 54, detailsTop + 25);

@@ -46,6 +46,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkS
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerBeamPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerColorPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerControlPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapOverlayPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapPositionPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapRequestPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapSyncPacket;
@@ -104,6 +105,7 @@ public enum CCBPackets implements PacketTypeProvider {
     CHUNK_STABILIZER_SYNC(ChunkStabilizerSyncPacket.class, ChunkStabilizerSyncPacket.STREAM_CODEC),
     CHUNK_STABILIZER_MAP_REQUEST(ChunkStabilizerMapRequestPacket.class, ChunkStabilizerMapRequestPacket.STREAM_CODEC),
     CHUNK_STABILIZER_MAP_POSITION(ChunkStabilizerMapPositionPacket.class, ChunkStabilizerMapPositionPacket.STREAM_CODEC),
+    CHUNK_STABILIZER_MAP_OVERLAY(ChunkStabilizerMapOverlayPacket.class, ChunkStabilizerMapOverlayPacket.STREAM_CODEC),
     CHUNK_STABILIZER_MAP_SYNC(ChunkStabilizerMapSyncPacket.class, ChunkStabilizerMapSyncPacket.STREAM_CODEC),
 
     CHUNK_STABILIZER_STATE(ChunkStabilizerStatePacket.class, ChunkStabilizerStatePacket.STREAM_CODEC),
@@ -132,7 +134,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 67);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 68);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

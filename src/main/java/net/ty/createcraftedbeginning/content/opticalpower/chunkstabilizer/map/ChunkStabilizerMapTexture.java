@@ -14,6 +14,7 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -65,7 +66,7 @@ public final class ChunkStabilizerMapTexture implements AutoCloseable {
         terrainUnavailable = false;
     }
 
-    public void render(GuiGraphics graphics, ChunkStabilizerMapSnapshot snapshot, Vec3 point, Vec3 camera, int x, int y, boolean running) {
+    public void render(GuiGraphics graphics, ChunkStabilizerMapSnapshot snapshot, Vec3 point, Vec3 camera, int x, int y, ChunkStabilizerMapOverlay overlay) {
         GlobalPos position = snapshot.position();
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
@@ -97,9 +98,23 @@ public final class ChunkStabilizerMapTexture implements AutoCloseable {
                 for (int row = Math.floorMod(-startZ, 16); row < HEIGHT; row += 16) {
                     graphics.fill(0, row, WIDTH, row + 1, 0x50000000);
                 }
-                graphics.fill(64, 64, 80, 80, running ? 0x557F4DAD : 0x33696969);
-                graphics.renderOutline(64, 64, 16, 16, running ? 0xFFD4ABFF : 0xFFAAAAAA);
+                for (long chunk : overlay.chunks()) {
+                    int left = (ChunkPos.getX(chunk) << 4) - startX;
+                    int top = (ChunkPos.getZ(chunk) << 4) - startZ;
+                    graphics.fill(left, top, left + 16, top + 16, 0x667542AB);
+                    graphics.renderOutline(left, top, 16, 16, 0xE6D4ABFF);
+                }
+                BlockPos selected = BlockPos.containing(point);
+                for (BlockPos marker : overlay.markers()) {
+                    int radius = marker.getX() == selected.getX() && marker.getZ() == selected.getZ() ? 3 : 2;
+                    int size = radius * 2 + 1;
+                    int left = marker.getX() - startX - radius;
+                    int top = marker.getZ() - startZ - radius;
+                    graphics.renderOutline(left - 1, top - 1, size + 2, size + 2, 0xCE34223D);
+                    graphics.renderOutline(left, top, size, size, 0xFFFFE2A1);
+                }
                 pose.translate((float) (point.x - startX - 0.5), (float) (point.z - startZ - 0.5), 0);
+                graphics.renderOutline(-2, -2, 5, 5, 0xE63A2946);
                 graphics.fill(-1, -1, 2, 2, 0xFFFFFFFF);
             }
             finally {

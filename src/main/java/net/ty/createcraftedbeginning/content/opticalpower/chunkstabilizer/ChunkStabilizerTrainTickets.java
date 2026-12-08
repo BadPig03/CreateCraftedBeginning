@@ -28,11 +28,13 @@ import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkS
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkRuntime;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkRuntime.Status;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
@@ -42,13 +44,30 @@ import java.util.UUID;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
-final class ChunkStabilizerTrainTickets {
+@Internal
+public final class ChunkStabilizerTrainTickets {
     private static final int RECOVERY_TICKS = 200;
     private static final TicketController CONTROLLER = new TicketController(CCBAPI.asResource("chunk_stabilizer_train"), ChunkStabilizerTrainTickets::validateTickets);
     private static final Map<ServerLevel, Map<UUID, LongSet>> OWNERS = new HashMap<>();
     private static final Map<Loader, Gate> GATES = new HashMap<>();
+    private static final Map<Carriage, ChunkStabilizerTrainCarriage> MAP_LAYOUTS = new IdentityHashMap<>();
+    private static final Map<UUID, Contribution> CONTRIBUTIONS = new HashMap<>();
 
     private ChunkStabilizerTrainTickets() {
+    }
+
+    public static void collect(ServerLevel level, UUID member, LongSet chunks) {
+        Contribution contribution = CONTRIBUTIONS.get(member);
+        if (contribution == null || contribution.dimension() != level.dimension()) {
+            return;
+        }
+
+        chunks.add(contribution.loader());
+        chunks.add(contribution.anchor());
+    }
+
+    static @Nullable ChunkStabilizerTrainCarriage mapLayout(Carriage carriage) {
+        return MAP_LAYOUTS.get(carriage);
     }
 
     @SubscribeEvent
@@ -60,6 +79,8 @@ final class ChunkStabilizerTrainTickets {
     private static void onTick(Post event) {
         MinecraftServer server = event.getServer();
         Map<ServerLevel, Map<UUID, LongSet>> targets = new HashMap<>();
+        Map<UUID, Contribution> contributions = new HashMap<>();
+        MAP_LAYOUTS.clear();
         Set<Carriage> present = new HashSet<>();
         Set<Loader> presentGates = new HashSet<>();
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(server.overworld());
@@ -99,6 +120,10 @@ final class ChunkStabilizerTrainTickets {
                 for (Entry<ServerLevel, LongSet> entry : work.chunks().entrySet()) {
                     targets.computeIfAbsent(entry.getKey(), ignored -> new HashMap<>()).computeIfAbsent(train.id, ignored -> new LongOpenHashSet()).addAll(entry.getValue());
                 }
+                if (!layout.identities().isEmpty()) {
+                    MAP_LAYOUTS.put(carriage, layout);
+                }
+                contributions.putAll(work.contributions());
                 states.putAll(work.states());
                 GATES.putAll(work.gates());
                 presentGates.addAll(work.gates().keySet());
@@ -140,6 +165,8 @@ final class ChunkStabilizerTrainTickets {
         }
         OWNERS.clear();
         OWNERS.putAll(targets);
+        CONTRIBUTIONS.clear();
+        CONTRIBUTIONS.putAll(contributions);
     }
 
     @SubscribeEvent
@@ -149,11 +176,14 @@ final class ChunkStabilizerTrainTickets {
         }
 
         OWNERS.remove(level);
+        CONTRIBUTIONS.values().removeIf(contribution -> contribution.dimension() == level.dimension());
     }
 
     @SubscribeEvent
     private static void onStopped(ServerStoppedEvent event) {
+        MAP_LAYOUTS.clear();
         OWNERS.clear();
+        CONTRIBUTIONS.clear();
         ChunkStabilizerTrainCarriage.clear();
         GATES.clear();
     }
@@ -162,6 +192,7 @@ final class ChunkStabilizerTrainTickets {
         List<ResourceKey<Level>> dimensions = ChunkStabilizerTrainPositions.dimensions(carriage);
         Map<ServerLevel, LongSet> targets = new HashMap<>();
         Map<UUID, Status> states = new HashMap<>();
+        Map<UUID, Contribution> contributions = new HashMap<>();
         Map<Loader, Gate> gates = new HashMap<>();
         Set<BlockPos> active = new HashSet<>();
         int tick = server.getTickCount();
@@ -206,8 +237,13 @@ final class ChunkStabilizerTrainTickets {
                 }
             }
             LongSet chunks = targets.computeIfAbsent(level, ignored -> new LongOpenHashSet());
-            chunks.add(new ChunkPos(loaderPos).toLong());
-            chunks.add(new ChunkPos(anchorPos).toLong());
+            long loaderChunk = new ChunkPos(loaderPos).toLong();
+            long anchorChunk = new ChunkPos(anchorPos).toLong();
+            chunks.add(loaderChunk);
+            chunks.add(anchorChunk);
+            if (identity != null) {
+                contributions.put(identity, new Contribution(level.dimension(), loaderChunk, anchorChunk));
+            }
             boolean running = available && level.isPositionEntityTicking(loaderPos) && level.isPositionEntityTicking(anchorPos);
             if (identity != null) {
                 states.put(identity, running ? Status.RUNNING : Status.RECOVERING);
@@ -218,7 +254,7 @@ final class ChunkStabilizerTrainTickets {
 
             active.add(localPos);
         }
-        return new CarriageWork(targets, states, gates, active);
+        return new CarriageWork(targets, contributions, states, gates, active);
     }
 
     private static void suspendCarriage(MinecraftServer server, UUID owner, Carriage carriage, LoadingNetworkSavedData data, boolean enabled, Set<UUID> retries, Set<Loader> presentGates) {
@@ -272,5 +308,7 @@ final class ChunkStabilizerTrainTickets {
         }
     }
 
-    private record CarriageWork(Map<ServerLevel, LongSet> chunks, Map<UUID, Status> states, Map<Loader, Gate> gates, Set<BlockPos> active) {}
+    private record Contribution(ResourceKey<Level> dimension, long loader, long anchor) {}
+
+    private record CarriageWork(Map<ServerLevel, LongSet> chunks, Map<UUID, Contribution> contributions, Map<UUID, Status> states, Map<Loader, Gate> gates, Set<BlockPos> active) {}
 }

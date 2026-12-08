@@ -39,6 +39,7 @@ public final class ChunkStabilizerMapView {
     @Nullable
     private ChunkStabilizerMapSnapshot snapshot;
     private boolean assemblyUnavailable;
+    private ChunkStabilizerMapOverlay overlay = ChunkStabilizerMapOverlay.EMPTY;
 
     public ChunkStabilizerMapView(UUID request, UUID identity) {
         this.request = request;
@@ -55,6 +56,7 @@ public final class ChunkStabilizerMapView {
         boolean reset = next == null || location == null || next.dimension() != location.dimension() || !next.host().equals(location.host()) || next.part() != location.part();
         boolean switched = reset || incomingGeneration != generation || !Objects.equals(layer, nextLayer);
         if (reset) {
+            overlay = ChunkStabilizerMapOverlay.EMPTY;
             layers.clear();
             window = List.of();
         }
@@ -90,6 +92,18 @@ public final class ChunkStabilizerMapView {
         }
 
         snapshot = new ChunkStabilizerMapSnapshot(identity, State.READY, position, snapshot.columns());
+    }
+
+    public void acceptOverlay(UUID incomingRequest, UUID incomingIdentity, long incomingGeneration, long incomingSequence, ChunkStabilizerMapOverlay incoming) {
+        if (!request.equals(incomingRequest) || !identity.equals(incomingIdentity) || generation != incomingGeneration || sequence != incomingSequence || location == null) {
+            return;
+        }
+
+        overlay = incoming;
+    }
+
+    public ChunkStabilizerMapOverlay overlay() {
+        return overlay;
     }
 
     public void acceptTerrain(UUID incomingRequest, UUID incomingIdentity, long incomingGeneration, long incomingSequence, ResourceKey<Level> dimension, ChunkStabilizerMapLayer incomingLayer, List<ChunkStabilizerMapChunk> chunks) {
