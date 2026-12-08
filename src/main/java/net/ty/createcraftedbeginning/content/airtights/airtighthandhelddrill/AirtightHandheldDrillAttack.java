@@ -58,7 +58,12 @@ final class AirtightHandheldDrillAttack {
         AirtightHandheldDrillConsumption consumption = new AirtightHandheldDrillConsumption(player, selectedFuel);
         double hitCost = (double) perEntityHitConsumption * drillHandler.getConsumptionMultiplier();
         for (LivingEntity entity : vulnerableEntities) {
-            int damageAmount = AirtightDrillHandler.BASE_DAMAGE_AMOUNT + drillHandler.getDamageAddition();
+            int damageBonus = drillHandler.getDamageAddition();
+            if (!AirtightDrillHandler.isValidDamageBonus(damageBonus)) {
+                return;
+            }
+
+            int damageAmount = AirtightDrillHandler.BASE_DAMAGE_AMOUNT + damageBonus;
             if (!consumption.execute(hitCost, () -> entity.hurt(damageSource, damageAmount))) {
                 if (consumption.hasFailed()) {
                     break;

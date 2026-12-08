@@ -20,7 +20,10 @@ public final class AirtightDrillHandlers {
     private AirtightDrillHandlers() {
     }
 
-    /** Equipment uses the normal gas baseline; pressure-specific handlers remain available to other systems. */
+    /**
+     * Uses the {@link GameplayPressureProfiles#NORMAL} profile regardless of supply pressure.
+     * For a pressure-dependent lookup, use {@link #resolve(Gas, long)}.
+     */
     public static AirtightDrillHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
     }
@@ -37,6 +40,12 @@ public final class AirtightDrillHandlers {
         return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
     }
 
+    /**
+     * Looks up this gas at the requested profile, then at successively lower profiles.
+     * Returns {@link DefaultDrillHandler#INSTANCE} if none has a registration for this gas.
+     *
+     * @throws IllegalArgumentException if the gas is empty or the profile is not registered
+     */
     public static AirtightDrillHandler resolve(Gas gasType, GameplayPressureProfile profile) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight drill handler resolution requires a non-empty gas.");
@@ -54,6 +63,10 @@ public final class AirtightDrillHandlers {
         register(location, profile, createHandler(damage, consumption));
     }
 
+    /**
+     * Registers the handler for one gas and profile. A duplicate is logged without replacing the existing
+     * registration. Use {@link #modify} to update its numeric values.
+     */
     public static void register(ResourceLocation location, GameplayPressureProfile profile, AirtightDrillHandler handler) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -73,7 +86,14 @@ public final class AirtightDrillHandlers {
         HANDLERS.register(gasType, profile, handler);
     }
 
-    /** Applies a partial change only after the complete candidate passes validation. */
+    /**
+     * Updates only an exact registration, never a lower-profile fallback. If the combined handler returns
+     * an invalid damage bonus or consumption multiplier, the error is logged and the original stays registered.
+     *
+     * @throws IllegalArgumentException if the gas is unknown or empty, the profile is unregistered,
+     *                                  or the handler overrides the full tooltip rather than the additional-lines hook
+     * @throws IllegalStateException if the gas has no registration at the specified profile
+     */
     public static void modify(ResourceLocation location, GameplayPressureProfile profile, AirtightDrillHandlerPatch patch) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -95,8 +115,8 @@ public final class AirtightDrillHandlers {
 
     private static boolean validateHandler(ResourceLocation location, AirtightDrillHandler handler, String operation) {
         int damageAddition = handler.getDamageAddition();
-        if (!GasConsumptionMath.isNonNegative(damageAddition)) {
-            CCBAPI.LOGGER.error("Failed to {} airtight drill handler for gas '{}': damage addition must be non-negative, got {}.", operation, location, damageAddition);
+        if (!AirtightDrillHandler.isValidDamageBonus(damageAddition)) {
+            CCBAPI.LOGGER.error("Failed to {} airtight drill handler for gas '{}': damage bonus must be in [0, {}], got {}.", operation, location, AirtightDrillHandler.MAX_DAMAGE_BONUS, damageAddition);
             return false;
         }
 

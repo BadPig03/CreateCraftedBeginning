@@ -58,7 +58,7 @@ public final class KubeJSToolHandlerPatches {
     }
 
     static int readDrillDamageBonus(@Nullable Object input) {
-        int maximum = Integer.MAX_VALUE - AirtightDrillHandler.BASE_DAMAGE_AMOUNT;
+        int maximum = AirtightDrillHandler.MAX_DAMAGE_BONUS;
         double value = input instanceof Number number ? number.doubleValue() : Double.NaN;
         if (!(value >= 0 && value <= maximum && value == Math.rint(value))) {
             throw new IllegalArgumentException("Drill handler field 'damageBonus' must be an integer in [0, " + maximum + "]; got " + input + '.');

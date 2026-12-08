@@ -14,7 +14,10 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
-/** Omitted values and additional behavior delegate to the previous handler; supplied values are absolute. */
+/**
+ * Replaces each supplied value; at least one is required. A {@code null} field continues to use the
+ * previous handler's current value. Additional tooltip lines and on-hit behavior also use that handler.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AirtightDrillHandlerPatch(@Nullable Integer damageBonus, @Nullable Double consumptionMultiplier) {
@@ -22,7 +25,7 @@ public record AirtightDrillHandlerPatch(@Nullable Integer damageBonus, @Nullable
         if (damageBonus == null && consumptionMultiplier == null) {
             throw new IllegalArgumentException("An airtight drill handler patch must change at least one field.");
         }
-        if (damageBonus != null && (damageBonus < 0 || damageBonus > Integer.MAX_VALUE - AirtightDrillHandler.BASE_DAMAGE_AMOUNT)) {
+        if (damageBonus != null && !AirtightDrillHandler.isValidDamageBonus(damageBonus)) {
             throw new IllegalArgumentException("Airtight drill damage bonus must leave room for base damage in a non-negative integer, got " + damageBonus + '.');
         }
         if (consumptionMultiplier != null && !GasConsumptionMath.isNonNegativeFinite(consumptionMultiplier)) {
