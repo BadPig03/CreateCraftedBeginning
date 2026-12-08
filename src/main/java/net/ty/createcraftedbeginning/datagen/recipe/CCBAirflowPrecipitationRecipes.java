@@ -25,7 +25,6 @@ public class CCBAirflowPrecipitationRecipes extends AirflowPrecipitationGen {
     private final GeneratedRecipe NATURAL = create("natural", builder -> builder.require(CCBGases.NATURAL_AIR.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS).output(Items.CLAY_BALL));
     private final GeneratedRecipe ULTRAWARM = create("ultrawarm", builder -> builder.require(CCBGases.ULTRAWARM_AIR.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS).output(AllItems.CINDER_FLOUR));
     private final GeneratedRecipe ETHEREAL = create("ethereal", builder -> builder.require(CCBGases.ETHEREAL_AIR.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS).output(CCBItems.CHORUS_FLOWER_POWDER));
-    private final GeneratedRecipe STEAM = create("steam", builder -> builder.require(CCBGases.STEAM.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS));
 
     private final GeneratedRecipe MOIST = create("moist", builder -> builder.require(CCBGases.MOIST_AIR.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS).output(new FluidStack(Fluids.WATER, 125)));
     private final GeneratedRecipe SPORE = create("spore", builder -> builder.require(CCBGases.SPORE_AIR.get(), BATCH_GAS_GU).duration(BATCH_DURATION_TICKS).output(Items.MUSHROOM_STEM));
