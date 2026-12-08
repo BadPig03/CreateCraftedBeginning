@@ -33,6 +33,7 @@ public final class CanisterContainerSuppliers {
     private static final Map<Player, SupplierCache> SUPPLIER_CACHE = new MapMaker().weakKeys().makeMap();
 
     static {
+        addCanisterContainerSuppliers(CanisterContainerSuppliers::getOffhandCanister, SupplyOrder.EQUIPPED_SLOT);
         addCanisterContainerSuppliers(CanisterContainerSuppliers::getCanisterContainersInInventory, SupplyOrder.CONTAINER_PRIORITY);
     }
 
@@ -93,7 +94,7 @@ public final class CanisterContainerSuppliers {
                 return sourceOrder;
             }
 
-            if (first.order() == SupplyOrder.SLOT_ORDER) {
+            if (first.order() != SupplyOrder.CONTAINER_PRIORITY) {
                 return 0;
             }
 
@@ -170,16 +171,23 @@ public final class CanisterContainerSuppliers {
         return CanisterSupplierSnapshot.EMPTY;
     }
 
+    private static List<GasCanisterContainer> getOffhandCanister(Player player) {
+        ItemStack offhand = player.getOffhandItem();
+        if (offhand.isEmpty()) {
+            return List.of();
+        }
+
+        GasCanisterContainer container = offhand.getCapability(CanisterCapabilities.ITEM);
+        if (container == null) {
+            return List.of();
+        }
+
+        return List.of(container);
+    }
+
     private static List<GasCanisterContainer> getCanisterContainersInInventory(Player player) {
         List<GasCanisterContainer> containers = new ArrayList<>();
         ItemStack offhand = player.getOffhandItem();
-        if (!offhand.isEmpty()) {
-            GasCanisterContainer container = offhand.getCapability(CanisterCapabilities.ITEM);
-            if (container != null) {
-                containers.add(container);
-            }
-        }
-
         Inventory inventory = player.getInventory();
         for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
             ItemStack stack = inventory.getItem(slot);
@@ -206,6 +214,7 @@ public final class CanisterContainerSuppliers {
     }
 
     public enum SupplyOrder {
+        EQUIPPED_SLOT,
         SLOT_ORDER,
         CONTAINER_PRIORITY
     }

@@ -35,7 +35,7 @@ public final class CuriosCompat {
 
     public static void register() {
         CuriosApi.registerCurioPredicate(ID, result -> result.stack().is(CCBItems.GAS_CANISTER_PACK));
-        CanisterContainerSuppliers.addCanisterContainerSuppliers(CuriosCompat::getEquippedPacks, SupplyOrder.SLOT_ORDER);
+        CanisterContainerSuppliers.addCanisterContainerSuppliers(CuriosCompat::getEquippedPacks, SupplyOrder.EQUIPPED_SLOT);
         NeoForge.EVENT_BUS.addListener(CuriosCompat::onCurioChanged);
         NeoForge.EVENT_BUS.addListener(CuriosCompat::onSlotModifiersUpdated);
     }
