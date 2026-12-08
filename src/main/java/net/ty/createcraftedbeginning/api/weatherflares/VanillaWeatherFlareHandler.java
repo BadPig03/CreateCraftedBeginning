@@ -19,7 +19,10 @@ public final class VanillaWeatherFlareHandler implements WeatherFlareHandler {
     private VanillaWeatherFlareHandler() {
     }
 
-    /** Preserves the unrestricted legacy callback path and its vanilla weather rollback. */
+    /**
+     * Calls the item's weather callback without checking the dimension. If it throws, rollback is limited to
+     * the vanilla clear, rain and thunder timers, the rain and thunder flags, and the weather cycle rule.
+     */
     public static WeatherFlareResult applyDirect(ServerLevel level, ItemStack flareStack, double ratio) {
         if (!(flareStack.getItem() instanceof WeatherFlare flare)) {
             return WeatherFlareResult.REJECTED;

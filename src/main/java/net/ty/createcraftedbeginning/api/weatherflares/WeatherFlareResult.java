@@ -4,7 +4,13 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-/** Outcomes must describe the handler's actual weather system, not unrelated vanilla weather data. */
+/**
+ * Reports the outcome in the weather system controlled by the handler.
+ *
+ * @param applied whether the handler applied the effect; if false, both storm flags must be false
+ * @param clearedStorm whether rain or thunder was present before the effect and both are absent afterwards
+ * @param anchoredStorm whether a thunderstorm is locked in place after the effect
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record WeatherFlareResult(boolean applied, boolean clearedStorm, boolean anchoredStorm) {

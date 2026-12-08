@@ -21,7 +21,10 @@ public final class AirtightArmorsHandlers {
     private AirtightArmorsHandlers() {
     }
 
-    /** Equipment uses the normal gas baseline; pressure-specific handlers remain available to other systems. */
+    /**
+     * Uses the {@link GameplayPressureProfiles#NORMAL} profile regardless of supply pressure.
+     * For a pressure-dependent lookup, use {@link #resolve(Gas, long)}.
+     */
     public static AirtightArmorsHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
     }
@@ -38,6 +41,12 @@ public final class AirtightArmorsHandlers {
         return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
     }
 
+    /**
+     * Looks up this gas at the requested profile, then at successively lower profiles.
+     * Returns {@link DefaultArmorsHandler#INSTANCE} if none has a registration for this gas.
+     *
+     * @throws IllegalArgumentException if the gas is empty or the profile is not registered
+     */
     public static AirtightArmorsHandler resolve(Gas gasType, GameplayPressureProfile profile) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight armor handler resolution requires a non-empty gas.");
@@ -51,6 +60,11 @@ public final class AirtightArmorsHandlers {
         return armorsHandler;
     }
 
+    /**
+     * Checks the four armor slot multipliers and the elytra boost multiplier, then registers the handler itself.
+     * Equipment queries that handler at use time. Registering the same gas and profile twice logs an error
+     * and keeps the existing handler. Use {@link #modify(ResourceLocation, GameplayPressureProfile, AirtightArmorsHandlerPatch)} to update it.
+     */
     public static void register(ResourceLocation location, GameplayPressureProfile profile, AirtightArmorsHandler handler) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -70,7 +84,13 @@ public final class AirtightArmorsHandlers {
         HANDLERS.register(gasType, profile, handler);
     }
 
-    /** Applies a validated partial change to an exact registration, retaining the previous handler on failure. */
+    /**
+     * Updates only the registration for the specified gas and profile, never a lower-profile fallback.
+     * If the patched handler returns an invalid multiplier, the error is logged and the previous handler stays registered.
+     *
+     * @throws IllegalArgumentException if the gas is unknown or empty, or the profile is not registered
+     * @throws IllegalStateException if this gas has no registration at the specified profile
+     */
     public static void modify(ResourceLocation location, GameplayPressureProfile profile, AirtightArmorsHandlerPatch patch) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {

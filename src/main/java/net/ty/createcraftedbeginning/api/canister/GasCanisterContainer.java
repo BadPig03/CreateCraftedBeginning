@@ -10,6 +10,11 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.Pre
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
+/**
+ * An item-backed gas container. Gas amounts are in GU, tank volumes in liters and pressures in pascals.
+ * Fill operations return the amount accepted; drain operations return the gas extracted.
+ * With {@link GasAction#SIMULATE}, both report what would be transferred without changing the container.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface GasCanisterContainer {
@@ -31,24 +36,33 @@ public interface GasCanisterContainer {
 
     GasStack getGasInTank(int tank);
 
+    /** Higher values are tried first within sources ordered by container priority, not ahead of equipped-slot sources. */
     int getPriority();
 
     int getTanks();
 
+    /** Returns the backing stack itself. Supply lookups use stack identity to avoid counting the same item twice. */
     ItemStack getContainer();
 
+    /** Returns item representations of the stored gas for filters and logistics requests, not items to extract. */
     List<ItemStack> createVirtualItems();
 
+    /** Controls whether the gas injection chamber may fill this container. Other fill operations use their own rules. */
     default InjectionMode getInjectionMode() {
         return InjectionMode.ALLOW;
     }
 
     long fill(int tank, GasStack resource, GasAction action);
 
+    /**
+     * Return true only if this tank can undo a drain through {@link #restoreDrainedGas(int, GasStack, GasAction)},
+     * restoring the original gas, components and amount. Accepting ordinary fills alone does not guarantee recovery.
+     */
     default boolean supportsExactDrainRecovery(int tank) {
         return false;
     }
 
+    /** Returns the amount restored to the same tank when undoing a drain. The default uses an ordinary fill. */
     default long restoreDrainedGas(int tank, GasStack resource, GasAction action) {
         return fill(tank, resource, action);
     }
@@ -69,6 +83,7 @@ public interface GasCanisterContainer {
         return GasPressure.amount(getTankVolume(tank), getTankMaxPressurePa(tank));
     }
 
+    /** Writes pending changes to the backing stack so that a fresh capability lookup sees the updated contents. */
     void save();
 
     enum InjectionMode {

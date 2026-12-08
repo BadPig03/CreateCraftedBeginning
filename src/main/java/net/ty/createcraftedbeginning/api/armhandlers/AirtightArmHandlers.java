@@ -21,7 +21,10 @@ public final class AirtightArmHandlers {
     private AirtightArmHandlers() {
     }
 
-    /** Equipment uses the normal gas baseline; pressure-specific handlers remain available to other systems. */
+    /**
+     * Uses the {@link GameplayPressureProfiles#NORMAL} profile regardless of supply pressure.
+     * For a pressure-dependent lookup, use {@link #resolve(Gas, long)}.
+     */
     public static AirtightArmHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
     }
@@ -38,6 +41,12 @@ public final class AirtightArmHandlers {
         return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
     }
 
+    /**
+     * Looks up this gas at the requested profile, then at successively lower profiles.
+     * Returns {@link DefaultArmHandler#INSTANCE} if none has a registration for this gas.
+     *
+     * @throws IllegalArgumentException if the gas is empty or the profile is not registered
+     */
     public static AirtightArmHandler resolve(Gas gasType, GameplayPressureProfile profile) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight arm handler resolution requires a non-empty gas.");
@@ -55,6 +64,10 @@ public final class AirtightArmHandlers {
         register(location, profile, new AirtightArmStats(consumption, blockRange, entityRange, knockback));
     }
 
+    /**
+     * Registers stats for one gas and pressure profile. A duplicate is logged as an error and leaves the existing
+     * registration unchanged. To update it, use {@link #modify(ResourceLocation, GameplayPressureProfile, AirtightArmHandlerPatch)}.
+     */
     public static void register(ResourceLocation location, GameplayPressureProfile profile, AirtightArmHandler handler) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -95,7 +108,12 @@ public final class AirtightArmHandlers {
         HANDLERS.register(gasType, profile, stats);
     }
 
-    /** Updates an exact registration without changing the arm's immutable-stat contract. */
+    /**
+     * Updates only the registration for the specified gas and profile. A lower-profile fallback is never modified.
+     *
+     * @throws IllegalArgumentException if the gas is unknown or empty, or the profile is not registered
+     * @throws IllegalStateException if this gas has no registration at the specified profile
+     */
     public static void modify(ResourceLocation location, GameplayPressureProfile profile, AirtightArmHandlerPatch patch) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {

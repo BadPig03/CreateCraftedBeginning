@@ -12,6 +12,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+/** A thin lens with a two-part mount. The forward half lies on the facing side, regardless of beam direction. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AxialLens(ThinLens lens, Direction facing, VoxelShape forwardFrame, VoxelShape backwardFrame) implements Lens {

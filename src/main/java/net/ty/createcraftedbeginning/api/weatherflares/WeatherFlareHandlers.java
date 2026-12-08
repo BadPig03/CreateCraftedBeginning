@@ -18,6 +18,11 @@ public final class WeatherFlareHandlers {
     private WeatherFlareHandlers() {
     }
 
+    /**
+     * Registers a handler for one dimension. An existing registration is never replaced.
+     *
+     * @throws IllegalStateException if a handler is already registered for the dimension
+     */
     public static void register(ResourceKey<Level> dimension, WeatherFlareHandler handler) {
         Objects.requireNonNull(dimension, "Weather flare dimension must not be null.");
         Objects.requireNonNull(handler, "Weather flare handler must not be null.");
@@ -26,6 +31,10 @@ public final class WeatherFlareHandlers {
         }
     }
 
+    /**
+     * Returns the registered handler if present. Otherwise, the Overworld uses {@link VanillaWeatherFlareHandler#INSTANCE}
+     * and all other dimensions return {@code null}.
+     */
     @Nullable
     public static WeatherFlareHandler resolve(ResourceKey<Level> dimension) {
         WeatherFlareHandler handler = HANDLERS.get(dimension);

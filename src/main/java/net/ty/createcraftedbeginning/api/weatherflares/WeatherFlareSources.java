@@ -22,6 +22,10 @@ public final class WeatherFlareSources {
     private WeatherFlareSources() {
     }
 
+    /**
+     * Registers an ammunition source. Return live stacks: when a shot is checked or consumed, the supplier
+     * is queried again and must still return the selected stack instance. An identical copy does not match.
+     */
     @SuppressWarnings("unused")
     public static void register(Function<Player, List<ItemStack>> supplier) {
         FLARE_SUPPLIERS.add(supplier);
@@ -62,7 +66,10 @@ public final class WeatherFlareSources {
         return source.selected;
     }
 
-    /** Binds a shot to its original inventory slot or registered supplier. */
+    /**
+     * Selects the first valid flare from the offhand, then inventory slots, then suppliers in registration order.
+     * The shot stays bound to that source. Returns {@code null} if no flare is available.
+     */
     @Nullable
     public static Source findFirstSource(Player player) {
         ItemStack offHandItem = player.getOffhandItem();
@@ -121,6 +128,10 @@ public final class WeatherFlareSources {
             return matchesShot(currentStack.get(), shot);
         }
 
+        /**
+         * Consumes one flare from the bound source only if its item and data components still match the shot.
+         * An inventory source rechecks the original slot. On a mismatch, returns false without consuming anything.
+         */
         public boolean consumeOne(ItemStack shot) {
             ItemStack current = currentStack.get();
             if (!matchesShot(current, shot)) {

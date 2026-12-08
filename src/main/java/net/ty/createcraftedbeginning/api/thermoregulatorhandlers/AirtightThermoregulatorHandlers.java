@@ -21,6 +21,10 @@ public final class AirtightThermoregulatorHandlers {
     private AirtightThermoregulatorHandlers() {
     }
 
+    /**
+     * Returns the registered handler for the block, or the Create heat-source handler if none is registered.
+     * This lookup does not consult script rules.
+     */
     public static AirtightThermoregulatorHandler resolve(Block block) {
         AirtightThermoregulatorHandler thermoregulatorHandler = AirtightThermoregulatorHandler.REGISTRY.get(block);
         if (thermoregulatorHandler != null) {
@@ -30,6 +34,7 @@ public final class AirtightThermoregulatorHandlers {
         return CREATE_HEAT_SOURCE;
     }
 
+    /** Uses the matching script rule for the sampled state, falling back to {@link #resolve(Block)} if none matches. */
     @Internal
     public static AirtightThermoregulatorHandler resolve(BlockState state) {
         AirtightThermoregulatorHandler handler = scriptRules.apply(state);
@@ -45,6 +50,7 @@ public final class AirtightThermoregulatorHandlers {
         scriptRules = lookup;
     }
 
+    /** Registers a handler for the block. A duplicate logs an error and leaves the existing handler in place. */
     public static void register(Block block, AirtightThermoregulatorHandler handler) {
         AirtightThermoregulatorHandler thermoregulatorHandler = AirtightThermoregulatorHandler.REGISTRY.get(block);
         if (thermoregulatorHandler != null) {

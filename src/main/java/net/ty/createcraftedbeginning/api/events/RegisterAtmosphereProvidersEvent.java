@@ -10,11 +10,9 @@ import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereProviderRegistry;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
- * Registers atmosphere providers during common setup, after built-in providers and
- * handler registration. Subscribe on your own mod event bus using
- * {@code modBus.addListener(...)} or
- * {@code @EventBusSubscriber(modid = "your_mod", bus = EventBusSubscriber.Bus.MOD)}.
- * Register directly in the synchronous callback; providers use their declared priority.
+ * Register atmosphere providers directly in the synchronous callback on your mod event bus during common setup.
+ * Built-in providers are already registered, and {@link RegisterAirtightHandlersEvent} has finished.
+ * See {@link AtmosphereProviderRegistry} for provider priorities and lookup order.
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault

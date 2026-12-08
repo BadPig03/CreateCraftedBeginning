@@ -5,7 +5,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-/** Changes the beam's width slope at the surface, preserving its direction. Focal lengths are in blocks. */
+/**
+ * Changes the beam's width slope without changing its direction. The full beam cross-section must fit through
+ * the aperture. Both converging and diverging lenses take a positive focal length of at least one block.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class ThinLens implements LaserOptic.Lens {

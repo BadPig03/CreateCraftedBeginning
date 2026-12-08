@@ -25,6 +25,11 @@ public record GasReleaseArea(double sideLength) {
         }
     }
 
+    /**
+     * Sizes the release by source pressure, not by gas amount or pressure difference. For a block outlet,
+     * the side length is 1 block at vacuum, 3 at reference pressure and 5 at the hard pressure limit.
+     * An unknown source pressure uses the reference size.
+     */
     public static GasReleaseArea fromPressure(OptionalLong sourcePressurePa) {
         double pressureAtm = GasPressure.atmospheres(GasPressureLimits.clampToHardLimit(sourcePressurePa.orElse(GasPressure.REFERENCE_PRESSURE_PA)));
         if (pressureAtm <= 1) {
@@ -34,6 +39,7 @@ public record GasReleaseArea(double sideLength) {
         return new GasReleaseArea(REFERENCE_SIDE_LENGTH + (MAX_SIDE_LENGTH - REFERENCE_SIDE_LENGTH) * (pressureAtm - 1) / (GasPressureLimits.HARD_PRESSURE_ATM - 1));
     }
 
+    /** Places the volume against the outlet face, or centers it on the source block if no direction is given. */
     public AABB bounds(BlockPos sourcePos, Optional<Direction> direction) {
         Vec3 axis = direction.map(value -> Vec3.atLowerCornerOf(value.getNormal())).orElse(Vec3.ZERO);
         return bounds(sourcePos.getCenter(), new Vec3(0.5, 0.5, 0.5), axis);

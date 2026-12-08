@@ -21,5 +21,10 @@ public interface AirtightThermoregulatorHandler {
 
     SimpleRegistry<Block, AirtightThermoregulatorHandler> REGISTRY = SimpleRegistry.create();
 
+    /**
+     * Returns the sampled block's contribution to the machine's temperature. Positive values heat, negative
+     * values cool, and {@link #NONE} contributes nothing. Fractional values are valid. The machine sums the
+     * contributions from distinct source positions and ignores non-finite values.
+     */
     float getHeat(Level level, BlockPos pos, BlockState state);
 }

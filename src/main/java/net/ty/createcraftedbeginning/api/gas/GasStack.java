@@ -33,6 +33,13 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+/**
+ * A mutable amount of one gas, measured in GU, together with its data components.
+ * Use {@link #isEmpty()} to test for an empty stack; not every empty stack is the {@link #EMPTY} instance.
+ *
+ * <p>{@link #CODEC} and {@link #STREAM_CODEC} require a non-empty stack. Use {@link #OPTIONAL_CODEC}
+ * or {@link #OPTIONAL_STREAM_CODEC} for a field that can also hold an empty stack.</p>
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasStack implements MutableDataComponentHolder {
@@ -151,14 +158,17 @@ public final class GasStack implements MutableDataComponentHolder {
         return CODEC.parse(lookupProvider.createSerializationContext(NbtOps.INSTANCE), tag).resultOrPartial(error -> CCBAPI.LOGGER.error("Failed to deserialize GasStack: {}", error));
     }
 
+    /** Compares gas type, data components and amount. */
     public static boolean matches(GasStack first, GasStack second) {
         return first == second || first.getAmount() == second.getAmount() && isSameGasSameComponents(first, second);
     }
 
+    /** Compares gas type and data components, ignoring the amount. */
     public static boolean isSameGasSameComponents(GasStack first, GasStack second) {
         return first.is(second.getGasType()) && (first.isEmpty() && second.isEmpty() || Objects.equals(first.components, second.components));
     }
 
+    /** Compares only gas type, ignoring data components and amount. */
     @SuppressWarnings("unused")
     public static boolean isSameGas(GasStack first, GasStack second) {
         return first.is(second.getGasHolder());
@@ -354,10 +364,16 @@ public final class GasStack implements MutableDataComponentHolder {
         setAmount(BoundedMath.saturatedAdd(this.amount, amount));
     }
 
+    /** Returns the currently loaded registry tags for this gas, including data pack changes. */
     public Stream<TagKey<Gas>> getTags() {
         return getGasHolder().tags();
     }
 
+    /**
+     * Saves a non-empty stack. Use {@link #saveOptional(Provider)} if the stack may be empty.
+     *
+     * @throws IllegalStateException if this stack is empty
+     */
     public Tag save(Provider provider) {
         if (isEmpty()) {
             throw new IllegalStateException("Cannot encode an empty GasStack.");
@@ -374,6 +390,7 @@ public final class GasStack implements MutableDataComponentHolder {
         return DataComponentUtil.wrapEncodingExceptions(this, CODEC, provider, tag);
     }
 
+    /** Writes an empty compound for an empty stack; otherwise writes the same data as {@link #save(Provider)}. */
     public Tag saveOptional(Provider provider) {
         if (isEmpty()) {
             return new CompoundTag();
@@ -390,6 +407,7 @@ public final class GasStack implements MutableDataComponentHolder {
         return getGasType().getTranslationKey();
     }
 
+    /** Returns the ARGB tint used to render this stack. */
     public int getHint() {
         return getGasType().getTint(this);
     }

@@ -12,6 +12,14 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+/**
+ * Posted on {@link NeoForge#EVENT_BUS} when incoming gas differs from the gas at a pipe inlet
+ * in type or data components. The attempted transfer moves no gas, whether or not the event is canceled.
+ *
+ * <p>Cancel the event to keep the block at the collision position. Otherwise the collision destroys
+ * the block with drops enabled, then places the replacement selected by {@link #setState(BlockState)},
+ * if any. A {@code null} replacement (the default) skips placement, not destruction.</p>
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasCollisionEvent extends Event implements ICancellableEvent {
@@ -54,6 +62,7 @@ public class GasCollisionEvent extends Event implements ICancellableEvent {
         return pos;
     }
 
+    /** Returns the proposed replacement, not the block state currently in the world. */
     @Nullable
     public BlockState getState() {
         return state;
@@ -63,11 +72,13 @@ public class GasCollisionEvent extends Event implements ICancellableEvent {
         this.state = state;
     }
 
+    /** Returns a copy of the gas already stored at the inlet. */
     @SuppressWarnings("unused")
     public GasStack getFirstGasStack() {
         return firstGasStack.copy();
     }
 
+    /** Returns a copy of the gas offered by this transfer. */
     @SuppressWarnings("unused")
     public GasStack getSecondGasStack() {
         return secondGasStack.copy();

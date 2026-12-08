@@ -18,10 +18,21 @@ public final class AirtightTurbineHandlers {
     private AirtightTurbineHandlers() {
     }
 
+    /**
+     * Looks up the stack's gas type using {@link #resolve(Gas)}.
+     *
+     * @throws IllegalArgumentException if the stack is empty
+     */
     public static AirtightTurbineHandler resolve(GasStack gasStack) throws IllegalArgumentException {
         return resolve(gasStack.getGasType());
     }
 
+    /**
+     * Returns the registered handler, or {@link DefaultTurbineHandler#INSTANCE} for an unregistered gas.
+     * The fallback supports level zero at every pressure.
+     *
+     * @throws IllegalArgumentException if the gas type is empty
+     */
     public static AirtightTurbineHandler resolve(Gas gasType) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight turbine handler resolution requires a non-empty gas.");
@@ -35,6 +46,12 @@ public final class AirtightTurbineHandlers {
         return turbineHandler;
     }
 
+    /**
+     * Registers the base and maximum levels for a gas. Both must be finite and satisfy
+     * {@code 0 <= baseLevel <= maxLevel <= }{@value AirtightTurbineHandler#MAX_LEVEL}.
+     * Equal endpoints give a constant level. An unknown gas ID, duplicate registration or invalid level
+     * logs an error and leaves the registry unchanged.
+     */
     public static void register(ResourceLocation location, float baseLevel, float maxLevel) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {

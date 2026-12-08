@@ -7,6 +7,10 @@ import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Locale;
 
+/**
+ * Converts between gas amount (GU), volume (L) and pressure (Pa). For a positive volume, pressure is
+ * the amount divided by the volume, times the reference pressure ({@value #REFERENCE_PRESSURE_PA} Pa per in-game atmosphere).
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasPressure {
@@ -64,6 +68,10 @@ public final class GasPressure {
         return (double) gasAmount * REFERENCE_PRESSURE_PA / volumeLiters;
     }
 
+    /**
+     * Returns whole GU at the given volume and pressure, rounded down. For the amount needed to reach
+     * a pressure threshold, use {@link #minimumAmountForPressure(long, long)} instead.
+     */
     public static long amount(long volumeLiters, long pressurePa) {
         if (volumeLiters <= 0 || pressurePa <= 0) {
             return 0;
@@ -85,6 +93,10 @@ public final class GasPressure {
         return gasAmount;
     }
 
+    /**
+     * Rounds up to the whole GU required to reach the given pressure. For example, at 1 L and 50,000 Pa,
+     * {@link #amount(long, long)} returns 0 GU, but reaching that pressure requires 1 GU.
+     */
     public static long minimumAmountForPressure(long volumeLiters, long pressurePa) {
         if (volumeLiters <= 0 || pressurePa <= VACUUM_PA) {
             return 0;
@@ -93,6 +105,7 @@ public final class GasPressure {
         return BoundedMath.saturatedMultiplyDivideCeilNonNegative(volumeLiters, pressurePa, REFERENCE_PRESSURE_PA);
     }
 
+    /** Returns the GU available to drain after reserving enough gas to maintain the minimum pressure. */
     public static long amountAbovePressureFloor(long storedAmount, long volumeLiters, long minimumPressurePa) {
         if (storedAmount <= 0) {
             return 0;

@@ -11,13 +11,14 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public sealed interface LaserOptic permits LaserOptic.Mirror, LaserOptic.Lens {
     OpticSurface surface();
 
-    /** Block-fixed opaque mount, excluding the glass and any co-rotating plate geometry. */
+    /** Block-fixed opaque mount, excluding the glass and any geometry that rotates with it. Use an empty shape for no fixed mount. */
     VoxelShape frame();
 
     sealed interface Mirror extends LaserOptic permits PlanarMirror, MirrorPlate {
     }
 
     sealed interface Lens extends LaserOptic permits ThinLens, AxialLens {
+        /** Returns the increment to the incoming width slope, using the signed beam width at the lens surface. */
         double slopeChange(double signedWidth);
     }
 }

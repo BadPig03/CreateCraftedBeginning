@@ -6,6 +6,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+/** Atmospheric gas and pressure in pascals. Construction clamps negative pressure to zero but imposes no upper limit. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AtmosphereState(Gas gas, long pressurePa) {

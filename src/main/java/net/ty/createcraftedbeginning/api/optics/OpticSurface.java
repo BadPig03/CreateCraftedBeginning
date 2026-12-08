@@ -6,7 +6,14 @@ import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-/** A square specified by its block-local center (each coordinate in [0, 1]), normal, direction along one edge and half side length in (0, 0.5] blocks. */
+/**
+ * A square optical aperture in block-local coordinates.
+ *
+ * @param center center measured from the block's lower corner, with each coordinate in [0, 1]
+ * @param normal finite, nonzero surface normal, normalized during construction
+ * @param tangent direction along one edge, projected onto the surface and then normalized; it must not be parallel to the normal
+ * @param halfSize half the side length in blocks, in (0, 0.5]; for example, 0.375 gives a side length of 0.75 blocks
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record OpticSurface(Vec3 center, Vec3 normal, Vec3 tangent, double halfSize) {

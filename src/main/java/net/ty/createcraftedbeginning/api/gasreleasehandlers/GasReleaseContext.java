@@ -17,6 +17,11 @@ import java.util.Optional;
 import java.util.OptionalLong;
 import java.util.function.Predicate;
 
+/**
+ * Describes one release. {@link #gas()} returns a copy of the released stack.
+ * Atmospheric pressure is sampled at the effect position: the block just beyond the outlet face for
+ * a directional release, or the source block itself for a radial release.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record GasReleaseContext(Level level, GasStack gas, BlockPos sourcePos, BlockPos effectPos, Optional<Direction> direction, GasReleaseCause cause, GasReleaseMode mode, OptionalLong sourcePressurePa, long atmosphericPressurePa) {
@@ -44,6 +49,7 @@ public record GasReleaseContext(Level level, GasStack gas, BlockPos sourcePos, B
         return gas.getAmount();
     }
 
+    /** Returns source pressure minus atmospheric pressure, floored at zero; empty if the source pressure is unknown. */
     public OptionalLong pressureDeltaPa() {
         if (sourcePressurePa.isEmpty()) {
             return OptionalLong.empty();
@@ -71,9 +77,7 @@ public record GasReleaseContext(Level level, GasStack gas, BlockPos sourcePos, B
         return findEntities(entityClass, entity -> true);
     }
 
-    /**
-     * Finds entities intersecting the release volume and satisfying the caller's predicate.
-     */
+    /** Filters the oriented-volume query described by {@link #findEntities(Class)}. */
     public <T extends Entity> List<T> findEntities(Class<T> entityClass, Predicate<? super T> predicate) {
         AABB bounds = effectBounds();
         EntityArea area = SubLevelBridge.createEntityArea(level, sourcePos, bounds);

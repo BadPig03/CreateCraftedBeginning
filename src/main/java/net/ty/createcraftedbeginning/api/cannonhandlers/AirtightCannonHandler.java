@@ -18,8 +18,13 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface AirtightCannonHandler {
+    /**
+     * Handles the burst at the given position. For a direct entity hit, the projectile handles impact damage
+     * separately using {@link #getDirectHitDamage()} and {@link #createDirectHitDamageSource(Entity, LivingEntity)}.
+     */
     void explode(Level level, Vec3 pos, AirtightCannonShotContext context);
 
+    /** Scales the configured gas cost per shot times the projectile count. Must be finite and non-negative. */
     double getGasConsumptionMultiplier();
 
     void appendHoverText(ItemStack cannon, TooltipContext context, List<Component> tooltip, TooltipFlag flag);
@@ -32,6 +37,10 @@ public interface AirtightCannonHandler {
         return projectile.damageSources().windCharge(projectile, owner);
     }
 
+    /**
+     * Applies effects to targets selected by the burst implementation. Override this hook only if
+     * your {@link #explode} implementation or its superclass calls it; the projectile does not call it separately.
+     */
     default void applyAdditionalEffects(Level level, List<LivingEntity> entities, DamageSource explosionDamageSource, AirtightCannonShotContext context) {
     }
 }

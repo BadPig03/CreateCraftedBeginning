@@ -16,7 +16,10 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
-/** Replaces only gas consumption; all other behavior delegates to the previous handler. */
+/**
+ * Sets the consumption multiplier to the supplied finite, non-negative value rather than scaling the previous one.
+ * All other behavior still delegates to the previous handler.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AirtightCannonHandlerPatch(double consumptionMultiplier) {

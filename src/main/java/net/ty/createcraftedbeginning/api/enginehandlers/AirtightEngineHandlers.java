@@ -24,6 +24,13 @@ public final class AirtightEngineHandlers {
         return resolve(gasStack.getGasType());
     }
 
+    /**
+     * Selects fuel parameters by gas type alone, regardless of pressure, amount or stack components.
+     * A gas with no fuel registration returns {@link DefaultEngineHandler#INSTANCE}: its work factor
+     * and maximum level are both zero, so it cannot power the engine.
+     *
+     * @throws IllegalArgumentException if the gas is empty
+     */
     public static AirtightEngineHandler resolve(Gas gasType) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Airtight engine handler resolution requires a non-empty gas.");
@@ -41,6 +48,12 @@ public final class AirtightEngineHandlers {
         register(location, workFactor, AirtightEngineHandler.MAX_LEVEL);
     }
 
+    /**
+     * Registers a gas as engine fuel. The work factor must be finite, greater than zero and at most
+     * {@value #MAX_WORK_FACTOR}. The maximum level ranges from 1 to {@value AirtightEngineHandler#MAX_LEVEL},
+     * inclusive; omitting it selects the upper limit. An unknown or empty gas, a duplicate registration
+     * or an invalid value logs an error and leaves the registry unchanged.
+     */
     public static void register(ResourceLocation location, double workFactor, int maxLevel) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {

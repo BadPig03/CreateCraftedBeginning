@@ -24,11 +24,9 @@ import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers
 import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
- * Registers additional handlers during common setup, after pressure profiles are sealed
- * and built-in handlers are registered. Subscribe on your own mod event bus using
- * {@code modBus.addListener(...)} or
- * {@code @EventBusSubscriber(modid = "your_mod", bus = EventBusSubscriber.Bus.MOD)}.
- * Register directly in the synchronous callback; atmosphere provider registration follows.
+ * Register handlers directly in the synchronous callback on your mod event bus during common setup.
+ * Built-in handlers are already registered and pressure profiles are sealed. To use a custom profile
+ * here, register it earlier in {@link RegisterGameplayPressureProfilesEvent}.
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault

@@ -7,6 +7,7 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+/** Neutral handler that always contributes zero; unregistered blocks use Create's heat-source rules instead. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class DefaultThermoregulatorHandler implements AirtightThermoregulatorHandler {

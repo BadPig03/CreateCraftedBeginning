@@ -13,7 +13,10 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public non-sealed interface MirrorPlate extends LaserOptic.Mirror {
-    /** Opaque rim boxes followed by the square glass slab, centered on the origin of the plate's local axes. */
+    /**
+     * Lists opaque rim boxes in plate-local coordinates, followed by the square glass slab centered on the origin.
+     * Include the slab even without a rim: the default {@link #surface()} uses the last box's maximum X as the aperture half-width.
+     */
     List<AABB> plateBoxes();
 
     Vec3 normal();

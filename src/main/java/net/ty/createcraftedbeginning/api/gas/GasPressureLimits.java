@@ -5,11 +5,8 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
- * Global engineering pressure boundaries for Create: Crafted Beginning's gas system.
- *
- * <p>The rated pressure is the highest pressure considered normal operation. The hard pressure is
- * the absolute physical ceiling used by storage and transport infrastructure. The hard ceiling does
- * not create an additional recipe pressure tier.</p>
+ * The rated pressure ({@value #SAFE_PRESSURE_ATM} atm) is the upper limit for normal operation.
+ * The hard limit ({@value #HARD_PRESSURE_ATM} atm) caps storage and transport pressure without adding a recipe pressure tier.
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault

@@ -18,6 +18,12 @@ public interface AirtightTurbineHandler {
 
     float getMaxLevel();
 
+    /**
+     * Returns the turbine level this gas supports at the given source pressure. Gas supply and rotor count
+     * can further limit the turbine's operating level. The default curve returns the base level at or below
+     * {@value #BASE_PRESSURE_PA} Pa and the maximum level at or above {@value #MAX_LEVEL_PRESSURE_PA} Pa,
+     * with linear interpolation and no rounding to whole levels in between.
+     */
     default float getLevel(long sourcePressurePa) {
         float baseLevel = getBaseLevel();
         float maxLevel = getMaxLevel();

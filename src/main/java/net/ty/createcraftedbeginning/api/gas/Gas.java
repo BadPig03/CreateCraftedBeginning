@@ -84,6 +84,7 @@ public class Gas {
         return reference.get();
     }
 
+    /** Returns the registered gas, or the empty gas if no gas has this ID. */
     public static Gas findById(ResourceLocation location) {
         return GasRegistries.GAS_REGISTRY.getOptional(location).orElse(EMPTY_GAS_HOLDER.value());
     }
@@ -109,6 +110,7 @@ public class Gas {
         return translationKey;
     }
 
+    /** Tests membership in the currently loaded registry tags, including data pack changes. */
     public boolean is(TagKey<Gas> tag) {
         return getHolder().is(tag);
     }
@@ -117,6 +119,7 @@ public class Gas {
         return getHolder().is(GasRegistries.EMPTY_GAS_KEY);
     }
 
+    /** Tests tags declared on the builder. For runtime membership, use {@link #is(TagKey)}. */
     @SuppressWarnings("unused")
     public boolean hasTag(TagKey<Gas> tag) {
         return tags.contains(tag);
@@ -155,13 +158,14 @@ public class Gas {
     }
 
     /**
-     * Returns localized, read-only information about this stack, excluding its name and stored amount.
-     * The default implementation has no additional information. Implementations must not modify the stack.
+     * Returns additional localized tooltip lines, excluding the name and stored amount.
+     * The default adds no lines. Implementations must not modify the stack.
      */
     public List<Component> getTooltip(GasStack stack) {
         return List.of();
     }
 
+    /** Returns the tags declared on the builder for data generation, not the loaded registry tags. */
     public Set<TagKey<Gas>> getTags() {
         return tags;
     }

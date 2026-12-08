@@ -6,7 +6,10 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-/** Replaces supplied values and retains the other values from the registered arm stats. */
+/**
+ * Replaces each supplied stat with the given value. A {@code null} field keeps the registered value.
+ * At least one field must be supplied, and each supplied value must be finite and non-negative.
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AirtightArmHandlerPatch(@Nullable Float consumptionMultiplier, @Nullable Float blockRangeBonus, @Nullable Float entityRangeBonus, @Nullable Float knockbackBonus) {

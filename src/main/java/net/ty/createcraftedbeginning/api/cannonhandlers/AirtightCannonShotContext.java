@@ -20,14 +20,20 @@ public record AirtightCannonShotContext(Entity projectile, @Nullable Entity owne
         }
     }
 
+    /** Uses {@link GasPressure#REFERENCE_PRESSURE_PA} when the external source does not supply a pressure. */
     public static AirtightCannonShotContext external(Entity source, Holder<Gas> gasHolder, float effectMultiplier) {
         return external(source, gasHolder, GasPressure.REFERENCE_PRESSURE_PA, effectMultiplier);
     }
 
+    /** Uses the external source as both projectile and owner, with the supplied pressure in pascals. */
     public static AirtightCannonShotContext external(Entity source, Holder<Gas> gasHolder, long sourcePressurePa, float effectMultiplier) {
         return new AirtightCannonShotContext(source, source, gasHolder, sourcePressurePa, effectMultiplier, 1, false);
     }
 
+    /**
+     * Matches allies and pets belonging to the owner or an ally, but excludes the owner.
+     * With no owner, no target is friendly.
+     */
     public static boolean isFriendlyTarget(@Nullable Entity owner, Entity target) {
         if (owner == null || target == owner) {
             return false;
@@ -45,6 +51,10 @@ public record AirtightCannonShotContext(Entity projectile, @Nullable Entity owne
         return petOwner != null && (petOwner == owner || owner.isAlliedTo(petOwner) || petOwner.isAlliedTo(owner));
     }
 
+    /**
+     * Includes the owner as well as {@linkplain #isFriendlyTarget(Entity, Entity) friendly targets}.
+     * With no owner, no target is protected.
+     */
     public static boolean isProtectedTarget(@Nullable Entity owner, Entity target) {
         return owner != null && (target == owner || isFriendlyTarget(owner, target));
     }

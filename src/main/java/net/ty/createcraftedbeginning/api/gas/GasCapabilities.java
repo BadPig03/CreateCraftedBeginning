@@ -23,6 +23,10 @@ public final class GasCapabilities {
     private GasCapabilities() {
     }
 
+    /**
+     * Checks for a gas handler on the given side in a {@link Level}. Other block views return
+     * {@code false} without querying a capability.
+     */
     public static boolean hasBlockHandler(BlockGetter level, BlockPos pos, Direction side) {
         return level instanceof Level world && world.getCapability(BLOCK, pos, side) != null;
     }

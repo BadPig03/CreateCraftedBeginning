@@ -38,6 +38,12 @@ public final class GasReleaseHandlers {
         return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
     }
 
+    /**
+     * Looks up this gas at the requested profile, then at successively lower profiles. If none has a
+     * registration, the gas is still released but the default handler applies no additional effect.
+     *
+     * @throws IllegalArgumentException if the gas is empty or the profile is not registered
+     */
     public static GasReleaseHandler resolve(Gas gasType, GameplayPressureProfile profile) throws IllegalArgumentException {
         if (gasType.isEmpty()) {
             throw new IllegalArgumentException("Gas release handler resolution requires a non-empty gas.");
@@ -51,6 +57,7 @@ public final class GasReleaseHandlers {
         return releaseHandler;
     }
 
+    /** Registers a handler for one gas and profile. A duplicate logs an error and leaves the existing handler in place. */
     public static void register(ResourceLocation location, GameplayPressureProfile profile, GasReleaseHandler handler) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -66,6 +73,7 @@ public final class GasReleaseHandlers {
         HANDLERS.register(gasType, profile, handler);
     }
 
+    /** Replaces the single outline sender used for all gases and pressure profiles. */
     public static void registerOutlineSender(OutlineSender sender) {
         outlineSender = sender;
     }

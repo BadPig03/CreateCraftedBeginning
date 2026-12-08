@@ -11,7 +11,14 @@ import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.Predicate;
 
-/** Omitted entries delegate to the original handler; supplied multipliers are absolute values. */
+/**
+ * Overrides selected parts of a registered armor handler. Supply at least one override.
+ * Omitted slots and optional fields left {@code null} still call the previous handler.
+ *
+ * @param consumption replacement cost multipliers for head, chest, legs or feet; use an empty map to keep all slot costs
+ * @param elytraBoostMultiplier replacement boost multiplier, not a factor applied to the previous value
+ * @param canCureEffect replacement effect test, not an additional condition on the previous test
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, @Nullable Float elytraBoostMultiplier, @Nullable Predicate<MobEffectInstance> canCureEffect) {

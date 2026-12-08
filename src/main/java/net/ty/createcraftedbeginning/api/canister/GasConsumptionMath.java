@@ -17,6 +17,10 @@ public final class GasConsumptionMath {
     private GasConsumptionMath() {
     }
 
+    /**
+     * Rounds the base cost times the decimal value of the multiplier up to whole GU.
+     * Zero is a valid cost. Returns {@code -1} for invalid inputs or a cost above the supported limit.
+     */
     public static long roundUp(int baseAmount, float multiplier) {
         if (baseAmount < 0 || !isNonNegativeFinite(multiplier)) {
             return -1;
@@ -38,6 +42,10 @@ public final class GasConsumptionMath {
         return charge.longValueExact();
     }
 
+    /**
+     * Rounds a non-negative cost up to whole GU, treating values within floating-point tolerance of a positive
+     * integer as that integer. Zero is a valid cost; negative, non-finite or excessive costs return {@code -1}.
+     */
     public static long roundUp(double rawAmount) {
         if (!isNonNegativeFinite(rawAmount)) {
             return -1;
@@ -59,6 +67,7 @@ public final class GasConsumptionMath {
         return (long) Math.ceil(rawAmount);
     }
 
+    /** Returns {@link #roundUp(double)} as an int, preserving {@code -1} and capping valid costs at {@link Integer#MAX_VALUE}. */
     @SuppressWarnings("unused")
     public static int roundUpToInt(double rawAmount) {
         long rounded = roundUp(rawAmount);

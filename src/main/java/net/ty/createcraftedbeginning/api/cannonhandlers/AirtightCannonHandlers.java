@@ -22,7 +22,10 @@ public final class AirtightCannonHandlers {
     private AirtightCannonHandlers() {
     }
 
-    /** Equipment uses the normal gas baseline; pressure-specific handlers remain available to other systems. */
+    /**
+     * Selects the {@link GameplayPressureProfiles#NORMAL} handler for an equipped cannon. The shot context
+     * still carries the source pressure. Use {@link #resolve(Gas, long)} for a pressure-dependent lookup.
+     */
     public static AirtightCannonHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
     }
@@ -39,6 +42,12 @@ public final class AirtightCannonHandlers {
         return resolve(gasType, GameplayPressureProfiles.resolve(sourcePressurePa));
     }
 
+    /**
+     * Looks up this gas at the requested profile, then at successively lower profiles.
+     * Returns {@link DefaultCannonHandler#INSTANCE} for empty gas or when no matching handler is found.
+     *
+     * @throws IllegalArgumentException if the gas is non-empty and the profile is not registered
+     */
     public static AirtightCannonHandler resolve(Gas gasType, GameplayPressureProfile profile) {
         if (gasType.isEmpty()) {
             return DefaultCannonHandler.INSTANCE;
@@ -52,6 +61,11 @@ public final class AirtightCannonHandlers {
         return cannonHandler;
     }
 
+    /**
+     * Registers gameplay behavior for one gas and profile. A duplicate gameplay registration logs an error
+     * and leaves the existing handler in place. If the new handler also implements {@link AirtightCannonVisualHandler},
+     * a successful gameplay registration also registers it for visuals unless that entry is already taken.
+     */
     public static void register(ResourceLocation location, GameplayPressureProfile profile, AirtightCannonHandler handler) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
@@ -86,7 +100,13 @@ public final class AirtightCannonHandlers {
         AirtightCannonVisualHandlers.register(location, profile, visualHandler);
     }
 
-    /** Changes only the consumption of an exact gameplay registration, retaining its separate visual registration. */
+    /**
+     * Changes the consumption multiplier of an exact gameplay registration. Neither a lower-profile fallback
+     * nor the separate visual registration is modified.
+     *
+     * @throws IllegalArgumentException if the gas is unknown or empty, or the profile is not registered
+     * @throws IllegalStateException if the gas has no gameplay registration at the specified profile
+     */
     public static void modify(ResourceLocation location, GameplayPressureProfile profile, AirtightCannonHandlerPatch patch) {
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {

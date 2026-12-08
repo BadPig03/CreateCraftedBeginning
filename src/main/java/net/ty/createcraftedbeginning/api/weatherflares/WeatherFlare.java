@@ -20,7 +20,10 @@ public interface WeatherFlare {
         setWeather(level, ratio);
     }
 
-    /** Opts into dimension handlers; null preserves the existing direct callback contract. */
+    /**
+     * Returns the effect to dispatch to the dimension's handler. Returning {@code null} bypasses dimension
+     * lookup and calls {@link #setWeather(ServerLevel, ItemStack, double)} directly when the flare takes effect.
+     */
     @Nullable
     default WeatherFlareEffect getWeatherEffect() {
         return null;

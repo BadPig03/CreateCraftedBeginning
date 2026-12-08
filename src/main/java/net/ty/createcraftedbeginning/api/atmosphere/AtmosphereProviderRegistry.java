@@ -13,6 +13,14 @@ import java.util.HashSet;
 import java.util.OptionalLong;
 import java.util.Set;
 
+/**
+ * Uses the first valid answer for each atmospheric property. Higher priorities are queried first;
+ * ties are broken by the full provider ID in ascending lexicographic order.
+ * If a provider throws a {@link RuntimeException} or returns a negative pressure, the registry
+ * skips that answer for the current query and continues with the next provider.
+ *
+ * @see net.ty.createcraftedbeginning.api.events.RegisterAtmosphereProvidersEvent
+ */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AtmosphereProviderRegistry {
@@ -24,18 +32,29 @@ public final class AtmosphereProviderRegistry {
     private AtmosphereProviderRegistry() {
     }
 
+    /** Registers a provider at the default priority ({@value #DEFAULT_PRIORITY}). */
     public static void register(ResourceLocation id, AtmosphereProvider provider) {
         register(id, DEFAULT_PRIORITY, provider);
     }
 
+    /**
+     * Registers a provider with the given priority.
+     *
+     * @throws IllegalStateException if the provider ID is already registered
+     */
     public static synchronized void register(ResourceLocation id, int priority, AtmosphereProvider provider) {
         providers = providers.withProvider(id, priority, provider);
     }
 
+    /** Returns the first reported composition, or {@code null} if no provider supplies one. */
     public static @Nullable Gas resolveComposition(Level level, BlockPos pos) {
         return providers.resolveComposition(level, pos, AtmosphereProviderRegistry::reportFailureOnce);
     }
 
+    /**
+     * Returns the first valid pressure without applying the engineering pressure limit,
+     * or {@link OptionalLong#empty()} if no provider supplies one.
+     */
     public static OptionalLong resolvePressurePa(Level level, BlockPos pos) {
         return providers.resolvePressurePa(level, pos, AtmosphereProviderRegistry::reportFailureOnce);
     }

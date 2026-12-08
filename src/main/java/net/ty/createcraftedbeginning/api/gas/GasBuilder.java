@@ -48,6 +48,7 @@ public class GasBuilder {
         return this;
     }
 
+    /** Sets {@link Gas#isUsableInEquipment() equipment fuel eligibility}. Disabled by default. */
     public GasBuilder usableInEquipment(boolean usableInEquipment) {
         this.usableInEquipment = usableInEquipment;
         return this;
