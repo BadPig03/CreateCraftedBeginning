@@ -16,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -226,6 +228,19 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         serialization.write(compoundTag, provider, clientPacket);
+    }
+
+    @Override
+    public void saveToItem(ItemStack stack, Provider registries) {
+        if (!stack.is(getBlockState().getBlock().asItem())) {
+            super.saveToItem(stack, registries);
+            return;
+        }
+
+        CompoundTag data = new CompoundTag();
+        serialization.writePickedItem(data, registries);
+        BlockItem.setBlockEntityData(stack, getType(), data);
+        stack.applyComponents(collectComponents());
     }
 
     @Override

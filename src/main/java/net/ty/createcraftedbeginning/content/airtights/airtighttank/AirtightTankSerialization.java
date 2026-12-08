@@ -21,6 +21,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightTankSerialization {
+    static final String COMPOUND_KEY_PICKED_GAS = "PickedGas";
     static final String COMPOUND_KEY_CORE = "Core";
     static final String COMPOUND_KEY_PENDING_OVERFLOW = "PendingOverflowReleases";
     private static final String COMPOUND_KEY_SCHEMATIC_PLACEMENT = "SchematicPlacement";
@@ -63,6 +64,22 @@ final class AirtightTankSerialization {
     void writeSafe(CompoundTag compoundTag) {
         compoundTag.putBoolean(COMPOUND_KEY_SCHEMATIC_PLACEMENT, true);
         compoundTag.putBoolean(COMPOUND_KEY_TANK_GAUGE, owner.isLocalTankGaugeInstalled());
+    }
+
+    void writePickedItem(CompoundTag compoundTag, Provider provider) {
+        writeSafe(compoundTag);
+        AirtightTankBlockEntity controller = owner.getControllerBE();
+        if (controller == null) {
+            return;
+        }
+
+        GasStack contents = controller.getTankInventory().getGasStack();
+        GasStack share = contents.copyWithAmount(contents.getAmount() / controller.getTotalTankSize());
+        if (share.isEmpty()) {
+            return;
+        }
+
+        compoundTag.put(COMPOUND_KEY_PICKED_GAS, share.save(provider));
     }
 
     boolean applySchematicAppearance(CompoundTag compoundTag) {

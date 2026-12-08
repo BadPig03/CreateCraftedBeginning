@@ -30,7 +30,7 @@ public abstract class AbstractAirtightTankItem extends BlockItem {
 
     @Override
     public InteractionResult place(BlockPlaceContext context) {
-        InteractionResult placementResult = super.place(context);
+        InteractionResult placementResult = placePrimaryTank(context);
         if (!placementResult.consumesAction()) {
             return placementResult;
         }
@@ -61,6 +61,10 @@ public abstract class AbstractAirtightTankItem extends BlockItem {
         blockEntityTag.remove(AirtightTankSerializationSupport.COMPOUND_KEY_HEIGHT);
         blockEntityTag.remove(AirtightTankSerializationSupport.COMPOUND_KEY_CONTROLLER_POS);
         blockEntityTag.remove(AirtightTankSerializationSupport.COMPOUND_KEY_LAST_KNOWN_POS);
+    }
+
+    InteractionResult placePrimaryTank(BlockPlaceContext context) {
+        return super.place(context);
     }
 
     void tryMultiPlace(BlockPlaceContext context) {
