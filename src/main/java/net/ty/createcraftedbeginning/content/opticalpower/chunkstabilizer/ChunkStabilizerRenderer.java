@@ -34,7 +34,7 @@ public final class ChunkStabilizerRenderer extends SmartBlockEntityRenderer<Chun
     protected void renderSafe(ChunkStabilizerBlockEntity loader, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
         CachedBuffers.partial(CCBPartialModels.CHUNK_STABILIZER_CORE, loader.getBlockState()).rotateCentered(loader.animationAngle(partialTick) * Mth.DEG_TO_RAD, Axis.Y).light(light).renderInto(poseStack, buffers.getBuffer(RenderType.cutoutMipped()));
         Level level = loader.getLevel();
-        if (!loader.isVirtual() || !loader.isLoadingActive() || !loader.beamEnabled() || level == null) {
+        if (!loader.isVirtual() || !loader.isLoadingActive() || !loader.isNetworked() || !loader.beamEnabled() || level == null) {
             return;
         }
 

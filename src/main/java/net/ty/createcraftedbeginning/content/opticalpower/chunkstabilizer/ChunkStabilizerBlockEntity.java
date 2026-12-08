@@ -17,7 +17,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
-import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.PhysicalNode;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.Nullable;
 
@@ -40,6 +39,7 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
     private @Nullable UUID networkNodeId;
     private String displayName = "";
     private boolean active;
+    private boolean networked;
     private boolean beamEnabled = true;
     private int beamColor = LoadingNetworkSavedData.UNBOUND_COLOR;
     private boolean showOutline = true;
@@ -119,12 +119,13 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
         notifyUpdate();
     }
 
-    public void startPonderLoading() {
+    public void setPonderLoading(boolean active, boolean networked) {
         if (!isVirtual()) {
             return;
         }
 
-        active = true;
+        this.active = active;
+        this.networked = networked;
     }
 
     public @Nullable UUID networkNodeId() {
@@ -145,16 +146,10 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
         GlobalPos position = GlobalPos.of(serverLevel.dimension(), worldPosition);
         int color = data.color(position, networkNodeId);
         boolean enabled = inSubLevel ? subLevelTicker.test(this) : reconcileFixedLoading();
-        Node node = data.nodeAt(position);
-        if (node != null && !node.loaderId().equals(networkNodeId)) {
-            node = null;
-        }
-        if (inSubLevel) {
-            PhysicalNode physical = data.physicalNode(networkNodeId);
-            node = physical == null || !physical.host().equals(SubLevelBridge.subLevelId(serverLevel, worldPosition)) ? node : physical.node();
-        }
-        boolean shouldShowBeam = node == null ? beamEnabled : node.beamEnabled();
-        if (active == enabled && beamColor == color && beamEnabled == shouldShowBeam) {
+        Node node = ChunkStabilizerNetwork.member(this, serverLevel, data);
+        boolean bound = data.isNetworkMember(node);
+        boolean preference = node == null ? beamEnabled : node.beamEnabled();
+        if (active == enabled && beamColor == color && networked == bound && beamEnabled == preference) {
             return;
         }
 
@@ -162,7 +157,8 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
             ChunkStabilizerTickets.setForced(serverLevel, worldPosition, enabled);
         }
         active = enabled;
-        beamEnabled = shouldShowBeam;
+        networked = bound;
+        beamEnabled = preference;
         beamColor = color;
         notifyUpdate();
     }
@@ -173,6 +169,10 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
             setChanged();
         }
         return networkNodeId;
+    }
+
+    boolean isNetworked() {
+        return networked;
     }
 
     boolean reconcileFixedLoading() {
@@ -196,13 +196,14 @@ public final class ChunkStabilizerBlockEntity extends SmartBlockEntity {
         return showOutline;
     }
 
-    void restoreState(@Nullable UUID networkNodeId, boolean showOutline, boolean beamEnabled, String displayName, boolean active, int beamColor) {
+    void restoreState(@Nullable UUID networkNodeId, boolean showOutline, boolean beamEnabled, String displayName, boolean active, int beamColor, boolean networked) {
         this.networkNodeId = networkNodeId;
         this.showOutline = showOutline;
         this.beamEnabled = beamEnabled;
         this.displayName = displayName;
         this.active = active;
         this.beamColor = beamColor;
+        this.networked = networked;
     }
 
     private void refreshName() {

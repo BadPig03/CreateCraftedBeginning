@@ -95,6 +95,7 @@ public final class ChunkStabilizerClient {
         tag = tag == null ? new CompoundTag() : tag.copy();
         ChunkStabilizerSerialization.writeMovingActive(tag, packet.active());
         ChunkStabilizerSerialization.writeBeamEnabled(tag, packet.beamEnabled());
+        ChunkStabilizerSerialization.writeNetworked(tag, packet.networked());
         ChunkStabilizerSerialization.writeBeamColor(tag, packet.color());
         blocks.put(localPos, new StructureBlockInfo(localPos, state, tag));
     }

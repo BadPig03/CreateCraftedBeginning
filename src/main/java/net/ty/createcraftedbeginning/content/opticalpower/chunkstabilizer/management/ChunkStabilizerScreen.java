@@ -54,7 +54,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
     private static final int CONTENT_BOTTOM = 189;
     private static final int ENTRY_HEIGHT = ENTRY.getHeight();
     private static final int ENTRY_GAP = 2;
-    private static final int NAME_WIDTH = 104;
+    private static final int NAME_WIDTH = 86;
     private static final int BUTTON_SIZE = 18;
     private static final int MAP_FADE_HEIGHT = 8;
     private static final int DETAILS_NAME_WIDTH = DETAILS.getWidth() - 20;
@@ -70,8 +70,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
     private EditBox networkName;
     private boolean editingName;
     private IconButton networkColor;
-    @Nullable
-    private IconButton beamToggle;
     @Nullable
     private ChunkStabilizerColorEditor colorEditor;
 
@@ -222,7 +220,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         networkName.setEditable(snapshot.editable());
         networkColor.active = snapshot.editable();
         networkColor.visible = selected == null && colorEditor == null && !editingName && connected;
-        updateBeamButton(snapshot);
         int maxScroll = getMaxScroll();
         float chaseTarget = scroll.getChaseTarget();
         float value = scroll.getValue();
@@ -245,7 +242,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         entryButtons.clear();
         detailsWidgets.clear();
         detailsWidgets.setFocused(null);
-        beamToggle = null;
         detailsLeft = getLeftOfCentered(DETAILS.getWidth());
         detailsTop = topPos + 40;
         ChunkStabilizerSnapshot snapshot = menu.snapshot();
@@ -268,12 +264,11 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         networkColor.active = snapshot.editable();
         int buttonCount = (CONTENT_BOTTOM - CONTENT_TOP) / (ENTRY_HEIGHT + ENTRY_GAP) + 2;
         for (int i = 0; i < buttonCount; i++) {
-            EntryButton details = new EntryButton(true);
-            EntryButton toggle = new EntryButton(false);
-            entryButtons.add(details);
-            entryButtons.add(toggle);
-            addWidget(details);
-            addWidget(toggle);
+            for (EntryAction action : EntryAction.values()) {
+                EntryButton button = new EntryButton(action);
+                entryButtons.add(button);
+                addWidget(button);
+            }
         }
         addRenderableWidget(networkColor);
         IconButton confirmButton = new IconButton(leftPos + backgroundWidth - 33, topPos + backgroundHeight - 24, AllIcons.I_CONFIRM).withCallback(this::onClose);
@@ -291,9 +286,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
             return;
         }
 
-        beamToggle = new IconButton(detailsLeft + 10, detailsTop + 104, CCBIcons.I_LOADER_BEAM).withCallback(this::toggleBeam);
-        updateBeamButton(snapshot);
-        detailsWidgets.add(beamToggle);
         detailsWidgets.add(new IconButton(detailsLeft + 176, detailsTop + 104, AllIcons.I_CONFIRM).withCallback(this::showList));
         addRenderableWidget(detailsWidgets);
         setFocused(detailsWidgets);
@@ -398,9 +390,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
             try {
                 pose.translate(0, 0, DETAILS_Z);
                 renderDetailsTooltip(graphics, mouseX, mouseY);
-                if (beamToggle != null && beamToggle.isMouseOver(mouseX, mouseY)) {
-                    graphics.renderComponentTooltip(font, beamToggle.getToolTip(), mouseX, mouseY);
-                }
             }
             finally {
                 pose.popPose();
@@ -425,13 +414,16 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
 
         Member member = members.get(index);
         int y = topPos + 27 + index * rowHeight - scrollOffset;
-        if (mouseX >= x + 132 && mouseX < x + 132 + BUTTON_SIZE && mouseY >= y + 9 && mouseY < y + 9 + BUTTON_SIZE) {
-            graphics.renderTooltip(font, CCBLang.translateDirect("loading_network.view_details"), mouseX, mouseY);
-            return;
-        }
+        for (EntryButton button : entryButtons) {
+            if (button.member != member || mouseX < button.getX() || mouseX >= button.getX() + BUTTON_SIZE || mouseY < button.getY() || mouseY >= button.getY() + BUTTON_SIZE) {
+                continue;
+            }
 
-        if (mouseX >= x + 150 && mouseX < x + 150 + BUTTON_SIZE && mouseY >= y + 9 && mouseY < y + 9 + BUTTON_SIZE) {
-            String action = member.enabled() ? "loading_network.disable_node" : "loading_network.enable_node";
+            String action = switch (button.action) {
+                case BEAM -> member.beamEnabled() ? "loading_network.disable_beam" : "loading_network.enable_beam";
+                case DETAILS -> "loading_network.view_details";
+                case LOADING -> member.enabled() ? "loading_network.disable_node" : "loading_network.enable_node";
+            };
             graphics.renderTooltip(font, CCBLang.translateDirect(action), mouseX, mouseY);
             return;
         }
@@ -506,7 +498,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         int firstRow = Math.max(0, Math.floorDiv(CONTENT_TOP - 27 + scrollOffset, rowHeight));
         for (int i = 0; i < entryButtons.size(); i++) {
             EntryButton button = entryButtons.get(i);
-            int index = firstRow + i / 2;
+            int index = firstRow + i / EntryAction.COUNT;
             int y = topPos + 36 + index * rowHeight - scrollOffset;
             button.visible = index < members.size() && y < topPos + CONTENT_BOTTOM && y + BUTTON_SIZE > topPos + CONTENT_TOP;
             button.member = null;
@@ -517,20 +509,20 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
 
             Member member = members.get(index);
             button.member = member;
-            button.setPosition(leftPos + (button.details ? 162 : 180), y);
-            boolean enabled = member.enabled();
-            ScreenElement icon = enabled ? AllIcons.I_PAUSE : AllIcons.I_PLAY;
-            if (button.details) {
-                icon = CCBIcons.I_LOADER_DETAILS;
-            }
-            button.setIcon(icon);
-            button.green = !button.details && enabled;
-            button.active = selected == null && colorEditor == null && (button.details || snapshot.editable() && member.status() != Status.ASSEMBLED);
+            button.setPosition(leftPos + button.action.x, y);
+            button.setIcon(switch (button.action) {
+                case BEAM -> CCBIcons.I_LOADER_BEAM;
+                case DETAILS -> CCBIcons.I_LOADER_DETAILS;
+                case LOADING -> member.enabled() ? AllIcons.I_PAUSE : AllIcons.I_PLAY;
+            });
+            button.green = button.action == EntryAction.LOADING && member.enabled() || button.action == EntryAction.BEAM && member.beamEnabled();
+            button.active = selected == null && colorEditor == null && (button.action == EntryAction.DETAILS || snapshot.editable() && member.status() != Status.ASSEMBLED);
         }
     }
 
     private void renderEntry(GuiGraphics graphics, Member member, int x, int y) {
         ENTRY.render(graphics, x, y);
+        CCBGUITextures.CHUNK_STABILIZER_ENTRY_BEAM_SLOT.render(graphics, x + 86, y);
         drawEntryText(graphics, ChunkStabilizerDisplay.name(member), x + 17, y + 14);
     }
 
@@ -558,31 +550,6 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         mapTexture.close();
         init();
     }
-
-    private void updateBeamButton(ChunkStabilizerSnapshot snapshot) {
-        IconButton button = beamToggle;
-        if (button == null) {
-            return;
-        }
-
-        Member member = findSelectedMember(snapshot);
-        boolean enabled = member != null && member.beamEnabled();
-        button.active = colorEditor == null && snapshot.editable() && member != null && member.status() != Status.ASSEMBLED;
-        button.green = enabled;
-        button.setToolTip(CCBLang.translateDirect(enabled ? "loading_network.disable_beam" : "loading_network.enable_beam"));
-    }
-
-    private void toggleBeam() {
-        ChunkStabilizerSnapshot snapshot = menu.snapshot();
-        Member member = findSelectedMember(snapshot);
-        if (member == null || member.status() == Status.ASSEMBLED || !snapshot.editable()) {
-            return;
-        }
-
-        PacketDistributor.sendToServer(new ChunkStabilizerBeamPacket(menu.containerId, member.identity(), !member.beamEnabled()));
-    }
-
-
 
     private void closeColor() {
         colorEditor = null;
@@ -677,14 +644,25 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         }
     }
 
+    private enum EntryAction {
+        BEAM(144), DETAILS(162), LOADING(180);
+
+        private static final int COUNT = values().length;
+        private final int x;
+
+        EntryAction(int x) {
+            this.x = x;
+        }
+    }
+
     private final class EntryButton extends IconButton {
-        private final boolean details;
+        private final EntryAction action;
         @Nullable
         private Member member;
 
-        private EntryButton(boolean details) {
-            super(0, 0, details ? CCBIcons.I_LOADER_DETAILS : AllIcons.I_PLAY);
-            this.details = details;
+        private EntryButton(EntryAction action) {
+            super(0, 0, EMPTY_ICON);
+            this.action = action;
             visible = false;
             withCallback(this::toggle);
         }
@@ -722,12 +700,17 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
                     continue;
                 }
 
-                if (details) {
+                if (action == EntryAction.DETAILS) {
                     showDetails(identity);
                     return;
                 }
 
                 if (!snapshot.editable() || current.status() == Status.ASSEMBLED) {
+                    return;
+                }
+
+                if (action == EntryAction.BEAM) {
+                    PacketDistributor.sendToServer(new ChunkStabilizerBeamPacket(menu.containerId, identity, !current.beamEnabled()));
                     return;
                 }
 

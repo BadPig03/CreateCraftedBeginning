@@ -4,15 +4,12 @@ import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
-import net.createmod.ponder.api.level.PonderLevel;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
 import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -29,8 +26,6 @@ import java.util.UUID;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AmethystLoadingNetworkScenes {
-    private static final String COMPOUND_KEY_ACTIVE = "Active";
-
     private AmethystLoadingNetworkScenes() {
     }
 
@@ -73,10 +68,10 @@ public final class AmethystLoadingNetworkScenes {
         scene.world().showSection(secondLoader, Direction.DOWN);
 
         scene.idle(12);
-        setLoading(scene, firstLoaderPos, true);
+        setLoading(scene, firstLoaderPos, true, false);
 
         scene.idle(3);
-        setLoading(scene, secondLoaderPos, true);
+        setLoading(scene, secondLoaderPos, true, false);
 
         scene.idle(8);
         scene.overlay().showText(60).text("Attach an Amethyst Antenna to a Chunk Stabilizer").colored(PonderPalette.BLUE).pointAt(firstAntennaVec).placeNearTarget().attachKeyFrame();
@@ -87,6 +82,7 @@ public final class AmethystLoadingNetworkScenes {
 
         scene.idle(20);
         scene.world().modifyBlockEntityNBT(firstAntenna, AmethystAntennaBlockEntity.class, network::write);
+        setLoading(scene, firstLoaderPos, true, true);
 
         scene.idle(50);
         scene.overlay().showText(60).text("Installing an antenna automatically creates a loading network").colored(PonderPalette.GREEN).pointAt(firstAntennaVec).placeNearTarget().attachKeyFrame();
@@ -108,6 +104,7 @@ public final class AmethystLoadingNetworkScenes {
 
         scene.idle(20);
         scene.world().modifyBlockEntityNBT(secondAntenna, AmethystAntennaBlockEntity.class, network::write);
+        setLoading(scene, secondLoaderPos, true, true);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, firstAntennaOutline, firstAntennaArea, 25);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, secondAntennaOutline, secondAntennaArea, 25);
 
@@ -120,7 +117,7 @@ public final class AmethystLoadingNetworkScenes {
         scene.overlay().showControls(firstLoaderControl, Pointing.RIGHT, 35).showing(AllIcons.I_PAUSE);
 
         scene.idle(10);
-        setLoading(scene, firstLoaderPos, false);
+        setLoading(scene, firstLoaderPos, false, true);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, firstLoaderOutline, firstLoaderArea, 45);
 
         scene.idle(70);
@@ -128,24 +125,14 @@ public final class AmethystLoadingNetworkScenes {
         scene.overlay().showControls(firstLoaderControl, Pointing.RIGHT, 35).showing(AllIcons.I_PLAY);
 
         scene.idle(10);
-        setLoading(scene, firstLoaderPos, true);
+        setLoading(scene, firstLoaderPos, true, true);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, firstLoaderOutline, firstLoaderArea, 45);
 
         scene.idle(50);
         scene.markAsFinished();
     }
 
-    private static void setLoading(CreateSceneBuilder scene, BlockPos pos, boolean active) {
-        scene.addInstruction(ponder -> {
-            PonderLevel level = ponder.getWorld();
-            if (!(level.getBlockEntity(pos) instanceof ChunkStabilizerBlockEntity loader)) {
-                return;
-            }
-
-            Provider registries = level.registryAccess();
-            CompoundTag tag = loader.writeClient(new CompoundTag(), registries);
-            tag.putBoolean(COMPOUND_KEY_ACTIVE, active);
-            loader.readClient(tag, registries);
-        });
+    private static void setLoading(CreateSceneBuilder scene, BlockPos pos, boolean active, boolean networked) {
+        scene.world().modifyBlockEntity(pos, ChunkStabilizerBlockEntity.class, loader -> loader.setPonderLoading(active, networked));
     }
 }

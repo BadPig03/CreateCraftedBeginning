@@ -15,8 +15,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record ChunkStabilizerStatePacket(int entityId, BlockPos localPos, boolean active, int color, boolean beamEnabled) implements ClientboundPacketPayload {
-    public static final StreamCodec<ByteBuf, ChunkStabilizerStatePacket> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ChunkStabilizerStatePacket::entityId, BlockPos.STREAM_CODEC, ChunkStabilizerStatePacket::localPos, ByteBufCodecs.BOOL, ChunkStabilizerStatePacket::active, ByteBufCodecs.INT, ChunkStabilizerStatePacket::color, ByteBufCodecs.BOOL, ChunkStabilizerStatePacket::beamEnabled, ChunkStabilizerStatePacket::new);
+public record ChunkStabilizerStatePacket(int entityId, BlockPos localPos, boolean active, int color, boolean beamEnabled, boolean networked) implements ClientboundPacketPayload {
+    public static final StreamCodec<ByteBuf, ChunkStabilizerStatePacket> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ChunkStabilizerStatePacket::entityId, BlockPos.STREAM_CODEC, ChunkStabilizerStatePacket::localPos, ByteBufCodecs.BOOL, ChunkStabilizerStatePacket::active, ByteBufCodecs.INT, ChunkStabilizerStatePacket::color, ByteBufCodecs.BOOL, ChunkStabilizerStatePacket::beamEnabled, ByteBufCodecs.BOOL, ChunkStabilizerStatePacket::networked, ChunkStabilizerStatePacket::new);
 
     @Override
     public PacketTypeProvider getTypeProvider() {

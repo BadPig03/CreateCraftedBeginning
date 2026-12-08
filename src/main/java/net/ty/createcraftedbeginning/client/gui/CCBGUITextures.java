@@ -21,6 +21,7 @@ public enum CCBGUITextures implements ScreenElement, TextureSheetSegment {
     CHUNK_STABILIZER_NODE("chunk_stabilizer", 0, 231, 11, 21),
     CHUNK_STABILIZER_EMPTY_STRIP("chunk_stabilizer", 16, 231, 11, 21),
     CHUNK_STABILIZER_EDIT_NAME("chunk_stabilizer", 32, 231, 13, 13),
+    CHUNK_STABILIZER_ENTRY_BEAM_SLOT("chunk_stabilizer_map", 104, 167, 46, 36),
     CHUNK_STABILIZER_ENTRY("chunk_stabilizer_map", 0, 167, 182, 36),
     CHUNK_STABILIZER_DETAILS("chunk_stabilizer_map", 0, 0, 204, 146),
     CHUNK_STABILIZER_COLOR("chunk_stabilizer_color", 0, 0, 166, 84),

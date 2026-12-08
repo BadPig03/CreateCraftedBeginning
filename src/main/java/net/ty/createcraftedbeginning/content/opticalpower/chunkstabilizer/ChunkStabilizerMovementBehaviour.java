@@ -26,6 +26,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkContraptions;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData;
+import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
 import net.ty.createcraftedbeginning.mixin.common.accessor.ContraptionAccessor;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
@@ -77,22 +78,26 @@ public final class ChunkStabilizerMovementBehaviour implements MovementBehaviour
             boolean running = active.contains(pos);
             CompoundTag tag = info.nbt();
             UUID identity = ChunkStabilizerSerialization.readNetworkNodeId(tag);
-            boolean beamEnabled = data.contraptionBeamEnabled(identity, train);
+            Node member = data.contraptionNode(identity, train);
+            boolean networked = data.isNetworkMember(member);
+            boolean beamEnabled = member == null ? ChunkStabilizerSerialization.readBeamEnabled(tag) : member.beamEnabled();
             CompoundTag update = updates.computeIfAbsent(pos, ignored -> new CompoundTag());
             int color = data.color(GlobalPos.of(level.dimension(), BlockPos.containing(entity.toGlobalVector(pos.getCenter(), 1))), identity);
-            if (ChunkStabilizerSerialization.hasMovingActive(tag, running) && ChunkStabilizerSerialization.hasMovingActive(update, running) && ChunkStabilizerSerialization.readBeamColor(tag) == color && ChunkStabilizerSerialization.readBeamColor(update) == color && ChunkStabilizerSerialization.readBeamEnabled(tag) == beamEnabled && ChunkStabilizerSerialization.readBeamEnabled(update) == beamEnabled) {
+            if (ChunkStabilizerSerialization.hasMovingActive(tag, running) && ChunkStabilizerSerialization.hasMovingActive(update, running) && ChunkStabilizerSerialization.readBeamColor(tag) == color && ChunkStabilizerSerialization.readBeamColor(update) == color && ChunkStabilizerSerialization.readBeamEnabled(tag) == beamEnabled && ChunkStabilizerSerialization.readBeamEnabled(update) == beamEnabled && ChunkStabilizerSerialization.readNetworked(tag) == networked && ChunkStabilizerSerialization.readNetworked(update) == networked) {
                 continue;
             }
 
             tag = tag == null ? new CompoundTag() : tag.copy();
             ChunkStabilizerSerialization.writeMovingActive(tag, running);
             ChunkStabilizerSerialization.writeBeamEnabled(tag, beamEnabled);
+            ChunkStabilizerSerialization.writeNetworked(tag, networked);
             ChunkStabilizerSerialization.writeBeamColor(tag, color);
             blocks.put(pos, new StructureBlockInfo(pos, state, tag));
             ChunkStabilizerSerialization.writeMovingActive(update, running);
             ChunkStabilizerSerialization.writeBeamEnabled(update, beamEnabled);
+            ChunkStabilizerSerialization.writeNetworked(update, networked);
             ChunkStabilizerSerialization.writeBeamColor(update, color);
-            CatnipServices.NETWORK.sendToClientsTrackingEntity(entity, new ChunkStabilizerStatePacket(entity.getId(), pos, running, color, beamEnabled));
+            CatnipServices.NETWORK.sendToClientsTrackingEntity(entity, new ChunkStabilizerStatePacket(entity.getId(), pos, running, color, beamEnabled, networked));
         }
     }
 
@@ -122,7 +127,7 @@ public final class ChunkStabilizerMovementBehaviour implements MovementBehaviour
             if (update != null) {
                 ChunkStabilizerSerialization.writeMovingActive(update, false);
             }
-            CatnipServices.NETWORK.sendToClientsTrackingEntity(entity, new ChunkStabilizerStatePacket(entity.getId(), pos, false, ChunkStabilizerSerialization.readBeamColor(inactive), ChunkStabilizerSerialization.readBeamEnabled(inactive)));
+            CatnipServices.NETWORK.sendToClientsTrackingEntity(entity, new ChunkStabilizerStatePacket(entity.getId(), pos, false, ChunkStabilizerSerialization.readBeamColor(inactive), ChunkStabilizerSerialization.readBeamEnabled(inactive), ChunkStabilizerSerialization.readNetworked(inactive)));
         }
     }
 

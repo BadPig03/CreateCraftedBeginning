@@ -477,13 +477,20 @@ public final class LoadingNetworkSavedData extends SavedData {
         return true;
     }
 
-    public boolean contraptionBeamEnabled(@Nullable UUID identity, boolean train) {
+    public @Nullable Node contraptionNode(@Nullable UUID identity, boolean train) {
         if (identity == null) {
-            return true;
+            return null;
         }
 
-        Node member = train ? trainNode(identity) : assembled.get(identity);
-        return member == null || member.beamEnabled();
+        if (train) {
+            return trainNode(identity);
+        }
+
+        return assembled.get(identity);
+    }
+
+    public boolean isNetworkMember(@Nullable Node node) {
+        return node != null && node.networkId() != null && networks.containsKey(node.networkId());
     }
 
     void removeFixedLoaderExcept(GlobalPos loader, @Nullable UUID retained) {

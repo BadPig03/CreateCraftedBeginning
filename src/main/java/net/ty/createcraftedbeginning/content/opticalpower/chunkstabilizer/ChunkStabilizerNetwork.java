@@ -39,6 +39,15 @@ public final class ChunkStabilizerNetwork {
         }
 
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
+        Node node = member(loader, level, data);
+        if (node == null || node.networkId() == null) {
+            return null;
+        }
+
+        return data.binding(node.networkId());
+    }
+
+    static @Nullable Node member(ChunkStabilizerBlockEntity loader, ServerLevel level, LoadingNetworkSavedData data) {
         BlockPos pos = loader.getBlockPos();
         UUID identity = loader.networkNodeId();
         GlobalPos position = GlobalPos.of(level.dimension(), pos);
@@ -48,11 +57,11 @@ public final class ChunkStabilizerNetwork {
             PhysicalNode physical = data.physicalNode(identity);
             node = physical != null && host.equals(physical.host()) ? physical.node() : null;
         }
-        if (node == null || !node.loader().equals(position) || !node.loaderId().equals(identity) || node.networkId() == null) {
+        if (node == null || !node.loader().equals(position) || !node.loaderId().equals(identity)) {
             return null;
         }
 
-        return data.binding(node.networkId());
+        return node;
     }
 
     @Internal

@@ -348,7 +348,7 @@ public final class ChunkStabilizerScenes {
     }
 
     private static void startLoader(CreateSceneBuilder scene, BlockPos pos) {
-        scene.world().modifyBlockEntity(pos, ChunkStabilizerBlockEntity.class, ChunkStabilizerBlockEntity::startPonderLoading);
+        scene.world().modifyBlockEntity(pos, ChunkStabilizerBlockEntity.class, loader -> loader.setPonderLoading(true, false));
     }
 
     private static void receiveItem(CreateSceneBuilder scene, BlockPos outputPos) {

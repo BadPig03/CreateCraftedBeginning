@@ -104,7 +104,7 @@ final class ChunkStabilizerBeamRenderer {
         BufferSource buffers = minecraft.renderBuffers().bufferSource();
         List<ChunkStabilizerBeamRequest> requests = new ArrayList<>();
         for (ChunkStabilizerBlockEntity loader : LOADERS) {
-            if (!loader.isLoadingActive() || !loader.beamEnabled()) {
+            if (!loader.isLoadingActive() || !loader.isNetworked() || !loader.beamEnabled()) {
                 continue;
             }
 
@@ -136,7 +136,7 @@ final class ChunkStabilizerBeamRenderer {
 
                 BlockPos localPos = info.pos();
                 CompoundTag tag = info.nbt();
-                if (contraption.isHiddenInPortal(localPos) || !ChunkStabilizerSerialization.readMovingActive(tag) || !ChunkStabilizerSerialization.readBeamEnabled(tag)) {
+                if (contraption.isHiddenInPortal(localPos) || !ChunkStabilizerSerialization.readMovingActive(tag) || !ChunkStabilizerSerialization.readNetworked(tag) || !ChunkStabilizerSerialization.readBeamEnabled(tag)) {
                     continue;
                 }
 

@@ -17,6 +17,7 @@ public final class ChunkStabilizerSerialization {
     private static final String COMPOUND_KEY_NETWORK_NODE = "LoadingNodeId";
     private static final String COMPOUND_KEY_BEAM_COLOR = "BeamColor";
     private static final String COMPOUND_KEY_BEAM_ENABLED = "BeamEnabled";
+    private static final String COMPOUND_KEY_NETWORKED = "Networked";
     private static final String COMPOUND_KEY_ACTIVE = "Active";
     private static final String COMPOUND_KEY_DISPLAY_NAME = "DisplayName";
     private static final String COMPOUND_KEY_SHOW_OUTLINE = "ShowOutline";
@@ -46,6 +47,7 @@ public final class ChunkStabilizerSerialization {
             return;
         }
 
+        writeNetworked(tag, loader.isNetworked());
         tag.putBoolean(COMPOUND_KEY_ACTIVE, loader.isLoadingActive());
     }
 
@@ -58,7 +60,7 @@ public final class ChunkStabilizerSerialization {
         if (clientPacket) {
             active = tag.getBoolean(COMPOUND_KEY_ACTIVE);
         }
-        loader.restoreState(identity, showOutline, beamEnabled, displayName, active, readBeamColor(tag));
+        loader.restoreState(identity, showOutline, beamEnabled, displayName, active, readBeamColor(tag), clientPacket && readNetworked(tag));
     }
 
     static int readBeamColor(@Nullable CompoundTag tag) {
@@ -71,6 +73,14 @@ public final class ChunkStabilizerSerialization {
 
     static void writeBeamColor(CompoundTag tag, int color) {
         tag.putInt(COMPOUND_KEY_BEAM_COLOR, color);
+    }
+
+    static boolean readNetworked(@Nullable CompoundTag tag) {
+        return tag != null && tag.getBoolean(COMPOUND_KEY_NETWORKED);
+    }
+
+    static void writeNetworked(CompoundTag tag, boolean networked) {
+        tag.putBoolean(COMPOUND_KEY_NETWORKED, networked);
     }
 
     static boolean readBeamEnabled(@Nullable CompoundTag compoundTag) {
