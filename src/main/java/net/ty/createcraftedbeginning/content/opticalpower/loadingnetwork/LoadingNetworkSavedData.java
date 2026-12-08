@@ -21,6 +21,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -119,15 +120,7 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public boolean rename(UUID id, UUID player, String name) {
-        String trimmed = name.strip();
-        Network current = networks.get(id);
-        if (current == null || !current.owner().equals(player) || trimmed.isEmpty() || trimmed.length() > LoadingNetworkBinding.MAX_NAME_LENGTH || trimmed.codePoints().anyMatch(Character::isISOControl)) {
-            return false;
-        }
-
-        networks.put(id, new Network(current.owner(), trimmed, current.defaultColor(), current.customColor()));
-        setDirty();
-        return true;
+        return owns(id, player) && rename(id, name);
     }
 
     public int color(GlobalPos pos, @Nullable UUID identity) {
@@ -178,18 +171,7 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public boolean setColor(UUID id, UUID player, @Nullable Integer rgb) {
-        Network current = networks.get(id);
-        if (current == null || !current.owner().equals(player) || rgb != null && (rgb < 0 || rgb > 0xFFFFFF)) {
-            return false;
-        }
-
-        if (Objects.equals(current.customColor(), rgb)) {
-            return true;
-        }
-
-        networks.put(id, new Network(current.owner(), current.name(), current.defaultColor(), rgb));
-        setDirty();
-        return true;
+        return owns(id, player) && setColor(id, rgb);
     }
 
     public @Nullable Node nodeAt(GlobalPos loader) {
@@ -373,13 +355,7 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public List<Node> assembledMembers(UUID network) {
-        Map<UUID, Node> members = new HashMap<>(assembled);
-        trainMembers.forEach((identity, member) -> members.put(identity, member.node()));
-        for (PhysicalNode member : physical.values()) {
-            Node node = member.node();
-            members.put(node.loaderId(), node);
-        }
-        return members.values().stream().filter(node -> network.equals(node.networkId())).sorted(Comparator.comparing(Node::loaderId)).toList();
+        return assembledRoster().stream().filter(node -> network.equals(node.networkId())).sorted(Comparator.comparing(Node::loaderId)).toList();
     }
 
     public List<PhysicalNode> physicalNodes() {
@@ -439,10 +415,68 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public boolean setBeamEnabled(UUID network, UUID player, UUID identity, boolean enabled) {
-        if (!owns(network, player)) {
+        return owns(network, player) && setBeamEnabled(network, identity, enabled);
+    }
+
+    public @Nullable Node contraptionNode(@Nullable UUID identity, boolean train) {
+        if (identity == null) {
+            return null;
+        }
+
+        if (train) {
+            return trainNode(identity);
+        }
+
+        return assembled.get(identity);
+    }
+
+    public boolean isNetworkMember(@Nullable Node node) {
+        return node != null && node.networkId() != null && networks.containsKey(node.networkId());
+    }
+
+    List<Summary> directory() {
+        Map<UUID, Integer> counts = new HashMap<>();
+        for (Node node : nodes.values()) {
+            counts.merge(node.networkId(), 1, Integer::sum);
+        }
+        for (Node node : assembledRoster()) {
+            counts.merge(node.networkId(), 1, Integer::sum);
+        }
+        return networks.entrySet().stream().map(entry -> {
+            UUID id = entry.getKey();
+            Network network = entry.getValue();
+            return new Summary(id, network.name(), network.owner(), counts.getOrDefault(id, 0));
+        }).sorted(Comparator.comparing(Summary::name).thenComparing(Summary::id)).toList();
+    }
+
+    boolean rename(UUID id, String name) {
+        String trimmed = name.strip();
+        Network current = networks.get(id);
+        if (current == null || trimmed.isEmpty() || trimmed.length() > LoadingNetworkBinding.MAX_NAME_LENGTH || trimmed.codePoints().anyMatch(Character::isISOControl)) {
             return false;
         }
 
+        networks.put(id, new Network(current.owner(), trimmed, current.defaultColor(), current.customColor()));
+        setDirty();
+        return true;
+    }
+
+    boolean setColor(UUID id, @Nullable Integer rgb) {
+        Network current = networks.get(id);
+        if (current == null || rgb != null && (rgb < 0 || rgb > 0xFFFFFF)) {
+            return false;
+        }
+
+        if (Objects.equals(current.customColor(), rgb)) {
+            return true;
+        }
+
+        networks.put(id, new Network(current.owner(), current.name(), current.defaultColor(), rgb));
+        setDirty();
+        return true;
+    }
+
+    boolean setBeamEnabled(UUID network, UUID identity, boolean enabled) {
         for (Entry<GlobalPos, Node> entry : nodes.entrySet()) {
             Node node = entry.getValue();
             if (!node.loaderId().equals(identity) || !network.equals(node.networkId())) {
@@ -475,22 +509,6 @@ public final class LoadingNetworkSavedData extends SavedData {
         trainMembers.put(identity, new TrainMember(train.node().withBeamEnabled(enabled), train.host()));
         setDirty();
         return true;
-    }
-
-    public @Nullable Node contraptionNode(@Nullable UUID identity, boolean train) {
-        if (identity == null) {
-            return null;
-        }
-
-        if (train) {
-            return trainNode(identity);
-        }
-
-        return assembled.get(identity);
-    }
-
-    public boolean isNetworkMember(@Nullable Node node) {
-        return node != null && node.networkId() != null && networks.containsKey(node.networkId());
     }
 
     void removeFixedLoaderExcept(GlobalPos loader, @Nullable UUID retained) {
@@ -590,11 +608,7 @@ public final class LoadingNetworkSavedData extends SavedData {
         return network == null || node.enabled() && networks.containsKey(network);
     }
 
-    boolean setNodeEnabled(UUID network, UUID player, UUID identity, boolean enabled) {
-        if (!owns(network, player)) {
-            return false;
-        }
-
+    boolean setNodeEnabled(UUID network, UUID identity, boolean enabled) {
         for (Node node : members(network)) {
             if (!node.loaderId().equals(identity)) {
                 continue;
@@ -654,6 +668,18 @@ public final class LoadingNetworkSavedData extends SavedData {
         changed.clear();
         return result;
     }
+
+    private Collection<Node> assembledRoster() {
+        Map<UUID, Node> members = new HashMap<>(assembled);
+        trainMembers.forEach((identity, member) -> members.put(identity, member.node()));
+        for (PhysicalNode member : physical.values()) {
+            Node node = member.node();
+            members.put(node.loaderId(), node);
+        }
+        return members.values();
+    }
+
+    record Summary(UUID id, String name, UUID owner, int members) {}
 
     record TrainHost(UUID train, @Nullable UUID carriage) {}
 

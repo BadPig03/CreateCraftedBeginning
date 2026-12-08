@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.Loading
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.Node;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.PhysicalNode;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -24,21 +25,12 @@ import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class ChunkStabilizerMembers {
+@Internal
+public final class ChunkStabilizerMembers {
     private ChunkStabilizerMembers() {
     }
 
-    static ChunkStabilizerSnapshot create(ChunkStabilizerBlockEntity loader, UUID player) {
-        LoadingNetworkBinding binding = ChunkStabilizerNetwork.binding(loader);
-        if (binding != null && loader.getLevel() instanceof ServerLevel level) {
-            return create(level, binding.id(), player);
-        }
-
-        return new ChunkStabilizerSnapshot(null, "", false, LoadingNetworkSavedData.UNBOUND_COLOR, LoadingNetworkSavedData.UNBOUND_COLOR, false, 0, 0, List.of());
-    }
-
-    static ChunkStabilizerSnapshot create(ServerLevel level, UUID network, UUID player) {
-        LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
+    public static ChunkStabilizerSnapshot create(LoadingNetworkSavedData data, UUID network, boolean editable) {
         LoadingNetworkBinding binding = data.binding(network);
         List<Member> all = new ArrayList<>();
         for (Node node : data.members(network)) {
@@ -49,10 +41,10 @@ final class ChunkStabilizerMembers {
             all.add(assembled(data, node));
         }
         String name = binding == null ? "" : binding.name();
-        return new ChunkStabilizerSnapshot(network, name, data.owns(network, player), data.color(network), data.defaultColor(network), data.customColor(network) != null, all.size(), assembled.size(), all);
+        return new ChunkStabilizerSnapshot(network, name, editable, data.color(network), data.defaultColor(network), data.customColor(network) != null, all.size(), assembled.size(), all);
     }
 
-    static @Nullable Member find(ServerLevel level, UUID network, UUID identity) {
+    public static @Nullable Member find(ServerLevel level, UUID network, UUID identity) {
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
         Node node = data.member(network, identity);
         if (node == null) {
@@ -67,26 +59,40 @@ final class ChunkStabilizerMembers {
         return assembled(data, node);
     }
 
-    static @Nullable ChunkStabilizerBlockEntity findLoaded(MinecraftServer server, LoadingNetworkSavedData data, Member member) {
+    public static void updateLoadedBeam(MinecraftServer server, LoadingNetworkSavedData data, Member member, boolean enabled) {
         if (member.train() || member.moving()) {
-            return null;
+            return;
         }
 
         GlobalPos position = member.position();
         ServerLevel level = server.getLevel(position.dimension());
         BlockPos pos = position.pos();
         if (level == null || !level.isLoaded(pos)) {
-            return null;
+            return;
         }
 
         UUID identity = member.identity();
         PhysicalNode physical = data.physicalNode(identity);
         UUID expectedHost = physical == null ? null : physical.host();
         if (!Objects.equals(expectedHost, SubLevelBridge.subLevelId(level, pos)) || !(level.getBlockEntity(pos) instanceof ChunkStabilizerBlockEntity loader) || !identity.equals(loader.networkNodeId())) {
-            return null;
+            return;
         }
 
-        return loader;
+        loader.setBeamEnabled(enabled);
+    }
+
+    static ChunkStabilizerSnapshot create(ChunkStabilizerBlockEntity loader, UUID player) {
+        LoadingNetworkBinding binding = ChunkStabilizerNetwork.binding(loader);
+        if (binding != null && loader.getLevel() instanceof ServerLevel level) {
+            return create(level, binding.id(), player);
+        }
+
+        return new ChunkStabilizerSnapshot(null, "", false, LoadingNetworkSavedData.UNBOUND_COLOR, LoadingNetworkSavedData.UNBOUND_COLOR, false, 0, 0, List.of());
+    }
+
+    static ChunkStabilizerSnapshot create(ServerLevel level, UUID network, UUID player) {
+        LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
+        return create(data, network, data.owns(network, player));
     }
 
     private static Member assembled(LoadingNetworkSavedData data, Node node) {

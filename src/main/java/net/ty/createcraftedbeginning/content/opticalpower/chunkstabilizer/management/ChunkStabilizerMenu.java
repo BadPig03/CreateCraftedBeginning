@@ -188,10 +188,7 @@ public final class ChunkStabilizerMenu extends AbstractContainerMenu {
             player.displayClientMessage(CCBLang.translateDirect("loading_network.denied"), true);
         }
         else {
-            ChunkStabilizerBlockEntity target = ChunkStabilizerMembers.findLoaded(level.getServer(), data, member);
-            if (target != null) {
-                target.setBeamEnabled(enabled);
-            }
+            ChunkStabilizerMembers.updateLoadedBeam(level.getServer(), data, member, enabled);
         }
         synchronize();
     }

@@ -65,22 +65,7 @@ public final class LoadingNetworkRuntime {
     }
 
     public boolean control(MinecraftServer server, UUID network, UUID player, UUID loader, boolean enabled) {
-        if (!data.setNodeEnabled(network, player, loader, enabled)) {
-            return false;
-        }
-
-        applyChanges(server, data.takeChanges());
-        LoadingNetworkMoving moving = data.moving();
-        if (enabled) {
-            moving.retry(network, loader);
-            Node train = data.trainNode(loader);
-            if (train != null && network.equals(train.networkId())) {
-                trainRetries.add(loader);
-            }
-        }
-        moving.tick(server);
-        physicalControl.accept(new PhysicalControl(server, network, loader, enabled));
-        return true;
+        return data.owns(network, player) && control(server, network, loader, enabled);
     }
 
     public boolean holdsRecovery(GlobalPos pos, UUID identity) {
@@ -147,6 +132,25 @@ public final class LoadingNetworkRuntime {
     public void discard(MinecraftServer server, GlobalPos pos) {
         cancel(server, pos);
         states.remove(pos);
+    }
+
+    boolean control(MinecraftServer server, UUID network, UUID loader, boolean enabled) {
+        if (!data.setNodeEnabled(network, loader, enabled)) {
+            return false;
+        }
+
+        applyChanges(server, data.takeChanges());
+        LoadingNetworkMoving moving = data.moving();
+        if (enabled) {
+            moving.retry(network, loader);
+            Node train = data.trainNode(loader);
+            if (train != null && network.equals(train.networkId())) {
+                trainRetries.add(loader);
+            }
+        }
+        moving.tick(server);
+        physicalControl.accept(new PhysicalControl(server, network, loader, enabled));
+        return true;
     }
 
     void tick(MinecraftServer server) {

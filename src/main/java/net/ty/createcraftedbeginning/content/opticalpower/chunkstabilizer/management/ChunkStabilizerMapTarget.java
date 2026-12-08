@@ -15,6 +15,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.Loading
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkSavedData.PhysicalNode;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.Projection;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -22,11 +23,12 @@ import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class ChunkStabilizerMapTarget {
+@Internal
+public final class ChunkStabilizerMapTarget {
     private ChunkStabilizerMapTarget() {
     }
 
-    static @Nullable ChunkStabilizerLocation resolve(MinecraftServer server, Member member) {
+    public static @Nullable ChunkStabilizerLocation resolve(MinecraftServer server, Member member) {
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(server.overworld());
         UUID identity = member.identity();
         if (member.train()) {
