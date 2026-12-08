@@ -35,7 +35,7 @@ Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine re
 
 ### Device Handlers {#device-handlers}
 
-Register device behavior in `kubejs/startup_scripts/`. Restart the game or server after editing the script.
+Except for the Amethyst Capture Cage, register these handlers in `kubejs/startup_scripts/` and restart the game or server after editing them.
 
 - [Pressure Profiles](./kubejs/pressure-profiles.md)—profile selection and fallback rules shared by gas release effects and Airtight Cannon balloons.
 - [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.
@@ -50,3 +50,4 @@ Register device behavior in `kubejs/startup_scripts/`. Restart the game or serve
 - [Weather Flares](./kubejs/weather-flares.md)—choose flare types, limit where they work, or connect a custom weather system by dimension.
 - [Gas Release Effects](./kubejs/gas-release.md)—configure release effects per gas and pressure profile, including [regulator pump exhaust](./kubejs/gas-release.md#regulator-pump-exhaust).
 - [Atmospheric Intake and Pressure](./kubejs/atmosphere-provider.md)—set the gas available at open pipe ends and ambient pressure by location.
+- [Amethyst Capture Cage](./kubejs/amethyst-capture-cage.md)—edit the capture list or set conditions for individual mobs in `kubejs/server_scripts/`. Run `/reload` to apply changes.

@@ -56,6 +56,11 @@ public final class OpticalRegistration {
     }
 
     @Contract(pure = true)
+    public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystCaptureCage() {
+        return builder -> builder.properties(properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(0.8F).sound(SoundType.AMETHYST).noOcclusion()).tag(BlockTags.MINEABLE_WITH_PICKAXE).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).loot((loot, block) -> loot.add(block, loot.createSingleItemTable(block).apply(CopyComponentsFunction.copyComponents(Source.BLOCK_ENTITY))));
+    }
+
+    @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> opticalFiber() {
         return builder -> builder.properties(Properties::dynamicShape).blockstate((context, provider) -> {
             BlockModelProvider models = provider.models();

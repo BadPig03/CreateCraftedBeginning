@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.registry;
 
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem;
+import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.ItemEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -37,6 +38,7 @@ import net.ty.createcraftedbeginning.content.icecreams.AmethystIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.CreativeIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.HoneyIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.MilkIceCreamItem;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageItem;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTabSection;
 import net.ty.createcraftedbeginning.registry.CCBTags.CCBItemTags;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
@@ -113,6 +115,7 @@ public class CCBItems {
     public static final ItemEntry<Item> POWDERED_AMETHYST = CCB_REGISTRATE.item("powdered_amethyst", Item::new).transform(CCBItemPropertiesTransformer.tags(CCBItemTags.DUSTS.tag, CCBItemTags.DUSTS_AMETHYST.tag)).register();
     public static final ItemEntry<Item> AMETHYST_CRYSTAL_SHEET = CCB_REGISTRATE.item("amethyst_crystal_sheet", Item::new).transform(CCBItemPropertiesTransformer.tags(CCBItemTags.PLATES_AMETHYST_CRYSTAL.tag)).register();
     public static final ItemEntry<Item> MIRROR = CCB_REGISTRATE.item("mirror", Item::new).register();
+    public static final ItemEntry<AmethystCaptureCageItem> AMETHYST_CAPTURE_CAGE = CCB_REGISTRATE.item("amethyst_capture_cage", properties -> new AmethystCaptureCageItem(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get(), properties)).model(AssetLookup::customItemModel).register();
 
     static {
         CCBCreativeSectionTracker.set(CCB_REGISTRATE, CCBCreativeTabSection.ENDS);

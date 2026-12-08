@@ -64,6 +64,7 @@ import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrat
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlock;
 import net.ty.createcraftedbeginning.content.end.endcasing.EndCasingBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlock;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystlens.AmethystLensBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorBlock;
@@ -164,6 +165,7 @@ public class CCBBlocks {
 
     public static final BlockEntry<ColoredFallingBlock> POWDERED_AMETHYST_BLOCK = CCB_REGISTRATE.block("powdered_amethyst_block", properties -> new ColoredFallingBlock(new ColorRGBA(0xFF8D6ACC), properties)).transform(OpticalRegistration.powderedAmethystBlock()).transform(OpticalRegistration.powderedAmethystBlockProperties()).register();
 
+    public static final BlockEntry<AmethystCaptureCageBlock> AMETHYST_CAPTURE_CAGE_BLOCK = CCB_REGISTRATE.block("amethyst_capture_cage", AmethystCaptureCageBlock::new).transform(OpticalRegistration.amethystCaptureCage()).register();
     public static final BlockEntry<OpticalFiberBlock> OPTICAL_FIBER_BLOCK = CCB_REGISTRATE.block("optical_fiber", OpticalFiberBlock::new).transform(OpticalRegistration.opticalFiber()).transform(OpticalRegistration.opticalComponentProperties()).register();
     public static final BlockEntry<AmethystCollectorPanelBlock> AMETHYST_COLLECTOR_PANEL_BLOCK = CCB_REGISTRATE.block("amethyst_collector_panel", AmethystCollectorPanelBlock::new).transform(OpticalRegistration.amethystCollectorPanel()).transform(OpticalRegistration.opticalComponentProperties()).register();
     public static final BlockEntry<LaserEmitterBlock> LASER_EMITTER_BLOCK = CCB_REGISTRATE.block("laser_emitter", LaserEmitterBlock::new).transform(OpticalRegistration.laserEmitter()).transform(OpticalRegistration.opticalComponentProperties()).register();

@@ -1,0 +1,42 @@
+package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.ty.createcraftedbeginning.registry.CCBItems;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+public final class AmethystCaptureCageBlockEntityRenderer implements BlockEntityRenderer<AmethystCaptureCageBlockEntity> {
+    private final AmethystCaptureCageOccupantRenderer occupantRenderer = new AmethystCaptureCageOccupantRenderer();
+    private final ItemStack cage = CCBItems.AMETHYST_CAPTURE_CAGE.asStack();
+
+    public AmethystCaptureCageBlockEntityRenderer(Context context) {
+    }
+
+    @Override
+    public void render(AmethystCaptureCageBlockEntity blockEntity, float partialTick, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
+        DataComponentMap components = blockEntity.components();
+        if (!AmethystCaptureCageItem.isFilled(components)) {
+            return;
+        }
+
+        poses.pushPose();
+        try {
+            poses.translate(0.5, 0.5, 0.5);
+            PartialItemModelRenderer renderer = PartialItemModelRenderer.of(cage, ItemDisplayContext.NONE, poses, buffer, overlay);
+            occupantRenderer.render(components, true, AmethystCaptureCageAnimation.phase(), renderer, poses, buffer, light, overlay);
+        }
+        finally {
+            poses.popPose();
+        }
+    }
+}

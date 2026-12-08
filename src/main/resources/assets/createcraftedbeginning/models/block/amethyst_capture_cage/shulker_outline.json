@@ -1,0 +1,66 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"particle": "createcraftedbeginning:item/amethyst_capture_cage/shulker_outline",
+		"outline": "createcraftedbeginning:item/amethyst_capture_cage/shulker_outline"
+	},
+	"elements": [
+		{
+			"name": "outline_north",
+			"from": [3, 3, 13],
+			"to": [13, 13, 13],
+			"shade": false,
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		},
+		{
+			"name": "outline_east",
+			"from": [3, 3, 3],
+			"to": [3, 13, 13],
+			"shade": false,
+			"faces": {
+				"east": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		},
+		{
+			"name": "outline_south",
+			"from": [3, 3, 3],
+			"to": [13, 13, 3],
+			"shade": false,
+			"faces": {
+				"south": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		},
+		{
+			"name": "outline_west",
+			"from": [13, 3, 3],
+			"to": [13, 13, 13],
+			"shade": false,
+			"faces": {
+				"west": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		},
+		{
+			"name": "outline_up",
+			"from": [3, 3, 3],
+			"to": [13, 3, 13],
+			"shade": false,
+			"faces": {
+				"up": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		},
+		{
+			"name": "outline_down",
+			"from": [3, 13, 3],
+			"to": [13, 13, 13],
+			"shade": false,
+			"faces": {
+				"down": {"uv": [0, 0, 16, 16], "texture": "#outline"}
+			}
+		}
+	]
+}

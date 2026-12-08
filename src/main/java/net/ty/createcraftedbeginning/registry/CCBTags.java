@@ -193,6 +193,7 @@ public class CCBTags {
     }
 
     public enum CCBEntityFlags {
+        AMETHYST_CAGE_CAPTURABLE,
         BREEZE_CHAMBER_CAPTURABLE,
         IMMUNE_TO_FUNGAL_INFECTION;
 

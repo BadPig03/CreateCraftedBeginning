@@ -66,6 +66,10 @@ public class CCBRegistrateTags {
     }
 
     private static void genEntityTags(RegistrateTagsProvider<EntityType<?>> provider) {
+        for (EntityType<?> type : List.of(EntityType.ALLAY, EntityType.ARMADILLO, EntityType.AXOLOTL, EntityType.BAT, EntityType.BEE, EntityType.CAT, EntityType.CHICKEN, EntityType.COD, EntityType.ENDERMITE, EntityType.FOX, EntityType.FROG, EntityType.MAGMA_CUBE, EntityType.OCELOT, EntityType.PARROT, EntityType.PUFFERFISH, EntityType.RABBIT, EntityType.SALMON, EntityType.SHULKER, EntityType.SILVERFISH, EntityType.SLIME, EntityType.TADPOLE, EntityType.TROPICAL_FISH)) {
+            provider.addTag(CCBEntityFlags.AMETHYST_CAGE_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).orElseThrow());
+        }
+
         provider.addTag(EntityTypeTags.IMPACT_PROJECTILES).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get()).orElseThrow());
         provider.addTag(CCBEntityFlags.BREEZE_CHAMBER_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BREEZE).orElseThrow());
         provider.addTag(CCBEntityFlags.IMMUNE_TO_FUNGAL_INFECTION.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BOGGED).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.MOOSHROOM).orElseThrow());

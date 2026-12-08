@@ -136,6 +136,10 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
               {
                 text: english ? 'Atmospheric Intake and Pressure' : '大气抽气与环境压力',
                 link: `${prefix}/developers/kubejs/atmosphere-provider`
+              },
+              {
+                text: english ? 'Amethyst Capture Cage' : '紫晶捕捉笼',
+                link: `${prefix}/developers/kubejs/amethyst-capture-cage`
               }
             ]
           }

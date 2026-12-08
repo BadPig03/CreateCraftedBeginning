@@ -1,0 +1,60 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"particle": "createcraftedbeginning:item/amethyst_capture_cage/lining",
+		"lining": "createcraftedbeginning:item/amethyst_capture_cage/lining"
+	},
+	"elements": [
+		{
+			"name": "lining_north",
+			"from": [1, 1, 15],
+			"to": [15, 15, 15],
+			"faces": {
+				"north": {"uv": [15, 15, 1, 1], "texture": "#lining"}
+			}
+		},
+		{
+			"name": "lining_south",
+			"from": [1, 1, 1],
+			"to": [15, 15, 1],
+			"faces": {
+				"south": {"uv": [15, 15, 1, 1], "texture": "#lining"}
+			}
+		},
+		{
+			"name": "lining_east",
+			"from": [1, 1, 1],
+			"to": [1, 15, 15],
+			"faces": {
+				"east": {"uv": [15, 15, 1, 1], "texture": "#lining"}
+			}
+		},
+		{
+			"name": "lining_west",
+			"from": [15, 1, 1],
+			"to": [15, 15, 15],
+			"faces": {
+				"west": {"uv": [15, 15, 1, 1], "texture": "#lining"}
+			}
+		},
+		{
+			"name": "lining_up",
+			"from": [1, 1, 1],
+			"to": [15, 1, 15],
+			"faces": {
+				"up": {"uv": [1, 1, 15, 15], "texture": "#lining"}
+			}
+		},
+		{
+			"name": "lining_down",
+			"from": [1, 15, 1],
+			"to": [15, 15, 15],
+			"faces": {
+				"down": {"uv": [1, 15, 15, 1], "texture": "#lining"}
+			}
+		}
+	]
+}

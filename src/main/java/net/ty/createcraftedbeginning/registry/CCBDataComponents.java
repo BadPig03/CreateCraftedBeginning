@@ -9,6 +9,7 @@ import net.minecraft.core.component.DataComponentType.Builder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -55,6 +56,9 @@ public class CCBDataComponents {
     public static final DataComponentType<GasFilterData> GAS_FILTER_DATA = register("gas_filter_data", builder -> builder.persistent(GasFilterData.CODEC).networkSynchronized(GasFilterData.STREAM_CODEC));
 
     public static final DataComponentType<LoadingNetworkBinding> LOADING_NETWORK = register("loading_network", builder -> builder.persistent(LoadingNetworkBinding.CODEC));
+
+    public static final DataComponentType<CustomData> CAGED_MOB = register("caged_mob", builder -> builder.persistent(CustomData.CODEC_WITH_ID));
+    public static final DataComponentType<CustomData> CAGED_ITEM = register("caged_item", builder -> builder.persistent(CustomData.CODEC_WITH_ID));
 
     public static void register(IEventBus eventBus) {
         COMPONENTS.register(eventBus);

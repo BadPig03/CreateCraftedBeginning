@@ -1,0 +1,70 @@
+package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
+
+import com.mojang.serialization.MapCodec;
+import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.BlockPlaceContext;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import org.jetbrains.annotations.Nullable;
+
+import javax.annotation.ParametersAreNonnullByDefault;
+
+@ParametersAreNonnullByDefault
+@MethodsReturnNonnullByDefault
+public final class AmethystCaptureCageBlock extends TransparentBlock implements EntityBlock, IWrenchable {
+    public AmethystCaptureCageBlock(Properties properties) {
+        super(properties);
+    }
+
+    @Override
+    protected MapCodec<? extends TransparentBlock> codec() {
+        return simpleCodec(AmethystCaptureCageBlock::new);
+    }
+
+    @Override
+    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
+        Level level = context.getLevel();
+        BlockPos support = context.getClickedPos().below();
+        if (context.getClickedFace() != Direction.UP || !level.getBlockState(support).isFaceSturdy(level, support, Direction.UP)) {
+            return null;
+        }
+
+        return defaultBlockState();
+    }
+
+    @Override
+    public AmethystCaptureCageBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+        return new AmethystCaptureCageBlockEntity(CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), pos, state);
+    }
+
+    @Override
+    public InteractionResult onWrenched(BlockState state, UseOnContext context) {
+        return InteractionResult.FAIL;
+    }
+
+    @Override
+    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
+        return WrenchRemoval.pickUp(context, state, entity -> AmethystCaptureCageItem.isFilled(entity.components()));
+    }
+
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+        if (!level.isClientSide && player.isCreative() && level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage && AmethystCaptureCageItem.isFilled(cage.components())) {
+            ItemStack drop = new ItemStack(this);
+            drop.applyComponents(cage.collectComponents());
+            popResource(level, pos, drop);
+        }
+        return super.playerWillDestroy(level, pos, state, player);
+    }
+}

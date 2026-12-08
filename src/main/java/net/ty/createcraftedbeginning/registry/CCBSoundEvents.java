@@ -44,6 +44,8 @@ public class CCBSoundEvents {
     public static final Map<ResourceLocation, SoundEntry> ALL = new HashMap<>();
 
     public static final SoundEntry DENY = create("deny").playExisting(SoundEvents.NOTE_BLOCK_BASS::value, 1, 0.5F).subtitle("Declining boop").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry AMETHYST_CAPTURE_CAGE_CAPTURE = create("amethyst_capture_cage_capture").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8F, 1.3F).subtitle("Capture Cage snaps shut").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry AMETHYST_CAPTURE_CAGE_RELEASE = create("amethyst_capture_cage_release").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8F, 0.85F).subtitle("Capture Cage opens").category(SoundSource.PLAYERS).build();
     public static final SoundEntry INJECTING = create("injecting").playExisting(SoundEvents.BREEZE_CHARGE, 0.75F, 1).subtitle("Gas injects").category(SoundSource.BLOCKS).build();
     public static final SoundEntry BELLOWS_EXHALE = create("bellows_exhale").playExisting(AllSoundEvents.STEAM::getMainEvent, 1, 1).subtitle("Bellows exhales").category(SoundSource.BLOCKS).build();
     public static final SoundEntry SHEET_ADDED = create("sheet_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).subtitle("Airtight Sheet added").category(SoundSource.BLOCKS).build();

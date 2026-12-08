@@ -1,0 +1,18 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"particle": "createcraftedbeginning:item/amethyst_capture_cage/lining"
+	},
+	"loader": "neoforge:composite",
+	"children": {
+		"frame": {
+			"parent": "createcraftedbeginning:block/amethyst_capture_cage/item"
+		},
+		"lining": {
+			"parent": "createcraftedbeginning:block/amethyst_capture_cage/lining"
+		}
+	}
+}

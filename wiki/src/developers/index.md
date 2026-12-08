@@ -35,7 +35,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 
 ### 设备处理器 {#device-handlers}
 
-在`kubejs/startup_scripts/`中注册设备行为。修改脚本后需重启游戏或服务端。
+除紫晶捕捉笼外，以下设备行为均在`kubejs/startup_scripts/`中注册，修改后需重启游戏或服务端。
 
 - [压力档位](./kubejs/pressure-profiles.md)——气体释放和加农炮气球共用的选档与回退规则。
 - [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。
@@ -50,3 +50,4 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [天气弹](./kubejs/weather-flares.md)——按维度选择弹种、限制使用位置或接入自定义天气。
 - [气体释放效果](./kubejs/gas-release.md)——按气体和压力档位设置排气效果，含[气密稳压泵排气](./kubejs/gas-release.md#regulator-pump-exhaust)。
 - [大气抽气与环境压力](./kubejs/atmosphere-provider.md)——按位置设置开放管口的取气种类和环境压力。
+- [紫晶捕捉笼](./kubejs/amethyst-capture-cage.md)——在`kubejs/server_scripts/`中调整捕捉名单或设置个体条件，执行`/reload`生效。

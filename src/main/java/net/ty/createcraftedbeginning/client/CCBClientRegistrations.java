@@ -77,6 +77,7 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerVi
 import net.ty.createcraftedbeginning.content.fluids.CCBFluidClientExtensions;
 import net.ty.createcraftedbeginning.content.fluids.TintedFluidType;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaRenderer;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntityRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelModel;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRenderer;
@@ -188,6 +189,7 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_MIRROR.get(), AmethystMirrorRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.CHUNK_STABILIZER.get(), ChunkStabilizerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_ANTENNA.get(), AmethystAntennaRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), AmethystCaptureCageBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.PHOTOTHERMAL_CHAMBER.get(), PhotothermalChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.ANDESITE_CRATE.get(), SmartBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BRASS_CRATE.get(), SmartBlockEntityRenderer::new);

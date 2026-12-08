@@ -77,6 +77,24 @@
     ],
     "subtitle": "createcraftedbeginning.subtitle.airtight_jetpack_launch"
   },
+  "amethyst_capture_cage_capture": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.amethyst_block.place"
+      }
+    ],
+    "subtitle": "createcraftedbeginning.subtitle.amethyst_capture_cage_capture"
+  },
+  "amethyst_capture_cage_release": {
+    "sounds": [
+      {
+        "type": "event",
+        "name": "minecraft:block.amethyst_block.place"
+      }
+    ],
+    "subtitle": "createcraftedbeginning.subtitle.amethyst_capture_cage_release"
+  },
   "bellows_exhale": {
     "sounds": [
       {

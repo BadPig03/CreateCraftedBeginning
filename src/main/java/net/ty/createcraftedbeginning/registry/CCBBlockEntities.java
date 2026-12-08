@@ -45,6 +45,7 @@ import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlockEn
 import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlockEntity;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystlens.AmethystLensBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorBlockEntity;
@@ -117,6 +118,7 @@ public class CCBBlockEntities {
 
     public static final BlockEntityEntry<ChunkStabilizerBlockEntity> CHUNK_STABILIZER = CCB_REGISTRATE.blockEntity("chunk_stabilizer", ChunkStabilizerBlockEntity::new).validBlock(CCBBlocks.CHUNK_STABILIZER_BLOCK).register();
     public static final BlockEntityEntry<AmethystAntennaBlockEntity> AMETHYST_ANTENNA = CCB_REGISTRATE.blockEntity("amethyst_antenna", AmethystAntennaBlockEntity::new).validBlock(CCBBlocks.AMETHYST_ANTENNA_BLOCK).register();
+    public static final BlockEntityEntry<AmethystCaptureCageBlockEntity> AMETHYST_CAPTURE_CAGE = CCB_REGISTRATE.blockEntity("amethyst_capture_cage", AmethystCaptureCageBlockEntity::new).validBlock(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK).register();
     public static final BlockEntityEntry<AmethystSoundSuppressorBlockEntity> AMETHYST_SOUND_SUPPRESSOR = CCB_REGISTRATE.blockEntity("amethyst_sound_suppressor", AmethystSoundSuppressorBlockEntity::new).validBlock(CCBBlocks.AMETHYST_SOUND_SUPPRESSOR_BLOCK).register();
 
     public static final BlockEntityEntry<AndesiteCrateBlockEntity> ANDESITE_CRATE = CCB_REGISTRATE.blockEntity("andesite_crate", AndesiteCrateBlockEntity::new).validBlock(CCBBlocks.ANDESITE_CRATE_BLOCK).register();

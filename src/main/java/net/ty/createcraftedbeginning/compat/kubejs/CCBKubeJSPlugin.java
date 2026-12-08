@@ -6,6 +6,7 @@ import dev.latvian.mods.kubejs.recipe.component.RecipeComponentTypeRegistry;
 import dev.latvian.mods.kubejs.recipe.schema.RecipeSchemaRegistry;
 import dev.latvian.mods.kubejs.registry.BuilderTypeRegistry;
 import dev.latvian.mods.kubejs.script.BindingRegistry;
+import dev.latvian.mods.kubejs.script.ScriptManager;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandlers;
@@ -17,6 +18,7 @@ import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightEngineHandlerE
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightThermoregulatorHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightTurbineHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightUpgradeMaterialsEvent;
+import net.ty.createcraftedbeginning.compat.kubejs.events.AmethystCaptureCageEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AtmosphereProviderEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.GasReleaseHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.WeatherFlareHandlerEvent;
@@ -32,6 +34,15 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CCBKubeJSPlugin implements KubeJSPlugin {
+    @Override
+    public void afterScriptsLoaded(ScriptManager manager) {
+        if (manager.scriptType != ScriptType.SERVER) {
+            return;
+        }
+
+        AmethystCaptureCageEvent.reload();
+    }
+
     @Override
     public void registerBindings(BindingRegistry bindings) {
         bindings.add("CCBGas", GasRecipeValue.class);

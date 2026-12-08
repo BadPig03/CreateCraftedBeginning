@@ -1,0 +1,25 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"frame": "createcraftedbeginning:item/amethyst_capture_cage/frame",
+		"particle": "createcraftedbeginning:item/amethyst_capture_cage/lining"
+	},
+	"elements": [
+		{
+			"name": "crystal_frame",
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#frame"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#frame"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#frame"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#frame"},
+				"up": {"uv": [16, 16, 0, 0], "texture": "#frame"},
+				"down": {"uv": [16, 0, 0, 16], "texture": "#frame"}
+			}
+		}
+	]
+}

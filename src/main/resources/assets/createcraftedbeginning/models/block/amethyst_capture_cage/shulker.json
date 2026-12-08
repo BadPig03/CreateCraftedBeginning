@@ -1,0 +1,25 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout",
+	"textures": {
+		"particle": "createcraftedbeginning:item/amethyst_capture_cage/shulker",
+		"shulker": "createcraftedbeginning:item/amethyst_capture_cage/shulker"
+	},
+	"elements": [
+		{
+			"name": "shulker_head",
+			"from": [4, 4, 4],
+			"to": [12, 12, 12],
+			"faces": {
+				"north": {"uv": [0, 8, 8, 16], "texture": "#shulker"},
+				"east": {"uv": [8, 8, 16, 16], "texture": "#shulker"},
+				"south": {"uv": [8, 8, 16, 16], "texture": "#shulker"},
+				"west": {"uv": [8, 8, 16, 16], "texture": "#shulker"},
+				"up": {"uv": [8, 8, 0, 0], "texture": "#shulker"},
+				"down": {"uv": [8, 0, 0, 8], "texture": "#shulker"}
+			}
+		}
+	]
+}

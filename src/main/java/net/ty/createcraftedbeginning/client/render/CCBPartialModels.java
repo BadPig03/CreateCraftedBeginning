@@ -70,6 +70,9 @@ public class CCBPartialModels {
 
     public static final PartialModel TESLA_TURBINE_ROTOR = block("tesla_turbine/rotor");
 
+    public static final PartialModel AMETHYST_CAPTURE_CAGE_LINING = block("amethyst_capture_cage/lining");
+    public static final PartialModel AMETHYST_CAPTURE_CAGE_SHULKER = block("amethyst_capture_cage/shulker");
+    public static final PartialModel AMETHYST_CAPTURE_CAGE_SHULKER_OUTLINE = block("amethyst_capture_cage/shulker_outline");
     public static final PartialModel AIRTIGHT_CANNON_BARREL = item("airtight_cannon/barrel");
     public static final PartialModel AIRTIGHT_CANNON_PISTON_LEFT = item("airtight_cannon/piston_left");
     public static final PartialModel AIRTIGHT_CANNON_PISTON_RIGHT = item("airtight_cannon/piston_right");

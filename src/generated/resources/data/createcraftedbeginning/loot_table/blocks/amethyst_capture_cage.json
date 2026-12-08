@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:block",
+  "functions": [
+    {
+      "function": "minecraft:copy_components",
+      "source": "block_entity"
+    }
+  ],
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "name": "createcraftedbeginning:amethyst_capture_cage"
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "createcraftedbeginning:blocks/amethyst_capture_cage"
+}
