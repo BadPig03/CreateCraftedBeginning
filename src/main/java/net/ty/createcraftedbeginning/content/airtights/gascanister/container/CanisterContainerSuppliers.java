@@ -8,6 +8,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
+import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterContainerContents;
 import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterItem;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -124,18 +126,16 @@ public final class CanisterContainerSuppliers {
         return resolvedContainers;
     }
 
-    public static GasStack getFirstAvailableGasContent(Player player) {
-        for (GasCanisterContainer container : getAllSuppliers(player)) {
-            for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
-                GasStack gasContent = container.getGasInTank(tankIndex);
-                if (gasContent.isEmpty() || !gasContent.getGasType().isUsableInEquipment()) {
-                    continue;
-                }
+    public static boolean isOrdinaryEquipmentFuel(Gas gas) {
+        return gas.isUsableInEquipment();
+    }
 
-                return gasContent;
-            }
-        }
-        return GasStack.EMPTY;
+    public static GasStack getFirstEquipmentFuel(Player player) {
+        return findFirstGasContent(player, CanisterContainerSuppliers::isOrdinaryEquipmentFuel);
+    }
+
+    public static GasStack getFirstAvailableGasContent(Player player) {
+        return findFirstGasContent(player, gas -> true);
     }
 
     public static void invalidateCache(Player player) {
@@ -153,11 +153,12 @@ public final class CanisterContainerSuppliers {
         }
     }
 
-    static CanisterSupplierSnapshot getFirstCanisterSupplierSnapshot(Player player) {
+    static CanisterSupplierSnapshot getFirstCanisterSupplierSnapshot(Player player, Predicate<Gas> acceptsGas) {
         for (GasCanisterContainer container : getAllSuppliers(player)) {
             for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
                 GasStack gasContent = container.getGasInTank(tankIndex);
-                if (gasContent.isEmpty() || !gasContent.getGasType().isUsableInEquipment()) {
+                Gas gasType = gasContent.getGasType();
+                if (gasContent.isEmpty() || !acceptsGas.test(gasType)) {
                     continue;
                 }
 
@@ -169,6 +170,21 @@ public final class CanisterContainerSuppliers {
             }
         }
         return CanisterSupplierSnapshot.EMPTY;
+    }
+
+    private static GasStack findFirstGasContent(Player player, Predicate<Gas> acceptsGas) {
+        for (GasCanisterContainer container : getAllSuppliers(player)) {
+            for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
+                GasStack gasContent = container.getGasInTank(tankIndex);
+                Gas gasType = gasContent.getGasType();
+                if (gasContent.isEmpty() || !acceptsGas.test(gasType)) {
+                    continue;
+                }
+
+                return gasContent;
+            }
+        }
+        return GasStack.EMPTY;
     }
 
     private static List<GasCanisterContainer> getOffhandCanister(Player player) {

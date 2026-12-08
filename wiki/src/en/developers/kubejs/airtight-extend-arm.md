@@ -24,29 +24,21 @@ A gas-powered Airtight Extend Arm lets its holder interact with blocks and entit
 - `add` requires all four parameters.
 - `modify` requires at least one parameter. Omitted parameters keep their current values.
 
-| Parameter | Effect | Value if the gas has no registered arm settings |
-| --- | --- | --- |
-| `consumptionMultiplier` | Multiplier on the base gas cost | 1 |
-| `blockRangeBonus` | Extra block interaction range | 2 blocks |
-| `entityRangeBonus` | Extra entity interaction range | 2 blocks |
-| `knockbackBonus` | Bonus to the attack knockback attribute | 0.5 |
+| Parameter               | Effect                                  | Value if the gas has no registered arm settings |
+|-------------------------|-----------------------------------------|-------------------------------------------------|
+| `consumptionMultiplier` | Multiplier on the base gas cost         | 1                                               |
+| `blockRangeBonus`       | Extra block interaction range           | 2 blocks                                        |
+| `entityRangeBonus`      | Extra entity interaction range          | 2 blocks                                        |
+| `knockbackBonus`        | Bonus to the attack knockback attribute | 0.5                                             |
 
 ## Examples {#recipe}
 
-This example assumes that `tutorial:violet_air` (Violet Air) is already registered.
+Set the powered block reach bonus to 4 blocks without changing entity reach.
 
 ```js
 CCBEvents.airtightArmHandler(event => {
-    // Violet Air: 80% of the base gas cost and +0.5 attack knockback.
-    // Block interaction range +2 blocks; entity interaction range +1 block.
-    event.add('tutorial:violet_air', {
-        consumptionMultiplier: 0.8,
-        blockRangeBonus: 2,
-        entityRangeBonus: 1,
-        knockbackBonus: 0.5
+    event.modify('createcraftedbeginning:steam', {
+        blockRangeBonus: 4
     })
-
-    // Set only Natural Air's block interaction range bonus to 4 blocks.
-    event.modify('createcraftedbeginning:natural_air', { blockRangeBonus: 4 })
 })
 ```

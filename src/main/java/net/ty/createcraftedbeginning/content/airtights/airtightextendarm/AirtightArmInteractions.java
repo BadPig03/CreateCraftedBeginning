@@ -98,7 +98,7 @@ final class AirtightArmInteractions {
             click.receipt = new Receipt(target, range, stage, result);
         }
         if (result.shouldWarn()) {
-            GasInteractionFeedback.sendInsufficientGasWarning(player, result.attemptedGas());
+            GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, result.attemptedGas());
         }
         return result.allowed();
     }

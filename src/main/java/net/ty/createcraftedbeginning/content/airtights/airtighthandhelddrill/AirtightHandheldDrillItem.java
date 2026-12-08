@@ -89,7 +89,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
             return;
         }
 
-        GasStack gasContent = CanisterContainerSuppliers.getFirstAvailableGasContent(player);
+        GasStack gasContent = CanisterContainerSuppliers.getFirstEquipmentFuel(player);
         if (gasContent.isEmpty()) {
             player.stopUsingItem();
             return;
@@ -129,7 +129,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
             return AirtightUpgradableMenu.open(player, hand, AirtightHandheldDrillMenu.MAX_SLOTS, this);
         }
 
-        if (!HandheldDrillAttackModeButton.INSTANCE.canApply(drill) || CanisterContainerSuppliers.getFirstAvailableGasContent(player).isEmpty()) {
+        if (!HandheldDrillAttackModeButton.INSTANCE.canApply(drill) || CanisterContainerSuppliers.getFirstEquipmentFuel(player).isEmpty()) {
             return InteractionResultHolder.fail(drill);
         }
 
@@ -139,17 +139,17 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
 
     @Override
     public boolean isBarVisible(ItemStack drill) {
-        return CanisterContainerClients.isBarVisible();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().isBarVisible();
     }
 
     @Override
     public int getBarWidth(ItemStack drill) {
-        return CanisterContainerClients.getBarWidth();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarWidth();
     }
 
     @Override
     public int getBarColor(ItemStack drill) {
-        return CanisterContainerClients.getBarColor();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarColor();
     }
 
     @Override
@@ -175,8 +175,9 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
     @Override
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack drill, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
-        GasStack gasContent = CanisterContainerClients.getDisplayedGasContent();
+        GasStack gasContent = CanisterContainerClients.getDisplayedEquipmentGasState().content();
         if (gasContent.isEmpty()) {
+            tooltip.add(CCBLang.translate("gui.gas_tools.requires_equipment_fuel").style(ChatFormatting.GRAY).component());
             return;
         }
 

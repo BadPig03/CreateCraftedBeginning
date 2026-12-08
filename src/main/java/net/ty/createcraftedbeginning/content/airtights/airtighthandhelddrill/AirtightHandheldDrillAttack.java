@@ -44,7 +44,7 @@ final class AirtightHandheldDrillAttack {
         }
 
         vulnerableEntities.sort(Comparator.comparingDouble(entity -> entity.distanceToSqr(player)));
-        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableFuel(player, context -> {
+        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightDrillHandler drillHandler = AirtightDrillHandlers.resolveForEquipment(context.gasType());
             return (double) perEntityHitConsumption * drillHandler.getConsumptionMultiplier() * vulnerableEntities.size();
         });

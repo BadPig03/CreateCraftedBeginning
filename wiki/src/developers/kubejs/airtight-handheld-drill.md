@@ -37,21 +37,11 @@ editLink: false
 
 ## 示例 {#recipe}
 
-假设已注册`tutorial:violet_air`（紫辉空气）。
+将耗气改为基础值的 60%，伤害加成不变。
 
 ```js
 CCBEvents.airtightDrillHandler(event => {
-    // 紫辉空气增加3点伤害，耗气为基础值的75%，命中后点燃目标4秒。
-    event.add('tutorial:violet_air', {
-        damageBonus: 3,
-        consumptionMultiplier: 0.75,
-        onHit: (target, player, level) => {
-            target.igniteForSeconds(4)
-        }
-    })
-
-    // 只将炽热空气的耗气倍率改为0.6，保留原有伤害和点燃效果。
-    event.modify('createcraftedbeginning:ultrawarm_air', {
+    event.modify('createcraftedbeginning:steam', {
         consumptionMultiplier: 0.6
     })
 })

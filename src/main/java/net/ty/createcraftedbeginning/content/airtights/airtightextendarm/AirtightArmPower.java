@@ -10,7 +10,6 @@ import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandlers;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
@@ -81,7 +80,7 @@ final class AirtightArmPower {
             return Optional.empty();
         }
 
-        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableFuelAtCost(player, CanisterContainerClients.getStoredGasType(player), context -> {
+        Optional<AffordableFuel> affordableFuel = CanisterContainerConsumers.findAffordableEquipmentFuelAtCost(player, context -> {
             AirtightArmHandler armHandler = AirtightArmHandlers.resolveForEquipment(context.gasType());
             return GasConsumptionMath.roundUp(CCBConfig.server().equipment.airtightExtendArm.gasPerPoweredAction.get(), armHandler.getGasConsumptionMultiplier());
         });
@@ -112,7 +111,7 @@ final class AirtightArmPower {
                 return PowerUseResult.outOfRange();
             }
 
-            return PowerUseResult.insufficient(CanisterContainerSuppliers.getFirstAvailableGasContent(player));
+            return PowerUseResult.insufficient(CanisterContainerSuppliers.getFirstEquipmentFuel(player));
         }
 
         if (!requiresCurrentPower.getAsBoolean()) {
@@ -120,7 +119,7 @@ final class AirtightArmPower {
         }
 
         if (fuel.isEmpty()) {
-            return PowerUseResult.insufficient(CanisterContainerSuppliers.getFirstAvailableGasContent(player));
+            return PowerUseResult.insufficient(CanisterContainerSuppliers.getFirstEquipmentFuel(player));
         }
 
         AffordableFuel selectedFuel = fuel.get();

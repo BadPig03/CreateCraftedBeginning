@@ -31,11 +31,11 @@ public class CCBGases {
     public static final GasHolder<Gas, Gas> SPORE_AIR = GAS_REGISTER.register("spore_air", builder().tint(0XE8F5C4).tag(CCBGasTags.SPORE.tag));
     public static final GasHolder<Gas, Gas> SCULK_AIR = GAS_REGISTER.register("sculk_air", builder().tint(0x111B21).tag(CCBGasTags.SCULK.tag));
 
-    public static final GasHolder<Gas, Gas> STEAM = GAS_REGISTER.register("steam", builder().tint(0xE7EEF2));
+    public static final GasHolder<Gas, Gas> STEAM = GAS_REGISTER.register("steam", builder().tint(0xE7EEF2).usableInEquipment(true));
 
-    public static final GasHolder<Gas, PotionGas> POTION_GAS = GAS_REGISTER.register("potion_gas", () -> new PotionGas(builder().tint(0xC080D0).usableInEquipment(false)));
+    public static final GasHolder<Gas, PotionGas> POTION_GAS = GAS_REGISTER.register("potion_gas", () -> new PotionGas(builder().tint(0xC080D0)));
 
-    public static final GasHolder<Gas, Gas> CREATIVE_AIR = GAS_REGISTER.register("creative_air", builder().tint(0x000000).tag(CCBGasTags.CREATIVE.tag));
+    public static final GasHolder<Gas, Gas> CREATIVE_AIR = GAS_REGISTER.register("creative_air", builder().tint(0x000000).usableInEquipment(true).tag(CCBGasTags.CREATIVE.tag));
 
     public static void provideLang(BiConsumer<String, String> consumer) {
         GAS_REGISTER.getEntries().stream().map(DeferredHolder::getId).forEach(id -> {

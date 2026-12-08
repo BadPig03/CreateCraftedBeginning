@@ -70,17 +70,17 @@ public class AirtightHelmetItem extends AirtightBaseArmorItem implements MenuPro
 
     @Override
     public boolean isBarVisible(ItemStack helmet) {
-        return CanisterContainerClients.isBarVisible();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().isBarVisible();
     }
 
     @Override
     public int getBarWidth(ItemStack helmet) {
-        return CanisterContainerClients.getBarWidth();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarWidth();
     }
 
     @Override
     public int getBarColor(ItemStack helmet) {
-        return CanisterContainerClients.getBarColor();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarColor();
     }
 
     @Override

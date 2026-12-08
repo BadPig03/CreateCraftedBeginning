@@ -16,6 +16,15 @@ public final class GasInteractionFeedback {
     private GasInteractionFeedback() {
     }
 
+    public static void sendInsufficientEquipmentFuelWarning(Player player, GasStack attemptedFuel) {
+        if (attemptedFuel.isEmpty()) {
+            sendWarningFeedback(player, "gui.gas_tools.requires_equipment_fuel");
+            return;
+        }
+
+        sendInsufficientGasWarning(player, attemptedFuel);
+    }
+
     public static void sendInsufficientGasWarning(Player player, GasStack attemptedGas) {
         if (attemptedGas.isEmpty()) {
             sendWarningFeedback(player, "gui.warnings.no_gas");

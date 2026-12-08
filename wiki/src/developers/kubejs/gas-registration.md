@@ -15,7 +15,7 @@ editLink: false
 **功能：**
 
 - 每种气体使用唯一的`命名空间:路径`作为ID。
-- 默认可为气密装备供气；使用`.usableInEquipment(false)`可禁用该行为。
+- `.usableInEquipment(true)`允许气密盔甲、手持钻和伸缩臂使用该气体，默认值为`false`。
 - <span id="gas-tags"></span><span id="gas-tag-example"></span>要让配方接受多种气体，见[气体标签](./gas-tags.md)。
 
 ## 名称与外观 {#gas-settings}

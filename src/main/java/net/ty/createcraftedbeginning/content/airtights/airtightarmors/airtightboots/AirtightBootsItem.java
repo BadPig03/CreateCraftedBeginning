@@ -72,17 +72,17 @@ public class AirtightBootsItem extends AirtightBaseArmorItem implements MenuProv
 
     @Override
     public boolean isBarVisible(ItemStack boots) {
-        return CanisterContainerClients.isBarVisible();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().isBarVisible();
     }
 
     @Override
     public int getBarWidth(ItemStack boots) {
-        return CanisterContainerClients.getBarWidth();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarWidth();
     }
 
     @Override
     public int getBarColor(ItemStack boots) {
-        return CanisterContainerClients.getBarColor();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarColor();
     }
 
     @Override

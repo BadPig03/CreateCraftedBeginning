@@ -16,7 +16,7 @@ editLink: false
 
 - `gas`使用已注册的具体气体ID。
 - 每种气体只允许用`add`注册一套[参数](#cannon-settings)，已有参数用`modify`调整。
-- 气密加农炮只消耗允许装备使用的气体。
+- 气密加农炮按气罐供给顺序使用任意气体。
 - <span id="balloon-effects"></span><span id="balloon-example"></span>普通档气球沿用`add`设置的尾迹和爆发效果。要根据环境压力改变这些效果，见[加农炮气球效果](./cannon-balloon-effects.md)。
 
 要按维度设置可用弹种和天气效果，见[天气弹](./weather-flares.md)。

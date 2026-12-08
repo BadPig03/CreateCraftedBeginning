@@ -91,7 +91,7 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
         Optional<AffordableFuel> boostFuel = findBoostFuel(player);
         if (boostFuel.isEmpty()) {
-            GasInteractionFeedback.sendInsufficientGasWarning(player, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
+            GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, CanisterContainerSuppliers.getFirstEquipmentFuel(player));
             return 0;
         }
 
@@ -149,7 +149,7 @@ public enum ElytraUpgrade implements AirtightUpgrade {
 
     private static Optional<AffordableFuel> findBoostFuel(Player player) {
         int baseGasCost = CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
-        return CanisterContainerConsumers.findAffordableFuel(player, context -> {
+        return CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             float boostMultiplier = armorHandler.getMultiplierForBoostingElytra();
             if (!GasConsumptionMath.isFinite(boostMultiplier) || boostMultiplier <= 0) {
@@ -230,6 +230,6 @@ public enum ElytraUpgrade implements AirtightUpgrade {
     }
 
     public boolean canFly(Player player, ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_CHESTPLATE) && isEnabled(item) && !CanisterContainerSuppliers.getFirstAvailableGasContent(player).isEmpty();
+        return item.is(CCBItems.AIRTIGHT_CHESTPLATE) && isEnabled(item) && !CanisterContainerSuppliers.getFirstEquipmentFuel(player).isEmpty();
     }
 }

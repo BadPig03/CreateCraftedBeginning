@@ -123,8 +123,8 @@ public class Gas {
     }
 
     /**
-     * Returns whether airtight tools, weapons and armor may use this gas as a supply.
-     * This registration-time property does not restrict storage, transport, machine recipes or release effects.
+     * Returns whether airtight armor, handheld drills and extend arms may use this gas as a supply.
+     * This registration-time property does not restrict cannon ammunition, storage, transport, machine recipes or release effects.
      */
     public boolean isUsableInEquipment() {
         return usableInEquipment;

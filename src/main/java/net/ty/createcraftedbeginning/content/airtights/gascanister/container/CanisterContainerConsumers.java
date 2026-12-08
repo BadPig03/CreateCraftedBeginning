@@ -64,6 +64,30 @@ public final class CanisterContainerConsumers {
     }
 
     public static Optional<AffordableFuel> findAffordableFuel(Player player, ToDoubleFunction<GasUsageContext> rawCostFunction) {
+        return findFirstAffordableFuel(player, gas -> true, context -> GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(context)));
+    }
+
+    public static Optional<AffordableFuel> findAffordableEquipmentFuel(Player player, ToDoubleFunction<GasUsageContext> rawCostFunction) {
+        return findAffordableEquipmentFuelAtCost(player, context -> GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(context)));
+    }
+
+    public static Optional<AffordableFuel> findAffordableEquipmentFuelAtCost(Player player, ToLongFunction<GasUsageContext> costFunction) {
+        return findFirstAffordableFuel(player, CanisterContainerSuppliers::isOrdinaryEquipmentFuel, costFunction);
+    }
+
+    public static Optional<AffordableFuel> findAffordableFuel(Player player, Gas selectedGas, ToDoubleFunction<GasUsageContext> rawCostFunction) {
+        return findAffordableFuelAtCost(player, selectedGas, context -> GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(context)));
+    }
+
+    public static Optional<AffordableFuel> findAffordableFuelAtCost(Player player, Gas selectedGas, ToLongFunction<GasUsageContext> costFunction) {
+        if (selectedGas.isEmpty()) {
+            return Optional.empty();
+        }
+
+        return findFirstAffordableFuel(player, gas -> gas == selectedGas, costFunction);
+    }
+
+    private static Optional<AffordableFuel> findFirstAffordableFuel(Player player, Predicate<Gas> acceptsGas, ToLongFunction<GasUsageContext> costFunction) {
         Set<Gas> checkedGases = Collections.newSetFromMap(new IdentityHashMap<>());
         for (GasCanisterContainer container : CanisterContainerSuppliers.getAllSuppliers(player)) {
             for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
@@ -72,50 +96,25 @@ public final class CanisterContainerConsumers {
                     continue;
                 }
 
-                long sourcePressurePa = container.getTankPressurePa(tankIndex);
                 Gas gasType = storedGas.getGasType();
-                if (!gasType.isUsableInEquipment() || !checkedGases.add(gasType)) {
-                    continue;
-                }
-
-                Optional<AffordableFuel> fuel = createAffordableFuel(player, storedGas, sourcePressurePa, rawCostFunction);
-                if (fuel.isPresent()) {
-                    return fuel;
-                }
-            }
-        }
-        return Optional.empty();
-    }
-
-    public static Optional<AffordableFuel> findAffordableFuel(Player player, Gas selectedGas, ToDoubleFunction<GasUsageContext> rawCostFunction) {
-        return findAffordableFuelAtCost(player, selectedGas, context -> GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(context)));
-    }
-
-    public static Optional<AffordableFuel> findAffordableFuelAtCost(Player player, Gas selectedGas, ToLongFunction<GasUsageContext> costFunction) {
-        if (selectedGas.isEmpty() || !selectedGas.isUsableInEquipment()) {
-            return Optional.empty();
-        }
-
-        for (GasCanisterContainer container : CanisterContainerSuppliers.getAllSuppliers(player)) {
-            for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
-                GasStack storedGas = container.getGasInTank(tankIndex);
-                if (storedGas.isEmpty() || !storedGas.is(selectedGas)) {
+                if (!acceptsGas.test(gasType) || !checkedGases.add(gasType)) {
                     continue;
                 }
 
                 long sourcePressurePa = container.getTankPressurePa(tankIndex);
                 GasUsageContext context = new GasUsageContext(storedGas.copyWithAmount(1), sourcePressurePa);
-                return createAffordableFuel(player, storedGas, sourcePressurePa, costFunction.applyAsLong(context));
+                Optional<AffordableFuel> fuel = createAffordableFuel(player, storedGas, sourcePressurePa, costFunction.applyAsLong(context));
+                if (fuel.isEmpty()) {
+                    continue;
+                }
+
+                return fuel;
             }
         }
         return Optional.empty();
     }
 
     private static boolean interactContainer(Player player, Gas gasType, long amount, Supplier<Boolean> executeSupplier, boolean simulate, @Nullable Predicate<ResourceTransaction> commit, @Nullable BatchPayment payment) {
-        if (!gasType.isUsableInEquipment()) {
-            return false;
-        }
-
         if (player.isCreative() || gasType.isEmpty()) {
             return commitWithoutDrain(commit);
         }
@@ -195,11 +194,6 @@ public final class CanisterContainerConsumers {
 
     private static boolean commitWithoutDrain(@Nullable Predicate<ResourceTransaction> commit) {
         return commit == null || commit.test(new ResourceTransaction());
-    }
-
-    private static Optional<AffordableFuel> createAffordableFuel(Player player, GasStack storedGas, long sourcePressurePa, ToDoubleFunction<GasUsageContext> rawCostFunction) {
-        GasUsageContext usageContext = new GasUsageContext(storedGas.copyWithAmount(1), sourcePressurePa);
-        return createAffordableFuel(player, storedGas, sourcePressurePa, GasConsumptionMath.roundUp(rawCostFunction.applyAsDouble(usageContext)));
     }
 
     private static Optional<AffordableFuel> createAffordableFuel(Player player, GasStack storedGas, long sourcePressurePa, long requiredAmount) {

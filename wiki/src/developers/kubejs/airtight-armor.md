@@ -34,25 +34,11 @@ editLink: false
 
 ## 示例 {#recipe}
 
-假设已注册`tutorial:violet_air`（紫辉空气）。
+将头盔耗气倍率改为 0.8，其他部位和鞘翅助推不变。
 
 ```js
 CCBEvents.airtightArmorsHandler(event => {
-    // 紫辉空气：头盔和靴子分别按基础耗气的80%和90%计算。
-    // 鞘翅助推倍率为1.2，头盔支持防护非有益效果。
-    event.add('tutorial:violet_air', {
-        consumption: {
-            helmet: 0.8,
-            chestplate: 1,
-            leggings: 1,
-            boots: 0.9
-        },
-        elytraBoostMultiplier: 1.2,
-        canCureEffect: effect => !effect.getEffect().value().isBeneficial()
-    })
-
-    // 仅将自然空气的头盔耗气倍率改为0.8。
-    event.modify('createcraftedbeginning:natural_air', {
+    event.modify('createcraftedbeginning:steam', {
         consumption: { helmet: 0.8 }
     })
 })

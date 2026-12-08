@@ -71,7 +71,7 @@ public interface AirtightUpgrade {
     default boolean isActive(Player player, ItemStack item) {
         return isEnabled(item) && meetsConditions(player, item) && switch (getPowerMode()) {
             case PASSIVE, ON_DEMAND -> true;
-            case SUPPLY_REQUIRED -> !CanisterContainerSuppliers.getFirstAvailableGasContent(player).isEmpty();
+            case SUPPLY_REQUIRED -> !CanisterContainerSuppliers.getFirstEquipmentFuel(player).isEmpty();
             case CONTINUOUS -> GlobalAirtightUpgradesConsumptionManager.isPowered(player, this);
         };
     }

@@ -25,10 +25,10 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 - `add` requires both numeric parameters. The [callbacks](#callbacks) are optional.
 - `modify` requires at least one numeric parameter. Omitted values and existing callbacks stay unchanged.
 
-| Parameter | Effect | Accepted values | If the gas has no registered drill settings |
-| --- | --- | --- | --- |
-| `damageBonus` | Adds to the base damage of 1 | An integer in $[0, 2147483646]$ | 0 |
-| `consumptionMultiplier` | Scales the base gas cost for mining and attacking | A non-negative number; decimals are allowed | 1 |
+| Parameter               | Effect                                            | Accepted values                             | If the gas has no registered drill settings |
+|-------------------------|---------------------------------------------------|---------------------------------------------|---------------------------------------------|
+| `damageBonus`           | Adds to the base damage of 1                      | An integer in $[0, 2147483646]$             | 0                                           |
+| `consumptionMultiplier` | Scales the base gas cost for mining and attacking | A non-negative number; decimals are allowed | 1                                           |
 
 ## Callbacks {#callbacks}
 
@@ -37,21 +37,11 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 
 ## Examples {#recipe}
 
-This example assumes that `tutorial:violet_air` (Violet Air) is already registered.
+Set steam consumption to 60% of the base cost without changing drill damage.
 
 ```js
 CCBEvents.airtightDrillHandler(event => {
-    // Violet Air: +3 damage, 75% gas cost, and 4 seconds of fire on hit.
-    event.add('tutorial:violet_air', {
-        damageBonus: 3,
-        consumptionMultiplier: 0.75,
-        onHit: (target, player, level) => {
-            target.igniteForSeconds(4)
-        }
-    })
-
-    // Set Ultrawarm Air's cost multiplier to 0.6; keep its damage bonus and ignition effect.
-    event.modify('createcraftedbeginning:ultrawarm_air', {
+    event.modify('createcraftedbeginning:steam', {
         consumptionMultiplier: 0.6
     })
 })

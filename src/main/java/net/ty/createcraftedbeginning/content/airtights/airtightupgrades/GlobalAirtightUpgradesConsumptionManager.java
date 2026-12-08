@@ -53,7 +53,7 @@ public final class GlobalAirtightUpgradesConsumptionManager {
             return Optional.empty();
         }
 
-        return CanisterContainerConsumers.findAffordableFuel(player, context -> {
+        return CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             if (!armorHandlerPredicate.test(armorHandler)) {
                 return -1;
@@ -239,7 +239,7 @@ public final class GlobalAirtightUpgradesConsumptionManager {
     }
 
     private static Optional<AffordableFuel> findAffordableFuel(Player player, List<RequestedUpgrade> requestedUpgrades) {
-        return CanisterContainerConsumers.findAffordableFuel(player, context -> {
+        return CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             double totalGasConsumption = 0;
             for (RequestedUpgrade requestedUpgrade : requestedUpgrades) {

@@ -650,6 +650,7 @@
   "createcraftedbeginning.gui.gas_repackager.output_limit": "上次理包输出超过 %s 包",
   "createcraftedbeginning.gui.gas_repackager.reduce_batch": "减少批次或提高环境压力后重新触发",
   "createcraftedbeginning.gui.gas_tools.content": "：",
+  "createcraftedbeginning.gui.gas_tools.requires_equipment_fuel": "需要装备气源（如蒸汽）",
   "createcraftedbeginning.gui.gas_tools.gas_consumption": "x%1$s%% 气体消耗",
   "createcraftedbeginning.gui.gas_virtual_item.alt_to_scroll": "按住 [Alt] 滚动时，每次调整%1$s",
   "createcraftedbeginning.gui.gas_virtual_item.available": "%1$s可用",

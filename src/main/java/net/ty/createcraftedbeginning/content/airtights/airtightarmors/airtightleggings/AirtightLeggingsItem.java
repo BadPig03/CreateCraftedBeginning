@@ -110,17 +110,17 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
 
     @Override
     public boolean isBarVisible(ItemStack leggings) {
-        return CanisterContainerClients.isBarVisible();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().isBarVisible();
     }
 
     @Override
     public int getBarWidth(ItemStack leggings) {
-        return CanisterContainerClients.getBarWidth();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarWidth();
     }
 
     @Override
     public int getBarColor(ItemStack leggings) {
-        return CanisterContainerClients.getBarColor();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarColor();
     }
 
     @Override

@@ -18,7 +18,7 @@ public class GasBuilder {
     private ResourceLocation texture;
     private int tint = 0xFFFFFF;
     private int alpha = 0xFF;
-    private boolean usableInEquipment = true;
+    private boolean usableInEquipment;
     @Nullable
     private Set<TagKey<Gas>> tags;
 

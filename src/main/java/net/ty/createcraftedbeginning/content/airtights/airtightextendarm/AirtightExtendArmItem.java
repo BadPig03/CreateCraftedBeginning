@@ -29,24 +29,25 @@ public class AirtightExtendArmItem extends Item {
 
     @Override
     public boolean isBarVisible(ItemStack arm) {
-        return CanisterContainerClients.isBarVisible();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().isBarVisible();
     }
 
     @Override
     public int getBarWidth(ItemStack arm) {
-        return CanisterContainerClients.getBarWidth();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarWidth();
     }
 
     @Override
     public int getBarColor(ItemStack arm) {
-        return CanisterContainerClients.getBarColor();
+        return CanisterContainerClients.getDisplayedEquipmentGasState().getBarColor();
     }
 
     @Override
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack arm, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
-        GasStack displayedGas = CanisterContainerClients.getDisplayedGasContent();
+        GasStack displayedGas = CanisterContainerClients.getDisplayedEquipmentGasState().content();
         if (displayedGas.isEmpty()) {
+            tooltip.add(CCBLang.translate("gui.gas_tools.requires_equipment_fuel").style(ChatFormatting.GRAY).component());
             return;
         }
 

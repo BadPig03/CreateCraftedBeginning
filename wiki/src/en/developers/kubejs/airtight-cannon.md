@@ -16,7 +16,7 @@ The Airtight Cannon uses gas from canisters to fire wind charges.
 
 - Use a specific registered gas ID for `gas`.
 - `add` registers one [parameter set](#cannon-settings) per gas; `modify` edits that set.
-- Only gases enabled for equipment can power the cannon.
+- The cannon accepts every gas in canister supply order.
 - <span id="balloon-effects"></span><span id="balloon-example"></span>Normal balloons use the trail and burst callbacks set by `add`. For effects that change with ambient pressure, see [Cannon Balloon Effects](./cannon-balloon-effects.md).
 
 To set allowed flare types and weather effects by dimension, see [Weather Flares](./weather-flares.md).
@@ -26,14 +26,14 @@ To set allowed flare types and weather effects by dimension, see [Weather Flares
 - All parameters and [callbacks](#callbacks) are optional in `add`.
 - `modify` accepts only `consumptionMultiplier`. All other settings and callbacks keep their current values.
 
-| Parameter | Effect | Accepted values | Default |
-| --- | --- | --- | --- |
-| `directHitDamage` | Wind charge direct-hit damage | A non-negative number; decimals are allowed | 1 point |
-| `consumptionMultiplier` | Multiplier on the base gas cost | A non-negative number; decimals are allowed | 1 |
-| `modelType` | Selects the wind charge model. | `CORE_ONLY`: core alone;<br/> `WITH_WIND`: adds horizontal wind rings;<br/> `WITH_WIND_ROTATED`: tilts the inner and outer rings 45° in opposite directions. | `CORE_ONLY` |
-| `animationType` | Selects the wind charge animation. | `ONLY_CORE`: only the core rotates;<br/> `WITH_WIND_Y` or `WITH_WIND_Z`: the rings also rotate around the Y or Z axis, respectively. | `ONLY_CORE` |
-| `rotationMultiplier` | Rotation speed; the sign determines the direction | Decimals are allowed | 1 |
-| `texture` | Selects the wind charge texture. | A resource ID with the `textures/` path and the `.png` extension. | `minecraft:textures/entity/projectiles/wind_charge.png` |
+| Parameter               | Effect                                            | Accepted values                                                                                                                                              | Default                                                 |
+|-------------------------|---------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------|
+| `directHitDamage`       | Wind charge direct-hit damage                     | A non-negative number; decimals are allowed                                                                                                                  | 1 point                                                 |
+| `consumptionMultiplier` | Multiplier on the base gas cost                   | A non-negative number; decimals are allowed                                                                                                                  | 1                                                       |
+| `modelType`             | Selects the wind charge model.                    | `CORE_ONLY`: core alone;<br/> `WITH_WIND`: adds horizontal wind rings;<br/> `WITH_WIND_ROTATED`: tilts the inner and outer rings 45° in opposite directions. | `CORE_ONLY`                                             |
+| `animationType`         | Selects the wind charge animation.                | `ONLY_CORE`: only the core rotates;<br/> `WITH_WIND_Y` or `WITH_WIND_Z`: the rings also rotate around the Y or Z axis, respectively.                         | `ONLY_CORE`                                             |
+| `rotationMultiplier`    | Rotation speed; the sign determines the direction | Decimals are allowed                                                                                                                                         | 1                                                       |
+| `texture`               | Selects the wind charge texture.                  | A resource ID with the `textures/` path and the `.png` extension.                                                                                            | `minecraft:textures/entity/projectiles/wind_charge.png` |
 
 ## Callbacks {#callbacks}
 

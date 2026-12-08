@@ -33,20 +33,12 @@ editLink: false
 
 ## 示例 {#recipe}
 
-假设已注册`tutorial:violet_air`（紫辉空气）。
+将方块交互距离加成改为 4 格，实体交互距离不变。
 
 ```js
 CCBEvents.airtightArmHandler(event => {
-    // 紫辉空气：耗气按基础值的80%计算，攻击击退属性+0.5。
-    // 方块交互范围+2格，实体交互范围+1格。
-    event.add('tutorial:violet_air', {
-        consumptionMultiplier: 0.8,
-        blockRangeBonus: 2,
-        entityRangeBonus: 1,
-        knockbackBonus: 0.5
+    event.modify('createcraftedbeginning:steam', {
+        blockRangeBonus: 4
     })
-
-    // 仅将自然空气的方块交互范围加成改为4格。
-    event.modify('createcraftedbeginning:natural_air', { blockRangeBonus: 4 })
 })
 ```

@@ -756,6 +756,7 @@
   "createcraftedbeginning.gui.gas_repackager.output_limit": "Last repack exceeded %s packages",
   "createcraftedbeginning.gui.gas_repackager.reduce_batch": "Reduce the batch or raise ambient pressure, then retry",
   "createcraftedbeginning.gui.gas_tools.content": "：",
+  "createcraftedbeginning.gui.gas_tools.requires_equipment_fuel": "Equipment fuel required (e.g. Steam)",
   "createcraftedbeginning.gui.gas_tools.gas_consumption": "x%1$s%% Gas Consumption",
   "createcraftedbeginning.gui.gas_virtual_item.alt_to_scroll": "Hold [Alt] while scrolling to adjust by %1$s per step",
   "createcraftedbeginning.gui.gas_virtual_item.available": "%1$s available",

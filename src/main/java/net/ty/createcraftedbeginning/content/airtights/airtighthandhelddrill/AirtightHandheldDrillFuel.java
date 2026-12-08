@@ -70,7 +70,7 @@ final class AirtightHandheldDrillFuel {
 
     static Optional<AffordableFuel> findAffordableDrillFuel(Player player, ItemStack drill, AirtightHandheldDrillMiningContext context) {
         double[] baseGasConsumption = {Double.NaN};
-        return CanisterContainerConsumers.findAffordableFuel(player, usageContext -> {
+        return CanisterContainerConsumers.findAffordableEquipmentFuel(player, usageContext -> {
             if (Double.isNaN(baseGasConsumption[0])) {
                 baseGasConsumption[0] = calculateBaseGasConsumption(drill, context);
             }
@@ -96,7 +96,7 @@ final class AirtightHandheldDrillFuel {
         }
 
         double fullCost = cumulativeCosts[targetCount];
-        if (CanisterContainerConsumers.findAffordableFuel(player, usageContext -> calculateRawGasConsumption(fullCost, usageContext.gasType())).isPresent()) {
+        if (CanisterContainerConsumers.findAffordableEquipmentFuel(player, usageContext -> calculateRawGasConsumption(fullCost, usageContext.gasType())).isPresent()) {
             return context;
         }
 
@@ -106,7 +106,7 @@ final class AirtightHandheldDrillFuel {
         while (lowerLimit <= upperLimit) {
             int candidateCount = lowerLimit + (upperLimit - lowerLimit) / 2;
             double candidateCost = cumulativeCosts[candidateCount];
-            if (CanisterContainerConsumers.findAffordableFuel(player, usageContext -> calculateRawGasConsumption(candidateCost, usageContext.gasType())).isEmpty()) {
+            if (CanisterContainerConsumers.findAffordableEquipmentFuel(player, usageContext -> calculateRawGasConsumption(candidateCost, usageContext.gasType())).isEmpty()) {
                 upperLimit = candidateCount - 1;
                 continue;
             }
@@ -132,7 +132,7 @@ final class AirtightHandheldDrillFuel {
     }
 
     static void displayInsufficientGasWarning(Player player) {
-        GasInteractionFeedback.sendInsufficientGasWarning(player, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
+        GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, CanisterContainerSuppliers.getFirstEquipmentFuel(player));
     }
 
     private static double calculateBaseGasConsumption(ItemStack drill, AirtightHandheldDrillMiningContext context) {

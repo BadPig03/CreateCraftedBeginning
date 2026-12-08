@@ -180,6 +180,6 @@ final class AirtightExtendArmEvents {
             return;
         }
 
-        GasInteractionFeedback.sendInsufficientGasWarning(player, result.attemptedGas());
+        GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, result.attemptedGas());
     }
 }

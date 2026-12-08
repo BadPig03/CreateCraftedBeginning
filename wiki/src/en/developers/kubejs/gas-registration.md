@@ -15,7 +15,7 @@ Register custom gases.
 **Features:**
 
 - Each gas has a unique `namespace:path` ID.
-- Airtight equipment can use the gas by default. Set `.usableInEquipment(false)` to disable this.
+- Set `.usableInEquipment(true)` to let a gas power Airtight Armor, the Handheld Drill and the Extend Arm. The default is `false`.
 - <span id="gas-tags"></span><span id="gas-tag-example"></span>To let a recipe accept several gases, see [Gas Tags](./gas-tags.md).
 
 ## Name and Appearance {#gas-settings}

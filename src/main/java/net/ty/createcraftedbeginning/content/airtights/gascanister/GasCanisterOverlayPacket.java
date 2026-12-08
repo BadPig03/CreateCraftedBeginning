@@ -12,20 +12,35 @@ import net.ty.createcraftedbeginning.registry.CCBPackets;
 import org.jetbrains.annotations.Contract;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record GasCanisterOverlayPacket(GasStack content, long maxAmount, long pressurePa, int packType, boolean creative) implements ClientboundPacketPayload {
-    public static final StreamCodec<RegistryFriendlyByteBuf, GasCanisterOverlayPacket> STREAM_CODEC = StreamCodec.composite(GasStack.OPTIONAL_STREAM_CODEC, GasCanisterOverlayPacket::content, ByteBufCodecs.VAR_LONG, GasCanisterOverlayPacket::maxAmount, ByteBufCodecs.VAR_LONG, GasCanisterOverlayPacket::pressurePa, ByteBufCodecs.VAR_INT, GasCanisterOverlayPacket::packType, ByteBufCodecs.BOOL, GasCanisterOverlayPacket::creative, GasCanisterOverlayPacket::new);
+public record GasCanisterOverlayPacket(Source primary, Optional<Source> additionalEquipment) implements ClientboundPacketPayload {
+    public static final StreamCodec<RegistryFriendlyByteBuf, GasCanisterOverlayPacket> STREAM_CODEC = StreamCodec.composite(Source.STREAM_CODEC, GasCanisterOverlayPacket::primary, ByteBufCodecs.optional(Source.STREAM_CODEC), GasCanisterOverlayPacket::additionalEquipment, GasCanisterOverlayPacket::new);
 
     @Override
     public void handle(LocalPlayer player) {
-        CanisterContainerClients.updateDisplayedGasState(content, maxAmount, pressurePa, packType, creative);
+        CanisterContainerClients.updateDisplayedGasState(this);
     }
 
     @Contract(pure = true)
     @Override
     public PacketTypeProvider getTypeProvider() {
         return CCBPackets.GAS_CANISTER_OVERLAY;
+    }
+
+    public record Source(GasStack content, long maxAmount, long pressurePa, int packType, boolean creative) {
+        static final Source EMPTY = new Source(GasStack.EMPTY, -1, 0, -1, false);
+        private static final StreamCodec<RegistryFriendlyByteBuf, Source> STREAM_CODEC = StreamCodec.composite(GasStack.OPTIONAL_STREAM_CODEC, Source::content, ByteBufCodecs.VAR_LONG, Source::maxAmount, ByteBufCodecs.VAR_LONG, Source::pressurePa, ByteBufCodecs.VAR_INT, Source::packType, ByteBufCodecs.BOOL, Source::creative, Source::new);
+
+        public Source {
+            content = content.copy();
+        }
+
+        @Override
+        public GasStack content() {
+            return content.copy();
+        }
     }
 }

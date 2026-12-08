@@ -123,7 +123,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
         }
 
         float costMultiplier = getGasConsumptionMultiplier(player);
-        Optional<AffordableFuel> fuel = CanisterContainerConsumers.findAffordableFuel(player, context -> {
+        Optional<AffordableFuel> fuel = CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             float headMultiplier = handler.getConsumptionMultiplier(EquipmentSlot.HEAD);
             if (!handler.canCureEffect(incomingEffect) || infinite && costMultiplier != 0 && headMultiplier != 0) {
