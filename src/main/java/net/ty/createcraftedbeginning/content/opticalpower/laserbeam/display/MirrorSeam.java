@@ -24,6 +24,8 @@ final class MirrorSeam {
         material = switch (layer) {
             case OUTER -> Material.OUTER;
             case MIDDLE -> Material.MIDDLE;
+            case INNER -> Material.INNER;
+            case GOLD -> Material.GOLD;
             case CORE -> Material.CORE;
         };
         this.faces = faces;

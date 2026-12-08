@@ -30,7 +30,7 @@ record StraightLaserSpan(Direction facing, int start, int end, BeamBoundary boun
         BlockPos source = beam.emitter();
         Direction facing = beam.facing();
         Axis axis = facing.getAxis();
-        byte range = BeamTip.range(beam);
+        BeamTip beamTip = BeamTip.of(beam);
         Vec3 face = beam.start();
         StraightLaserHit hit = beam.hit();
         Plane plane = Plane.of(hit, Vec3.ZERO, beam.direction());
@@ -48,8 +48,8 @@ record StraightLaserSpan(Direction facing, int start, int end, BeamBoundary boun
 
             boolean last = end == length;
             double endDistance = end / (double) PIXELS_PER_BLOCK;
-            byte tip = BeamTip.at(range, endDistance, last && hit.impact() != null);
-            BeamBoundary boundary = BeamBoundary.piece(tip, plane, last, face.relative(facing, start / (double) PIXELS_PER_BLOCK), WIDTH, face.relative(facing, endDistance), WIDTH);
+            byte tip = BeamTip.at(beamTip.rangeTip(), endDistance, last && hit.impact() != null);
+            BeamBoundary boundary = BeamBoundary.piece(beamTip.path(), tip, plane, last, face.relative(facing, start / (double) PIXELS_PER_BLOCK), WIDTH, face.relative(facing, endDistance), WIDTH);
             spans.put(ChunkPos.asLong(first), new StraightLaserSpan(facing, start, end, boundary));
             start = end;
         }

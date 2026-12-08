@@ -12,7 +12,9 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 enum BeamShell {
     OUTER(3),
-    MIDDLE(1.5),
+    MIDDLE(1.8),
+    INNER(1),
+    GOLD(0.4),
     CORE(0);
 
     static final List<BeamShell> LAYERS = List.of(values());

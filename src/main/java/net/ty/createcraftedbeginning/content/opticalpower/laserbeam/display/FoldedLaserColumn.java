@@ -65,7 +65,7 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
         BeamWidthProfile profile = new BeamWidthProfile(first.widthAt(0), 0);
         Plane entry = null;
         PortFootprint light = null;
-        byte range = BeamTip.range(beam);
+        BeamTip beamTip = BeamTip.of(beam);
         double travel = 0;
         double low = 0;
         boolean reflected = false;
@@ -80,7 +80,7 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
                 if (fold == null) {
                     Vec3 onward = nextHit.center().subtract(center).normalize();
                     if (onward.lengthSqr() == 0) {
-                        addLeg(legs, start, dir, u, profile, reflected, travel, range, low, distance, entry, null, null, false, false);
+                        addLeg(legs, start, dir, u, profile, reflected, travel, beamTip, low, distance, entry, null, null, false, false);
                         break;
                     }
 
@@ -91,7 +91,7 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
                 double slope = reflectedProfile.slope();
                 Plane mirror = new Plane(contact, fold.normal());
                 double extra = Math.min(fold.range(), fold.crossingReach(reflectedAcross, slope));
-                addLeg(legs, start, dir, u, profile, reflected, travel, range, low, distance + extra, entry, mirror, null, false, end.reason() == Stop.BLOCK);
+                addLeg(legs, start, dir, u, profile, reflected, travel, beamTip, low, distance + extra, entry, mirror, null, false, end.reason() == Stop.BLOCK);
                 reflected = !reflected;
                 low = -Math.min(distance, fold.crossingReach(reflectedAcross, -slope));
                 travel += distance;
@@ -139,7 +139,7 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
                     terminal = obstacle;
                 }
             }
-            addLeg(legs, start, dir, u, profile, reflected, travel, range, low, length, entry, terminal, obstacle, impact != null, false);
+            addLeg(legs, start, dir, u, profile, reflected, travel, beamTip, low, length, entry, terminal, obstacle, impact != null, false);
             if (transmission == null) {
                 break;
             }
@@ -170,8 +170,8 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
         return List.of(center.subtract(x).subtract(y), center.add(x).subtract(y), center.add(x).add(y), center.subtract(x).add(y));
     }
 
-    private static void addLeg(List<Leg> legs, Vec3 start, Vec3 dir, Vec3 u, BeamWidthProfile profile, boolean reflected, double travel, byte range, double low, double high, @Nullable Plane mirror, @Nullable Plane stop, @Nullable Plane obstacle, boolean cap, boolean joinEnd) {
-        BeamSkin skin = new BeamSkin(start, dir, u, profile, travel, new BeamBoundary(BeamTip.at(range, travel + high, false), obstacle), reflected);
+    private static void addLeg(List<Leg> legs, Vec3 start, Vec3 dir, Vec3 u, BeamWidthProfile profile, boolean reflected, double travel, BeamTip beamTip, double low, double high, @Nullable Plane mirror, @Nullable Plane stop, @Nullable Plane obstacle, boolean cap, boolean joinEnd) {
+        BeamSkin skin = new BeamSkin(start, dir, u, profile, travel, new BeamBoundary(BeamTip.at(beamTip.rangeTip(), travel + high, false), obstacle, true, beamTip.path()), reflected);
         Vec3 v = dir.cross(u).normalize();
         BeamWidthProfile shifted = new BeamWidthProfile(profile.signedWidth() + low * profile.slope(), profile.slope());
         List<Cell> cells = new ArrayList<>();

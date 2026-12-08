@@ -1,0 +1,45 @@
+{
+  "vertex": "minecraft:blit_screen",
+  "fragment": "createcraftedbeginning:beam_depth_resolve",
+  "samplers": [
+    {
+      "name": "Surfaces"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "TileOrigin",
+      "type": "int",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "TileSize",
+      "type": "int",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Columns",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "SurfaceCount",
+      "type": "int",
+      "count": 1,
+      "values": [
+        0
+      ]
+    }
+  ]
+}

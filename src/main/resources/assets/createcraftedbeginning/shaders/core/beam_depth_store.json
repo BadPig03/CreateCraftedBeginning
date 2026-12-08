@@ -1,0 +1,29 @@
+{
+  "vertex": "minecraft:blit_screen",
+  "fragment": "createcraftedbeginning:beam_depth_store",
+  "samplers": [
+    {
+      "name": "Shells"
+    },
+    {
+      "name": "Core"
+    },
+    {
+      "name": "Highlight"
+    },
+    {
+      "name": "NearDepth"
+    }
+  ],
+  "uniforms": [
+    {
+      "name": "SourceOffset",
+      "type": "int",
+      "count": 2,
+      "values": [
+        0,
+        0
+      ]
+    }
+  ]
+}

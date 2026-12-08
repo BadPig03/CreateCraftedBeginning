@@ -19,7 +19,7 @@ import java.util.function.UnaryOperator;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-record BeamBoundary(byte tip, @Nullable Plane plane, boolean end) {
+record BeamBoundary(byte tip, @Nullable Plane plane, boolean end, Path path) {
     static final StreamCodec<FriendlyByteBuf, BeamBoundary> CODEC = StreamCodec.ofMember(BeamBoundary::write, BeamBoundary::read);
     private static final int CONTINUES = 128;
     private static final int SURFACE = 64;
@@ -27,34 +27,40 @@ record BeamBoundary(byte tip, @Nullable Plane plane, boolean end) {
     private static final int PLANE_CULL_WIDTH_MULTIPLIER = 3;
 
     BeamBoundary(byte tip) {
-        this(tip, null, true);
+        this(tip, null, true, (byte) Math.max(0, tip));
     }
 
     BeamBoundary(byte tip, @Nullable Plane plane) {
-        this(tip, plane, true);
+        this(tip, plane, true, (byte) Math.max(0, tip));
+    }
+
+    BeamBoundary(byte tip, @Nullable Plane plane, boolean end, byte range) {
+        this(tip, plane, end, new Path(range, false));
     }
 
     static BeamBoundary read(FriendlyByteBuf buf) {
         int flags = buf.readUnsignedByte();
+        Path path = Path.read(buf);
         int code = flags & SURFACE - 1;
         Plane plane = (flags & SURFACE) == 0 ? null : new Plane(buf.readVec3(), new Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat()));
         if (code == IMPACT) {
-            return new BeamBoundary(BeamTip.IMPACT, plane, (flags & CONTINUES) == 0);
+            return new BeamBoundary(BeamTip.IMPACT, plane, (flags & CONTINUES) == 0, path);
         }
 
-        return new BeamBoundary((byte) code, plane, (flags & CONTINUES) == 0);
+        return new BeamBoundary((byte) code, plane, (flags & CONTINUES) == 0, path);
     }
 
-    static BeamBoundary piece(byte tip, @Nullable Plane plane, boolean end, Vec3 from, double firstWidth, Vec3 to, double lastWidth) {
+    static BeamBoundary piece(Path path, byte tip, @Nullable Plane plane, boolean end, Vec3 from, double firstWidth, Vec3 to, double lastWidth) {
         if (plane != null && plane.inside(from) > PLANE_CULL_WIDTH_MULTIPLIER * firstWidth && plane.inside(to) > PLANE_CULL_WIDTH_MULTIPLIER * lastWidth) {
             plane = null;
         }
-        return new BeamBoundary(tip, plane, end);
+        return new BeamBoundary(tip, plane, end, path);
     }
 
     void write(FriendlyByteBuf buf) {
         int code = tip == BeamTip.IMPACT ? IMPACT : tip;
         buf.writeByte(code | (plane == null ? 0 : SURFACE) | (end ? 0 : CONTINUES));
+        path.write(buf);
         if (plane == null) {
             return;
         }
@@ -64,6 +70,19 @@ record BeamBoundary(byte tip, @Nullable Plane plane, boolean end) {
         buf.writeFloat((float) normal.x);
         buf.writeFloat((float) normal.y);
         buf.writeFloat((float) normal.z);
+    }
+
+    record Path(byte range, boolean hitsBlock) {
+        private static final int BLOCK_HIT = 128;
+
+        static Path read(FriendlyByteBuf buf) {
+            int flags = buf.readUnsignedByte();
+            return new Path((byte) (flags & (BLOCK_HIT - 1)), (flags & BLOCK_HIT) != 0);
+        }
+
+        void write(FriendlyByteBuf buf) {
+            buf.writeByte(range | (hitsBlock ? BLOCK_HIT : 0));
+        }
     }
 
     record Plane(Vec3 point, Vec3 normal) {

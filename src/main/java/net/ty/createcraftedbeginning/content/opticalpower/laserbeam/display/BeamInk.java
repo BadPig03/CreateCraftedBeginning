@@ -24,11 +24,15 @@ import java.io.IOException;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 final class BeamInk extends RenderType {
+    private static final int BLOCK_HIT_MATERIAL = 8;
+    private static final int PATH_STEPS = 1022;
     static final double CAP_LIFT = 0.002;
 
     private static ShaderInstance bodyShader;
     private static ShaderInstance coverageShader;
     private static ShaderInstance compositeShader;
+    private static ShaderInstance depthStoreShader;
+    private static ShaderInstance depthResolveShader;
     private static ShaderInstance cloudShader;
     private static ShaderInstance moteShader;
     private static ShaderInstance wallShader;
@@ -49,12 +53,17 @@ final class BeamInk extends RenderType {
         return cloudDepth(wallShader, cloudDepth);
     }
 
-    static ShaderInstance compositeShader(RenderTarget[] layers) {
-        ShaderInstance shader = compositeShader;
-        shader.setSampler("Outer", layers[0]);
-        shader.setSampler("Middle", layers[1]);
-        shader.setSampler("Core", layers[2]);
-        shader.setSampler("Highlight", layers[3]);
+    static ShaderInstance compositeShader(RenderTarget[] layers, boolean store) {
+        ShaderInstance shader = store ? depthStoreShader : compositeShader;
+        shader.setSampler("Shells", layers[0]);
+        shader.setSampler("Core", layers[1]);
+        shader.setSampler("Highlight", layers[2]);
+        return shader;
+    }
+
+    static ShaderInstance depthResolveShader(RenderTarget atlas) {
+        ShaderInstance shader = depthResolveShader;
+        shader.setSampler("Surfaces", atlas);
         return shader;
     }
 
@@ -65,7 +74,7 @@ final class BeamInk extends RenderType {
         return shader;
     }
 
-    static int sample(BeamSkin skin, Vec3 p, double first) {
+    static int sample(BeamSkin skin, Vec3 p) {
         Vec3 delta = p.subtract(skin.start());
         Vec3 direction = skin.direction();
         double along = delta.dot(direction);
@@ -73,12 +82,8 @@ final class BeamInk extends RenderType {
         Vec3 across = skin.across();
         int u = channel(delta.dot(across) / width);
         int v = channel(delta.dot(direction.cross(across)) / width);
-        int station = positiveHalf(Math.max(0, along - first), 5);
-        byte tip = skin.tip();
-        if (tip > 0) {
-            double remaining = tip - skin.travel() - along;
-            station = remaining <= 1 ? 768 + (int) Math.round(Math.max(0, remaining) * 128) : 896 + positiveHalf(remaining, 6) - 240;
-        }
+        int range = skin.boundary().path().range();
+        int station = range == 0 ? 0 : (int) Math.round(PATH_STEPS * Math.clamp((skin.travel() + along) / range, 0, 1));
 
         return u | v << 5 | station << 10 | positiveHalf(width, 3) << 20;
     }
@@ -87,8 +92,9 @@ final class BeamInk extends RenderType {
         return sample | 1047552;
     }
 
-    static void write(VertexConsumer vertex, int packed, short brightness, BeamShell shell) {
-        vertex.setColor(packed & 255, packed >>> 8 & 255, packed >>> 16 & 255, packed >>> 24).setUv2(brightness, shell.ordinal());
+    static void write(VertexConsumer vertex, int packed, short brightness, BeamShell shell, boolean hitsBlock) {
+        int material = shell.ordinal() | (hitsBlock ? BLOCK_HIT_MATERIAL : 0);
+        vertex.setColor(packed & 255, packed >>> 8 & 255, packed >>> 16 & 255, packed >>> 24).setUv2(brightness, material);
     }
 
     private static ShaderInstance cloudDepth(ShaderInstance shader, int cloudDepth) {
@@ -105,6 +111,8 @@ final class BeamInk extends RenderType {
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_body"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> bodyShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_coverage"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> coverageShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_composite"), DefaultVertexFormat.BLIT_SCREEN), loaded -> compositeShader = loaded);
+        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_depth_store"), DefaultVertexFormat.BLIT_SCREEN), loaded -> depthStoreShader = loaded);
+        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_depth_resolve"), DefaultVertexFormat.BLIT_SCREEN), loaded -> depthResolveShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_mote"), DefaultVertexFormat.POSITION_TEX_COLOR), loaded -> moteShader = loaded);
     }
 

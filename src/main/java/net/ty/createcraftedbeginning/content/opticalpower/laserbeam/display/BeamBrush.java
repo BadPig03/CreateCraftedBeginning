@@ -32,17 +32,19 @@ final class BeamBrush extends DrawUnit {
     private final int[][] clippedSamples;
     private final int[] cap;
     private final Vec3[] capCorners;
+    private final boolean hitsBlock;
     private final boolean startFace;
     private final boolean endFace;
     private final AABB bounds;
     private final FlowTrack flow;
 
-    private BeamBrush(Vec3[][] shells, int[] samples, int[][] clippedSamples, int[] cap, Vec3[] capCorners, boolean startFace, boolean endFace, AABB bounds, FlowTrack flow) {
+    private BeamBrush(Vec3[][] shells, int[] samples, int[][] clippedSamples, int[] cap, Vec3[] capCorners, boolean hitsBlock, boolean startFace, boolean endFace, AABB bounds, FlowTrack flow) {
         this.shells = shells;
         this.samples = samples;
         this.clippedSamples = clippedSamples;
         this.cap = cap;
         this.capCorners = capCorners;
+        this.hitsBlock = hitsBlock;
         this.startFace = startFace;
         this.endFace = endFace;
         this.bounds = bounds;
@@ -144,10 +146,10 @@ final class BeamBrush extends DrawUnit {
                 }
             }
             shells[shell.ordinal()] = quads.toArray(Vec3[]::new);
-            clippedSamples[shell.ordinal()] = quads.stream().mapToInt(point -> BeamInk.sample(skin, point, 0)).toArray();
+            clippedSamples[shell.ordinal()] = quads.stream().mapToInt(point -> BeamInk.sample(skin, point)).toArray();
         }
         for (int i = 0; i < corners.length; i++) {
-            samples[i] = BeamInk.sample(skin, corners[i], 0);
+            samples[i] = BeamInk.sample(skin, corners[i]);
         }
         Vec3 direction = skin.direction();
         List<Cut> cuts = new ArrayList<>(2);
@@ -168,7 +170,7 @@ final class BeamBrush extends DrawUnit {
             capCorners[i] = corners[i + 4].subtract(direction.x * BeamInk.CAP_LIFT, direction.y * BeamInk.CAP_LIFT, direction.z * BeamInk.CAP_LIFT);
             cap[i] = BeamInk.endFace(samples[i + 4]);
         }
-        return new BeamBrush(shells, samples, clippedSamples, cap, capCorners, startFace, endFace, bounds, new FlowTrack(rails));
+        return new BeamBrush(shells, samples, clippedSamples, cap, capCorners, boundary.path().hitsBlock(), startFace, endFace, bounds, new FlowTrack(rails));
     }
 
     @Override
@@ -208,6 +210,6 @@ final class BeamBrush extends DrawUnit {
     }
 
     private void write(VertexConsumer vertices, Pose pose, Vec3 eye, Vec3 p, int ink, BeamShell shell) {
-        BeamInk.write(vertices.addVertex(pose, (float) (p.x - eye.x), (float) (p.y - eye.y), (float) (p.z - eye.z)), ink, brightness, shell);
+        BeamInk.write(vertices.addVertex(pose, (float) (p.x - eye.x), (float) (p.y - eye.y), (float) (p.z - eye.z)), ink, brightness, shell, hitsBlock);
     }
 }

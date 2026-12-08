@@ -39,8 +39,8 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
                 turn = face.relative(beam.facing(), port.distance());
             }
         }
-        byte rangeTip = BeamTip.range(beam);
-        distribute(pieces, face, turn, transverse, 0, rangeTip, firstHit, false);
+        BeamTip beamTip = BeamTip.of(beam);
+        distribute(pieces, face, turn, transverse, 0, beamTip, firstHit, false);
         double travel = face.distanceTo(turn);
         boolean reflected = false;
         Reflection leg = firstHit.reflection();
@@ -48,7 +48,7 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
             reflected = !reflected;
             StraightLaserHit hit = leg.end();
             Vec3 stop = hit.center();
-            distribute(pieces, turn, stop, leg.transverse(), travel, rangeTip, hit, reflected);
+            distribute(pieces, turn, stop, leg.transverse(), travel, beamTip, hit, reflected);
             travel += turn.distanceTo(stop);
             turn = stop;
             leg = hit.reflection();
@@ -59,7 +59,7 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
         return columns;
     }
 
-    private static void distribute(Map<Long, List<Span>> pieces, Vec3 start, Vec3 end, Vec3 transverse, double travel, byte rangeTip, StraightLaserHit hit, boolean reflected) {
+    private static void distribute(Map<Long, List<Span>> pieces, Vec3 start, Vec3 end, Vec3 transverse, double travel, BeamTip beamTip, StraightLaserHit hit, boolean reflected) {
         if (start.equals(end)) {
             return;
         }
@@ -80,8 +80,8 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
             Vec3 to = atEnd ? end : start.lerp(end, t);
             if (!from.equals(to)) {
                 double toTravel = travel + start.distanceTo(to);
-                byte tip = BeamTip.at(rangeTip, toTravel, impact && atEnd);
-                BeamBoundary boundary = BeamBoundary.piece(tip, plane, atEnd, from, 0.0625, to, 0.0625);
+                byte tip = BeamTip.at(beamTip.rangeTip(), toTravel, impact && atEnd);
+                BeamBoundary boundary = BeamBoundary.piece(beamTip.path(), tip, plane, atEnd, from, 0.0625, to, 0.0625);
                 pieces.computeIfAbsent(ChunkPos.asLong(x, z), ignored -> new ArrayList<>(2)).add(new Span(from, to, transverse, fromTravel, boundary, reflected));
                 fromTravel = toTravel;
             }

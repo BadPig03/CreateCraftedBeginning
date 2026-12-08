@@ -117,7 +117,7 @@ final class FoldedLaserBatch implements AutoCloseable {
         for (int i = 0, first = 0; i < meshes.length; i++) {
             FoldedLaserMesh mesh = meshes[i];
             int end = first + Mode.QUADS.indexCount(mesh.vertexCount());
-            coverage.slice(owners[i], mesh.bounds(), this, first, end);
+            mesh.collect(coverage, owners[i], this, first);
             first = end;
         }
     }

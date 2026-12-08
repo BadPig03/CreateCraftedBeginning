@@ -36,7 +36,7 @@ void main() {
         float alignment = dot(ray, normalize(mat3(ModelViewMat) * Normal));
         contactVisibility = 1.0 - smoothstep(cos(radians(80.0)), cos(radians(40.0)), alignment);
     }
-    if (UV0.x == -4.0) {
+    if (UV0.x == -6.0) {
         view.xy += local.xy * UV0.y * length(ModelViewMat[0].xyz);
     }
     viewPoint = view.xyz;

@@ -21,7 +21,7 @@ record BeamSkin(Vec3 start, Vec3 direction, Vec3 across, BeamWidthProfile profil
 
     BeamSkin transform(Vec3 origin, UnaryOperator<Vec3> rotate) {
         Plane plane = boundary.plane();
-        BeamBoundary transformedBoundary = plane == null ? boundary : new BeamBoundary(tip(), plane.transform(origin, rotate), boundary.end());
+        BeamBoundary transformedBoundary = plane == null ? boundary : new BeamBoundary(tip(), plane.transform(origin, rotate), boundary.end(), boundary.path());
         return new BeamSkin(rotate.apply(start).add(origin), rotate.apply(direction), rotate.apply(across), profile, travel, transformedBoundary, reflected);
     }
 
@@ -30,7 +30,20 @@ record BeamSkin(Vec3 start, Vec3 direction, Vec3 across, BeamWidthProfile profil
         FLOW,
         OUTER,
         MIDDLE,
-        CORE
+        CORE,
+        INNER,
+        GOLD;
+
+        BeamShell shell() {
+            return switch (this) {
+                case OUTER -> BeamShell.OUTER;
+                case MIDDLE -> BeamShell.MIDDLE;
+                case INNER -> BeamShell.INNER;
+                case GOLD -> BeamShell.GOLD;
+                case CORE -> BeamShell.CORE;
+                default -> throw new IllegalStateException("Expected a single beam shell, got " + this + '.');
+            };
+        }
     }
 
     record Run(int count, BeamSkin skin, int capIndex, Material material) {

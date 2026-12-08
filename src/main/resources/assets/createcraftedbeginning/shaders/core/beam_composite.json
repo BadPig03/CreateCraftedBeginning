@@ -3,10 +3,7 @@
   "fragment": "createcraftedbeginning:beam_composite",
   "samplers": [
     {
-      "name": "Outer"
-    },
-    {
-      "name": "Middle"
+      "name": "Shells"
     },
     {
       "name": "Core"

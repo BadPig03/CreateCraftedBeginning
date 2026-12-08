@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
@@ -18,41 +19,43 @@ import org.joml.Vector3f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class FoldedLaserMesh extends DrawUnit {
-    private static final int CONTACT_GLOW = -4;
+    private static final int CONTACT_GLOW = -6;
     private static final int QUAD_VERTICES = 4;
     private static final int WALL_PHASE_SCALE = 511;
 
+    private final boolean hitsBlock;
     private final Vec3 origin;
     private final AABB bounds;
     private final float[] positions;
     private final int[] samples;
-    private final int middleStart;
-    private final int coreStart;
+    private final int[] layerStarts;
     private final AABB coreBounds;
+    private final List<DepthPart> depthParts;
     private final FlowTrack flow;
     private final @Nullable ImpactSite wall;
 
-    private FoldedLaserMesh(Vec3 origin, AABB bounds, float[] positions, int[] samples, int middleStart, int coreStart, AABB coreBounds, List<FlowRail> rails, @Nullable ImpactSite wall) {
+    private FoldedLaserMesh(boolean hitsBlock, Vec3 origin, AABB bounds, float[] positions, int[] samples, int[] layerStarts, AABB coreBounds, List<DepthPart> depthParts, List<FlowRail> rails, @Nullable ImpactSite wall) {
+        this.hitsBlock = hitsBlock;
         this.origin = origin;
         this.bounds = bounds;
         this.positions = positions;
         this.samples = samples;
-        this.middleStart = middleStart;
-        this.coreStart = coreStart;
+        this.layerStarts = layerStarts;
         this.coreBounds = coreBounds;
+        this.depthParts = depthParts;
         flow = new FlowTrack(rails);
         this.wall = wall;
     }
 
     static FoldedLaserMesh of(BlockPos source, List<List<Vec3>> faces, List<Run> runs) {
-        int outer = 0;
-        int middle = 0;
-        int core = 0;
+        int[] counts = new int[BeamShell.LAYERS.size()];
+        int core = BeamShell.CORE.ordinal();
         int caps = 0;
         int cursor = 0;
         for (Run run : runs) {
@@ -60,15 +63,13 @@ final class FoldedLaserMesh extends DrawUnit {
             int capIndex = run.capIndex();
             for (int i = 0, faceCount = run.count(); i < faceCount; i++) {
                 int count = faceVertexCount(faces.get(cursor++));
-                switch (material) {
-                    case LAYERED -> {
-                        outer += count;
-                        middle += count;
-                        core += count;
+                if (material == Material.LAYERED) {
+                    for (int layer = 0; layer < counts.length; layer++) {
+                        counts[layer] += count;
                     }
-                    case OUTER -> outer += count;
-                    case MIDDLE -> middle += count;
-                    case CORE -> core += count;
+                }
+                else if (material != Material.FLOW) {
+                    counts[material.shell().ordinal()] += count;
                 }
                 if (i != capIndex || material != Material.LAYERED && material != Material.CORE) {
                     continue;
@@ -80,11 +81,11 @@ final class FoldedLaserMesh extends DrawUnit {
         boolean hasRuns = !runs.isEmpty();
         if (!hasRuns) {
             for (List<Vec3> face : faces) {
-                core += faceVertexCount(face);
+                counts[core] += faceVertexCount(face);
             }
         }
 
-        LayerWriter writer = new LayerWriter(outer, middle, core, caps);
+        LayerWriter writer = new LayerWriter(counts, caps);
         Vec3 origin = Vec3.atCenterOf(source);
         List<FlowRail> rails = new ArrayList<>();
         int nextRun = 0;
@@ -94,9 +95,15 @@ final class FoldedLaserMesh extends DrawUnit {
         Material material = Material.LAYERED;
         List<Cut> cuts = List.of();
         List<Cut> ends = List.of();
+        List<DepthPart> parts = new ArrayList<>();
+        int[] firstVertices = writer.offsets();
         for (int index = 0; index < faces.size(); index++) {
             if (hasRuns && index == nextFace) {
                 Run group = runs.get(nextRun++);
+                if (skin != null && !skin.equals(group.skin())) {
+                    writer.finishPart(origin, firstVertices, parts);
+                    firstVertices = writer.offsets();
+                }
                 skin = group.skin();
                 nextFace += group.count();
                 material = group.material();
@@ -116,10 +123,11 @@ final class FoldedLaserMesh extends DrawUnit {
 
             writer.face(face, skin, cuts, index == capFace && (material == Material.CORE || material == Material.LAYERED), material);
         }
-        int firstCore = outer + middle;
+        int firstCore = writer.starts[core];
         AABB bounds = writer.bounds(origin, 0, writer.capVertex);
-        AABB coreBounds = core == 0 ? bounds : writer.bounds(origin, firstCore, writer.capVertex);
-        return new FoldedLaserMesh(origin, bounds, writer.positions, writer.samples, outer, firstCore, coreBounds, rails, null);
+        AABB coreBounds = counts[core] == 0 ? bounds : writer.bounds(origin, firstCore, writer.capVertex);
+        writer.finishPart(origin, firstVertices, parts);
+        return new FoldedLaserMesh(hasRuns && runs.getFirst().skin().boundary().path().hitsBlock(), origin, bounds, writer.positions, writer.samples, writer.starts, coreBounds, List.copyOf(parts), rails, null);
     }
 
     static FoldedLaserMesh wall(ImpactSite hit) {
@@ -181,7 +189,7 @@ final class FoldedLaserMesh extends DrawUnit {
                 bounds = bounds.minmax(new AABB(world, world).inflate(glowRadius));
             }
         }
-        return new FoldedLaserMesh(point, bounds, positions, samples, 0, 0, bounds, List.of(), hit);
+        return new FoldedLaserMesh(false, point, bounds, positions, samples, new int[0], bounds, List.of(), List.of(), hit);
     }
 
     private static int faceVertexCount(List<Vec3> face) {
@@ -206,6 +214,12 @@ final class FoldedLaserMesh extends DrawUnit {
         return positions.length / 3;
     }
 
+    void collect(BeamCoverage coverage, BlockPos owner, FoldedLaserBatch batch, int first) {
+        for (DepthPart part : depthParts) {
+            coverage.slices(owner, part.bounds, batch, first, part.ranges);
+        }
+    }
+
     void drawScene(VertexConsumer vertices, Pose pose) {
         if (wall != null) {
             writeWall(vertices, pose, Vec3.ZERO, wall);
@@ -214,7 +228,7 @@ final class FoldedLaserMesh extends DrawUnit {
 
         for (int vertex = 0; vertex < samples.length; vertex++) {
             int i = vertex * 3;
-            BeamInk.write(vertices.addVertex(pose, (float) (origin.x + positions[i]), (float) (origin.y + positions[i + 1]), (float) (origin.z + positions[i + 2])), samples[vertex], brightness, shell(vertex));
+            BeamInk.write(vertices.addVertex(pose, (float) (origin.x + positions[i]), (float) (origin.y + positions[i + 1]), (float) (origin.z + positions[i + 2])), samples[vertex], brightness, shell(vertex), hitsBlock);
         }
     }
 
@@ -229,7 +243,7 @@ final class FoldedLaserMesh extends DrawUnit {
         double z = origin.z - anchor.z;
         for (int vertex = 0; vertex < samples.length; vertex++) {
             int i = vertex * 3;
-            BeamInk.write(vertices.addVertex((float) (x + positions[i]), (float) (y + positions[i + 1]), (float) (z + positions[i + 2])), samples[vertex], brightness, shell(vertex));
+            BeamInk.write(vertices.addVertex((float) (x + positions[i]), (float) (y + positions[i + 1]), (float) (z + positions[i + 2])), samples[vertex], brightness, shell(vertex), hitsBlock);
         }
     }
 
@@ -288,59 +302,83 @@ final class FoldedLaserMesh extends DrawUnit {
     }
 
     private BeamShell shell(int vertex) {
-        if (vertex < middleStart) {
-            return BeamShell.OUTER;
+        for (int i = layerStarts.length - 1; i > 0; i--) {
+            if (vertex >= layerStarts[i]) {
+                return BeamShell.LAYERS.get(i);
+            }
         }
+        return BeamShell.OUTER;
+    }
 
-        if (vertex < coreStart) {
-            return BeamShell.MIDDLE;
-        }
+    record Range(int first, int end) {
+    }
 
-        return BeamShell.CORE;
+    private record DepthPart(AABB bounds, List<Range> ranges) {
     }
 
     private static final class LayerWriter {
         private final float[] positions;
         private final int[] samples;
-        private int outerVertex;
-        private int middleVertex;
-        private int coreVertex;
+        private final int[] starts;
+        private final int[] cursors;
         private int capVertex;
 
-        private LayerWriter(int outer, int middle, int core, int caps) {
-            middleVertex = outer;
-            coreVertex = outer + middle;
-            capVertex = coreVertex + core;
+        private LayerWriter(int[] counts, int caps) {
+            starts = new int[counts.length];
+            for (int i = 0; i < counts.length; i++) {
+                starts[i] = capVertex;
+                capVertex += counts[i];
+            }
+            cursors = starts.clone();
             samples = new int[capVertex + caps];
             positions = new float[samples.length * 3];
         }
 
-        private void face(List<Vec3> face, @Nullable BeamSkin skin, List<Cut> cuts, boolean cap, Material material) {
-            double first = Double.POSITIVE_INFINITY;
-            Vec3 capLift = null;
-            if (skin != null) {
-                Vec3 start = skin.start();
-                Vec3 direction = skin.direction();
-                for (Vec3 point : face) {
-                    first = Math.min(first, point.subtract(start).dot(direction));
+        private int[] offsets() {
+            int[] offsets = Arrays.copyOf(cursors, cursors.length + 1);
+            offsets[cursors.length] = capVertex;
+            return offsets;
+        }
+
+        private void finishPart(Vec3 origin, int[] from, List<DepthPart> parts) {
+            List<Range> ranges = new ArrayList<>();
+            AABB extent = null;
+            for (int i = 0; i < from.length; i++) {
+                int start = from[i];
+                int end = i == cursors.length ? capVertex : cursors[i];
+                if (end == start) {
+                    continue;
                 }
-                if (cap) {
-                    capLift = direction.scale(-BeamInk.CAP_LIFT);
+
+                AABB section = bounds(origin, start, end);
+                extent = extent == null ? section : extent.minmax(section);
+                int firstIndex = Mode.QUADS.indexCount(start);
+                if (!ranges.isEmpty() && ranges.getLast().end == firstIndex) {
+                    firstIndex = ranges.removeLast().first;
                 }
+                ranges.add(new Range(firstIndex, Mode.QUADS.indexCount(end)));
+            }
+            if (extent == null) {
+                return;
             }
 
+            parts.add(new DepthPart(extent, List.copyOf(ranges)));
+        }
+
+        private void face(List<Vec3> face, @Nullable BeamSkin skin, List<Cut> cuts, boolean cap, Material material) {
+            Vec3 capLift = cap && skin != null ? skin.direction().scale(-BeamInk.CAP_LIFT) : null;
             int last = face.size() - 1;
             for (int i = 1; i < last; i += 2) {
-                vertex(face.getFirst(), skin, cuts, first, material);
-                vertex(face.get(i), skin, cuts, first, material);
-                vertex(face.get(i + 1), skin, cuts, first, material);
-                vertex(face.get(Math.min(i + 2, last)), skin, cuts, first, material);
+                vertex(face.getFirst(), skin, cuts, material);
+                vertex(face.get(i), skin, cuts, material);
+                vertex(face.get(i + 1), skin, cuts, material);
+                vertex(face.get(Math.min(i + 2, last)), skin, cuts, material);
                 if (capLift == null) {
                     continue;
                 }
 
                 for (int k = 0; k < 8; k++) {
-                    int source = coreVertex - QUAD_VERTICES + (k < QUAD_VERTICES ? k : 7 - k);
+                    int source = cursors[BeamShell.CORE.ordinal()] - QUAD_VERTICES + (k < QUAD_VERTICES ? k : 7 - k);
                     samples[capVertex] = BeamInk.endFace(samples[source]);
                     positions[capVertex * 3] = (float) (positions[source * 3] + capLift.x);
                     positions[capVertex * 3 + 1] = (float) (positions[source * 3 + 1] + capLift.y);
@@ -350,19 +388,20 @@ final class FoldedLaserMesh extends DrawUnit {
             }
         }
 
-        private void vertex(Vec3 point, @Nullable BeamSkin skin, List<Cut> cuts, double first, Material material) {
-            int ink = skin == null ? 0 : BeamInk.sample(skin, point, first);
-            switch (material) {
-                case LAYERED -> {
-                    put(coreVertex++, point, ink);
-                    if (skin != null) {
-                        put(outerVertex++, BeamShell.OUTER.offset(skin, point, cuts), ink);
-                        put(middleVertex++, BeamShell.MIDDLE.offset(skin, point, cuts), ink);
-                    }
-                }
-                case CORE -> put(coreVertex++, point, ink);
-                case MIDDLE -> put(middleVertex++, point, ink);
-                case OUTER -> put(outerVertex++, point, ink);
+        private void vertex(Vec3 point, @Nullable BeamSkin skin, List<Cut> cuts, Material material) {
+            int ink = skin == null ? 0 : BeamInk.sample(skin, point);
+            if (material != Material.LAYERED) {
+                put(cursors[material.shell().ordinal()]++, point, ink);
+                return;
+            }
+
+            if (skin == null) {
+                put(cursors[BeamShell.CORE.ordinal()]++, point, ink);
+                return;
+            }
+
+            for (BeamShell layer : BeamShell.LAYERS) {
+                put(cursors[layer.ordinal()]++, layer.offset(skin, point, cuts), ink);
             }
         }
 

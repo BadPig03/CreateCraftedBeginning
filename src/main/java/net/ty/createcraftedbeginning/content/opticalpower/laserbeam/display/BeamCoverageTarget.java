@@ -2,7 +2,9 @@ package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexBuffer;
@@ -12,19 +14,24 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class BeamCoverageTarget implements AutoCloseable {
-    private final RenderTarget[] layers = new RenderTarget[4];
+    private static final int ATLAS_SIDE_BUDGET = 2048;
+    private final RenderTarget[] layers = new RenderTarget[3];
     private final VertexBuffer screen = new VertexBuffer(Usage.STATIC);
     private @Nullable ShaderInstance configuredShader;
+    private @Nullable RenderTarget depthAtlas;
+    private @Nullable RenderTarget nearDepth;
 
     BeamCoverageTarget(RenderTarget scene) {
         int width = scene.width;
@@ -61,6 +68,14 @@ final class BeamCoverageTarget implements AutoCloseable {
         for (RenderTarget layer : layers) {
             layer.destroyBuffers();
         }
+        if (nearDepth != null) {
+            nearDepth.destroyBuffers();
+        }
+        if (depthAtlas == null) {
+            return;
+        }
+
+        depthAtlas.destroyBuffers();
     }
 
     boolean matches(RenderTarget scene) {
@@ -72,13 +87,23 @@ final class BeamCoverageTarget implements AutoCloseable {
         layers[0].bindWrite(true);
     }
 
-    void begin(RenderTarget scene, ShaderInstance shader) {
+    void begin(RenderTarget scene, ShaderInstance shader, boolean overlapping) {
         RenderTarget framebuffer = layers[0];
+        if (overlapping && nearDepth == null) {
+            RenderTarget depth = new TextureTarget(scene.width, scene.height, false, Minecraft.ON_OSX);
+            RenderSystem.bindTexture(depth.getColorTextureId());
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32F, scene.width, scene.height, 0, GL11.GL_RED, GL11.GL_FLOAT, 0L);
+            bind();
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT3, GL11.GL_TEXTURE_2D, depth.getColorTextureId(), 0);
+            nearDepth = depth;
+            configuredShader = null;
+        }
         if (configuredShader != shader) {
             bind();
             int firstOutput = GL30.glGetFragDataLocation(shader.getId(), "coverage[0]");
-            int[] outputs = new int[firstOutput + layers.length];
-            for (int i = 0; i < layers.length; i++) {
+            int count = nearDepth == null ? layers.length : layers.length + 1;
+            int[] outputs = new int[firstOutput + count];
+            for (int i = 0; i < count; i++) {
                 outputs[firstOutput + i] = GL30.GL_COLOR_ATTACHMENT0 + i;
             }
             GL20.glDrawBuffers(outputs);
@@ -88,8 +113,77 @@ final class BeamCoverageTarget implements AutoCloseable {
         framebuffer.copyDepthFrom(scene);
     }
 
-    void composite() {
-        ShaderInstance shader = BeamInk.compositeShader(layers);
+    void composite(List<BeamScissor> regions) {
+        ShaderInstance shader = BeamInk.compositeShader(layers, false);
+        shader.apply();
+        try {
+            if (regions.size() == 1) {
+                screen.bind();
+                screen.draw();
+                return;
+            }
+
+            RenderTarget first = layers[0];
+            float width = first.width;
+            float height = first.height;
+            BufferBuilder builder = RenderSystem.renderThreadTesselator().begin(Mode.QUADS, DefaultVertexFormat.BLIT_SCREEN);
+            for (BeamScissor region : regions) {
+                float x0 = region.left() / width;
+                float x1 = region.right() / width;
+                float y0 = region.bottom() / height;
+                float y1 = region.top() / height;
+                builder.addVertex(x0, y0, 0);
+                builder.addVertex(x1, y0, 0);
+                builder.addVertex(x1, y1, 0);
+                builder.addVertex(x0, y1, 0);
+            }
+            BufferUploader.draw(builder.buildOrThrow());
+        }
+        finally {
+            shader.clear();
+        }
+    }
+
+    RenderTarget depthAtlas(BeamScissor tile, int count) {
+        int budget = Math.min(ATLAS_SIDE_BUDGET, RenderSystem.maxSupportedTextureSize());
+        double pixels = (double) tile.width() * (tile.height() + 1) * count;
+        int requested = (int) Math.ceil(Math.sqrt(Math.min(pixels, (double) budget * budget)));
+        int minimum = 2 * (int) Math.ceil(Math.sqrt(count / 2.0));
+        int side = Math.max(Mth.smallestEncompassingPowerOfTwo(requested), minimum);
+        if (depthAtlas != null && depthAtlas.width >= side) {
+            return depthAtlas;
+        }
+
+        if (depthAtlas != null) {
+            depthAtlas.destroyBuffers();
+        }
+        RenderTarget atlas = new TextureTarget(side, side, false, Minecraft.ON_OSX);
+        RenderSystem.bindTexture(atlas.getColorTextureId());
+        GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RGBA32F, side, side, 0, GL11.GL_RGBA, GL11.GL_FLOAT, 0L);
+        depthAtlas = atlas;
+        return atlas;
+    }
+
+    void store(RenderTarget atlas, BeamScissor region, int offsetX, int offsetY) {
+        atlas.bindWrite(true);
+        RenderSystem.enableScissor(region.left() - offsetX, region.bottom() - offsetY, region.width(), region.height());
+        ShaderInstance shader = BeamInk.compositeShader(layers, true);
+        shader.setSampler("NearDepth", nearDepth);
+        shader.safeGetUniform("SourceOffset").set(offsetX, offsetY);
+        drawScreen(shader);
+    }
+
+    void resolve(RenderTarget atlas, BeamScissor tile, int columns, int count) {
+        RenderSystem.enableScissor(tile.left(), tile.bottom(), tile.width(), tile.height());
+        ShaderInstance shader = BeamInk.depthResolveShader(atlas);
+        shader.safeGetUniform("TileOrigin").set(tile.left(), tile.bottom());
+        shader.safeGetUniform("TileSize").set(tile.width(), tile.height());
+        shader.safeGetUniform("Columns").set(columns);
+        shader.safeGetUniform("SurfaceCount").set(count);
+        drawScreen(shader);
+    }
+
+    private void drawScreen(ShaderInstance shader) {
         shader.apply();
         try {
             screen.bind();

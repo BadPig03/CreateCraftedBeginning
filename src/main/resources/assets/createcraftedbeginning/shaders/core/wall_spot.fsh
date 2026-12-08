@@ -66,7 +66,8 @@ float seamGrain(vec2 p, float tick) {
 }
 
 vec4 contactBand(float layer) {
-    float widthScale = layer == 0.0 ? 1.0 : layer == 1.0 ? 0.625 : 0.25;
+    const float widthScales[5] = float[5](1.0, 0.70, 0.50, 0.35, 0.25);
+    float widthScale = widthScales[int(layer)];
     vec2 grainUV = local.xy * (15.0 * widthScale);
     float time = GameTime * 6000.0;
     float shimmer = mix(seamGrain(grainUV, floor(time)), seamGrain(grainUV, mod(floor(time) + 1.0, 6000.0)), smoothstep(0.0, 1.0, fract(time)));
@@ -75,7 +76,7 @@ vec4 contactBand(float layer) {
     float white = 1.0 - smoothstep(0.024, 0.083, depth);
     float bloom = 1.0 - smoothstep(0.025, 0.25, depth);
     float strength = min(1.0, exposure * 0.0625 / max(0.0625, abs(profile.x) * 0.7));
-    float alpha = mix(bloom * (0.27 + 0.41 * shimmer) * (0.80 + layer * 0.10), 0.95 + 0.05 * shimmer, white);
+    float alpha = mix(bloom * (0.27 + 0.41 * shimmer) * (0.80 + layer * 0.05), 0.95 + 0.05 * shimmer, white);
     vec3 tone = mix(vec3(1.0, 0.94, 0.84), vec3(1.0, 1.0, 0.99), white);
     return vec4(tone, alpha * strength);
 }
@@ -85,7 +86,7 @@ void main() {
         discard;
     }
     if (profile.z < 0.0) {
-        if (profile.z != -4.0) {
+        if (profile.z != -6.0) {
             fragColor = contactBand(-1.0 - profile.z);
             fragColor.a *= contactVisibility;
             return;

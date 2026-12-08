@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -26,17 +25,20 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserMesh.Range;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL30;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -44,7 +46,7 @@ import java.util.Map;
 final class BeamCoverage {
     private static @Nullable BeamCoverageTarget target;
 
-    private final Map<BlockPos, Source> sources = new LinkedHashMap<>();
+    private final Map<BlockPos, List<Piece>> sources = new LinkedHashMap<>();
     private final List<Slice> walls = new ArrayList<>();
     private double minY = Double.POSITIVE_INFINITY;
     private double maxY = Double.NEGATIVE_INFINITY;
@@ -137,15 +139,16 @@ final class BeamCoverage {
             return;
         }
 
-        source(owner, bounds).brushes.add(brush);
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, brush, List.of()));
     }
 
-    void slice(BlockPos owner, AABB bounds, FoldedLaserBatch batch, int first, int end) {
-        if (first == end || !visible(bounds)) {
+    void slices(BlockPos owner, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges) {
+        if (ranges.isEmpty() || !visible(bounds)) {
             return;
         }
 
-        source(owner, bounds).slices.add(new Slice(batch, first, end));
+        List<Slice> slices = ranges.stream().map(range -> new Slice(batch, base + range.first(), base + range.end())).toList();
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, null, slices));
     }
 
     void draw(RenderTarget destination, int cloudDepth) {
@@ -168,20 +171,7 @@ final class BeamCoverage {
         }
     }
 
-    private Source source(BlockPos owner, AABB bounds) {
-        Source source = sources.get(owner);
-        if (source == null) {
-            source = new Source(bounds);
-            sources.put(owner, source);
-            return source;
-        }
-
-        source.bounds = source.bounds.minmax(bounds);
-        return source;
-    }
-
     private void drawBodies(RenderTarget destination, int cloudDepth) {
-        Window window = Minecraft.getInstance().getWindow();
         ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
         BeamCoverageTarget coverageTarget = target;
         if (coverageTarget == null || !coverageTarget.matches(destination)) {
@@ -189,46 +179,157 @@ final class BeamCoverage {
             coverageTarget = new BeamCoverageTarget(destination);
             target = coverageTarget;
         }
-        coverageTarget.begin(destination, shader);
-        RenderSystem.depthMask(false);
-        RenderSystem.clearColor(0, 0, 0, 0);
-        RenderSystem.enableBlend();
         int width = destination.width;
         int height = destination.height;
-        for (Source source : sources.values()) {
-            if (!BeamScissor.apply(source.bounds, eye, clip, width, height)) {
+        List<Group> families = new ArrayList<>();
+        BeamScissor bounds = null;
+        for (Entry<BlockPos, List<Piece>> entry : sources.entrySet().stream().sorted(Entry.comparingByKey()).toList()) {
+            List<Placement> parts = new ArrayList<>();
+            BeamScissor region = null;
+            for (Piece piece : entry.getValue()) {
+                BeamScissor area = BeamScissor.project(piece.bounds, eye, clip, width, height);
+                if (area == null) {
+                    continue;
+                }
+
+                parts.add(new Placement(piece, area));
+                region = region == null ? area : region.union(area);
+            }
+            if (region == null) {
                 continue;
             }
 
-            coverageTarget.bind();
-            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            RenderSystem.enableCull();
-            RenderSystem.blendEquation(GL14.GL_MAX);
-            for (Slice slice : source.slices) {
+            bounds = bounds == null ? region : bounds.union(region);
+            Group family = Group.available(families, region, -1);
+            family.parts.addAll(parts);
+            family.regions.add(region);
+        }
+        if (bounds == null) {
+            return;
+        }
+
+        List<Group> groups = families;
+        if (families.size() > 1) {
+            groups = new ArrayList<>();
+            for (int i = 0; i < families.size(); i++) {
+                List<Group> layers = new ArrayList<>();
+                for (Placement part : families.get(i).parts) {
+                    Group layer = Group.available(layers, part.region, i);
+                    layer.parts.add(part);
+                    layer.regions.add(part.region);
+                }
+                groups.addAll(layers);
+            }
+            for (int i = 0; i < groups.size(); i++) {
+                groups.get(i).rank = i;
+            }
+        }
+        coverageTarget.begin(destination, shader, groups.size() > 1);
+        RenderSystem.depthMask(false);
+        RenderSystem.clearColor(0, 0, 0, 0);
+        drawTile(destination, coverageTarget, shader, bounds, groups);
+    }
+
+    private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {
+        if (groups.isEmpty()) {
+            return;
+        }
+
+        if (groups.size() == 1) {
+            Group group = groups.getFirst();
+            drawGroup(coverageTarget, shader, group);
+            destination.bindWrite(true);
+            RenderSystem.enableBlend();
+            coverageTarget.composite(group.regions);
+            return;
+        }
+
+        int count = groups.size();
+        RenderTarget atlas = coverageTarget.depthAtlas(tile, count);
+        int width = tile.width();
+        int height = tile.height() + 1;
+        int columns = Math.min(count, atlas.width / width);
+        if (columns * (atlas.height / height) < count) {
+            BeamScissor first;
+            BeamScissor second;
+            if (width >= tile.height()) {
+                int middle = tile.left() + width / 2;
+                first = new BeamScissor(tile.left(), tile.bottom(), middle, tile.top());
+                second = new BeamScissor(middle, tile.bottom(), tile.right(), tile.top());
+            }
+            else {
+                int middle = tile.bottom() + tile.height() / 2;
+                first = new BeamScissor(tile.left(), tile.bottom(), tile.right(), middle);
+                second = new BeamScissor(tile.left(), middle, tile.right(), tile.top());
+            }
+            drawTile(destination, coverageTarget, shader, first, Group.clip(groups, first));
+            drawTile(destination, coverageTarget, shader, second, Group.clip(groups, second));
+            return;
+        }
+
+        atlas.bindWrite(true);
+        RenderSystem.clearColor(0, 0, 0, 0);
+        RenderSystem.enableScissor(0, 0, columns * width, Math.ceilDiv(count, columns) * height);
+        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        for (int i = 0; i < count; i++) {
+            Group group = groups.get(i);
+            BeamScissor area = drawGroup(coverageTarget, shader, group);
+            RenderSystem.disableBlend();
+            int cellX = i % columns * width;
+            int cellY = i / columns * height;
+            coverageTarget.store(atlas, area, tile.left() - cellX, tile.bottom() - cellY);
+            RenderSystem.enableScissor(cellX, cellY + tile.height(), 1, 1);
+            GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[]{group.family, group.rank, 0, 0});
+        }
+        destination.bindWrite(true);
+        RenderSystem.enableBlend();
+        coverageTarget.resolve(atlas, tile, columns, count);
+    }
+
+    private BeamScissor drawGroup(BeamCoverageTarget coverageTarget, ShaderInstance shader, Group group) {
+        coverageTarget.bind();
+        BeamScissor area = group.regions.getFirst();
+        for (int i = 1; i < group.regions.size(); i++) {
+            area = area.union(group.regions.get(i));
+        }
+        RenderSystem.enableScissor(area.left(), area.bottom(), area.width(), area.height());
+        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendEquation(GL14.GL_MAX);
+        for (Placement part : group.parts) {
+            for (Slice slice : part.piece.slices) {
                 slice.draw(eye, view, projection, shader);
             }
-            if (!source.brushes.isEmpty()) {
-                BufferBuilder builder = RenderSystem.renderThreadTesselator().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
-                for (BeamBrush brush : source.brushes) {
-                    brush.draw(builder, pose, eye);
-                }
-                MeshData mesh = builder.build();
-                if (mesh != null) {
-                    shader.setDefaultUniforms(Mode.QUADS, modelView, projection, window);
-                    shader.apply();
-                    BufferUploader.draw(mesh);
-                }
-            }
-            shader.clear();
-            destination.bindWrite(true);
-            RenderSystem.disableDepthTest();
-            RenderSystem.disableCull();
-            RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
-            RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            coverageTarget.composite();
         }
+        BufferBuilder builder = null;
+        for (Placement part : group.parts) {
+            BeamBrush brush = part.piece.brush;
+            if (brush == null) {
+                continue;
+            }
+
+            if (builder == null) {
+                builder = RenderSystem.renderThreadTesselator().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_LIGHTMAP);
+            }
+            brush.draw(builder, pose, eye);
+        }
+        if (builder != null) {
+            MeshData mesh = builder.build();
+            if (mesh != null) {
+                shader.setDefaultUniforms(Mode.QUADS, modelView, projection, Minecraft.getInstance().getWindow());
+                shader.apply();
+                BufferUploader.draw(mesh);
+            }
+        }
+        shader.clear();
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
+        RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        return area;
     }
 
     private void drawWalls(RenderTarget destination, int cloudDepth) {
@@ -248,14 +349,57 @@ final class BeamCoverage {
         shader.clear();
     }
 
-    private static final class Source {
-        private final List<BeamBrush> brushes = new ArrayList<>();
-        private final List<Slice> slices = new ArrayList<>();
-        private AABB bounds;
+    private static final class Group {
+        private final List<Placement> parts = new ArrayList<>();
+        private final List<BeamScissor> regions = new ArrayList<>();
+        private final int family;
+        private int rank;
 
-        private Source(AABB bounds) {
-            this.bounds = bounds;
+        private Group(int family) {
+            this.family = family;
         }
+
+        private static Group available(List<Group> groups, BeamScissor region, int family) {
+            for (Group candidate : groups) {
+                if (candidate.regions.stream().anyMatch(region::overlaps)) {
+                    continue;
+                }
+
+                return candidate;
+            }
+            Group added = new Group(family);
+            groups.add(added);
+            return added;
+        }
+
+        private static List<Group> clip(List<Group> groups, BeamScissor tile) {
+            List<Group> clipped = new ArrayList<>();
+            for (Group group : groups) {
+                Group result = new Group(group.family);
+                result.rank = group.rank;
+                for (Placement part : group.parts) {
+                    if (!part.region.overlaps(tile)) {
+                        continue;
+                    }
+
+                    BeamScissor area = part.region.intersect(tile);
+                    result.regions.add(area);
+                    result.parts.add(new Placement(part.piece, area));
+                }
+                if (result.parts.isEmpty()) {
+                    continue;
+                }
+
+                clipped.add(result);
+            }
+            return clipped;
+        }
+    }
+
+    private record Piece(AABB bounds, @Nullable BeamBrush brush, List<Slice> slices) {
+    }
+
+    private record Placement(Piece piece, BeamScissor region) {
     }
 
     private record Slice(FoldedLaserBatch batch, int first, int end) {

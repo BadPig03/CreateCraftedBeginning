@@ -56,14 +56,13 @@ record LensLaserColumn(Direction facing, List<Span> spans) implements LaserColum
         Vec3 across = beam.transverse();
         double travel = beam.hit().distance();
         double entryWidth = first.profile().widthAt(0);
-        int range = beam.range();
-        byte rangeTip = BeamTip.range(beam);
-        distribute(pieces, face, facing, new Span(0, travel, entryWidth, entryWidth, BeamTip.at(rangeTip, travel, false)));
+        BeamTip beamTip = BeamTip.of(beam);
+        distribute(pieces, face, facing, new Span(0, travel, entryWidth, entryWidth, new BeamBoundary(BeamTip.at(beamTip.rangeTip(), travel, false), null, true, beamTip.path())));
         Transmission current = first;
         while (current != null) {
             StraightLaserHit hit = current.end();
             BeamWidthProfile profile = current.profile();
-            PortBeamEnd port = PortBeamEnd.of(hit, current.light(), face.relative(facing, travel), direction, across, profile, range - travel);
+            PortBeamEnd port = PortBeamEnd.of(hit, current.light(), face.relative(facing, travel), direction, across, profile, beam.range() - travel);
             double length = port == null ? hit.distance() : port.distance();
             Plane plane = Plane.of(hit, Vec3.ZERO, direction);
             for (BeamWidthProfile.Span span : profile.visualSpans(length)) {
@@ -75,7 +74,7 @@ record LensLaserColumn(Direction facing, List<Span> spans) implements LaserColum
 
                 double end = travel + to;
                 boolean atEnd = to == length;
-                BeamBoundary boundary = new BeamBoundary(BeamTip.at(rangeTip, end, atEnd && hit.impact() != null), plane, atEnd);
+                BeamBoundary boundary = new BeamBoundary(BeamTip.at(beamTip.rangeTip(), end, atEnd && hit.impact() != null), plane, atEnd, beamTip.path());
                 distribute(pieces, face, facing, new Span(travel + from, end, profile.visualWidthAt(from), profile.visualWidthAt(to), boundary));
             }
             travel += length;
@@ -115,7 +114,7 @@ record LensLaserColumn(Direction facing, List<Span> spans) implements LaserColum
             double endWidth = Mth.lerp(next, nearWidth, farWidth);
             boolean lastPiece = next == 1;
             byte tip = BeamTip.at(spanTip, end, lastPiece && span.cap());
-            BeamBoundary boundary = BeamBoundary.piece(tip, plane, lastPiece && spanBoundary.end(), face.relative(facing, start), startWidth, face.relative(facing, end), endWidth);
+            BeamBoundary boundary = BeamBoundary.piece(spanBoundary.path(), tip, plane, lastPiece && spanBoundary.end(), face.relative(facing, start), startWidth, face.relative(facing, end), endWidth);
             Span piece = new Span(start, end, startWidth, endWidth, boundary);
             for (int x = x0; x <= x1; x++) {
                 for (int z = z0; z <= z1; z++) {
