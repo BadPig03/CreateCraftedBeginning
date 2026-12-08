@@ -34,8 +34,6 @@ final class OpticalPowerNetworkCache {
     private final OpticalPowerNetworkSpatialIndex spatialIndex = new OpticalPowerNetworkSpatialIndex();
     private final OpticalPowerNetworkScanner scanner = new OpticalPowerNetworkScanner();
     private final OpticalPowerRefreshSchedule refreshSchedule = new OpticalPowerRefreshSchedule();
-    private double observedMaxNetworkFluxLm = -1;
-    private double observedMaxConsumerFluxLm = -1;
 
     private static void applyAllocation(ServerLevel level, BlockPos consumerPos, double fluxLm, CachedNetwork cached) {
         if (!level.isLoaded(consumerPos) || !(level.getBlockEntity(consumerPos) instanceof OpticalPowerConsumerBlockEntity consumer)) {
@@ -83,7 +81,6 @@ final class OpticalPowerNetworkCache {
         for (CachedNetwork network : changedNetworks) {
             invalidateNetwork(level, network, Long.MIN_VALUE, Set.of());
         }
-        refreshAllocationsForConfigChanges(level);
         refreshDynamicNetworks(level);
         rebuildPendingNetworks(level);
         scanner.retries.pruneUnobserved();
@@ -121,28 +118,6 @@ final class OpticalPowerNetworkCache {
         }
         catch (RuntimeException failure) {
             failNetwork(level, cached, "publish", failure);
-        }
-    }
-
-    private void refreshAllocationsForConfigChanges(ServerLevel level) {
-        double maxNetworkFluxLm = OpticalPowerNetwork.getMaxNetworkFluxLm();
-        double maxConsumerFluxLm = OpticalPowerNetwork.getMaxConsumerFluxLm();
-        if (maxNetworkFluxLm == observedMaxNetworkFluxLm && maxConsumerFluxLm == observedMaxConsumerFluxLm) {
-            return;
-        }
-
-        observedMaxNetworkFluxLm = maxNetworkFluxLm;
-        observedMaxConsumerFluxLm = maxConsumerFluxLm;
-        ObjectOpenHashSet<CachedNetwork> uniqueNetworks = new ObjectOpenHashSet<>();
-        for (CachedNetwork cached : cachedNetworkByConsumer.values()) {
-            if (!cached.isValid()) {
-                continue;
-            }
-
-            uniqueNetworks.add(cached);
-        }
-        for (CachedNetwork cached : uniqueNetworks) {
-            pushAllocations(level, cached);
         }
     }
 

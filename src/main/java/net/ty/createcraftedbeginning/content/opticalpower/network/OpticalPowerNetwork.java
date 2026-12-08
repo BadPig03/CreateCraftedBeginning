@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource.Source;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -34,14 +33,6 @@ public final class OpticalPowerNetwork {
         this.sourceDependencies = sourceDependencies;
         this.scanLimitExceeded = scanLimitExceeded;
         recalculateTotalSourceFluxLm();
-    }
-
-    public static double getMaxConsumerFluxLm() {
-        return CCBConfig.server().opticalPower.network.maxConsumerFluxLm.get();
-    }
-
-    static double getMaxNetworkFluxLm() {
-        return CCBConfig.server().opticalPower.network.maxNetworkFluxLm.get();
     }
 
     static double readDynamicFlux(Level level, BlockPos contact, BlockState state, OpticalPowerSource provider, Source source) {
@@ -114,8 +105,7 @@ public final class OpticalPowerNetwork {
             return 0;
         }
 
-        double distributableFluxLm = Math.min(Math.min(totalSourceFluxLm, getMaxNetworkFluxLm()), consumerCount * getMaxConsumerFluxLm());
-        return distributableFluxLm / consumerCount;
+        return totalSourceFluxLm / consumerCount;
     }
 
     List<BlockPos> getNodes() {

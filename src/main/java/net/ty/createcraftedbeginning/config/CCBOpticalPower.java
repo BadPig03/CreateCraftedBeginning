@@ -9,7 +9,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public final class CCBOpticalPower extends ConfigBase {
     public final ChunkStabilizer chunkStabilizer = nested(0, ChunkStabilizer::new, "Chunk Stabilizer");
-    public final Network network = nested(0, Network::new, "Optical Power Network");
     public final AmethystCollectorPanel amethystCollectorPanel = nested(0, AmethystCollectorPanel::new, "Amethyst Collector Panel");
 
     @Override
@@ -23,16 +22,6 @@ public final class CCBOpticalPower extends ConfigBase {
         @Override
         public String getName() {
             return "chunk_stabilizer";
-        }
-    }
-
-    public static final class Network extends ConfigBase {
-        public final ConfigFloat maxNetworkFluxLm = f(512, 1, 65536, "max_network_flux_lm", "[Unit: lm]", "Maximum luminous flux distributed simultaneously by one optical fiber network.");
-        public final ConfigFloat maxConsumerFluxLm = f(48, 1, 512, "max_consumer_flux_lm", "[Unit: lm]", "Maximum luminous flux allocated to each consumer in an optical fiber network. Actual allocation also depends on source output and the network limit.");
-
-        @Override
-        public String getName() {
-            return "network";
         }
     }
 
