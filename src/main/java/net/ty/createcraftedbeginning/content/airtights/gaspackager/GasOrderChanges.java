@@ -15,7 +15,7 @@ public final class GasOrderChanges {
     private GasOrderChanges() {
     }
 
-    public static Change apply(List<BigItemStack> orders, @Nullable BigItemStack order, ItemStack item, int available, boolean remove, int transfer, boolean control) {
+    public static Change apply(List<BigItemStack> orders, @Nullable BigItemStack order, ItemStack item, int available, boolean remove, int transfer, boolean exactStep) {
         if (transfer <= 0) {
             return Change.NONE;
         }
@@ -30,7 +30,7 @@ public final class GasOrderChanges {
         }
 
         int current = order.count;
-        if (!control && !remove && current == 1 && transfer > 1) {
+        if (!exactStep && !remove && current == 1 && transfer > 1) {
             transfer--;
         }
         int next = remove ? current - transfer : current + Mth.clamp(available - current, 0, transfer);

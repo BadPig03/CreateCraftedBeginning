@@ -81,14 +81,14 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     protected abstract int getMaxScroll();
 
     @Unique
-    private void ccb$changeDirectGasOrder(BigItemStack entry, boolean orderClicked, boolean remove, int transfer) {
+    private void ccb$changeDirectGasOrder(BigItemStack entry, boolean orderClicked, boolean remove, int transfer, boolean exactStep) {
         if (transfer <= 0) {
             return;
         }
 
         int available = blockEntity.getLastClientsideStockSnapshotAsSummary().getCountOf(entry.stack);
         BigItemStack order = orderClicked ? entry : getOrderForItem(entry.stack);
-        Change change = GasOrderChanges.apply(itemsToOrder, order, entry.stack, available, remove, transfer, hasControlDown());
+        Change change = GasOrderChanges.apply(itemsToOrder, order, entry.stack, available, remove, transfer, exactStep);
         switch (change) {
             case ADDED -> {
                 playUiSound(SoundEvents.WOOL_STEP, 0.75F, 1.2F);
@@ -192,14 +192,15 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
             return;
         }
 
-        int step = GasRequestSteps.getStep(hasAltDown(), hasControlDown(), hasShiftDown()) * (orderClicked ? 1 : 10);
+        boolean control = hasControlDown();
+        int step = GasRequestSteps.getStep(hasAltDown(), control, hasShiftDown()) * (orderClicked ? 1 : 10);
         int transfer = Mth.ceil(Math.abs(scrollY) * step);
         if (transfer <= 0) {
             callback.setReturnValue(true);
             return;
         }
 
-        ccb$changeDirectGasOrder(entry, orderClicked, scrollY < 0, transfer);
+        ccb$changeDirectGasOrder(entry, orderClicked, scrollY < 0, transfer, control);
         callback.setReturnValue(true);
     }
 
@@ -223,8 +224,18 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         }
 
         boolean remove = orderClicked || button == 1;
-        int step = GasRequestSteps.getStep(hasAltDown(), hasControlDown(), hasShiftDown()) * (orderClicked ? 1 : 10);
-        ccb$changeDirectGasOrder(entry, orderClicked, remove, step);
+        boolean alt = hasAltDown();
+        boolean control = hasControlDown();
+        boolean shift = hasShiftDown();
+        if (!orderClicked && !alt && !control) {
+            int step = shift ? 10000 : 1000;
+            ccb$changeDirectGasOrder(entry, false, remove, step, true);
+        }
+        else {
+            int step = GasRequestSteps.getStep(alt, control, shift) * (orderClicked ? 1 : 10);
+            ccb$changeDirectGasOrder(entry, orderClicked, remove, step, control);
+        }
+
         callback.setReturnValue(true);
     }
 
