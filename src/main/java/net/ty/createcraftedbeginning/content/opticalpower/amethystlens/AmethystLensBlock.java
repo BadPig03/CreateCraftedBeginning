@@ -20,10 +20,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.api.optics.AxialLens;
+import net.ty.createcraftedbeginning.api.optics.ThinLens;
 import net.ty.createcraftedbeginning.content.opticalpower.OpticalPlatePlacement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalElement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalGeometry;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -32,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystLensBlock extends DirectionalBlock implements IBE<AmethystLensBlockEntity>, OpticalElement, IWrenchable {
+public final class AmethystLensBlock extends DirectionalBlock implements IBE<AmethystLensBlockEntity>, IWrenchable, AxialLens.Block {
     private final boolean converging;
 
     public AmethystLensBlock(Properties properties, boolean converging) {
@@ -62,6 +61,20 @@ public final class AmethystLensBlock extends DirectionalBlock implements IBE<Ame
     }
 
     @Override
+    public @Nullable AxialLens findLaserOptic(BlockGetter level, BlockPos pos, BlockState state) {
+        if (level.getBlockEntity(pos) instanceof AmethystLensBlockEntity lens) {
+            return createOptic(state, lens.getFocalLength());
+        }
+
+        return null;
+    }
+
+    @Override
+    public AxialLens mountedOptic(BlockState state, @Nullable CompoundTag tag) {
+        return createOptic(state, AmethystLensSerialization.readFocalLength(tag));
+    }
+
+    @Override
     public BlockState getStateForPlacement(BlockPlaceContext context) {
         return defaultBlockState().setValue(FACING, OpticalPlatePlacement.getNormal(context));
     }
@@ -77,16 +90,6 @@ public final class AmethystLensBlock extends DirectionalBlock implements IBE<Ame
     }
 
     @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        AmethystLensGeometry geometry = AmethystLensGeometry.forFacing(state.getValue(FACING));
-        if (context instanceof LaserCollisionContext) {
-            return geometry.opticalShape();
-        }
-
-        return geometry.physicalShape();
-    }
-
-    @Override
     public Class<AmethystLensBlockEntity> getBlockEntityClass() {
         return AmethystLensBlockEntity.class;
     }
@@ -96,17 +99,10 @@ public final class AmethystLensBlock extends DirectionalBlock implements IBE<Ame
         return CCBBlockEntities.AMETHYST_LENS.get();
     }
 
-    @Override
-    public @Nullable OpticalGeometry getOpticalGeometry(BlockGetter level, BlockPos pos, BlockState state, float partialTick) {
-        if (!(level.getBlockEntity(pos) instanceof AmethystLensBlockEntity lens)) {
-            return null;
-        }
-
-        return new AmethystLensOptics(AmethystLensGeometry.forFacing(state.getValue(FACING)), lens.getFocalLength(), converging);
-    }
-
-    @Override
-    public OpticalGeometry getMountedOpticalGeometry(BlockState state, @Nullable CompoundTag tag) {
-        return new AmethystLensOptics(AmethystLensGeometry.forFacing(state.getValue(FACING)), AmethystLensSerialization.readFocalLength(tag), converging);
+    private AxialLens createOptic(BlockState state, int focus) {
+        Direction facing = state.getValue(FACING);
+        AmethystLensGeometry geometry = AmethystLensGeometry.forFacing(facing);
+        ThinLens lens = converging ? ThinLens.converging(geometry.surface(), geometry.frame(), focus) : ThinLens.diverging(geometry.surface(), geometry.frame(), focus);
+        return new AxialLens(lens, facing, geometry.halfFrame(true), geometry.halfFrame(false));
     }
 }

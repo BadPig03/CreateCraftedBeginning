@@ -11,7 +11,6 @@ public final class CCBOpticalPower extends ConfigBase {
     public final ChunkStabilizer chunkStabilizer = nested(0, ChunkStabilizer::new, "Chunk Stabilizer");
     public final Network network = nested(0, Network::new, "Optical Power Network");
     public final AmethystCollectorPanel amethystCollectorPanel = nested(0, AmethystCollectorPanel::new, "Amethyst Collector Panel");
-    public final PhotothermalChamber photothermalChamber = nested(0, PhotothermalChamber::new, "Photothermal Chamber");
 
     @Override
     public String getName() {
@@ -43,15 +42,6 @@ public final class CCBOpticalPower extends ConfigBase {
         @Override
         public String getName() {
             return "amethyst_collector_panel";
-        }
-    }
-
-    public static final class PhotothermalChamber extends ConfigBase {
-        public final ConfigFloat maxReceivedFluxLm = f(48, 1, 512, "max_received_flux_lm", "[Unit: lm]", "Maximum combined luminous flux admitted to one photothermal chamber inventory. Heating targets depend on local surface illuminance and coverage, not summed input flux.");
-
-        @Override
-        public String getName() {
-            return "photothermal_chamber";
         }
     }
 }

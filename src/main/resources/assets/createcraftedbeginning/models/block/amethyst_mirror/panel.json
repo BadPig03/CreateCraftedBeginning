@@ -2,6 +2,7 @@
 	"format_version": "1.9.0",
 	"credit": "Made with Blockbench",
 	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout_mipped",
 	"textures": {
 		"2": "createcraftedbeginning:block/amethyst_mirror/mirror",
 		"particle": "createcraftedbeginning:block/amethyst_collector_panel/particle"

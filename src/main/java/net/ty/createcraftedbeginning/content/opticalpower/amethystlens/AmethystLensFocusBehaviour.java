@@ -26,6 +26,7 @@ final class AmethystLensFocusBehaviour extends ScrollValueBehaviour {
         super(CCBLang.translateDirect("gui.amethyst_lens.focal_length"), lens, new AmethystLensFocusValueBox());
         between(MIN_FOCAL_LENGTH, MAX_FOCAL_LENGTH);
         value = DEFAULT_FOCAL_LENGTH;
+        withCallback(ignored -> lens.focusChanged());
     }
 
     @Override
@@ -35,7 +36,13 @@ final class AmethystLensFocusBehaviour extends ScrollValueBehaviour {
 
     @Override
     public void read(CompoundTag tag, Provider provider, boolean clientPacket) {
-        value = AmethystLensSerialization.readFocalLength(tag);
+        int stored = AmethystLensSerialization.readFocalLength(tag);
+        if (value == stored) {
+            return;
+        }
+
+        value = stored;
+        ((AmethystLensBlockEntity) blockEntity).focusChanged();
     }
 
     @Override

@@ -5,16 +5,21 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import dev.engine_room.flywheel.lib.visualization.VisualizationHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.ty.createcraftedbeginning.api.optics.LaserOpticBlock;
 import net.ty.createcraftedbeginning.compat.sable.AmethystMirrorCollisionWorld;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
+import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterBlockEntity;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -28,7 +33,8 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
     private Quaternionf rotation;
     private @Nullable Quaternionf previewRotation;
     private final Quaternionf geometryRotation;
-    private AmethystMirrorOptics optics;
+    private AmethystMirrorShape outlineShape;
+    private @Nullable AmethystMirrorGeometry plannedGeometry;
     private final Quaternionf collisionRotation;
     private AmethystMirrorCollisionShape collisionShape;
 
@@ -36,9 +42,10 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
         super(type, pos, state);
         rotation = state.getValue(AmethystMirrorBlock.FACING).getRotation();
         geometryRotation = new Quaternionf(rotation);
-        optics = new AmethystMirrorOptics(AmethystMirrorGeometry.create(rotation));
+        AmethystMirrorGeometry geometry = AmethystMirrorGeometry.create(rotation);
+        outlineShape = new AmethystMirrorShape(geometry);
         collisionRotation = new Quaternionf(rotation);
-        collisionShape = new AmethystMirrorCollisionShape(optics.geometry());
+        collisionShape = new AmethystMirrorCollisionShape(geometry);
     }
 
     @Override
@@ -56,6 +63,7 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
     @Override
     public void notifyUpdate() {
         super.notifyUpdate();
+        rotationChanged();
         AmethystMirrorCollisionWorld.update(this);
     }
 
@@ -99,8 +107,21 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
-        rotation = AmethystMirrorSerialization.readStoredRotation(getBlockState().getValue(AmethystMirrorBlock.FACING), compoundTag);
+        Quaternionf stored = AmethystMirrorSerialization.readStoredRotation(getBlockState().getValue(AmethystMirrorBlock.FACING), compoundTag);
+        if (!stored.equals(rotation)) {
+            rotation = stored;
+            rotationChanged();
+        }
         AmethystMirrorCollisionWorld.update(this);
+    }
+
+    @Internal
+    public AmethystMirrorGeometry opticalGeometry() {
+        if (plannedGeometry != null) {
+            return plannedGeometry;
+        }
+
+        return AmethystMirrorGeometry.create(rotation);
     }
 
     @Internal
@@ -138,23 +159,29 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
         notifyUpdate();
     }
 
-    void applyAim(Quaternionf candidate) {
-        rotation = new Quaternionf(candidate).normalize();
-        notifyUpdate();
+    StraightLaserHit traceAim(Quaternionf candidate, LaserEmitterBlockEntity source, ServerLevel world) {
+        AmethystMirrorGeometry previous = plannedGeometry;
+        plannedGeometry = AmethystMirrorGeometry.create(candidate);
+        try {
+            return source.previewPath(world);
+        }
+        finally {
+            plannedGeometry = previous;
+        }
     }
 
-    AmethystMirrorOptics getMirrorOptics() {
+    AmethystMirrorShape getOutlineShape() {
         Quaternionf current = rotation;
         if (previewRotation != null) {
             current = previewRotation;
         }
         if (geometryRotation.equals(current)) {
-            return optics;
+            return outlineShape;
         }
 
         geometryRotation.set(current);
-        optics = new AmethystMirrorOptics(AmethystMirrorGeometry.create(current));
-        return optics;
+        outlineShape = new AmethystMirrorShape(AmethystMirrorGeometry.create(current));
+        return outlineShape;
     }
 
     Quaternionf getStoredRotation() {
@@ -163,5 +190,15 @@ public final class AmethystMirrorBlockEntity extends SmartBlockEntity implements
 
     void setPreviewRotation(@Nullable Quaternionf preview) {
         previewRotation = preview;
+        VisualizationHelper.queueUpdate(this);
+    }
+
+    private void rotationChanged() {
+        if (level instanceof ServerLevel server) {
+            LaserOpticBlock.opticsChanged(server, worldPosition);
+        }
+        else if (level != null && previewRotation == null) {
+            VisualizationHelper.queueUpdate(this);
+        }
     }
 }

@@ -130,94 +130,94 @@ public final class PhotothermalChamberScenes {
         scene.idle(20);
         scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(1));
         scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(1));
-        setChamberState(scene, chamberPos, heatState, 0, 2, bothPorts);
+        setChamberState(scene, chamberPos, heatState, 2, bothPorts);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, westObject, westArea, 40);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, eastObject, eastArea, 40);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, northObject, northArea, 40);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, southObject, southArea, 40);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, bottomObject, bottomArea, 40);
 
-        advanceHeat(scene, chamberPos, heatState, 0, 2, bothPorts, 40);
+        advanceHeat(scene, chamberPos, heatState, 2, bothPorts, 40);
         scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(0));
         scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(0));
-        setChamberState(scene, chamberPos, heatState, 0, 0, 0);
+        setChamberState(scene, chamberPos, heatState, 0, 0);
 
         scene.idle(40);
-        scene.overlay().showText(60).text("Keep the laser shining on the chamber; once warmed up, it can heat the Basin").colored(PonderPalette.GREEN).pointAt(sideEmitterVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(16));
+        scene.overlay().showText(60).text("A steady 12 lm heats the Basin after the chamber warms up").colored(PonderPalette.GREEN).pointAt(sideEmitterVec).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(12));
         scene.world().modifyBlockEntity(basinPos, BasinBlockEntity.class, basin -> {
             basin.inputInventory.setStackInSlot(0, copperIngot.copy());
             basin.inputInventory.setStackInSlot(1, zincIngot.copy());
         });
         scene.overlay().showControls(basinVec, Pointing.LEFT, 60).withItem(copperIngot.copy());
         scene.overlay().showControls(basinVec, Pointing.RIGHT, 60).withItem(zincIngot.copy());
-        setChamberState(scene, chamberPos, heatState, 100, 16, westPort);
-        advanceHeat(scene, chamberPos, heatState, 100, 16, westPort, 34);
+        setChamberState(scene, chamberPos, heatState, 12, westPort);
+        advanceHeat(scene, chamberPos, heatState, 12, westPort, 20);
         scene.world().modifyBlockEntity(mixerPos, MechanicalMixerBlockEntity.class, mixer -> {
             mixer.startProcessingBasin();
             mixer.processingTicks = 20;
         });
 
-        advanceHeat(scene, chamberPos, heatState, 100, 16, westPort, 40);
+        advanceHeat(scene, chamberPos, heatState, 12, westPort, 55);
         applyRecipe(scene, basinPos, brassRecipe);
         scene.overlay().showControls(basinVec, Pointing.RIGHT, 20).withItem(brassIngots.copy());
 
-        advanceHeat(scene, chamberPos, heatState, 100, 16, westPort, 46);
-        scene.overlay().showText(60).text("Multiple lasers can supply light to the chamber together").colored(PonderPalette.BLUE).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(16));
-        setChamberState(scene, chamberPos, heatState, 100, 32, bothPorts);
+        advanceHeat(scene, chamberPos, heatState, 12, westPort, 45);
+        scene.overlay().showText(60).text("Light entering different ports adds together").colored(PonderPalette.BLUE).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(18));
+        setChamberState(scene, chamberPos, heatState, 30, bothPorts);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, sideSourceObject, sideSourceArea, 60);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, frontSourceObject, frontSourceArea, 60);
-        advanceHeat(scene, chamberPos, heatState, 100, 32, bothPorts, 80);
+        advanceHeat(scene, chamberPos, heatState, 30, bothPorts, 80);
 
-        scene.overlay().showText(60).text("More light does not always mean a higher heating level").colored(PonderPalette.BLUE).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("These two beams supply 30 lm, still short of superheating").colored(PonderPalette.BLUE).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, chamberObject, chamberArea, 60);
 
-        advanceHeat(scene, chamberPos, heatState, 100, 32, bothPorts, 20);
+        advanceHeat(scene, chamberPos, heatState, 30, bothPorts, 20);
         scene.world().modifyBlockEntity(basinPos, BasinBlockEntity.class, basin -> {
             basin.clearContent();
             basin.inputInventory.setStackInSlot(0, cobblestone.copy());
         });
         scene.overlay().showControls(basinVec, Pointing.RIGHT, 53).withItem(cobblestone.copy());
 
-        advanceHeat(scene, chamberPos, heatState, 100, 32, bothPorts, 60);
-        scene.overlay().showText(60).text("Use stronger laser light and let the chamber warm up for superheated recipes").colored(PonderPalette.GREEN).pointAt(sideEmitterVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(0));
-        scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(48));
-        setChamberState(scene, chamberPos, heatState, 300, 48, westPort);
-        advanceHeat(scene, chamberPos, heatState, 300, 48, westPort, 67);
+        advanceHeat(scene, chamberPos, heatState, 30, bothPorts, 60);
+        scene.overlay().showText(60).text("Two 18 lm beams supply the 36 lm needed for superheating").colored(PonderPalette.GREEN).pointAt(sideEmitterVec).placeNearTarget().attachKeyFrame();
+        scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(18));
+        setChamberState(scene, chamberPos, heatState, 36, bothPorts);
+        advanceHeat(scene, chamberPos, heatState, 36, bothPorts, 40);
         scene.world().modifyBlockEntity(mixerPos, MechanicalMixerBlockEntity.class, mixer -> {
             mixer.startProcessingBasin();
             mixer.processingTicks = 20;
         });
 
-        advanceHeat(scene, chamberPos, heatState, 300, 48, westPort, 40);
+        advanceHeat(scene, chamberPos, heatState, 36, bothPorts, 40);
         applyRecipe(scene, basinPos, lavaRecipe);
         scene.overlay().showControls(basinVec, Pointing.RIGHT, 40).withItem(lavaBucket.copy());
 
-        advanceHeat(scene, chamberPos, heatState, 300, 48, westPort, 66);
-        scene.overlay().showText(60).text("After the laser is switched off, the chamber keeps heating briefly as it cools down").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        advanceHeat(scene, chamberPos, heatState, 36, bothPorts, 55);
+        scene.overlay().showText(60).text("Switch off both lasers and the chamber stops heating immediately").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntity(sideEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(0));
         scene.world().modifyBlockEntity(frontEmitterPos, LaserEmitterBlockEntity.class, emitter -> emitter.setPonderFlux(0));
-        setChamberState(scene, chamberPos, heatState, 0, 0, 0);
+        heatState.tick(0, 0, 0);
+        setChamberState(scene, chamberPos, heatState, 0, 0);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, chamberObject, chamberArea, 60);
         scene.world().modifyBlockEntity(basinPos, BasinBlockEntity.class, basin -> {
             basin.clearContent();
             basin.getTanks().getSecond().getPrimaryHandler().drain(50, FluidAction.EXECUTE);
         });
-        advanceHeat(scene, chamberPos, heatState, 0, 0, 0, 60);
+        scene.idle(60);
         scene.markAsFinished();
     }
 
-    private static void advanceHeat(CreateSceneBuilder scene, BlockPos chamberPos, PhotothermalHeatState heatState, int targetProgress, double fluxLm, int ports, int ticks) {
+    private static void advanceHeat(CreateSceneBuilder scene, BlockPos chamberPos, PhotothermalHeatState heatState, double fluxLm, int ports, int ticks) {
         for (int tick = 0; tick < ticks; tick++) {
             scene.idle(1);
-            heatState.tick(targetProgress, fluxLm * 0.05, fluxLm);
-            setChamberState(scene, chamberPos, heatState, targetProgress, fluxLm, ports);
+            heatState.tick(PhotothermalHeatState.targetProgressFor(fluxLm), fluxLm * 0.05, fluxLm);
+            setChamberState(scene, chamberPos, heatState, fluxLm, ports);
         }
     }
 
-    private static void setChamberState(CreateSceneBuilder scene, BlockPos chamberPos, PhotothermalHeatState heatState, int targetProgress, double fluxLm, int ports) {
+    private static void setChamberState(CreateSceneBuilder scene, BlockPos chamberPos, PhotothermalHeatState heatState, double fluxLm, int ports) {
         CompoundTag snapshot = new CompoundTag();
         heatState.write(snapshot);
         HeatLevel heatLevel = switch (heatState.getHeatLevel()) {
@@ -228,7 +228,7 @@ public final class PhotothermalChamberScenes {
         scene.world().modifyBlock(chamberPos, state -> state.setValue(BlazeBurnerBlock.HEAT_LEVEL, heatLevel), false);
         scene.world().modifyBlockEntity(chamberPos, PhotothermalChamberBlockEntity.class, chamber -> {
             CompoundTag tag = snapshot.copy();
-            PhotothermalChamberSerialization.writeClientState(tag, targetProgress, ports, fluxLm, fluxLm, fluxLm);
+            PhotothermalChamberSerialization.writeClientState(tag, PhotothermalHeatState.targetProgressFor(fluxLm), ports, fluxLm, fluxLm, fluxLm);
             chamber.handleUpdateTag(tag, scene.world().getHolderLookupProvider());
         });
     }

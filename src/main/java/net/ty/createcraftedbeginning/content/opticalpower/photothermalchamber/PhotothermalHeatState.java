@@ -4,11 +4,9 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.ty.createcraftedbeginning.content.opticalpower.energy.OpticalEnergyStorage;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalIllumination;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
 
 @Internal
 @ParametersAreNonnullByDefault
@@ -20,9 +18,8 @@ public final class PhotothermalHeatState {
     private static final double HEATED_INPUT_LM = 12;
     private static final double SUPERHEATED_INPUT_LM = 36;
     private static final int INPUT_CONFIRMATION_TICKS = 20;
-    private static final int SUPERHEATED_EXIT_PROGRESS = 200;
-    private static final int WARMING_PER_TICK = 3;
-    private static final int COOLING_PER_TICK = 1;
+    private static final int LEGACY_SUPERHEATED_EXIT_PROGRESS = 200;
+    private static final int WARMING_PER_TICK = 5;
     private static final String COMPOUND_KEY_HEAT_PROGRESS = "HeatProgress";
     private static final String COMPOUND_KEY_THERMAL_LEVEL = "ThermalLevel";
     private static final String COMPOUND_KEY_OUTPUT_LEVEL = "OutputLevel";
@@ -38,16 +35,15 @@ public final class PhotothermalHeatState {
     private int heatedInputTicks;
     private int superheatedInputTicks;
 
-    static int resolveTargetHeatProgress(OpticalIllumination illumination) {
-        List<PhotothermalChamberPort> ports = PhotothermalChamberPort.getPorts();
-        for (int tier = MAX_HEAT_PROGRESS / HEATING_THRESHOLD; tier > 0; tier--) {
-            double thresholdLx = tier * OpticalIllumination.GROWTH_ILLUMINANCE_LX;
-            for (PhotothermalChamberPort port : ports) {
-                if (illumination.getQualifiedFluxLm(port.ordinal(), thresholdLx) > 0) {
-                    return tier * HEATING_THRESHOLD;
-                }
-            }
+    public static int targetProgressFor(double incidentFluxLm) {
+        if (incidentFluxLm >= SUPERHEATED_INPUT_LM) {
+            return MAX_HEAT_PROGRESS;
         }
+
+        if (incidentFluxLm >= HEATED_INPUT_LM) {
+            return HEATING_THRESHOLD;
+        }
+
         return 0;
     }
 
@@ -59,20 +55,15 @@ public final class PhotothermalHeatState {
         storage.receive(incomingLumenSeconds);
         heatedInputTicks = availableFluxLm >= HEATED_INPUT_LM ? Math.min(INPUT_CONFIRMATION_TICKS, heatedInputTicks + 1) : 0;
         superheatedInputTicks = availableFluxLm >= SUPERHEATED_INPUT_LM ? Math.min(INPUT_CONFIRMATION_TICKS, superheatedInputTicks + 1) : 0;
-        if (heatProgress < target) {
-            heatProgress = Math.min(target, heatProgress + WARMING_PER_TICK);
-        }
-        else if (heatProgress > target) {
-            heatProgress = Math.max(target, heatProgress - COOLING_PER_TICK);
-        }
-        if (heatProgress == 0) {
-            thermalLevel = 0;
-        }
-        else if (heatProgress == MAX_HEAT_PROGRESS) {
+        heatProgress = Math.min(target, heatProgress + WARMING_PER_TICK);
+        if (heatProgress == MAX_HEAT_PROGRESS) {
             thermalLevel = 2;
         }
-        else if (thermalLevel == 2 && heatProgress <= SUPERHEATED_EXIT_PROGRESS || thermalLevel == 0 && heatProgress >= HEATING_THRESHOLD) {
+        else if (heatProgress >= HEATING_THRESHOLD) {
             thermalLevel = 1;
+        }
+        else {
+            thermalLevel = 0;
         }
 
         if (thermalLevel == 2 && storage.hasAtLeast(SUPERHEATED_COST_LUMEN_SECONDS) && (outputLevel == 2 || superheatedInputTicks == INPUT_CONFIRMATION_TICKS && storage.hasAtLeast(SUPERHEATED_RESERVE_LUMEN_SECONDS))) {
@@ -131,7 +122,7 @@ public final class PhotothermalHeatState {
         if (heatProgress == 0) {
             thermalLevel = 0;
         }
-        else if (thermalLevel == 2 && heatProgress <= SUPERHEATED_EXIT_PROGRESS) {
+        else if (thermalLevel == 2 && heatProgress <= LEGACY_SUPERHEATED_EXIT_PROGRESS) {
             thermalLevel = 1;
         }
         outputLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_OUTPUT_LEVEL), 0, thermalLevel);

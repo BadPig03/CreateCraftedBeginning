@@ -5,56 +5,46 @@ import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.level.block.DirectionalBlock;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.BeamPropagation;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamState;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserDisplayPacket.Mode;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterSerialization.ClientAllocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.api.distmarker.OnlyIn;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.LaserBeamTracker;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerConsumerBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.UUID;
 import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class LaserEmitterBlockEntity extends SmartBlockEntity implements OpticalPowerConsumerBlockEntity, IHaveGoggleInformation {
-    private static final int MAX_PONDER_FLUX_LM = 48;
-
-    private final LaserEmitterDisplayState displayState = new LaserEmitterDisplayState();
-    private LaserBehaviour laserBehaviour;
-    private LaserEmitterRangeBehaviour rangeBehaviour;
     private final LaserEmitterController controller;
-    private double ponderFluxLm;
+    private final LaserBeamTracker beam;
+    private LaserEmitterAdvancements advancements;
+    private LaserEmitterRangeBehaviour range;
 
     public LaserEmitterBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         controller = new LaserEmitterController(this);
+        beam = new LaserBeamTracker(this, this::getBeamRange, controller::getAllocatedFluxLm, hit -> advancements.published(hit));
     }
 
     @Override
-    @SuppressWarnings("Convert2MethodRef")
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.LIGHT_ON_THE_MOTION_OF_PHOTONS, CCBAdvancements.RECURSIVE_GLOW));
-        rangeBehaviour = new LaserEmitterRangeBehaviour(this);
-        behaviours.add(rangeBehaviour);
-
-        laserBehaviour = new LaserBehaviour(this, () -> Vec3.atCenterOf(worldPosition).add(Vec3.atLowerCornerOf(getLaserDirection().getNormal()).scale(0.5)), () -> Vec3.atLowerCornerOf(getLaserDirection().getNormal()), () -> controller.getAllocatedFluxLm(), this::getLaserRange);
-        behaviours.add(laserBehaviour);
+        advancements = new LaserEmitterAdvancements(this);
+        behaviours.add(advancements);
+        range = new LaserEmitterRangeBehaviour(this);
+        behaviours.add(range);
     }
 
     @Override
@@ -65,6 +55,18 @@ public class LaserEmitterBlockEntity extends SmartBlockEntity implements Optical
         }
 
         OpticalPowerNetworkManager.registerConsumer(level, worldPosition);
+    }
+
+    @Override
+    public void onChunkUnloaded() {
+        beam.detach();
+        super.onChunkUnloaded();
+    }
+
+    @Override
+    public void invalidate() {
+        beam.detach();
+        super.invalidate();
     }
 
     @Override
@@ -80,29 +82,30 @@ public class LaserEmitterBlockEntity extends SmartBlockEntity implements Optical
     @Override
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
-        LaserEmitterSerialization.write(compoundTag, clientPacket, controller, displayState);
+        if (!clientPacket) {
+            return;
+        }
+
+        LaserEmitterSerialization.writeClientFlux(compoundTag, controller.getAllocatedFluxLm());
     }
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
-        if (!clientPacket) {
-            super.read(compoundTag, provider, false);
+        if (clientPacket && !LaserEmitterSerialization.tryReadClient(compoundTag, controller)) {
             return;
         }
 
-        ClientAllocation allocation = LaserEmitterSerialization.readClient(compoundTag, worldPosition, displayState);
-        if (allocation == null) {
-            return;
-        }
-
-        super.read(compoundTag, provider, true);
-        controller.restoreAllocation(allocation.fluxLm());
-        displayState.acceptAllocation(allocation.instance());
+        super.read(compoundTag, provider, clientPacket);
     }
 
     @Override
     public void applyNetworkAllocation(double fluxLm, BooleanSupplier allocationValidity) {
         controller.applyAllocation(fluxLm, allocationValidity);
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        beam.supply(serverLevel, fluxLm > 0);
     }
 
     @Override
@@ -111,105 +114,30 @@ public class LaserEmitterBlockEntity extends SmartBlockEntity implements Optical
         return true;
     }
 
-    @Override
-    public AABB getRenderBoundingBox() {
-        return new AABB(worldPosition).inflate(getLaserRange() + 0.0625);
-    }
-
-    @Internal
-    public void applyOpticalFluxAllocation(double fluxLm) {
-        controller.applyAllocation(fluxLm, null);
-    }
-
-    @Internal
-    public boolean isLaserActive() {
-        return getBeamFluxLm() > 0;
-    }
-
+    @OnlyIn(Dist.CLIENT)
     public void setPonderFlux(double fluxLm) {
-        if (!isVirtual()) {
-            return;
-        }
+        PonderLaser.setFlux(this, fluxLm);
+    }
 
-        if (!Double.isFinite(fluxLm)) {
-            throw new IllegalArgumentException("Ponder luminous flux must be finite; got " + fluxLm + " lm.");
-        }
+    public @Nullable StraightLaserHit queryStraightBeam() {
+        return beam.query();
+    }
 
-        ponderFluxLm = Math.clamp(fluxLm, 0, MAX_PONDER_FLUX_LM);
+    public @Nullable StraightLaserBeam getActiveStraightBeam() {
+        return beam.current();
     }
 
     @Internal
-    public @Nullable BeamPropagation getBeamPropagation() {
-        if (laserBehaviour == null) {
-            return null;
-        }
-
-        return laserBehaviour.getPropagation();
+    public StraightLaserHit previewPath(ServerLevel world) {
+        return beam.preview(world);
     }
 
     @Internal
-    public BeamState createBeamSource() {
-        Vec3 direction = Vec3.atLowerCornerOf(getLaserDirection().getNormal());
-        Vec3 origin = Vec3.atCenterOf(worldPosition).add(direction.scale(0.5));
-        return LaserBehaviour.createSource(origin, direction, getBeamFluxLm());
+    public int getBeamRange() {
+        return range.getValue();
     }
 
-    @Internal
-    public int getLaserRange() {
-        return rangeBehaviour.getValue();
-    }
-
-    @Internal
-    public @Nullable LaserDisplaySnapshot getDisplaySnapshot() {
-        if (displayState.isSuspended()) {
-            return null;
-        }
-
-        return displayState.snapshot();
-    }
-
-    @Internal
-    public UUID getDisplayInstance() {
-        return displayState.instance();
-    }
-
-    @Internal
-    public boolean isDisplayOff() {
-        LaserDisplayPacket packet = getDisplayPacket();
-        return packet != null && packet.mode() == Mode.OFF;
-    }
-
-    @Internal
-    public boolean isDisplaySuspended() {
-        return displayState.isSuspended();
-    }
-
-    @Internal
-    public boolean takeDisplayBaselineRetry(long tick) {
-        return displayState.takeBaselineRetry(tick);
-    }
-
-    @Nullable LaserDisplayPacket getDisplayPacket() {
-        return displayState.packet();
-    }
-
-    void acceptDisplay(LaserDisplayPacket packet) {
-        if (level == null || !level.isClientSide || isRemoved() || !packet.pos().equals(worldPosition) || !packet.dimension().equals(level.dimension().location())) {
-            return;
-        }
-
-        displayState.accept(packet);
-    }
-
-    private Direction getLaserDirection() {
-        return getBlockState().getValue(DirectionalBlock.FACING);
-    }
-
-    private double getBeamFluxLm() {
-        if (isVirtual()) {
-            return ponderFluxLm;
-        }
-
-        return controller.getAllocatedFluxLm();
+    void beamRangeChanged() {
+        beam.enqueue();
     }
 }

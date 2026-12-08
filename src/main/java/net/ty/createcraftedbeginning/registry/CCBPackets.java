@@ -35,9 +35,9 @@ import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreen
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzlePressureRequest;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimReplyPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSelectionPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotatePacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotateReplyPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSelectionPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystCrystalGrowthPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorResetPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorUpdatePacket;
@@ -52,8 +52,12 @@ import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.manage
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapSyncPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerRenamePacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerSyncPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserDisplayPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserDisplayRequestPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamBrightnessPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.ImpactPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LensLaserPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.MirrorLaserPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.StraightLaserSpanPacket;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageSyncPacket;
 import net.ty.createcraftedbeginning.gas.release.GasReleasePushPacket;
 import net.ty.createcraftedbeginning.gas.visual.GasAreaOutlinePacket;
@@ -109,6 +113,12 @@ public enum CCBPackets implements PacketTypeProvider {
     CHUNK_STABILIZER_MAP_SYNC(ChunkStabilizerMapSyncPacket.class, ChunkStabilizerMapSyncPacket.STREAM_CODEC),
 
     CHUNK_STABILIZER_STATE(ChunkStabilizerStatePacket.class, ChunkStabilizerStatePacket.STREAM_CODEC),
+    BEAM_BRIGHTNESS(BeamBrightnessPacket.class, BeamBrightnessPacket.STREAM_CODEC),
+    FOLDED_LASER_FACES(FoldedLaserPacket.class, FoldedLaserPacket.STREAM_CODEC),
+    LASER_IMPACT(ImpactPacket.class, ImpactPacket.STREAM_CODEC),
+    LENS_LASER_SPANS(LensLaserPacket.class, LensLaserPacket.STREAM_CODEC),
+    MIRROR_LASER_SPANS(MirrorLaserPacket.class, MirrorLaserPacket.STREAM_CODEC),
+    STRAIGHT_LASER_SPAN(StraightLaserSpanPacket.class, StraightLaserSpanPacket.STREAM_CODEC),
 
     CHUNK_STABILIZER_OUTLINE(ChunkStabilizerOutlinePacket.class, ChunkStabilizerOutlinePacket.STREAM_CODEC),
 
@@ -122,9 +132,7 @@ public enum CCBPackets implements PacketTypeProvider {
     AMETHYST_MIRROR_AIM(AmethystMirrorAimPacket.class, AmethystMirrorAimPacket.STREAM_CODEC),
     AMETHYST_MIRROR_AIM_REPLY(AmethystMirrorAimReplyPacket.class, AmethystMirrorAimReplyPacket.STREAM_CODEC),
 
-    MOUNTED_GAS_STORAGE_SYNC(MountedGasStorageSyncPacket.class, MountedGasStorageSyncPacket.STREAM_CODEC),
-    LASER_DISPLAY(LaserDisplayPacket.class, LaserDisplayPacket.STREAM_CODEC),
-    LASER_DISPLAY_REQUEST(LaserDisplayRequestPacket.class, LaserDisplayRequestPacket.STREAM_CODEC);
+    MOUNTED_GAS_STORAGE_SYNC(MountedGasStorageSyncPacket.class, MountedGasStorageSyncPacket.STREAM_CODEC);
 
     private final PacketType<?> type;
 
@@ -134,7 +142,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 92);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 94);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

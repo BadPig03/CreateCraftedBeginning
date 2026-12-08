@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.BlockHitResult;
-import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.registry.CCBPackets;
@@ -20,7 +19,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, BlockPos targetPos, double x, double y, double z, int requestId, boolean apply) implements ServerboundPacketPayload {
+public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, BlockPos targetPos, double x, double y, double z, Vec3 vertex, int requestId, boolean apply) implements ServerboundPacketPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, AmethystMirrorAimPacket> STREAM_CODEC = StreamCodec.of((buffer, packet) -> {
         buffer.writeResourceLocation(packet.dimension);
         buffer.writeBlockPos(packet.pos);
@@ -28,9 +27,10 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
         buffer.writeDouble(packet.x);
         buffer.writeDouble(packet.y);
         buffer.writeDouble(packet.z);
+        buffer.writeVec3(packet.vertex);
         buffer.writeVarInt(packet.requestId);
         buffer.writeBoolean(packet.apply);
-    }, buffer -> new AmethystMirrorAimPacket(buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readBlockPos(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readVarInt(), buffer.readBoolean()));
+    }, buffer -> new AmethystMirrorAimPacket(buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readBlockPos(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readVec3(), buffer.readVarInt(), buffer.readBoolean()));
 
     public AmethystMirrorAimPacket {
         pos = pos.immutable();
@@ -50,23 +50,19 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
     AmethystMirrorAimReplyPacket applyAim(ServerPlayer player) {
         ServerLevel level = player.serverLevel();
         AmethystMirrorBlockEntity mirror = AmethystMirrorAimSelection.selected(player);
-        if (mirror == null || !level.dimension().location().equals(dimension) || !mirror.getBlockPos().equals(pos)) {
-            return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
-        }
-
-        BlockHitResult source = AmethystMirrorTargeting.clipLoaded(level, player, player.getEyePosition(), Vec3.atCenterOf(pos));
-        if (source == null || source.getType() == HitResult.Type.BLOCK && !source.getBlockPos().equals(pos)) {
+        if (mirror == null || !level.dimension().location().equals(dimension) || !mirror.getBlockPos().equals(pos) || !AmethystMirrorAimSelection.isVisible(player, mirror)) {
             return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
         }
 
         Vec3 target = new Vec3(x, y, z);
-        if (!AmethystMirrorTargeting.isValidTarget(level, player, pos, targetPos, target)) {
+        BlockHitResult snapped = AmethystMirrorTargeting.validate(level, player, pos, targetPos, target);
+        if (snapped == null || !(snapped.getLocation().distanceToSqr(vertex) < 1.0E-16)) {
             return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
         }
 
         AmethystMirrorAimResult result;
         try {
-            result = AmethystMirrorReflectionPlanner.plan(level, mirror, targetPos, target);
+            result = AmethystMirrorReflectionPlanner.plan(level, player, mirror, snapped);
         }
         catch (RuntimeException failure) {
             CCBAPI.LOGGER.warn("Failed to plan reflection aiming for mirror at {} in dimension '{}' toward {}; rejecting request {}.", pos, dimension, targetPos, requestId, failure);
@@ -77,7 +73,7 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
         AmethystMirrorAimStatus status = result.status();
         boolean applied = apply && status == AmethystMirrorAimStatus.READY && rotation != null;
         if (applied) {
-            mirror.applyAim(rotation);
+            mirror.setPlacementRotation(rotation);
             AmethystMirrorAimSelection.end(player);
             result = new AmethystMirrorAimResult(status, mirror.getStoredRotation(), result.incomingStart(), result.reflectionPoint(), result.targetPoint());
         }

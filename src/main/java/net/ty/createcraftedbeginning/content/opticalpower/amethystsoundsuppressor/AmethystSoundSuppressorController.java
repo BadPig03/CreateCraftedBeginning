@@ -4,13 +4,10 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorSerialization.ClientSnapshot;
 import net.ty.createcraftedbeginning.content.opticalpower.energy.OpticalEnergyStorage;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposure;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement.Receipt;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalIllumination;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.CrystalLight;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -27,8 +24,8 @@ public final class AmethystSoundSuppressorController {
 
     private final AmethystSoundSuppressorBlockEntity suppressor;
     private final AmethystSoundSuppressorIdentity identity;
-    private final OpticalExposureSettlement settlement;
     private final OpticalEnergyStorage storage = new OpticalEnergyStorage(CAPACITY_LUMEN_SECONDS);
+    private long settledTick = Long.MIN_VALUE;
     private boolean placementPending;
     private boolean storageSyncPending;
     private double receivedFluxLm;
@@ -38,7 +35,6 @@ public final class AmethystSoundSuppressorController {
     AmethystSoundSuppressorController(AmethystSoundSuppressorBlockEntity suppressor) {
         this.suppressor = suppressor;
         identity = new AmethystSoundSuppressorIdentity(suppressor.getBlockPos(), null);
-        settlement = new OpticalExposureSettlement(suppressor);
     }
 
     void bind(Level level) {
@@ -73,24 +69,19 @@ public final class AmethystSoundSuppressorController {
         }
 
         refresh();
-        Receipt receipt = settlement.settle(Double.MAX_VALUE, exposure -> exposure.hit().target().contraptionId() == null);
-        if (receipt == null) {
+        long gameTime = serverLevel.getGameTime();
+        if (settledTick == gameTime) {
             return;
         }
 
-        long gameTime = serverLevel.getGameTime();
+        settledTick = gameTime;
+        CrystalLight light = StraightLaserRuntime.crystalLightAt(serverLevel, suppressor.getBlockPos());
         double previousReceivedFluxLm = receivedFluxLm;
         double previousQualifiedFluxLm = qualifiedFluxLm;
         double previousQuantity = storage.getQuantityLumenSeconds();
-        OpticalIllumination illumination = new OpticalIllumination();
-        VoxelShape receivingShape = AmethystSoundSuppressorPort.INSTANCE.getReceivingShape();
-        VoxelShape collisionShape = AmethystSoundSuppressorPort.INSTANCE.getCollisionShape();
-        for (OpticalExposure exposure : receipt.exposures()) {
-            illumination.add(exposure, 0, receivingShape, collisionShape);
-        }
-        receivedFluxLm = Math.min(receipt.offeredFluxLm(), illumination.getFluxLm());
-        qualifiedFluxLm = Math.min(receivedFluxLm, illumination.getQualifiedFluxLm(0, OpticalIllumination.GROWTH_ILLUMINANCE_LX));
-        storage.receive(qualifiedFluxLm * OpticalExposureSettlement.TICK_SECONDS);
+        receivedFluxLm = light.receivedFluxLm();
+        qualifiedFluxLm = light.qualifiedFluxLm();
+        storage.receive(qualifiedFluxLm / 20);
         if (canGrowCrystal(gameTime)) {
             AmethystSoundSuppressorCrystalGrowth.tryGrow(serverLevel, suppressor);
             if (lastCrystalGrowthTick == gameTime) {

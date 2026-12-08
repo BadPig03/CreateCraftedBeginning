@@ -14,6 +14,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerEvent.PlayerLoggedOutEve
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -24,7 +25,7 @@ import java.util.Map;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 final class AmethystMirrorAimSelection {
-    private static final Map<ServerPlayer, AmethystMirrorBlockEntity> SELECTED = new IdentityHashMap<>();
+    private static final Map<ServerPlayer, Selection> SELECTED = new IdentityHashMap<>();
 
     private AmethystMirrorAimSelection() {
     }
@@ -32,13 +33,12 @@ final class AmethystMirrorAimSelection {
     static void begin(ServerPlayer player, BlockPos pos, Vec3 point) {
         end(player);
         ServerLevel level = player.serverLevel();
-        if (!(point.distanceToSqr(Vec3.atCenterOf(pos)) <= 1) || !player.canInteractWithBlock(pos, 1) || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity mirror) || !isActive(player, mirror)) {
+        if (!(point.distanceToSqr(Vec3.atCenterOf(pos)) <= 1) || !player.canInteractWithBlock(pos, 1) || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity mirror) || SubLevelBridge.resolve(level, pos).inSubLevel() || !isActive(player, mirror)) {
             return;
         }
 
         Vec3 eye = player.getEyePosition();
-        Vec3 end = point.add(point.subtract(eye).normalize().scale(AmethystMirrorGeometry.HIT_TOLERANCE));
-        BlockHitResult source = AmethystMirrorTargeting.clipLoaded(level, player, eye, end);
+        BlockHitResult source = clipToPoint(level, player, eye, point);
         if (source == null || source.getType() != Type.BLOCK || !source.getBlockPos().equals(pos)) {
             return;
         }
@@ -48,12 +48,18 @@ final class AmethystMirrorAimSelection {
             return;
         }
 
-        SELECTED.put(player, mirror);
+        Vec3 localPoint = mirror.opticalGeometry().toLocal(source.getLocation().subtract(Vec3.atCenterOf(pos)));
+        SELECTED.put(player, new Selection(mirror, localPoint));
     }
 
     static @Nullable AmethystMirrorBlockEntity selected(ServerPlayer player) {
-        AmethystMirrorBlockEntity mirror = SELECTED.get(player);
-        if (mirror != null && !isActive(player, mirror)) {
+        Selection selection = SELECTED.get(player);
+        if (selection == null) {
+            return null;
+        }
+
+        AmethystMirrorBlockEntity mirror = selection.mirror();
+        if (!isActive(player, mirror)) {
             end(player);
             return null;
         }
@@ -61,8 +67,25 @@ final class AmethystMirrorAimSelection {
         return mirror;
     }
 
+    static boolean isVisible(ServerPlayer player, AmethystMirrorBlockEntity mirror) {
+        Selection selection = SELECTED.get(player);
+        if (selection == null || selection.mirror() != mirror) {
+            return false;
+        }
+
+        BlockPos pos = mirror.getBlockPos();
+        Vec3 point = Vec3.atCenterOf(pos).add(mirror.opticalGeometry().toWorld(selection.localPoint()));
+        BlockHitResult hit = clipToPoint(player.serverLevel(), player, player.getEyePosition(), point);
+        return hit != null && hit.getType() == Type.BLOCK && hit.getBlockPos().equals(pos);
+    }
+
     static void end(ServerPlayer player) {
         SELECTED.remove(player);
+    }
+
+    private static @Nullable BlockHitResult clipToPoint(ServerLevel level, ServerPlayer player, Vec3 eye, Vec3 point) {
+        Vec3 end = point.add(point.subtract(eye).normalize().scale(AmethystMirrorGeometry.HIT_TOLERANCE));
+        return AmethystMirrorTargeting.clipLoaded(level, player, eye, end);
     }
 
     private static boolean isActive(ServerPlayer player, AmethystMirrorBlockEntity mirror) {
@@ -93,4 +116,6 @@ final class AmethystMirrorAimSelection {
     private static void onServerStopped(ServerStoppedEvent event) {
         SELECTED.clear();
     }
+
+    private record Selection(AmethystMirrorBlockEntity mirror, Vec3 localPoint) {}
 }

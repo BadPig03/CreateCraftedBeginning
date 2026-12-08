@@ -66,6 +66,10 @@ public final class AmethystMirrorShape extends VoxelShape {
         zCoordinates = DoubleList.of(center.z - z, center.z + z);
     }
 
+    public static List<AABB> localBoxes() {
+        return SURFACE_BOXES;
+    }
+
     @Override
     public DoubleList getCoords(Axis axis) {
         return switch (axis) {
@@ -177,16 +181,8 @@ public final class AmethystMirrorShape extends VoxelShape {
         return new BlockHitResult(point, Direction.getNearest(normal.x, normal.y, normal.z), pos.immutable(), inside);
     }
 
-    public Vec3 toPanelCoordinates(Vec3 point) {
-        return geometry.toLocal(point.subtract(center));
-    }
-
-    public Vec3 fromPanelCoordinates(Vec3 point) {
+    private Vec3 fromPanelCoordinates(Vec3 point) {
         return geometry.toWorld(point).add(center);
-    }
-
-    public List<AABB> getSurfaceBoxes() {
-        return SURFACE_BOXES;
     }
 
     private record Edge(Vec3 start, Vec3 end) {}

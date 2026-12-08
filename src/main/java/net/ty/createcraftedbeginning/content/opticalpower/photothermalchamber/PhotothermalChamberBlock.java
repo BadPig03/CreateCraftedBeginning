@@ -9,7 +9,6 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -26,9 +25,6 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalElement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalGeometry;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -38,7 +34,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class PhotothermalChamberBlock extends HorizontalDirectionalBlock implements IBE<PhotothermalChamberBlockEntity>, IWrenchable, OpticalElement {
+public final class PhotothermalChamberBlock extends HorizontalDirectionalBlock implements IBE<PhotothermalChamberBlockEntity>, IWrenchable {
     private static final int HEATED_COMPARATOR_SIGNAL = 5;
     private static final int SUPERHEATED_COMPARATOR_SIGNAL = 15;
 
@@ -114,25 +110,6 @@ public final class PhotothermalChamberBlock extends HorizontalDirectionalBlock i
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return CCBShapes.PHOTOTHERMAL_CHAMBER;
-    }
-
-    @Override
-    public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (context instanceof LaserCollisionContext) {
-            return PhotothermalChamberPort.getLaserShape();
-        }
-
-        return getShape(state, level, pos, context);
-    }
-
-    @Override
-    public OpticalGeometry getOpticalGeometry(BlockGetter level, BlockPos pos, BlockState state, float partialTick) {
-        return PhotothermalChamberGeometry.INSTANCE;
-    }
-
-    @Override
-    public OpticalGeometry getMountedOpticalGeometry(BlockState state, @Nullable CompoundTag tag) {
-        return PhotothermalChamberGeometry.INSTANCE;
     }
 
     @Override

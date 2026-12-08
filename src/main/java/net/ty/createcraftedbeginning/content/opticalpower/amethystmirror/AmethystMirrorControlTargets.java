@@ -42,12 +42,10 @@ final class AmethystMirrorControlTargets {
     void collect(Level level, Player player) {
         int count = 0;
         boolean changed = false;
-        int range = Math.min(MAX_SCAN_RANGE, (int) Math.ceil(player.blockInteractionRange() + 1));
-        BlockPos origin = player.blockPosition();
-        int originX = origin.getX();
-        int originY = origin.getY();
-        int originZ = origin.getZ();
-        AABB search = new AABB(originX - range, originY - range, originZ - range, originX + range + 1, originY + range + 1, originZ + range + 1);
+        int range = Math.min(MAX_SCAN_RANGE, Mth.ceil(player.blockInteractionRange() + 1 + AmethystMirrorControlGeometry.RING_RADIUS));
+        AABB feet = new AABB(player.blockPosition());
+        AABB eyes = new AABB(BlockPos.containing(player.getEyePosition()));
+        AABB search = feet.minmax(eyes).inflate(range);
         ChunkSource chunks = level.getChunkSource();
         Set<AmethystMirrorBlockEntity> visited = new HashSet<>();
         for (LocalRegion region : SubLevelBridge.localRegions(level, search)) {

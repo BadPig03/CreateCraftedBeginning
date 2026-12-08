@@ -1,200 +1,169 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystmirror;
 
-import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.BeamPropagation;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.BeamPropagation.Segment;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalElement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalGeometry;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalHit;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalTarget;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposure;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureLedger;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserBehaviour;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Fold;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Transmission;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
+import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterBlockEntity;
+import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberBlock;
+import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberPort;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge.CoordinateTransform;
 import org.joml.Quaternionf;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystMirrorReflectionPlanner {
-    private static final int MAX_SOURCES = 8;
-    private static final double TARGET_TOLERANCE = 0.02;
-    private static final double DIRECTION_TOLERANCE_SQR = 1.0E-8;
+    private static final double POINT_TOLERANCE = 1.0E-4;
 
     private AmethystMirrorReflectionPlanner() {
     }
 
-    static AmethystMirrorAimResult plan(ServerLevel level, AmethystMirrorBlockEntity mirror, BlockPos targetPos, Vec3 target) {
+    static AmethystMirrorAimResult plan(ServerLevel level, ServerPlayer player, AmethystMirrorBlockEntity mirror, BlockHitResult aim) {
         BlockPos pos = mirror.getBlockPos();
-        if (SubLevelBridge.resolve(level, pos).inSubLevel() || SubLevelBridge.resolve(level, targetPos).inSubLevel()) {
+        BlockPos targetPos = aim.getBlockPos();
+        BlockState targetState = level.getBlockState(targetPos);
+        CoordinateTransform frame = SubLevelBridge.createLogicalTransform(level, Vec3.atCenterOf(targetPos));
+        boolean mounted = frame.inSubLevel();
+        if (mounted && !(targetState.getBlock() instanceof PhotothermalChamberBlock)) {
             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.UNSUPPORTED);
         }
 
-        Set<BlockPos> sources = new HashSet<>();
-        Segment selected = null;
-        LaserBehaviour selectedSource = null;
-        Vec3 incomingDirection = null;
-        for (OpticalExposure exposure : OpticalExposureLedger.getPrevious(mirror)) {
-            BlockPos sourcePos = exposure.sourcePos();
-            if (!sources.add(sourcePos)) {
-                continue;
-            }
+        Vec3 incoming = null;
+        Vec3 origin = null;
+        StraightLaserBeam selected = null;
+        for (StraightLaserBeam beam : StraightLaserRuntime.hitting(level, pos)) {
+            Vec3 start = beam.start();
+            Vec3 direction = beam.direction();
+            for (StraightLaserHit hit = beam.hit();;) {
+                if (pos.equals(hit.obstacle()) && hit.reason() == Stop.BLOCK) {
+                    if (incoming != null && incoming.distanceToSqr(direction) > 1.0E-10) {
+                        return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MULTIPLE_INPUTS);
+                    }
 
-            if (sources.size() > MAX_SOURCES) {
-                return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MULTIPLE_INPUTS);
-            }
-
-            if (!level.isLoaded(sourcePos) || !(level.getBlockEntity(sourcePos) instanceof SmartBlockEntity source) || SubLevelBridge.resolve(level, sourcePos).inSubLevel()) {
-                continue;
-            }
-
-            LaserBehaviour laser = source.getBehaviour(LaserBehaviour.TYPE);
-            if (laser == null) {
-                continue;
-            }
-
-            BeamPropagation propagation = laser.trace(new LaserCollisionContext(1));
-            if (propagation == null) {
-                continue;
-            }
-
-            for (Segment segment : propagation.segments()) {
-                OpticalHit hit = segment.hit();
-                double power = segment.incident().fluxLm();
-                if (hit == null || power <= 0) {
-                    continue;
+                    if (selected == null || beam.fluxLm() > selected.fluxLm() || beam.fluxLm() == selected.fluxLm() && beam.emitter().compareTo(selected.emitter()) < 0) {
+                        selected = beam;
+                        origin = start;
+                        incoming = direction;
+                    }
                 }
 
-                OpticalTarget hitTarget = hit.target();
-                if (!hitTarget.blockPos().equals(pos) || hitTarget.contraptionId() != null || hitTarget.inSubLevel()) {
-                    continue;
+                Leg leg = hit.outgoing();
+                if (leg == null) {
+                    break;
                 }
 
-                Vec3 direction = segment.start().frame().direction();
-                if (incomingDirection != null && direction.distanceToSqr(incomingDirection) > DIRECTION_TOLERANCE_SQR) {
-                    return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MULTIPLE_INPUTS);
+                start = hit.center();
+                if (leg instanceof Reflection reflection) {
+                    direction = heading(start, reflection);
                 }
-
-                incomingDirection = direction;
-                if (selected != null && power <= selected.incident().fluxLm()) {
-                    continue;
-                }
-
-                selected = segment;
-                selectedSource = laser;
+                hit = leg.end();
             }
         }
-        if (selected == null) {
+        if (selected == null || !(level.getBlockEntity(selected.emitter()) instanceof LaserEmitterBlockEntity source)) {
             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.NO_INPUT);
         }
 
-        BeamFrame incoming = selected.start().frame();
-        Quaternionf rotation = AmethystMirrorReflectionGeometry.solve(mirror.getStoredRotation(), Vec3.atCenterOf(pos), incoming, target);
+        Vec3 localTarget = aim.getLocation();
+        Vec3 target = frame.transformPosition(localTarget);
+        Quaternionf rotation = AmethystMirrorReflectionGeometry.solve(mirror.getStoredRotation(), Vec3.atCenterOf(pos), origin, incoming, target);
         if (rotation == null) {
             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.NO_SOLUTION);
         }
 
-        AmethystMirrorOptics optics = new AmethystMirrorOptics(AmethystMirrorGeometry.create(rotation));
-        Vec3 origin = incoming.origin();
-        Vec3 direction = incoming.direction();
-        double remainingRange = selected.remainingRange();
-        BlockHitResult contact = optics.getCollisionShape().clip(origin, origin.add(direction.scale(remainingRange)), pos);
-        if (contact == null || optics.getSurface(contact, direction).aperture() == null) {
-            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MIRROR_FRAME);
-        }
-
-        Vec3 reflection = contact.getLocation();
-        double distance = origin.distanceTo(reflection) + reflection.distanceTo(target);
-        if (distance > remainingRange + TARGET_TOLERANCE) {
-            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BEAM_RANGE);
-        }
-
-        BeamPropagation predicted = selectedSource.trace(new LaserCollisionContext(1, level, pos, optics));
-        if (predicted == null) {
-            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.NO_INPUT);
-        }
-
-        BlockState targetState = level.getBlockState(targetPos);
-        OpticalGeometry targetGeometry = null;
-        if (targetState.getBlock() instanceof OpticalElement element) {
-            targetGeometry = element.getOpticalGeometry(level, targetPos, targetState, 1);
-        }
-        List<Segment> segments = predicted.segments();
-        for (Segment segment : segments) {
-            OpticalHit hit = segment.hit();
-            int parentIndex = segment.parentIndex();
-            if (hit == null || parentIndex < 0 || segment.incident().fluxLm() <= 0) {
-                continue;
-            }
-
-            OpticalTarget hitTarget = hit.target();
-            if (!hitTarget.blockPos().equals(targetPos) || hitTarget.contraptionId() != null || hitTarget.inSubLevel()) {
-                continue;
-            }
-
-            BeamFrame outgoing = segment.start().frame();
-            Vec3 outgoingOrigin = outgoing.origin();
-            Vec3 outgoingDirection = outgoing.direction();
-            Vec3 aimedPoint;
-            if (targetGeometry != null) {
-                double targetDistance = target.subtract(outgoingOrigin).dot(outgoingDirection);
-                if (targetDistance <= 0) {
-                    continue;
+        Vec3 start = selected.start();
+        double remaining = selected.range();
+        for (StraightLaserHit hit = mirror.traceAim(rotation, source, level);;) {
+            remaining -= hit.distance();
+            Leg leg = hit.outgoing();
+            if (pos.equals(hit.obstacle()) && hit.reason() == Stop.BLOCK) {
+                if (!(leg instanceof Reflection reflected)) {
+                    return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MIRROR_FRAME);
                 }
 
-                Vec3 end = outgoingOrigin.add(outgoingDirection.scale(targetDistance + TARGET_TOLERANCE));
-                BlockHitResult targetHit = targetGeometry.getCollisionShape().clip(outgoingOrigin, end, targetPos);
-                if (targetHit == null) {
-                    continue;
+                Vec3 turn = hit.center();
+                Vec3 direction = heading(turn, reflected);
+                double distance = target.subtract(turn).dot(direction);
+                if (distance > remaining + POINT_TOLERANCE) {
+                    return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BEAM_RANGE);
                 }
 
-                boolean targetHasAperture = targetGeometry.getSurface(targetHit, outgoingDirection).aperture() != null;
-                boolean hitHasAperture = hit.surface().aperture() != null;
-                if (targetHasAperture != hitHasAperture) {
-                    continue;
+                StraightLaserHit end = reflected.end();
+                Stop targetStop = mounted ? Stop.MOVING_BLOCK : Stop.BLOCK;
+                Fold fold = reflected.fold();
+                BeamWidthProfile profile = fold == null ? BeamWidthProfile.ONE_PIXEL : fold.profile();
+                Vec3 segmentStart = turn;
+                while (end.reason() != targetStop || !targetPos.equals(end.obstacle())) {
+                    Transmission transmission = end.transmission();
+                    if (transmission == null) {
+                        break;
+                    }
+
+                    segmentStart = end.center();
+                    profile = transmission.profile();
+                    end = transmission.end();
                 }
+                if (target.subtract(segmentStart).dot(direction) > 0 && end.reason() == targetStop && targetPos.equals(end.obstacle())) {
+                    if (level.getBlockEntity(targetPos) instanceof AmethystMirrorBlockEntity nextMirror) {
+                        if (nextMirror.opticalGeometry().isReflectivePoint(target.subtract(Vec3.atCenterOf(targetPos))) && end.reflection() == null) {
+                            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MIRROR_FRAME);
+                        }
+                    }
+                    else {
+                        Vec3 normal = frame.transformNormal(Vec3.atLowerCornerOf(aim.getDirection().getNormal())).normalize();
+                        Vec3 across = reflected.transverse();
+                        double reach = profile.widthAt(end.distance()) * (Math.abs(normal.dot(across)) + Math.abs(normal.dot(direction.cross(across)))) / 2;
+                        if (Math.abs(normal.dot(target.subtract(end.center()))) > reach + POINT_TOLERANCE) {
+                            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
+                        }
+                    }
 
-                aimedPoint = targetHit.getLocation();
-            }
-            else {
-                Vec3 normal = hit.surface().normal();
-                double incidence = outgoingDirection.dot(normal);
-                if (Math.abs(incidence) < 1.0E-12) {
-                    continue;
+                    if (targetState.getBlock() instanceof PhotothermalChamberBlock) {
+                        PhotothermalChamberPort port = PhotothermalChamberPort.facing(aim.getDirection());
+                        if (port != null && port.illuminatedArea(targetPos, localTarget, POINT_TOLERANCE) > 0 && end.port() != port) {
+                            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
+                        }
+                    }
+
+                    Vec3 beyond = turn.add(direction.scale(distance + POINT_TOLERANCE));
+                    VoxelShape shape = new AmethystMirrorAimRay(player).getBlockShape(targetState, level, targetPos);
+                    BlockHitResult center = shape.clip(frame.inverseTransformPosition(segmentStart), frame.inverseTransformPosition(beyond), targetPos);
+                    if (center != null && center.getDirection() == aim.getDirection() && frame.transformPosition(center.getLocation()).distanceToSqr(target) <= POINT_TOLERANCE * POINT_TOLERANCE) {
+                        return new AmethystMirrorAimResult(AmethystMirrorAimStatus.READY, rotation, start, turn, target);
+                    }
                 }
-
-                double targetDistance = hit.position().subtract(outgoingOrigin).dot(normal) / incidence;
-                aimedPoint = outgoingOrigin.add(outgoingDirection.scale(targetDistance));
-            }
-            if (aimedPoint.distanceTo(target) > TARGET_TOLERANCE) {
-                continue;
             }
 
-            Segment parent = segments.get(parentIndex);
-            OpticalHit parentHit = parent.hit();
-            if (parentHit == null) {
-                continue;
+            if (leg == null) {
+                return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
             }
 
-            OpticalTarget parentTarget = parentHit.target();
-            if (!parentTarget.blockPos().equals(pos) || parentTarget.contraptionId() != null || parentTarget.inSubLevel()) {
-                continue;
-            }
-
-            return new AmethystMirrorAimResult(AmethystMirrorAimStatus.READY, rotation, parent.start().frame().origin(), parentHit.position(), aimedPoint);
+            start = hit.center();
+            hit = leg.end();
         }
-        return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
+    }
+
+    private static Vec3 heading(Vec3 start, Reflection reflection) {
+        Fold fold = reflection.fold();
+        if (fold != null) {
+            return fold.direction();
+        }
+
+        return reflection.end().center().subtract(start).normalize();
     }
 }

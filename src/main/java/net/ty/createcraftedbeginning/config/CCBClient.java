@@ -44,7 +44,7 @@ public final class CCBClient extends ConfigBase {
     }
 
     public static final class Particles extends ConfigBase {
-        public final ConfigBool showAmethystSoundSuppressorParticles = b(true, "show_amethyst_sound_suppressor_particles", "Show illuminated crystal glints and successful experience crystal growth particles. Disabling this option does not affect suppression or growth.");
+        public final ConfigBool showAmethystSoundSuppressorParticles = b(true, "show_amethyst_sound_suppressor_particles", "Show successful experience crystal growth particles. Disabling this option does not affect suppression or growth.");
         public final ConfigBool showChestplateJetpackParticles = b(true, "show_chestplate_jetpack_particles", "Show jetpack particles while flying with an Airtight Chestplate.");
 
         @Override

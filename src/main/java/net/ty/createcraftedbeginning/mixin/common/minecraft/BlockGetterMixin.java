@@ -6,12 +6,12 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimRay;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotationRay;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSectionIndex;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserBlockClip;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowCollisionContext;
 import net.ty.createcraftedbeginning.mixin.common.accessor.ClipContextAccessor;
 import org.jetbrains.annotations.Nullable;
@@ -25,7 +25,13 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public interface BlockGetterMixin {
     @WrapMethod(method = "clip")
     private BlockHitResult ccb$clip(ClipContext context, Operation<BlockHitResult> original) {
-        return AmethystMirrorSectionIndex.pick((BlockGetter) this, context, original.call(context));
+        BlockGetter world = (BlockGetter) this;
+        BlockHitResult hit = original.call(context);
+        if (world instanceof Level level && ((ClipContextAccessor) context).ccb$getCollisionContext() instanceof AmethystMirrorAimRay aim) {
+            return aim.pick(level, context, hit);
+        }
+
+        return AmethystMirrorSectionIndex.pick(world, context, hit);
     }
 
     @WrapMethod(method = "lambda$clip$2")
@@ -42,10 +48,7 @@ public interface BlockGetterMixin {
                 return unavailable;
             }
         }
-        if (!(collision instanceof LaserCollisionContext)) {
-            return original.call(context, pos);
-        }
 
-        return LaserBlockClip.clipCell(world, context, pos);
+        return original.call(context, pos);
     }
 }

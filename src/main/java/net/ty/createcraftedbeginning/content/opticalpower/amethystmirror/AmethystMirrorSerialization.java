@@ -8,6 +8,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 
@@ -58,6 +59,15 @@ public final class AmethystMirrorSerialization {
     public static void writeRotation(Direction facing, Quaternionf rotation, CompoundTag compoundTag) {
         compoundTag.putIntArray(COMPOUND_KEY_MIRROR_ROTATION, new int[]{Float.floatToRawIntBits(rotation.x), Float.floatToRawIntBits(rotation.y), Float.floatToRawIntBits(rotation.z), Float.floatToRawIntBits(rotation.w)});
         compoundTag.putString(COMPOUND_KEY_MIRROR_FACING, facing.getSerializedName());
+    }
+
+    @Internal
+    public static AmethystMirrorGeometry mountedGeometry(Direction facing, @Nullable CompoundTag tag) {
+        if (tag == null) {
+            return AmethystMirrorGeometry.create(facing.getRotation());
+        }
+
+        return AmethystMirrorGeometry.create(readStoredRotation(facing, tag));
     }
 
     static Quaternionf transformRotation(Direction facing, Quaternionf rotation, StructureTransform transform) {

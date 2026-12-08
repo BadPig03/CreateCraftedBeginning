@@ -1,9 +1,7 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laseremitter;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetwork;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -35,14 +33,14 @@ final class LaserEmitterController {
             throw new IllegalArgumentException("Allocated luminous flux must be finite; got " + fluxLm + " lm.");
         }
 
-        double clamped = Mth.clamp(fluxLm, 0, OpticalPowerNetwork.getMaxConsumerFluxLm());
-        boolean changed = allocatedFluxLm != clamped || getAllocatedFluxLm() != clamped;
+        double allocation = Math.max(0, fluxLm);
+        boolean changed = allocatedFluxLm != allocation || getAllocatedFluxLm() != allocation;
         this.allocationValidity = allocationValidity;
         if (!changed) {
             return;
         }
 
-        allocatedFluxLm = clamped;
+        allocatedFluxLm = allocation;
         emitter.notifyUpdate();
     }
 

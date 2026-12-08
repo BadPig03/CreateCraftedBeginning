@@ -80,11 +80,11 @@ import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.Amethy
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelModel;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRenderer;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorVisual;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerVisual;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerScreen;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterClientExtensions;
-import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.beamrender.LaserEmitterRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.opticalfiber.OpticalFiberModel;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberRenderer;
@@ -185,7 +185,6 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_UNPACKAGER.get(), GasUnpackagerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_REPACKAGER.get(), GasRepackagerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_FACTORY_GAUGE.get(), GasFactoryGaugeRenderer::new);
-        event.registerBlockEntityRenderer(CCBBlockEntities.LASER_EMITTER.get(), LaserEmitterRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_MIRROR.get(), AmethystMirrorRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.CHUNK_STABILIZER.get(), ChunkStabilizerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_ANTENNA.get(), AmethystAntennaRenderer::new);
@@ -202,6 +201,7 @@ public final class CCBClientRegistrations {
 
     public static void registerVisualizers(FMLClientSetupEvent ignoredEvent) {
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BELLOWS.get()).factory(BellowsVisual::new).skipVanillaRender(bellows -> false).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AMETHYST_MIRROR.get()).factory(AmethystMirrorVisual::new).skipVanillaRender(mirror -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.CHUNK_STABILIZER.get()).factory(ChunkStabilizerVisual::new).skipVanillaRender(loader -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIR_VENT.get()).factory(AirVentVisual::new).skipVanillaRender(vent -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_ENGINE.get()).factory(AirtightEngineVisual::new).skipVanillaRender(engine -> true).apply();

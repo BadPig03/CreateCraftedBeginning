@@ -20,9 +20,9 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -51,6 +51,14 @@ public final class SubLevelBridge {
 
     public static void install(Service service) {
         SubLevelBridge.service = service;
+    }
+
+    public static void visitBodies(ServerLevel level, Consumer<BodyPose> visitor) {
+        service.visitBodies(level, visitor);
+    }
+
+    public static List<BlockPos> renderBodyAnchors(Level level, AABB reach) {
+        return service.renderBodyAnchors(level, reach);
     }
 
     public static @Nullable UUID subLevelId(Level level, BlockPos pos) {
@@ -91,10 +99,6 @@ public final class SubLevelBridge {
 
     public static BlockHitResult clipAtRenderPose(Level level, ClipContext context, float partialTicks) {
         return service.clipAtRenderPose(level, context, partialTicks);
-    }
-
-    public static @Nullable Map<UUID, RenderGeometry> captureRenderGeometry(Level level, List<AABB> queries, List<AABB> paths, float partialTick) {
-        return service.captureRenderGeometry(level, queries, paths, partialTick);
     }
 
     public static boolean canSeeWorldSky(Level level, Position position) {
@@ -141,10 +145,6 @@ public final class SubLevelBridge {
 
     public static List<LocalRegion> localRegions(Level level, AABB bounds) {
         return service.localRegions(level, bounds);
-    }
-
-    public static List<LocalRegion> localRegions(Level level, AABB bounds, float partialTick, boolean rendering) {
-        return service.localRegions(level, bounds, partialTick, rendering);
     }
 
     private static boolean canSeeSky(Level level, Position position, SkyLightCollisionContext skyLight) {
@@ -197,7 +197,15 @@ public final class SubLevelBridge {
 
     public record RenderSource(UUID id, RenderGeometry geometry) {}
 
+    public record BodyPose(UUID id, AABB localBounds, RenderGeometry geometry) {}
+
     public interface Service {
+        default void visitBodies(ServerLevel level, Consumer<BodyPose> visitor) {}
+
+        default List<BlockPos> renderBodyAnchors(Level level, AABB reach) {
+            return List.of();
+        }
+
         default @Nullable UUID subLevelId(Level level, BlockPos pos) {
             return null;
         }
@@ -214,16 +222,8 @@ public final class SubLevelBridge {
             return null;
         }
 
-        default @Nullable Map<UUID, RenderGeometry> captureRenderGeometry(Level level, List<AABB> queries, List<AABB> paths, float partialTick) {
-            return Map.of();
-        }
-
         default List<LocalRegion> localRegions(Level level, AABB bounds) {
             return List.of(new LocalRegion(bounds, Vec3.ZERO, new Vec3(1, 0, 0), new Vec3(0, 1, 0), new Vec3(0, 0, 1)));
-        }
-
-        default List<LocalRegion> localRegions(Level level, AABB bounds, float partialTick, boolean rendering) {
-            return localRegions(level, bounds);
         }
 
         default BlockHitResult clipAtRenderPose(Level level, ClipContext context, float partialTicks) {

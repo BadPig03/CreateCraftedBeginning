@@ -16,6 +16,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
+import net.neoforged.neoforge.common.Tags;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.registry.CCBEntityTypes;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -43,6 +44,7 @@ public class CCBRegistrateTags {
 
     private static void genBlockTags(RegistrateTagsProvider<Block> provider) {
         provider.addTag(CCBBlockTags.GAS_SOURCES.tag).addTag(BlockTags.LEAVES);
+        provider.addTag(CCBBlockTags.LASER_TRANSPARENT.tag).addTag(Tags.Blocks.GLASS_BLOCKS).addTag(Tags.Blocks.GLASS_PANES).remove(Tags.Blocks.GLASS_BLOCKS_TINTED);
         for (int size : List.of(1, 2, 4)) {
             provider.addTag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(CCBAPI.asResource("gas_drawer_" + size));
         }

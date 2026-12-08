@@ -8,7 +8,6 @@
   },
   "mixins": [
     "common.accessor.AbstractPiglinAccessor",
-    "common.accessor.BitSetDiscreteVoxelShapeAccessor",
     "common.accessor.CarriageAccessor",
     "common.accessor.ClipContextAccessor",
     "common.accessor.ContraptionAccessor",
@@ -23,7 +22,6 @@
     "common.accessor.ServerGamePacketListenerImplAccessor",
     "common.accessor.SmithingTransformRecipeAccessor",
     "common.accessor.SmithingTrimRecipeAccessor",
-    "common.accessor.VoxelShapeAccessor",
     "common.accessor.ZombieAccessor",
     "common.create.BasinBlockEntityMixin",
     "common.create.BasinOperatingBlockEntityMixin",

@@ -2,7 +2,6 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystmirror;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
@@ -20,10 +19,8 @@ public final class AmethystMirrorReflectionGeometry {
     private AmethystMirrorReflectionGeometry() {
     }
 
-    public static @Nullable Quaternionf solve(Quaternionf initial, Vec3 center, BeamFrame incoming, Vec3 target) {
+    public static @Nullable Quaternionf solve(Quaternionf initial, Vec3 center, Vec3 origin, Vec3 direction, Vec3 target) {
         Vec3 point = center;
-        Vec3 origin = incoming.origin();
-        Vec3 direction = incoming.direction();
         Vec3 originalNormal = AmethystMirrorGeometry.create(initial).normal();
         for (int iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
             Vec3 outgoing = target.subtract(point);

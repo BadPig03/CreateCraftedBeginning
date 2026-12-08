@@ -5,11 +5,13 @@ import net.createmod.catnip.outliner.Outliner;
 import net.createmod.catnip.theme.Color;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -37,7 +39,7 @@ final class AmethystMirrorAimOutlineRenderer {
         PackagePortTargetSelectionHandler.animateConnection(minecraft, reflection, preview.targetPoint(), color);
     }
 
-    static void render(BlockPos pos, @Nullable BlockHitResult hit, boolean valid) {
+    static void render(ClientLevel level, float partialTick, BlockPos pos, @Nullable BlockHitResult hit, boolean valid) {
         Outliner outliner = Outliner.getInstance();
         int color = INVALID_COLOR;
         if (valid) {
@@ -49,8 +51,8 @@ final class AmethystMirrorAimOutlineRenderer {
             return;
         }
 
-        Vec3 target = hit.getLocation();
-        outliner.chaseAABB(TARGET, new AABB(target, target)).colored(color).lineWidth(0.2F).disableLineNormals();
+        Vec3 target = SubLevelBridge.createRenderTransform(level, Vec3.atCenterOf(hit.getBlockPos()), partialTick).transformPosition(hit.getLocation());
+        outliner.showAABB(TARGET, new AABB(target, target).inflate(1.0 / 40)).colored(color).lineWidth(1F / 64).disableLineNormals();
     }
 
     static void clear() {

@@ -2,17 +2,20 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystmirror;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.api.optics.MirrorPlate;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record AmethystMirrorGeometry(Vec3 normal, Vec3 horizontal, Vec3 vertical) {
+public record AmethystMirrorGeometry(Vec3 normal, Vec3 horizontal, Vec3 vertical) implements MirrorPlate {
     public static final double FRAME_HALF_SIZE = 0.4375;
     public static final double MIRROR_HALF_SIZE = 0.3125;
     public static final double HALF_THICKNESS = 0.125;
@@ -61,10 +64,17 @@ public record AmethystMirrorGeometry(Vec3 normal, Vec3 horizontal, Vec3 vertical
         return turn.mul(rotation).normalize();
     }
 
+    @Override
+    public List<AABB> plateBoxes() {
+        return AmethystMirrorShape.localBoxes();
+    }
+
+    @Override
     public Vec3 toLocal(Vec3 vector) {
         return new Vec3(vector.dot(horizontal), vector.dot(vertical), -vector.dot(normal));
     }
 
+    @Override
     public Vec3 toWorld(Vec3 vector) {
         return horizontal.scale(vector.x).add(vertical.scale(vector.y)).subtract(normal.scale(vector.z));
     }

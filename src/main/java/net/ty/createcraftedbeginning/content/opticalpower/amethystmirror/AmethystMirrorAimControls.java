@@ -6,11 +6,11 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
@@ -21,12 +21,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class AmethystMirrorAimControls {
     private static final int PREVIEW_INTERVAL = 5;
     private static final int REVALIDATION_INTERVAL = 20;
-    private static final double PREVIEW_MOVEMENT_SQR = 0.00390625;
     private static final int RESPONSE_TIMEOUT = 60;
     private static final int INSTRUCTION_DURATION_TICKS = 40;
 
     private static @Nullable AmethystMirrorBlockEntity selectedMirror;
     private static @Nullable BlockHitResult target;
+    private static @Nullable BlockHitResult rawTarget;
     private static @Nullable BlockHitResult requestedTarget;
     private static AmethystMirrorAimStatus status = AmethystMirrorAimStatus.NO_TARGET;
     private static @Nullable AmethystMirrorAimResult preview;
@@ -59,7 +59,7 @@ final class AmethystMirrorAimControls {
             }
 
             BlockPos pos = hit.getBlockPos();
-            if (!player.canInteractWithBlock(pos, 1) || !(level.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity found)) {
+            if (!player.canInteractWithBlock(pos, 1) || !(level.getBlockEntity(pos) instanceof AmethystMirrorBlockEntity found) || SubLevelBridge.resolve(level, pos).inSubLevel()) {
                 return false;
             }
 
@@ -82,7 +82,7 @@ final class AmethystMirrorAimControls {
         }
 
         updateTarget(level, player);
-        if (selectedMirror == null || AmethystMirrorTargeting.getStatus(mirror.getBlockPos(), target) != AmethystMirrorAimStatus.READY) {
+        if (selectedMirror == null || AmethystMirrorTargeting.getStatus(level, mirror.getBlockPos(), target) != AmethystMirrorAimStatus.READY) {
             return true;
         }
 
@@ -100,8 +100,13 @@ final class AmethystMirrorAimControls {
             cooldown--;
         }
         if (waiting && ++waitingTicks >= RESPONSE_TIMEOUT) {
+            if (applying) {
+                clear();
+                player.displayClientMessage(AmethystMirrorDisplay.getAimStatus(AmethystMirrorAimStatus.CONFIRM_TIMEOUT, false), true);
+                return;
+            }
+
             waiting = false;
-            applying = false;
             requestId++;
             preview = null;
             status = AmethystMirrorAimStatus.CHECKING;
@@ -112,7 +117,7 @@ final class AmethystMirrorAimControls {
             return;
         }
 
-        if (!applying && !waiting && cooldown == 0 && (preview == null || refreshTicks >= REVALIDATION_INTERVAL) && AmethystMirrorTargeting.getStatus(mirror.getBlockPos(), target) == AmethystMirrorAimStatus.READY) {
+        if (!applying && !waiting && cooldown == 0 && (preview == null || refreshTicks >= REVALIDATION_INTERVAL) && AmethystMirrorTargeting.getStatus(level, mirror.getBlockPos(), target) == AmethystMirrorAimStatus.READY) {
             request(level, false);
         }
         AmethystMirrorAimOutlineRenderer.tick(preview);
@@ -133,7 +138,7 @@ final class AmethystMirrorAimControls {
         if (reply.applied() && rotation != null) {
             selectedMirror = null;
             clear();
-            AmethystMirrorControls.previewAim(mirror, rotation);
+            AmethystMirrorControls.previewRotation(mirror, rotation);
             player.displayClientMessage(AmethystMirrorDisplay.getAimStatus(AmethystMirrorAimStatus.SUBMITTED, false), true);
             return;
         }
@@ -141,13 +146,13 @@ final class AmethystMirrorAimControls {
         player.displayClientMessage(AmethystMirrorDisplay.getAimStatus(status, instructionTicks > 0), true);
     }
 
-    static void render() {
+    static void render(ClientLevel level, float partialTick) {
         AmethystMirrorBlockEntity mirror = selectedMirror;
         if (mirror == null) {
             return;
         }
 
-        AmethystMirrorAimOutlineRenderer.render(mirror.getBlockPos(), target, status == AmethystMirrorAimStatus.READY);
+        AmethystMirrorAimOutlineRenderer.render(level, partialTick, mirror.getBlockPos(), target, status == AmethystMirrorAimStatus.READY);
     }
 
     static void clear() {
@@ -161,6 +166,7 @@ final class AmethystMirrorAimControls {
         }
         selectedMirror = null;
         target = null;
+        rawTarget = null;
         requestedTarget = null;
         status = AmethystMirrorAimStatus.NO_TARGET;
         preview = null;
@@ -192,14 +198,15 @@ final class AmethystMirrorAimControls {
         }
 
         BlockHitResult next = AmethystMirrorTargeting.findTarget(level, player, pos);
-        updatePreviewTarget(pos, next);
+        rawTarget = next;
+        updatePreviewTarget(level, pos, AmethystMirrorTargeting.snap(level, player, next));
         player.displayClientMessage(AmethystMirrorDisplay.getAimStatus(status, instructionTicks > 0), true);
     }
 
-    private static void updatePreviewTarget(BlockPos pos, @Nullable BlockHitResult next) {
-        AmethystMirrorAimStatus basicStatus = AmethystMirrorTargeting.getStatus(pos, next);
+    private static void updatePreviewTarget(ClientLevel level, BlockPos pos, @Nullable BlockHitResult next) {
+        AmethystMirrorAimStatus basicStatus = AmethystMirrorTargeting.getStatus(level, pos, next);
         BlockHitResult previous = requestedTarget;
-        boolean sameTarget = next != null && previous != null && next.getType() == previous.getType() && next.getBlockPos().equals(previous.getBlockPos()) && next.getDirection() == previous.getDirection() && next.isInside() == previous.isInside() && next.getLocation().distanceToSqr(previous.getLocation()) <= PREVIEW_MOVEMENT_SQR;
+        boolean sameTarget = next != null && previous != null && next.getType() == previous.getType() && next.getBlockPos().equals(previous.getBlockPos()) && next.getDirection() == previous.getDirection() && next.isInside() == previous.isInside() && next.getLocation().distanceToSqr(previous.getLocation()) < 1.0E-16;
         target = next;
         if (sameTarget && basicStatus == AmethystMirrorAimStatus.READY) {
             return;
@@ -218,7 +225,7 @@ final class AmethystMirrorAimControls {
     }
 
     private static void request(ClientLevel level, boolean apply) {
-        AmethystMirrorAimPacket packet = prepareRequest(level.dimension().location(), apply);
+        AmethystMirrorAimPacket packet = prepareRequest(level, apply);
         if (packet == null) {
             return;
         }
@@ -226,19 +233,19 @@ final class AmethystMirrorAimControls {
         CatnipServices.NETWORK.sendToServer(packet);
     }
 
-    private static @Nullable AmethystMirrorAimPacket prepareRequest(ResourceLocation dimension, boolean apply) {
+    private static @Nullable AmethystMirrorAimPacket prepareRequest(ClientLevel level, boolean apply) {
         AmethystMirrorBlockEntity mirror = selectedMirror;
         BlockHitResult hit = target;
-        if (mirror == null || hit == null) {
+        if (mirror == null || hit == null || rawTarget == null) {
             return null;
         }
 
         BlockPos pos = mirror.getBlockPos();
-        if (AmethystMirrorTargeting.getStatus(pos, hit) != AmethystMirrorAimStatus.READY) {
+        if (AmethystMirrorTargeting.getStatus(level, pos, hit) != AmethystMirrorAimStatus.READY) {
             return null;
         }
 
-        Vec3 point = hit.getLocation();
+        Vec3 point = rawTarget.getLocation();
         waiting = true;
         applying = apply;
         if (apply) {
@@ -252,6 +259,6 @@ final class AmethystMirrorAimControls {
         if (apply || preview == null) {
             status = AmethystMirrorAimStatus.CHECKING;
         }
-        return new AmethystMirrorAimPacket(dimension, pos, hit.getBlockPos(), point.x, point.y, point.z, requestId, apply);
+        return new AmethystMirrorAimPacket(level.dimension().location(), pos, hit.getBlockPos(), point.x, point.y, point.z, hit.getLocation(), requestId, apply);
     }
 }

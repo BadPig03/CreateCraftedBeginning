@@ -24,7 +24,8 @@ enum AmethystMirrorAimStatus implements StringRepresentable {
     BLOCKED,
     INVALID,
     SUBMITTED,
-    CANCELLED;
+    CANCELLED,
+    CONFIRM_TIMEOUT;
 
     static AmethystMirrorAimStatus fromId(String id) {
         return Arrays.stream(values()).filter(status -> status.getSerializedName().equals(id)).findFirst().orElse(INVALID);

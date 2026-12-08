@@ -41,7 +41,7 @@ public final class PhotothermalChamberRenderer extends SafeBlockEntityRenderer<P
 
             poseStack.pushPose();
             try {
-                if (illuminated) {
+                if (direction != Direction.DOWN || illuminated) {
                     poseStack.translate(direction.getStepX() * SURFACE_OFFSET, direction.getStepY() * SURFACE_OFFSET, direction.getStepZ() * SURFACE_OFFSET);
                 }
                 if (port == PhotothermalChamberPort.DOWN) {

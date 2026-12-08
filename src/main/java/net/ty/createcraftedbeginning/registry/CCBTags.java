@@ -92,6 +92,7 @@ public class CCBTags {
         GAS_SOURCES,
         END_COMPONENTS,
         AMETHYST_COLLECTOR_SKY_OCCLUDERS,
+        LASER_TRANSPARENT,
         SABLE_LIGHT(SABLE, "light");
 
         public final TagKey<Block> tag;

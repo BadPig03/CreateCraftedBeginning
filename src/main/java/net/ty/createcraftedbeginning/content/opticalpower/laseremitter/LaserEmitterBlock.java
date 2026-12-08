@@ -6,6 +6,7 @@ import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerConsumer;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
@@ -101,6 +103,9 @@ public class LaserEmitterBlock extends DirectionalBlock implements IBE<LaserEmit
     @Override
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (!level.isClientSide && !state.is(newState.getBlock())) {
+            if (level instanceof ServerLevel serverLevel) {
+                StraightLaserRuntime.emitterRemoved(serverLevel, pos);
+            }
             OpticalPowerNetworkManager.invalidateAround(level, pos);
         }
         super.onRemove(state, level, pos, newState, isMoving);

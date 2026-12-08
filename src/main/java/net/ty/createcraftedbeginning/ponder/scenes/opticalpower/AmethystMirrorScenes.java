@@ -23,7 +23,6 @@ import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.Amethys
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorGeometry;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorReflectionGeometry;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSerialization;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.beam.BeamFrame;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterRangeBehaviour;
 import org.joml.Quaternionf;
@@ -147,9 +146,8 @@ public final class AmethystMirrorScenes {
         Vec3 movedTargetVec = util.vector().blockSurface(movedTargetPos, Direction.NORTH, 0.015625F);
         Vec3 blockerVec = util.vector().topOf(blockerPos);
         Vec3 inputDirection = Vec3.atLowerCornerOf(Direction.EAST.getNormal());
-        BeamFrame incoming = BeamFrame.fromDirection(inputVec, inputDirection);
-        Aim firstAim = solveAim(mirrorVec, incoming, targetVec);
-        Aim movedAim = solveAim(mirrorVec, incoming, movedTargetVec);
+        Aim firstAim = solveAim(mirrorVec, inputVec, inputDirection, targetVec);
+        Aim movedAim = solveAim(mirrorVec, inputVec, inputDirection, movedTargetVec);
 
         AABB mirrorArea = new AABB(mirrorPos);
         AABB targetArea = new AABB(targetVec, targetVec).inflate(0.1);
@@ -278,15 +276,15 @@ public final class AmethystMirrorScenes {
         }
     }
 
-    private static Aim solveAim(Vec3 center, BeamFrame incoming, Vec3 target) {
-        Quaternionf rotation = AmethystMirrorReflectionGeometry.solve(AmethystMirrorGeometry.createRotation(Direction.UP, 135, 0), center, incoming, target);
+    private static Aim solveAim(Vec3 center, Vec3 origin, Vec3 direction, Vec3 target) {
+        Quaternionf rotation = AmethystMirrorReflectionGeometry.solve(AmethystMirrorGeometry.createRotation(Direction.UP, 135, 0), center, origin, direction, target);
         if (rotation == null) {
             throw new IllegalStateException("No reflected Ponder path from " + center + " to " + target + '.');
         }
 
         Vec3 normal = AmethystMirrorGeometry.create(rotation).normal();
-        double distance = (AmethystMirrorGeometry.MIRROR_HALF_THICKNESS - normal.dot(incoming.origin().subtract(center))) / normal.dot(incoming.direction());
-        Vec3 contact = incoming.origin().add(incoming.direction().scale(distance));
+        double distance = (AmethystMirrorGeometry.MIRROR_HALF_THICKNESS - normal.dot(origin.subtract(center))) / normal.dot(direction);
+        Vec3 contact = origin.add(direction.scale(distance));
         return new Aim((float) Math.toDegrees(Math.atan2(-normal.x, -normal.z)), contact);
     }
 

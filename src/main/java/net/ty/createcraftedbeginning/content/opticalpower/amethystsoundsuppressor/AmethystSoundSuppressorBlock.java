@@ -4,7 +4,6 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -24,9 +23,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.neoforged.neoforge.common.util.FakePlayer;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalElement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.OpticalGeometry;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -36,7 +32,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystSoundSuppressorBlock extends Block implements IBE<AmethystSoundSuppressorBlockEntity>, IWrenchable, OpticalElement {
+public final class AmethystSoundSuppressorBlock extends Block implements IBE<AmethystSoundSuppressorBlockEntity>, IWrenchable {
     public AmethystSoundSuppressorBlock(Properties properties) {
         super(properties);
     }
@@ -67,10 +63,6 @@ public final class AmethystSoundSuppressorBlock extends Block implements IBE<Ame
 
     @Override
     protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (context instanceof LaserCollisionContext) {
-            return AmethystSoundSuppressorPort.INSTANCE.getCollisionShape();
-        }
-
         return CCBShapes.AMETHYST_SOUND_SUPPRESSOR_COLLISION_SHAPE;
     }
 
@@ -105,15 +97,5 @@ public final class AmethystSoundSuppressorBlock extends Block implements IBE<Ame
     @Override
     public BlockEntityType<? extends AmethystSoundSuppressorBlockEntity> getBlockEntityType() {
         return CCBBlockEntities.AMETHYST_SOUND_SUPPRESSOR.get();
-    }
-
-    @Override
-    public OpticalGeometry getOpticalGeometry(BlockGetter level, BlockPos pos, BlockState state, float partialTick) {
-        return AmethystSoundSuppressorPort.INSTANCE;
-    }
-
-    @Override
-    public OpticalGeometry getMountedOpticalGeometry(BlockState state, @Nullable CompoundTag tag) {
-        return AmethystSoundSuppressorPort.INSTANCE;
     }
 }

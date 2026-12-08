@@ -5,27 +5,25 @@ import com.simibubi.create.content.processing.burner.BlazeBurnerBlock;
 import com.simibubi.create.content.processing.burner.BlazeBurnerBlock.HeatLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposure;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.exposure.OpticalExposureSettlement.Receipt;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
+import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalInputs.Light;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class PhotothermalChamberController {
+    private static final double TICK_SECONDS = 0.05;
     private static final int HEAT_SYNC_INTERVAL_TICKS = 5;
 
     private final PhotothermalChamberBlockEntity chamber;
     private final PhotothermalHeatState heatState = new PhotothermalHeatState();
-    private final OpticalExposureSettlement settlement;
-    private ChamberIllumination lastIllumination = ChamberIllumination.DARK;
+    private long settledTick = Long.MIN_VALUE;
     private double receivedFluxLm;
     private double offeredFluxLm;
     private double availableFluxLm;
@@ -34,21 +32,20 @@ final class PhotothermalChamberController {
 
     PhotothermalChamberController(PhotothermalChamberBlockEntity chamber) {
         this.chamber = chamber;
-        settlement = new OpticalExposureSettlement(chamber);
     }
 
     void tickServer() {
-        Level level = chamber.getLevel();
-        if (level == null || level.isClientSide) {
+        if (!(chamber.getLevel() instanceof ServerLevel level) || chamber.isRemoved()) {
             return;
         }
 
         long gameTime = level.getGameTime();
-        double maxFluxLm = CCBConfig.server().opticalPower.photothermalChamber.maxReceivedFluxLm.get();
-        Receipt receipt = settlement.settle(maxFluxLm, exposure -> exposure.hit().target().contraptionId() == null);
-        if (receipt == null) {
+        if (gameTime == settledTick) {
             return;
         }
+
+        settledTick = gameTime;
+        Light light = StraightLaserRuntime.lightAt(level, chamber.getBlockPos());
 
         double previousReceivedFluxLm = receivedFluxLm;
         double previousOfferedFluxLm = offeredFluxLm;
@@ -56,20 +53,13 @@ final class PhotothermalChamberController {
         double previousQuantityLumenSeconds = heatState.getQuantityLumenSeconds();
         int previousIlluminatedPorts = illuminatedPorts;
         int previousTargetProgress = targetProgress;
-        List<OpticalExposure> exposures = receipt.exposures();
-        ChamberIllumination light = lastIllumination;
-        if (!light.matches(exposures)) {
-            light = ChamberIllumination.measure(exposures);
-            lastIllumination = light;
-        }
-
         illuminatedPorts = light.portMask();
-        offeredFluxLm = Math.min(receipt.offeredFluxLm(), light.fluxLm());
-        availableFluxLm = Math.min(offeredFluxLm, maxFluxLm);
+        offeredFluxLm = light.fluxLm();
+        availableFluxLm = offeredFluxLm;
         targetProgress = light.targetProgress();
         int previousHeatProgress = heatState.getHeatProgress();
-        receivedFluxLm = Math.min(availableFluxLm, (PhotothermalHeatState.CAPACITY_LUMEN_SECONDS - previousQuantityLumenSeconds) / OpticalExposureSettlement.TICK_SECONDS);
-        heatState.tick(targetProgress, receivedFluxLm * OpticalExposureSettlement.TICK_SECONDS, availableFluxLm);
+        receivedFluxLm = Math.min(availableFluxLm, (PhotothermalHeatState.CAPACITY_LUMEN_SECONDS - previousQuantityLumenSeconds) / TICK_SECONDS);
+        heatState.tick(targetProgress, receivedFluxLm * TICK_SECONDS, availableFluxLm);
         HeatLevel outputHeatLevel = switch (heatState.getHeatLevel()) {
             case 1 -> HeatLevel.KINDLED;
             case 2 -> HeatLevel.SEETHING;
@@ -142,10 +132,6 @@ final class PhotothermalChamberController {
 
     int getHeatLevel() {
         return heatState.getHeatLevel();
-    }
-
-    int getHeatProgress() {
-        return heatState.getHeatProgress();
     }
 
     private void awardAdvancements(Level level, HeatLevel outputHeatLevel) {

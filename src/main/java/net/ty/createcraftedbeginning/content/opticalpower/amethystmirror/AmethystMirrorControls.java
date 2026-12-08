@@ -145,7 +145,7 @@ public final class AmethystMirrorControls {
         mirror.setPreviewRotation(null);
     }
 
-    static void previewAim(AmethystMirrorBlockEntity mirror, Quaternionf rotation) {
+    static void previewRotation(AmethystMirrorBlockEntity mirror, Quaternionf rotation) {
         pickCache = null;
         removePending(mirror);
         mirror.setPreviewRotation(rotation);
@@ -167,7 +167,7 @@ public final class AmethystMirrorControls {
         pickCache = null;
         Drag current = drag;
         if (current == null || current.selection.mirror() != mirror) {
-            previewAim(mirror, predicted);
+            previewRotation(mirror, predicted);
             return;
         }
 
@@ -302,7 +302,7 @@ public final class AmethystMirrorControls {
         Drag current = drag;
         Selection active = current == null ? hovered : current.selection;
         AmethystMirrorOutlineRenderer.render(level, player, event.getFrustum(), MIRRORS, hovered, active, poses);
-        AmethystMirrorAimControls.render();
+        AmethystMirrorAimControls.render(level, event.getPartialTick().getGameTimeDeltaPartialTick(false));
     }
 
     private static boolean hasWrench(LocalPlayer player) {

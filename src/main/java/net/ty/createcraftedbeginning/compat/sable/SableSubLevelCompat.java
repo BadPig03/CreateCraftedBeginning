@@ -21,9 +21,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.compat.sable.SableRenderBounds.Region;
 import net.ty.createcraftedbeginning.platform.SkyLightCollisionContext;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import net.ty.createcraftedbeginning.platform.SubLevelBridge.BodyPose;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.CoordinateTransform;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.EntityArea;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.LocalRegion;
@@ -42,11 +42,10 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiPredicate;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -61,14 +60,19 @@ public final class SableSubLevelCompat implements Service {
     private static final Vec3 Y_AXIS = new Vec3(0, 1, 0);
     private static final Vec3 Z_AXIS = new Vec3(0, 0, 1);
     private static final MethodHandle TRACKING_PLAYERS;
+    private static final MethodHandle CONTAINER;
+    private static final MethodHandle BODIES;
 
     static {
         try {
+            Class<?> container = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer");
+            CONTAINER = MethodHandles.publicLookup().findStatic(container, "getContainer", MethodType.methodType(container, Level.class)).asType(MethodType.methodType(Object.class, Level.class));
+            BODIES = MethodHandles.publicLookup().findVirtual(container, "getAllSubLevels", MethodType.methodType(List.class)).asType(MethodType.methodType(List.class, Object.class));
             Class<?> owner = Class.forName("dev.ryanhcode.sable.sublevel.ServerSubLevel");
             TRACKING_PLAYERS = MethodHandles.publicLookup().findVirtual(owner, "getTrackingPlayers", MethodType.methodType(Collection.class)).asType(MethodType.methodType(Collection.class, SubLevelAccess.class));
         }
         catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Failed to resolve Sable tracking players.", failure);
+            throw new IllegalStateException("Failed to resolve Sable body access.", failure);
         }
     }
 
@@ -167,6 +171,43 @@ public final class SableSubLevelCompat implements Service {
     }
 
     @Override
+    public void visitBodies(ServerLevel level, Consumer<BodyPose> visitor) {
+        List<?> bodies;
+        try {
+            Object container = CONTAINER.invokeExact((Level) level);
+            if (container == null) {
+                return;
+            }
+
+            bodies = (List<?>) BODIES.invokeExact(container);
+        }
+        catch (Throwable failure) {
+            Throwables.throwIfInstanceOf(failure, Error.class);
+            throw new IllegalStateException("Failed to read Sable bodies.", failure);
+        }
+
+        for (Object body : bodies) {
+            SubLevelAccess owner = (SubLevelAccess) body;
+            AABB bounds = SableRenderBounds.localBounds(owner);
+            if (bounds != null) {
+                visitor.accept(new BodyPose(owner.getUniqueId(), bounds, captureRenderGeometry(owner, owner.logicalPose())));
+            }
+        }
+    }
+
+    @Override
+    public List<BlockPos> renderBodyAnchors(Level level, AABB reach) {
+        List<BlockPos> anchors = new ArrayList<>();
+        for (SubLevelAccess body : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(reach))) {
+            AABB local = SableRenderBounds.localBounds(body);
+            if (local != null) {
+                anchors.add(BlockPos.containing(local.getCenter()));
+            }
+        }
+        return anchors;
+    }
+
+    @Override
     public @Nullable UUID subLevelId(Level level, BlockPos pos) {
         SubLevelAccess owner = SableCompanion.INSTANCE.getContaining(level, pos);
         if (owner == null) {
@@ -255,18 +296,6 @@ public final class SableSubLevelCompat implements Service {
     }
 
     @Override
-    public List<LocalRegion> localRegions(Level level, AABB bounds, float partialTick, boolean rendering) {
-        List<LocalRegion> regions = new ArrayList<>(Service.super.localRegions(level, bounds));
-        BoundingBox3d worldBounds = new BoundingBox3d(bounds);
-        for (Region region : SableRenderBounds.query(level, List.of(bounds), partialTick, rendering && level.isClientSide)) {
-            Pose3dc pose = region.pose();
-            AABB localBounds = worldBounds.transformInverse(pose, new BoundingBox3d()).toMojang().intersect(region.local());
-            regions.add(localRegion(localBounds, pose));
-        }
-        return List.copyOf(regions);
-    }
-
-    @Override
     public Projection resolve(Level level, Position position) {
         boolean inSubLevel = SableCompanion.INSTANCE.getContaining(level, position) != null;
         Vec3 projectedPosition = SableCompanion.INSTANCE.projectOutOfSubLevel(level, position);
@@ -341,27 +370,6 @@ public final class SableSubLevelCompat implements Service {
         }
 
         return SableRenderBounds.localBounds(owner);
-    }
-
-    @Override
-    public @Nullable Map<UUID, RenderGeometry> captureRenderGeometry(Level level, List<AABB> queries, List<AABB> paths, float partialTick) {
-        Map<UUID, RenderGeometry> states = new LinkedHashMap<>();
-        for (Region region : SableRenderBounds.query(level, queries, partialTick)) {
-            for (AABB path : paths) {
-                if (!region.world().intersects(path)) {
-                    continue;
-                }
-
-                if (states.size() >= MAX_RENDER_SUBLEVELS) {
-                    return null;
-                }
-
-                SubLevelAccess owner = region.owner();
-                states.put(owner.getUniqueId(), captureRenderGeometry(owner, region.pose()));
-                break;
-            }
-        }
-        return Map.copyOf(states);
     }
 
     @Override

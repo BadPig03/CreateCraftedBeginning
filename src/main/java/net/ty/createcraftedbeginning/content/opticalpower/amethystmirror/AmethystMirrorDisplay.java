@@ -25,7 +25,7 @@ final class AmethystMirrorDisplay {
         AmethystMirrorAimStatus message = switch (status) {
             case NO_TARGET, SELF -> AmethystMirrorAimStatus.NO_TARGET;
             case NO_INPUT, MULTIPLE_INPUTS -> AmethystMirrorAimStatus.NO_INPUT;
-            case CHECKING, READY, TOO_FAR, SUBMITTED, CANCELLED -> status;
+            case CHECKING, READY, TOO_FAR, SUBMITTED, CANCELLED, CONFIRM_TIMEOUT -> status;
             case UNSUPPORTED, NO_SOLUTION, MIRROR_FRAME, BEAM_RANGE, BLOCKED, INVALID -> AmethystMirrorAimStatus.BLOCKED;
         };
         int color = switch (message) {

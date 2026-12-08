@@ -128,7 +128,7 @@ public final class LaserEmitterScenes {
         setReceiverPower(scene, receiverPos, 10);
 
         scene.idle(3);
-        scene.overlay().showText(60).text("Once the emitter reaches its input limit, adding more light sources will not strengthen the beam").colored(PonderPalette.BLUE).pointAt(emitterVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The emitter sends its full share of the network’s light into the beam").colored(PonderPalette.BLUE).pointAt(emitterVec).placeNearTarget().attachKeyFrame();
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, emitterObject, emitterArea, 60);
 
         scene.idle(60);

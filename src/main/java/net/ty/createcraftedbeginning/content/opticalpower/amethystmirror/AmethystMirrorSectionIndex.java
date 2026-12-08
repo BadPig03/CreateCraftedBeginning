@@ -95,7 +95,7 @@ public final class AmethystMirrorSectionIndex {
                                 continue;
                             }
 
-                            BlockHitResult hit = mirror.getMirrorOptics().getCollisionShape().clip(start, context.getTo(), pos);
+                            BlockHitResult hit = mirror.getOutlineShape().clip(start, context.getTo(), pos);
                             if (hit == null) {
                                 continue;
                             }

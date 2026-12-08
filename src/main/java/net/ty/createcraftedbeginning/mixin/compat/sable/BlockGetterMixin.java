@@ -9,18 +9,15 @@ import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.BoundingBox3dc;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.ty.createcraftedbeginning.compat.sable.SableRenderRaycast;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimRay;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorRotationRay;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSectionIndex;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserBlockClip;
-import net.ty.createcraftedbeginning.content.opticalpower.laser.trace.LaserCollisionContext;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowCollisionContext;
 import net.ty.createcraftedbeginning.mixin.common.accessor.ClipContextAccessor;
 import net.ty.createcraftedbeginning.platform.SkyLightCollisionContext;
@@ -44,15 +41,12 @@ public interface BlockGetterMixin {
             return skyLight.clip(level, context);
         }
 
-        if (!(collision instanceof LaserCollisionContext)) {
-            return AmethystMirrorSectionIndex.pick(level, context, original.call(level, context));
+        BlockHitResult hit = original.call(level, context);
+        if (collision instanceof AmethystMirrorAimRay aim && level instanceof Level world) {
+            return aim.pick(world, context, hit);
         }
 
-        return BlockGetter.traverseBlocks(context.getFrom(), context.getTo(), context, (clip, pos) -> LaserBlockClip.clipCell(level, clip, pos), clip -> {
-            Vec3 end = clip.getTo();
-            Vec3 delta = clip.getFrom().subtract(end);
-            return BlockHitResult.miss(end, Direction.getNearest(delta.x, delta.y, delta.z), BlockPos.containing(end));
-        });
+        return AmethystMirrorSectionIndex.pick(level, context, hit);
     }
 
     @WrapOperation(method = "originalClip", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/BlockGetter;traverseBlocks(Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;Ljava/lang/Object;Ljava/util/function/BiFunction;Ljava/util/function/Function;)Ljava/lang/Object;", remap = false), remap = false)
@@ -83,14 +77,10 @@ public interface BlockGetterMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @WrapOperation(method = "clip", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/ActiveSableCompanion;getAllIntersecting(Lnet/minecraft/world/level/Level;Ldev/ryanhcode/sable/companion/math/BoundingBox3dc;)Ljava/lang/Iterable;", remap = false))
     private Iterable<? extends SubLevelAccess> ccb$clip(@Coerce Object companion, Level level, BoundingBox3dc bounds, Operation<Iterable<? extends SubLevelAccess>> original, @Local(argsOnly = true) ClipContext context) {
-        if (AmethystMirrorSectionIndex.isPlayerOutline(context)) {
+        if (AmethystMirrorSectionIndex.isPlayerOutline(context) || ((ClipContextAccessor) context).ccb$getCollisionContext() instanceof AmethystMirrorAimRay) {
             return original.call(companion, level, new BoundingBox3d(bounds).expand(1));
         }
-        if (!(((ClipContextAccessor) context).ccb$getCollisionContext() instanceof LaserCollisionContext)) {
-            return original.call(companion, level, bounds);
-        }
 
-        BoundingBox3dc expanded = new BoundingBox3d(bounds).expand(LaserBlockClip.NEIGHBOR_REACH);
-        return SableRenderRaycast.candidates(level, expanded, () -> original.call(companion, level, expanded));
+        return original.call(companion, level, bounds);
     }
 }

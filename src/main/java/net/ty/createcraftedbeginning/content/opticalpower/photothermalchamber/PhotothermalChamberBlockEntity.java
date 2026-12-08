@@ -69,7 +69,7 @@ public final class PhotothermalChamberBlockEntity extends SmartBlockEntity imple
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        PhotothermalChamberTooltip.addToGoggleTooltip(tooltip, controller.getOfferedFluxLm(), controller.getHeatLevel(), controller.getHeatProgress(), clientStateRejected);
+        PhotothermalChamberTooltip.addToGoggleTooltip(tooltip, controller.getOfferedFluxLm(), controller.getHeatLevel(), clientStateRejected);
         return true;
     }
 
