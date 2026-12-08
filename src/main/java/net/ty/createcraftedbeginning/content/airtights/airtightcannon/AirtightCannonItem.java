@@ -33,6 +33,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareSources.Source;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import org.jetbrains.annotations.Nullable;
 
@@ -69,8 +70,12 @@ public class AirtightCannonItem extends Item implements CustomArmPoseItem {
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack cannon = player.getItemInHand(hand);
-        boolean hasSelectedGas = level.isClientSide ? !CanisterContainerClients.getDisplayedGasContent().isEmpty() : !CanisterContainerClients.getStoredGasType(player).isEmpty();
-        if (!hasSelectedGas || player.getCooldowns().isOnCooldown(this)) {
+        if (player.getCooldowns().isOnCooldown(this)) {
+            return InteractionResultHolder.fail(cannon);
+        }
+
+        Source flare = level.isClientSide ? null : WeatherFlareSources.findFirstSource(player);
+        if (flare != null && CanisterContainerClients.getStoredGasType(player).isEmpty()) {
             return InteractionResultHolder.fail(cannon);
         }
 
@@ -83,10 +88,13 @@ public class AirtightCannonItem extends Item implements CustomArmPoseItem {
         }
 
         if (level.isClientSide) {
+            if (CanisterContainerClients.getDisplayedGasContent().isEmpty() && CanisterContainerSuppliers.getFirstAvailableGasContent(player).isEmpty()) {
+                return InteractionResultHolder.fail(cannon);
+            }
+
             return InteractionResultHolder.success(cannon);
         }
 
-        Source flare = WeatherFlareSources.findFirstSource(player);
         boolean fired = flare == null ? AirtightCannonShooting.spawnWindCharges(level, player, hand) : AirtightCannonShooting.fireFlares(level, player, hand, flare);
         if (!fired) {
             return InteractionResultHolder.fail(cannon);

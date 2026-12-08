@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityType.Builder;
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.windcharge.AbstractWindCharge;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.entity.IEntityWithComplexSpawn;
@@ -31,6 +33,8 @@ import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonShotContex
 import net.ty.createcraftedbeginning.api.cannonhandlers.visual.AirtightCannonVisualHandlers;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.content.airtights.potiongas.PotionGas;
 import net.ty.createcraftedbeginning.registry.CCBEntityTypes;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +50,7 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
     private static final String COMPOUND_KEY_KNOCKBACK = "Knockback";
     private static final String COMPOUND_KEY_FLAME = "Flame";
     private static final String COMPOUND_KEY_INIT_MOTION = "InitMotion";
+    private static final String COMPOUND_KEY_POTION_EFFECT = "PotionEffect";
     private static final float DEFAULT_SIZE = 0.3125F;
     private static final int MOTION_CHECK_INTERVAL = 5;
     private static final double MIN_INITIAL_MOTION_SQR = 1.0E-8;
@@ -57,6 +62,8 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
     private float multiplier = 1;
     private float knockback = 0.1F;
     private boolean flame;
+    @Nullable
+    private MobEffectInstance potionEffect;
     private Vec3 initMotion = Vec3.ZERO;
 
     public AirtightCannonWindChargeProjectileEntity(EntityType<AirtightCannonWindChargeProjectileEntity> entityType, Level level) {
@@ -67,6 +74,11 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
         super(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get(), level);
         this.gasHolder = gasHolder;
         this.initMotion = initMotion;
+    }
+
+    public AirtightCannonWindChargeProjectileEntity(Level level, GasStack ammunition, Vec3 initMotion) {
+        this(level, ammunition.getGasHolder(), initMotion);
+        potionEffect = PotionGas.findReleaseEffect(ammunition);
     }
 
     public static void playLaunchSound(Level level, Vec3 location, float pitch) {
@@ -85,6 +97,9 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
         compoundTag.putFloat(COMPOUND_KEY_MULTIPLIER, multiplier);
         compoundTag.putFloat(COMPOUND_KEY_KNOCKBACK, knockback);
         compoundTag.putBoolean(COMPOUND_KEY_FLAME, flame);
+        if (potionEffect != null) {
+            compoundTag.put(COMPOUND_KEY_POTION_EFFECT, potionEffect.save());
+        }
         Gas.HOLDER_CODEC.encodeStart(NbtOps.INSTANCE, gasHolder).resultOrPartial(err -> CCBAPI.LOGGER.error("Failed to encode gas holder: {}", err)).ifPresent(gasTag -> compoundTag.put(COMPOUND_KEY_GAS_HOLDER, gasTag));
     }
 
@@ -113,6 +128,12 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
         }
 
         readGasHolder(compoundTag);
+        if (gasHolder.value() instanceof PotionGas && compoundTag.contains(COMPOUND_KEY_POTION_EFFECT, Tag.TAG_COMPOUND)) {
+            potionEffect = MobEffectInstance.load(compoundTag.getCompound(COMPOUND_KEY_POTION_EFFECT));
+        }
+        else {
+            potionEffect = null;
+        }
     }
 
     @Override
@@ -127,8 +148,23 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
     }
 
     @Override
+    protected void onHitBlock(BlockHitResult hitResult) {
+        if (potionEffect == null) {
+            super.onHitBlock(hitResult);
+            return;
+        }
+
+        releasePotionMist(hitResult.getLocation(), null);
+    }
+
+    @Override
     protected void onHitEntity(EntityHitResult hitResult) {
         Entity hitEntity = hitResult.getEntity();
+        if (potionEffect != null) {
+            releasePotionMist(hitResult.getLocation(), hitEntity);
+            return;
+        }
+
         Entity owner = getOwner();
         if (AirtightCannonShotContext.isProtectedTarget(owner, hitEntity) || !(level() instanceof ServerLevel level)) {
             return;
@@ -159,7 +195,7 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
 
     @Override
     protected boolean shouldBurn() {
-        return flame;
+        return flame && potionEffect == null;
     }
 
     @Override
@@ -205,7 +241,7 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
         buffer.writeLong(sourcePressurePa);
         buffer.writeFloat(multiplier);
         buffer.writeFloat(knockback);
-        buffer.writeBoolean(flame);
+        buffer.writeBoolean(shouldBurn());
         buffer.writeDouble(initMotion.x());
         buffer.writeDouble(initMotion.y());
         buffer.writeDouble(initMotion.z());
@@ -319,7 +355,20 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
         Gas.HOLDER_CODEC.decode(NbtOps.INSTANCE, gasTag).resultOrPartial(error -> CCBAPI.LOGGER.error("Failed to decode gas holder: {}", error)).map(Pair::getFirst).ifPresent(decodedGasHolder -> gasHolder = decodedGasHolder);
     }
 
+    private void releasePotionMist(Vec3 position, @Nullable Entity directTarget) {
+        if (!(level() instanceof ServerLevel level) || isRemoved() || potionEffect == null) {
+            return;
+        }
+
+        discard();
+        PotionWindChargeMist.release(level, this, position, directTarget, potionEffect);
+    }
+
     private void explodeDirectly(Vec3 position) {
+        if (potionEffect != null) {
+            return;
+        }
+
         AirtightCannonHandler cannonHandler = AirtightCannonHandlers.resolveForEquipment(gasHolder.value());
         AirtightCannonShotContext shotContext = new AirtightCannonShotContext(this, getOwner(), gasHolder, sourcePressurePa, multiplier, knockback, flame);
         cannonHandler.explode(level(), position, shotContext);

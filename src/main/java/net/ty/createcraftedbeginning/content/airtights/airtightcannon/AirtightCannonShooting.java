@@ -5,7 +5,7 @@ import com.simibubi.create.content.equipment.zapper.ShootableGadgetItemMethods;
 import net.createmod.catnip.math.VecHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
@@ -20,6 +20,8 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandler;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandlers;
 import net.ty.createcraftedbeginning.api.gas.Gas;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUsageContext;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlare;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareEffect;
 import net.ty.createcraftedbeginning.api.weatherflares.WeatherFlareHandler;
@@ -31,6 +33,7 @@ import net.ty.createcraftedbeginning.content.airtights.gascanister.container.Can
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerSuppliers;
+import net.ty.createcraftedbeginning.content.airtights.potiongas.PotionGas;
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.projectile.WeatherFlareProjectileEntity;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.foundation.transaction.TransactionParticipant;
@@ -42,6 +45,7 @@ import java.util.List;
 import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -76,7 +80,7 @@ final class AirtightCannonShooting {
         }
 
         ItemStack cannon = player.getItemInHand(hand);
-        Optional<AffordableFuel> fuel = findShotFuel(player, 1);
+        Optional<AffordableFuel> fuel = findShotFuel(player, 1, false);
         if (fuel.isEmpty()) {
             return false;
         }
@@ -107,7 +111,7 @@ final class AirtightCannonShooting {
     static boolean spawnWindCharges(Level level, Player player, InteractionHand hand) {
         ItemStack cannon = player.getItemInHand(hand);
         int windChargeCount = 2 * getEnchantmentLevel(cannon, Enchantments.MULTISHOT) + 1;
-        Optional<AffordableFuel> fuel = findShotFuel(player, windChargeCount);
+        Optional<AffordableFuel> fuel = findShotFuel(player, windChargeCount, true);
         if (fuel.isEmpty()) {
             return false;
         }
@@ -126,7 +130,7 @@ final class AirtightCannonShooting {
             RandomSource random = level.getRandom();
             Vec3 spreadBase = windChargeCount > 1 ? VecHelper.rotate(new Vec3(0, 0.1, 0), 360 * random.nextFloat(), Axis.Z) : Vec3.ZERO;
             float spreadStepDegrees = 360.0F / windChargeCount;
-            Holder<Gas> gasHolder = selectedFuel.gasType().getHolder();
+            GasStack ammunition = selectedFuel.gasContent();
             for (int projectileIndex = 0; projectileIndex < windChargeCount; projectileIndex++) {
                 Vec3 projectileMotion = baseMotion;
                 if (windChargeCount > 1) {
@@ -135,7 +139,7 @@ final class AirtightCannonShooting {
                     projectileMotion = projectileMotion.add(VecHelper.lookAt(spreadOffset, baseMotion));
                 }
 
-                AirtightCannonWindChargeProjectileEntity windCharge = new AirtightCannonWindChargeProjectileEntity(level, gasHolder, projectileMotion);
+                AirtightCannonWindChargeProjectileEntity windCharge = new AirtightCannonWindChargeProjectileEntity(level, ammunition, projectileMotion);
                 projectiles.add(windCharge);
                 windCharge.setPos(barrelPos);
                 windCharge.setOwner(player);
@@ -157,21 +161,28 @@ final class AirtightCannonShooting {
         return true;
     }
 
-    private static Optional<AffordableFuel> resolveShotFuel(Player player, int projectileCount) {
-        Gas selectedGas = CanisterContainerClients.getStoredGasType(player);
-        if (selectedGas.isEmpty()) {
-            return Optional.empty();
+    private static Optional<AffordableFuel> resolveShotFuel(Player player, int projectileCount, boolean windCharge) {
+        double rawGasConsumption = (double) CCBConfig.server().equipment.airtightCannon.gasPerShot.get() * projectileCount;
+        ToDoubleFunction<GasUsageContext> cost = context -> {
+            AirtightCannonHandler handler = AirtightCannonHandlers.resolveForEquipment(context.gasType());
+            return rawGasConsumption * handler.getGasConsumptionMultiplier();
+        };
+        if (windCharge) {
+            return CanisterContainerConsumers.quoteFirstSource(player, cost, gas -> {
+                if (!(gas instanceof PotionGas)) {
+                    return null;
+                }
+
+                return DataComponents.POTION_CONTENTS;
+            });
         }
 
-        double rawGasConsumption = (double) CCBConfig.server().equipment.airtightCannon.gasPerShot.get() * projectileCount;
-        return CanisterContainerConsumers.findAffordableFuel(player, selectedGas, context -> {
-            AirtightCannonHandler cannonHandler = AirtightCannonHandlers.resolveForEquipment(context.gasType());
-            return rawGasConsumption * cannonHandler.getGasConsumptionMultiplier();
-        });
+        Gas selectedGas = CanisterContainerClients.getStoredGasType(player);
+        return CanisterContainerConsumers.findAffordableFuel(player, selectedGas, cost);
     }
 
-    private static Optional<AffordableFuel> findShotFuel(Player player, int projectileCount) {
-        Optional<AffordableFuel> fuel = resolveShotFuel(player, projectileCount);
+    private static Optional<AffordableFuel> findShotFuel(Player player, int projectileCount, boolean windCharge) {
+        Optional<AffordableFuel> fuel = resolveShotFuel(player, projectileCount, windCharge);
         if (fuel.isEmpty()) {
             GasInteractionFeedback.sendInsufficientGasWarning(player, CanisterContainerSuppliers.getFirstAvailableGasContent(player));
         }
