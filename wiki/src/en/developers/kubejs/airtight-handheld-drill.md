@@ -33,7 +33,7 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 ## Callbacks {#callbacks}
 
 - `onHit(target, player, level)` runs on the server after the target takes damage and the gas cost for that hit is settled. The default critical-hit particles still play.
-- `appendTooltip(drill, context, tooltip, flag)` adds item text for the displayed gas. Use `tooltip.add(...)` to append text after the standard gas cost and damage lines.
+- `appendTooltip(drill, context, tooltip, flag)` adds item text for the displayed gas. Use `tooltip.add(...)` to append text after the attack damage bonus.
 
 ## Examples {#recipe}
 

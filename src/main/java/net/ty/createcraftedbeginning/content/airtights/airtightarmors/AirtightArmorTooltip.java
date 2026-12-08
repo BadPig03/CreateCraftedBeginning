@@ -44,18 +44,14 @@ public final class AirtightArmorTooltip {
             return;
         }
 
-        AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(gas.getGasType());
-        tooltip.add(CommonComponents.EMPTY);
-        tooltip.add(CCBLang.gasName(gas).add(CCBLang.translate("gui.gas_tools.content")).style(ChatFormatting.GRAY).component());
-
-        float consumptionMultiplier = handler.getConsumptionMultiplier(slot);
-        MutableComponent advancedConsumption = tooltipFlag.isAdvanced() ? CCBLang.text(" [x" + GasConsumptionMath.format(consumptionMultiplier) + ']').component() : Component.empty();
-        tooltip.add(CCBLang.translate("gui.gas_tools.gas_consumption", GasConsumptionMath.formatPercent(consumptionMultiplier)).add(advancedConsumption.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());
-
         if (slot != EquipmentSlot.CHEST) {
             return;
         }
 
+        tooltip.add(CommonComponents.EMPTY);
+        tooltip.add(CCBLang.gasName(gas).add(CCBLang.translate("gui.gas_tools.content")).style(ChatFormatting.GRAY).component());
+
+        AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(gas.getGasType());
         float boostMultiplier = handler.getMultiplierForBoostingElytra();
         MutableComponent advancedBoost = tooltipFlag.isAdvanced() ? CCBLang.text(" [x" + GasConsumptionMath.format(boostMultiplier) + ']').component() : Component.empty();
         tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_boost", GasConsumptionMath.formatPercent(boostMultiplier)).add(advancedBoost.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());

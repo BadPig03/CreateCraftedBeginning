@@ -4,7 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -13,7 +12,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -28,29 +26,11 @@ public interface AirtightDrillHandler {
     double getConsumptionMultiplier();
 
     default void appendHoverText(ItemStack drill, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        double consumptionMultiplier = getConsumptionMultiplier();
-        boolean advanced = flag.isAdvanced();
-        MutableComponent advancedGasConsumption = advanced ? Component.literal(" [x" + GasConsumptionMath.format(consumptionMultiplier) + ']') : Component.empty();
-        tooltip.add(Component.translatable(CCBAPI.MOD_ID + ".gui.gas_tools.gas_consumption", GasConsumptionMath.formatPercent(consumptionMultiplier)).append(advancedGasConsumption.withStyle(ChatFormatting.GRAY)).withStyle(ChatFormatting.DARK_GREEN));
-
-        int additionDamage = getDamageAddition();
-        int damage = BASE_DAMAGE_AMOUNT + additionDamage;
-        MutableComponent advancedAttackDamage = Component.empty();
-        if (advanced) {
-            String damageDetails;
-            if (additionDamage == 0) {
-                damageDetails = '+' + String.valueOf(BASE_DAMAGE_AMOUNT);
-            }
-            else {
-                damageDetails = BASE_DAMAGE_AMOUNT + " + " + additionDamage;
-            }
-            advancedAttackDamage = Component.literal(" [" + damageDetails + ']');
-        }
-        tooltip.add(Component.translatable(CCBAPI.MOD_ID + ".gui.airtight_handheld_drill.attack_damage", damage).append(advancedAttackDamage.withStyle(ChatFormatting.GRAY)).withStyle(ChatFormatting.DARK_GREEN));
+        tooltip.add(Component.translatable(CCBAPI.MOD_ID + ".gui.airtight_handheld_drill.attack_damage", getDamageAddition()).withStyle(ChatFormatting.DARK_GREEN));
         appendAdditionalHoverText(drill, context, tooltip, flag);
     }
 
-    /** Appends gas-specific information after the current handler's standard consumption and damage lines. */
+    /** Appends gas-specific information after the damage bonus. */
     default void appendAdditionalHoverText(ItemStack drill, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
     }
 

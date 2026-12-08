@@ -33,7 +33,7 @@ editLink: false
 ## 回调 {#callbacks}
 
 - `onHit(target, player, level)`在服务端对实体造成伤害且完成该次耗气结算后执行。默认暴击粒子照常显示。
-- `appendTooltip(drill, context, tooltip, flag)`为当前显示的气体追加物品说明。用`tooltip.add(...)`添加文本，显示在标准耗气和伤害提示之后。
+- `appendTooltip(drill, context, tooltip, flag)`为当前显示的气体追加物品说明。用`tooltip.add(...)`添加文本，显示在攻击伤害加成之后。
 
 ## 示例 {#recipe}
 

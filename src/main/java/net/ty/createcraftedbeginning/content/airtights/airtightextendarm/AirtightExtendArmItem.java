@@ -4,7 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -56,9 +55,6 @@ public class AirtightExtendArmItem extends Item {
         tooltip.add(CommonComponents.EMPTY);
         tooltip.add(CCBLang.gasName(displayedGas).add(CCBLang.translate("gui.gas_tools.content")).style(ChatFormatting.GRAY).component());
 
-        float consumptionMultiplier = armHandler.getGasConsumptionMultiplier();
-        MutableComponent advancedConsumptionText = tooltipFlag.isAdvanced() ? CCBLang.text(" [x" + GasConsumptionMath.format(consumptionMultiplier) + ']').component() : Component.empty();
-        tooltip.add(CCBLang.translate("gui.gas_tools.gas_consumption", GasConsumptionMath.formatPercent(consumptionMultiplier)).add(advancedConsumptionText.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());
         tooltip.add(CCBLang.translate("gui.airtight_extend_arm.block_interaction_range", GasConsumptionMath.format(armHandler.getIncreasedBlockInteractionRange())).style(ChatFormatting.DARK_GREEN).component());
         tooltip.add(CCBLang.translate("gui.airtight_extend_arm.entity_interaction_range", GasConsumptionMath.format(armHandler.getIncreasedEntityInteractionRange())).style(ChatFormatting.DARK_GREEN).component());
         tooltip.add(CCBLang.translate("gui.airtight_extend_arm.attack_knockback", GasConsumptionMath.format(armHandler.getIncreasedKnockback())).style(ChatFormatting.DARK_GREEN).component());
