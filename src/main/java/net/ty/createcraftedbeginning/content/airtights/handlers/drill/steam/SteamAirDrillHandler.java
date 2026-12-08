@@ -1,20 +1,11 @@
 package net.ty.createcraftedbeginning.content.airtights.handlers.drill.steam;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.ty.createcraftedbeginning.api.drillhandlers.AirtightDrillHandler;
+import net.ty.createcraftedbeginning.content.airtights.handlers.drill.ethereal.EnergizedEtherealAirDrillHandler;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SteamAirDrillHandler implements AirtightDrillHandler {
-    @Override
-    public int getDamageAddition() {
-        return 0;
-    }
-
-    @Override
-    public double getConsumptionMultiplier() {
-        return 0.9;
-    }
+public class SteamAirDrillHandler extends EnergizedEtherealAirDrillHandler {
 }

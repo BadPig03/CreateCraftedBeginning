@@ -15,6 +15,6 @@ public class EnergizedUltrawarmAirArmorsHandler extends UltrawarmAirArmorsHandle
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return super.getMultiplierForBoostingElytra() * 1.5F;
+        return 1.3F;
     }
 }

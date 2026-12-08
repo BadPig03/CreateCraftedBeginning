@@ -24,7 +24,7 @@ public class CCBAirtightArmHandlers {
         AirtightArmHandlers.register(CCBGases.SPORE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 1, 2, 2, 0.5F);
         AirtightArmHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 1, 2, 2, 0.5F);
 
-        AirtightArmHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 0.9F, 2.5F, 2.5F, 0.75F);
+        AirtightArmHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 0.45F, 8, 8, 2);
 
         AirtightArmHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 0, 64, 64, 5);
     }

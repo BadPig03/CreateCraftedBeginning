@@ -15,6 +15,6 @@ public class EnergizedNaturalAirArmorsHandler extends NaturalAirArmorsHandler {
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return super.getMultiplierForBoostingElytra() * 1.5F;
+        return 1;
     }
 }

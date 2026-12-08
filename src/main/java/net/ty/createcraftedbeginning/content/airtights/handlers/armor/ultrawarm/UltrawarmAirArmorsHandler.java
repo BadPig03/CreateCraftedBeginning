@@ -24,6 +24,6 @@ public class UltrawarmAirArmorsHandler implements AirtightArmorsHandler {
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return 0.75F;
+        return 1;
     }
 }

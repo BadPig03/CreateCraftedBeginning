@@ -15,6 +15,6 @@ public class EnergizedEtherealAirArmorsHandler extends EtherealAirArmorsHandler 
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return super.getMultiplierForBoostingElytra() * 1.5F;
+        return 1.5F;
     }
 }

@@ -24,6 +24,6 @@ public class EtherealAirArmorsHandler implements AirtightArmorsHandler {
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return 1;
+        return 1.2F;
     }
 }

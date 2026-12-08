@@ -24,6 +24,6 @@ public class SporeAirArmorsHandler implements AirtightArmorsHandler {
 
     @Override
     public float getMultiplierForBoostingElytra() {
-        return 0.5F;
+        return 0.8F;
     }
 }
