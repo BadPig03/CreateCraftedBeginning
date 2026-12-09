@@ -236,6 +236,8 @@
   "block.createcraftedbeginning.obsidian_bricks_y": "Obsidian Bricks Y",
   "block.createcraftedbeginning.obsidian_bricks_z": "Obsidian Bricks Z",
   "block.createcraftedbeginning.optical_fiber": "Optical Fiber",
+  "block.createcraftedbeginning.steam_drive_shaft": "Powered Shaft",
+  "block.createcraftedbeginning.tank_steam_engine": "Steam Engine",
   "block.createcraftedbeginning.weathered_chiseled_industrial_iron_block": "Weathered Chiseled Industrial Iron Block",
   "block.createcraftedbeginning.weathered_industrial_iron_bricks": "Weathered Industrial Iron Bricks",
   "block.createcraftedbeginning.weathered_industrial_iron_door": "Weathered Industrial Iron Door",

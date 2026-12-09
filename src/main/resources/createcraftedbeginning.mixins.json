@@ -49,6 +49,7 @@
     "common.create.SchematicPrinterMixin",
     "common.create.SmartObserverBlockEntityMixin",
     "common.create.SmartObserverBlockMixin",
+    "common.create.SteamEngineBlockMixin",
     "common.create.StockTickerBlockEntityMixin",
     "common.create.ThresholdSwitchBlockEntityMixin",
     "common.create.ThresholdSwitchBlockMixin",

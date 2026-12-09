@@ -1,8 +1,10 @@
 package net.ty.createcraftedbeginning.registry;
 
+import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.decoration.MetalScaffoldingBlock;
+import com.simibubi.create.foundation.data.BlockStateGen;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -51,6 +53,8 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlock;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.SteamDriveShaftBlock;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzleBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
@@ -137,6 +141,8 @@ public class CCBBlocks {
     public static final BlockEntry<BreezeChamberBlock> BREEZE_CHAMBER_BLOCK = CCB_REGISTRATE.block("breeze_chamber", BreezeChamberBlock::new).transform(BreezeRegistration.breezeChamber()).transform(BreezeRegistration.breezeChamberProperties()).register();
 
     public static final BlockEntry<AirtightEngineBlock> AIRTIGHT_ENGINE_BLOCK = CCB_REGISTRATE.block("airtight_engine", AirtightEngineBlock::new).transform(AirtightMachineRegistration.airtightEngine()).transform(AirtightBlockProperties.airtightComponentWithCapacity(1024)).register();
+    public static final BlockEntry<TankSteamEngineBlock> TANK_STEAM_ENGINE = CCB_REGISTRATE.block("tank_steam_engine", TankSteamEngineBlock::new).lang("Steam Engine").transform(AirtightBlockProperties.airtightComponentWithCapacity(1024)).blockstate((context, provider) -> provider.horizontalFaceBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/tank_steam_engine/block")))).loot((loot, block) -> loot.dropOther(block, AllBlocks.STEAM_ENGINE.get())).register();
+    public static final BlockEntry<SteamDriveShaftBlock> STEAM_DRIVE_SHAFT = CCB_REGISTRATE.block("steam_drive_shaft", SteamDriveShaftBlock::new).lang("Powered Shaft").transform(AirtightBlockProperties.airtightMetal()).blockstate((context, provider) -> BlockStateGen.axisBlock(context, provider, state -> provider.models().getExistingFile(AllBlocks.POWERED_SHAFT.getId().withPrefix("block/")))).loot((loot, block) -> loot.dropOther(block, AllBlocks.SHAFT.get())).register();
     public static final BlockEntry<BoilerSteamOutletBlock> BOILER_STEAM_OUTLET_BLOCK = CCB_REGISTRATE.block("boiler_steam_outlet", BoilerSteamOutletBlock::new).transform(AirtightMachineRegistration.boilerSteamOutlet()).transform(AirtightMachineRegistration.boilerSteamOutletProperties()).register();
 
     public static final BlockEntry<TeslaTurbineBlock> TESLA_TURBINE_BLOCK = CCB_REGISTRATE.block("tesla_turbine", TeslaTurbineBlock::new).transform(AirtightMachineRegistration.teslaTurbine()).transform(AirtightMachineRegistration.teslaTurbineProperties()).register();

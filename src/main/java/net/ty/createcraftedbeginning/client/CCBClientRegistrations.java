@@ -1,7 +1,9 @@
 package net.ty.createcraftedbeginning.client;
 
 import com.google.common.collect.ImmutableSet;
+import com.simibubi.create.AllPartialModels;
 import com.simibubi.create.CreateClient;
+import com.simibubi.create.content.kinetics.base.KineticBlockEntityRenderer;
 import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import com.simibubi.create.foundation.block.render.CustomBlockModels;
 import com.simibubi.create.foundation.blockEntity.renderer.SmartBlockEntityRenderer;
@@ -63,6 +65,7 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceRenderer;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceVisual;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeRenderer;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineClientExtensions;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralClientExtensions;
@@ -175,6 +178,8 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_COOLER.get(), BreezeCoolerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_CHAMBER.get(), BreezeChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_ENGINE.get(), AirtightEngineRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.TANK_STEAM_ENGINE.get(), TankSteamEngineRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.STEAM_DRIVE_SHAFT.get(), KineticBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.TESLA_TURBINE.get(), TeslaTurbineRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE.get(), AirtightReactorKettleRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL.get(), SmartBlockEntityRenderer::new);
@@ -222,6 +227,7 @@ public final class CCBClientRegistrations {
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_UNPACKAGER.get()).factory(GasUnpackagerVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_REPACKAGER.get()).factory(GasRepackagerVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.PORTABLE_GAS_INTERFACE.get()).factory(PortableGasInterfaceVisual::new).skipVanillaRender(gasInterface -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.STEAM_DRIVE_SHAFT.get()).factory(SingleAxisRotatingVisual.of(AllPartialModels.POWERED_SHAFT)).skipVanillaRender(shaft -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.TESLA_TURBINE.get()).factory(TeslaTurbineVisual::new).skipVanillaRender(turbine -> true).apply();
     }
 }

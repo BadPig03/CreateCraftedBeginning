@@ -17,7 +17,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public final class BoilerSteamOutletIntegration {
     public static final int INCOMPLETE_SCAN = -1;
-    public static final int FULL_LOAD_STEAM_PER_TICK = 256;
 
     private static volatile boolean verified;
     private static volatile boolean verificationAttempted;

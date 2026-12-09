@@ -35,6 +35,8 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.SteamDriveShaftBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzleBlockEntity;
 import net.ty.createcraftedbeginning.content.andesite.bellows.BellowsBlockEntity;
@@ -89,6 +91,8 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<BreezeChamberBlockEntity> BREEZE_CHAMBER = CCB_REGISTRATE.blockEntity("breeze_chamber", BreezeChamberBlockEntity::new).validBlock(CCBBlocks.BREEZE_CHAMBER_BLOCK).register();
 
     public static final BlockEntityEntry<AirtightEngineBlockEntity> AIRTIGHT_ENGINE = CCB_REGISTRATE.blockEntity("airtight_engine", AirtightEngineBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).register();
+    public static final BlockEntityEntry<TankSteamEngineBlockEntity> TANK_STEAM_ENGINE = CCB_REGISTRATE.blockEntity("tank_steam_engine", TankSteamEngineBlockEntity::new).validBlock(CCBBlocks.TANK_STEAM_ENGINE).register();
+    public static final BlockEntityEntry<SteamDriveShaftBlockEntity> STEAM_DRIVE_SHAFT = CCB_REGISTRATE.blockEntity("steam_drive_shaft", SteamDriveShaftBlockEntity::new).validBlock(CCBBlocks.STEAM_DRIVE_SHAFT).register();
     public static final BlockEntityEntry<BoilerSteamOutletBlockEntity> BOILER_STEAM_OUTLET = CCB_REGISTRATE.blockEntity("boiler_steam_outlet", BoilerSteamOutletBlockEntity::new).validBlock(CCBBlocks.BOILER_STEAM_OUTLET_BLOCK).register();
 
     public static final BlockEntityEntry<TeslaTurbineBlockEntity> TESLA_TURBINE = CCB_REGISTRATE.blockEntity("tesla_turbine", TeslaTurbineBlockEntity::new).validBlock(CCBBlocks.TESLA_TURBINE_BLOCK).register();

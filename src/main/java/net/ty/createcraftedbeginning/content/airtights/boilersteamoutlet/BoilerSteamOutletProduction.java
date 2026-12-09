@@ -11,15 +11,16 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.SteamPowerCycle;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class BoilerSteamOutletProduction {
-    private static final int OUTPUT_BUFFER_TICKS = 5;
-    static final long OUTPUT_VOLUME = BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK;
-    static final long MAXIMUM_OUTPUT_PRESSURE_PA = GasPressure.pascals(OUTPUT_BUFFER_TICKS);
+    private static final double FULL_LOAD_RATE = (double) SteamPowerCycle.GAS_UNITS / SteamPowerCycle.TICKS;
+    static final long OUTPUT_VOLUME = 256;
+    static final long MAXIMUM_OUTPUT_PRESSURE_PA = GasPressure.pascals(5);
     static final long MAXIMUM_OUTPUT_CAPACITY = GasPressure.amount(OUTPUT_VOLUME, MAXIMUM_OUTPUT_PRESSURE_PA);
 
     private static final String COMPOUND_KEY_PRODUCTION_RATE = "ProductionRate";
@@ -28,7 +29,7 @@ final class BoilerSteamOutletProduction {
 
     private final BoilerSteamOutletBlockEntity outlet;
 
-    private double productionRemainder;
+    private double remainderNinths;
     private double currentProductionRate;
     private long accountingTick = Long.MIN_VALUE;
 
@@ -60,18 +61,19 @@ final class BoilerSteamOutletProduction {
             return productionRateChanged;
         }
 
-        double productionRate = getMaximumProductionRate(level);
+        double cycleProduction = SteamPowerCycle.GAS_UNITS * getBoilerShare(level);
+        double productionRate = cycleProduction / SteamPowerCycle.TICKS;
         boolean productionRateChanged = currentProductionRate != productionRate;
         currentProductionRate = productionRate;
         if (productionRate <= 0) {
             return productionRateChanged;
         }
 
-        double accumulatedProduction = productionRemainder + productionRate;
-        long steamProducedThisTick = Mth.lfloor(accumulatedProduction);
-        double nextRemainder = accumulatedProduction - steamProducedThisTick;
-        if (productionRemainder != nextRemainder) {
-            productionRemainder = nextRemainder;
+        double accumulatedNinths = remainderNinths + cycleProduction;
+        long steamProducedThisTick = Mth.lfloor(accumulatedNinths / SteamPowerCycle.TICKS);
+        double nextRemainder = accumulatedNinths - steamProducedThisTick * SteamPowerCycle.TICKS;
+        if (remainderNinths != nextRemainder) {
+            remainderNinths = nextRemainder;
             outlet.setChanged();
         }
         outlet.addProducedSteam(steamProducedThisTick);
@@ -79,7 +81,7 @@ final class BoilerSteamOutletProduction {
     }
 
     double getProductionRatio() {
-        return Mth.clamp(currentProductionRate / BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK, 0.0, 1.0);
+        return Mth.clamp(currentProductionRate / FULL_LOAD_RATE, 0.0, 1.0);
     }
 
     void write(CompoundTag compoundTag, boolean clientPacket) {
@@ -88,7 +90,7 @@ final class BoilerSteamOutletProduction {
             return;
         }
 
-        compoundTag.putDouble(COMPOUND_KEY_PRODUCTION_REMAINDER, productionRemainder);
+        compoundTag.putDouble(COMPOUND_KEY_PRODUCTION_REMAINDER, remainderNinths / SteamPowerCycle.TICKS);
         Level level = outlet.getLevel();
         if (level == null || !level.captureBlockSnapshots) {
             return;
@@ -107,7 +109,7 @@ final class BoilerSteamOutletProduction {
 
         currentProductionRate = 0;
         double savedProductionRemainder = compoundTag.getDouble(COMPOUND_KEY_PRODUCTION_REMAINDER);
-        productionRemainder = GasConsumptionMath.isFinite(savedProductionRemainder) && savedProductionRemainder >= 0 && savedProductionRemainder < 1 ? savedProductionRemainder : 0;
+        remainderNinths = GasConsumptionMath.isFinite(savedProductionRemainder) && savedProductionRemainder >= 0 && savedProductionRemainder < 1 ? savedProductionRemainder * SteamPowerCycle.TICKS : 0;
         Level level = outlet.getLevel();
         if (level == null || !level.restoringBlockSnapshots || !compoundTag.contains(COMPOUND_KEY_SNAPSHOT_TICK, Tag.TAG_LONG)) {
             return;
@@ -121,7 +123,7 @@ final class BoilerSteamOutletProduction {
         currentProductionRate = 0;
     }
 
-    private double getMaximumProductionRate(Level level) {
+    private double getBoilerShare(Level level) {
         Direction face = BoilerSteamOutletBlock.getFacing(outlet.getBlockState());
         BlockPos tankPos = outlet.getBlockPos().relative(face.getOpposite());
         if (level instanceof ServerLevel server && BoilerSteamOutletUpdates.isProductionDeferred(server, tankPos, face)) {
@@ -138,6 +140,6 @@ final class BoilerSteamOutletProduction {
             return 0;
         }
 
-        return BoilerSteamOutletIntegration.FULL_LOAD_STEAM_PER_TICK * Mth.clamp(boilerEfficiency, 0.0, 1.0);
+        return Mth.clamp(boilerEfficiency, 0.0, 1.0);
     }
 }

@@ -1,0 +1,9 @@
+{
+  "format_version": "1.9.0",
+  "credit": "Made with Blockbench",
+  "parent": "create:block/steam_engine/block",
+  "textures": {
+    "1": "createcraftedbeginning:block/tank_steam_engine",
+    "particle": "createcraftedbeginning:block/tank_steam_engine"
+  }
+}
