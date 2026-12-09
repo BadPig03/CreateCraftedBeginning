@@ -11,6 +11,7 @@ import com.simibubi.create.foundation.blockEntity.behaviour.inventory.CapManipul
 import com.simibubi.create.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
@@ -20,10 +21,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
@@ -87,14 +88,23 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
     @Override
     public void tick() {
-        boolean shouldInsertGas = level != null && !level.isClientSide() && animationInward && animationTicks == 1 && !pendingGas.isEmpty();
+        boolean deliveryReady = animationInward && animationTicks == 1 && !pendingGas.isEmpty();
         super.tick();
-        if (!shouldInsertGas) {
+        if (!deliveryReady || level == null || level.isClientSide()) {
             return;
         }
 
-        performPendingGasInsertion();
-        setChanged();
+        InsertionResult result = deliverPendingPackage(level);
+        ItemStack remainder = result.returnedPackage();
+        if (!remainder.isEmpty()) {
+            queuedExitingPackages.addFirst(new BigItemStack(remainder, 1));
+        }
+        if (result.transferred().gases().stream().anyMatch(gas -> isForeignGas(level, gas))) {
+            getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.A_GUIDE_TO_OTHERWORLDLY_LOGISTICS);
+        }
+
+        pendingGas.clear();
+        notifyUpdate();
     }
 
     @Override
@@ -127,13 +137,16 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
             return false;
         }
 
-        GasHandler gasHandler = gasHandler();
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
+        BlockPos port = worldPosition.relative(facing.getOpposite());
+        KettlePackageInput kettle = GasPackageCargo.hasItemCargo(box) ? KettlePackageInput.find(level, port, facing) : null;
+        GasHandler gasHandler = kettle == null ? gasHandler() : kettle.gas();
         if (gasHandler == null) {
             return splitCarton(box, simulate);
         }
 
         long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
-        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa)) {
+        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa) && (kettle == null || !kettle.canAcceptItems(box))) {
             return false;
         }
 
@@ -141,7 +154,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
             return true;
         }
 
-        pendingGas.stage(box);
+        pendingGas.stage(box, kettle == null ? null : port);
         beginUnpacking(box);
         return true;
     }
@@ -217,17 +230,20 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         notifyUpdate();
     }
 
-    private void performPendingGasInsertion() {
-        long ambientPressurePa = level == null ? GasPressure.VACUUM_PA : BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
-        InsertionResult insertionResult = pendingGas.insertInto(gasHandler(), previouslyUnwrapped, ambientPressurePa);
-        if (!insertionResult.returnedBalloon().isEmpty()) {
-            queuedExitingPackages.addFirst(new BigItemStack(insertionResult.returnedBalloon(), 1));
+    private InsertionResult deliverPendingPackage(Level world) {
+        long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(world, worldPosition);
+        BlockPos port = pendingGas.kettlePort();
+        if (port == null) {
+            return pendingGas.insertInto(gasHandler(), previouslyUnwrapped, ambientPressurePa);
         }
-        if (level != null && insertionResult.transferred().gases().stream().anyMatch(gas -> isForeignGas(level, gas))) {
-            getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.A_GUIDE_TO_OTHERWORLDLY_LOGISTICS);
+
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
+        KettlePackageInput kettle = port.equals(worldPosition.relative(facing.getOpposite())) ? KettlePackageInput.find(world, port, facing) : null;
+        if (kettle == null) {
+            return new InsertionResult(previouslyUnwrapped.copyWithCount(1), BalloonContents.EMPTY);
         }
-        pendingGas.clear();
-        notifyUpdate();
+
+        return kettle.deliver(pendingGas, previouslyUnwrapped, ambientPressurePa);
     }
 
     @Nullable
