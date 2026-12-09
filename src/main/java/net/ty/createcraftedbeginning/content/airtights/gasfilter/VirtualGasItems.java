@@ -54,14 +54,8 @@ public final class VirtualGasItems {
             return List.of(stack.copyWithCount(1));
         }
 
-        GasStack balloonGas = BalloonItem.getGas(stack);
-        if (!balloonGas.isEmpty()) {
-            ItemStack virtualItem = createVirtualItem(balloonGas.copyWithAmount(1));
-            if (virtualItem.isEmpty()) {
-                return List.of();
-            }
-
-            return List.of(virtualItem.copyWithCount(1));
+        if (BalloonItem.isBalloon(stack)) {
+            return BalloonItem.getContentsOfBalloon(stack).gases().stream().map(VirtualGasItems::createVirtualItem).toList();
         }
 
         GasCanisterContainer canisterContainer = stack.getCapability(CanisterCapabilities.ITEM);

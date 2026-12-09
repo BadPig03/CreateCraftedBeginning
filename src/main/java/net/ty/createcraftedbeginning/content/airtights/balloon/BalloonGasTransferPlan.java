@@ -55,6 +55,25 @@ public final class BalloonGasTransferPlan {
         return new BalloonGasTransferPlan(target, gas, sourcePressurePa, policy, acceptedAmount, fills);
     }
 
+    public static PartialResult unloadAvailable(GasHandler target, BalloonContents contents, long sourcePressurePa) {
+        List<GasStack> remainder = new ArrayList<>();
+        List<GasStack> transferred = new ArrayList<>();
+        for (GasStack gas : contents.gases()) {
+            long moved = plan(target, gas, sourcePressurePa, TransferPolicy.BEST_EFFORT).execute().transferredAmount();
+            if (moved > 0) {
+                transferred.add(gas.copyWithAmount(moved));
+            }
+            if (moved >= gas.getAmount()) {
+                continue;
+            }
+
+            remainder.add(gas.copyWithAmount(gas.getAmount() - moved));
+        }
+        return new PartialResult(new BalloonContents(remainder), new BalloonContents(transferred));
+    }
+
+    public record PartialResult(BalloonContents remainder, BalloonContents transferred) {}
+
     private static long appendPass(GasHandler target, GasStack gas, long sourcePressurePa, boolean matchingPass, long remainingAmount, List<PlannedFill> fills) {
         for (int tankIndex = 0; tankIndex < target.getTanks() && remainingAmount > 0; tankIndex++) {
             GasStack storedGas = target.getGasInTank(tankIndex);
@@ -87,6 +106,7 @@ public final class BalloonGasTransferPlan {
 
             return true;
         }
+
         return false;
     }
 

@@ -31,8 +31,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonGasTransferPlan;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonGasTransferPlan.ExecutionResult;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonGasTransferPlan.TransferPolicy;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonGasTransferPlan.PartialResult;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
@@ -119,18 +118,18 @@ public class GasRepackagerScenes {
         ItemStack main3 = BalloonFactory.createOrdered(new GasStack(CCBGases.STEAM.get(), steamAmount), "Gas Workshop", MAIN_ORDER_ID, 1, true, 1, true, null);
         ItemStack sideRequest = BalloonFactory.createOrdered(new GasStack(CCBGases.ULTRAWARM_AIR.get(), sideAmount), "Side Request", SIDE_ORDER_ID, 0, true, 0, true, null);
 
-        List<Candidate> mainCandidates = List.of(new Candidate(0, main0, BalloonItem.getGas(main0)), new Candidate(1, main1, BalloonItem.getGas(main1)), new Candidate(2, main2, BalloonItem.getGas(main2)), new Candidate(3, main3, BalloonItem.getGas(main3)));
+        List<Candidate> mainCandidates = List.of(new Candidate(0, main0, BalloonItem.getContentsOfBalloon(main0)), new Candidate(1, main1, BalloonItem.getContentsOfBalloon(main1)), new Candidate(2, main2, BalloonItem.getContentsOfBalloon(main2)), new Candidate(3, main3, BalloonItem.getContentsOfBalloon(main3)));
         List<BigItemStack> expectedOutput = GasRepackagerOutputs.createMixedOrderOutput(MAIN_ORDER_ID, mainCandidates, GasPressure.REFERENCE_PRESSURE_PA, RandomSource.create(MAIN_ORDER_ID)).packages();
         List<ItemStack> naturalOutputs = new ArrayList<>();
         List<ItemStack> steamOutputs = new ArrayList<>();
         for (BigItemStack output : expectedOutput) {
-            GasStack gas = BalloonItem.getGas(output.stack);
-            if (gas.is(CCBGases.NATURAL_AIR.get())) {
+            List<GasStack> gases = BalloonItem.getContentsOfBalloon(output.stack).gases();
+            if (gases.stream().anyMatch(gas -> gas.is(CCBGases.NATURAL_AIR.get()))) {
                 naturalOutputs.add(output.stack.copyWithCount(1));
                 continue;
             }
 
-            if (!gas.is(CCBGases.STEAM.get())) {
+            if (gases.stream().noneMatch(gas -> gas.is(CCBGases.STEAM.get()))) {
                 continue;
             }
 
@@ -222,7 +221,7 @@ public class GasRepackagerScenes {
 
         scene.idle(20);
         scene.world().modifyBlock(naturalFunnelPos, state -> state.setValue(BeltFunnelBlock.POWERED, true), false);
-        scene.overlay().showText(60).text("Different gases stay separate, so one request may still produce several balloons").colored(PonderPalette.BLUE).pointAt(repackagerVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Up to ten gases from one completed order can share a balloon").colored(PonderPalette.BLUE).pointAt(repackagerVec).placeNearTarget().attachKeyFrame();
         for (ItemStack output : steamOutputs) {
             sendRepackedBalloon(scene, repackagerPos, outputFunnelPos, outputBeltPos, steamFunnelPos, steamBeltPos, steamUnpackagerPos, steamTankPos, output, 45);
         }
@@ -317,18 +316,16 @@ public class GasRepackagerScenes {
             return;
         }
 
-        GasStack gas = BalloonItem.getGas(balloon);
-        long sourcePressurePa = BalloonPressureSemantics.ambientPressurePa(level, unpackagerPos);
-        ExecutionResult result = BalloonGasTransferPlan.plan(targetTank.getTankInventory(), gas, sourcePressurePa, TransferPolicy.BEST_EFFORT).execute();
-        long remainingAmount = Math.max(0, gas.getAmount() - result.transferredAmount());
         if (!(level.getBlockEntity(unpackagerPos) instanceof GasUnpackagerBlockEntity unpackager)) {
             return;
         }
 
+        long sourcePressurePa = BalloonPressureSemantics.ambientPressurePa(level, unpackagerPos);
+        PartialResult result = BalloonGasTransferPlan.unloadAvailable(targetTank.getTankInventory(), BalloonItem.getContentsOfBalloon(balloon), sourcePressurePa);
         ItemStack returnedBalloon = balloon.copyWithCount(1);
-        BalloonItem.setGas(returnedBalloon, remainingAmount > 0 ? gas.copyWithAmount(remainingAmount) : GasStack.EMPTY);
+        BalloonItem.setContents(returnedBalloon, result.remainder());
         unpackager.previouslyUnwrapped = ItemStack.EMPTY;
-        unpackager.heldBox = remainingAmount > 0 ? returnedBalloon : ItemStack.EMPTY;
+        unpackager.heldBox = result.remainder().isEmpty() ? ItemStack.EMPTY : returnedBalloon;
         unpackager.animationInward = false;
         unpackager.animationTicks = PackagerBlockEntity.CYCLE;
     }

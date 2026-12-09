@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager;
 
 import com.simibubi.create.content.logistics.BigItemStack;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
@@ -30,12 +31,10 @@ final class GasRepackagerController {
         long ambientPressurePa = blockEntity.ambientPressurePa();
         Set<Integer> blockedSlots = new HashSet<>();
         boolean handled = tryHandleCompletedOrder(targetInv, scanResult, ambientPressurePa, blockedSlots) || tryRepackageSimpleGasGroup(targetInv, scanResult, ambientPressurePa, blockedSlots);
-        blockEntity.setOutputLimitExceeded(!blockedSlots.isEmpty());
-        if (handled) {
-            return;
+        if (!handled) {
+            passThroughFirstReadyPackage(targetInv, scanResult, blockedSlots, BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa));
         }
-
-        passThroughFirstReadyPackage(targetInv, scanResult, blockedSlots);
+        blockEntity.setOutputLimitExceeded(!blockedSlots.isEmpty());
     }
 
     private boolean tryHandleCompletedOrder(IItemHandler targetInv, ScanResult scan, long ambientPressurePa, Set<Integer> blockedSlots) {
@@ -124,10 +123,26 @@ final class GasRepackagerController {
         return false;
     }
 
-    private void passThroughFirstReadyPackage(IItemHandler targetInv, ScanResult scan, Set<Integer> blockedSlots) {
+    private void passThroughFirstReadyPackage(IItemHandler targetInv, ScanResult scan, Set<Integer> blockedSlots, long packingLimit) {
         for (Candidate candidate : scan.passThroughPackages()) {
             if (blockedSlots.contains(candidate.slot())) {
                 continue;
+            }
+
+            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && candidate.contents().isMixed()) {
+                String address = blockEntity.resolveGasOutputAddress(PackageItem.getAddress(candidate.box()));
+                OutputResult output = GasRepackagerOutputs.resizeMixedBalloon(candidate, address, packingLimit);
+                if (output.limitExceeded()) {
+                    blockedSlots.add(candidate.slot());
+                    continue;
+                }
+
+                if (output.packages().isEmpty() || !extractCandidatesTransactionally(targetInv, List.of(candidate))) {
+                    return;
+                }
+
+                blockEntity.enqueueRepackagedBoxes(output.packages());
+                return;
             }
 
             if (!extractCandidatesTransactionally(targetInv, List.of(candidate))) {

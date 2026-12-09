@@ -120,7 +120,7 @@ public class GasPackagerScenes {
         scene.world().modifyBlockEntity(sourcePackagerPos, GasPackagerBlockEntity.class, packager -> packager.attemptToSend(null));
 
         scene.idle(60);
-        scene.overlay().showText(60).text("Each balloon can contain only one gas type").colored(PonderPalette.RED).pointAt(sourcePackagerVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The packager draws one gas type per balloon").colored(PonderPalette.RED).pointAt(sourcePackagerVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
         scene.overlay().showText(60).text("Its capacity follows the local atmospheric pressure, not the attached tank pressure").colored(PonderPalette.RED).pointAt(sourcePackagerVec).placeNearTarget().attachKeyFrame();

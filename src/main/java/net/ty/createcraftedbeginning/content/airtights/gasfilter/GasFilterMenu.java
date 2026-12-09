@@ -11,8 +11,6 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.items.SlotItemHandler;
-import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
-import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket.Action;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
@@ -221,13 +219,8 @@ public class GasFilterMenu extends MenuBase<ItemStack> {
         }
     }
 
-    private void tryToInsert(ItemStack canisterStack) {
-        GasCanisterContainer canisterContainer = canisterStack.getCapability(CanisterCapabilities.ITEM);
-        if (canisterContainer == null) {
-            return;
-        }
-
-        for (ItemStack virtualItem : canisterContainer.createVirtualItems()) {
+    private void tryToInsert(ItemStack source) {
+        for (ItemStack virtualItem : VirtualGasItems.createVirtualItems(source)) {
             GasStack gasType = VirtualGasItems.readGasSample(virtualItem);
             if (gasType.isEmpty()) {
                 continue;

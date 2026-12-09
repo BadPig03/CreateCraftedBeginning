@@ -25,6 +25,7 @@ Give balloons filled with the same gas different trails or burst effects dependi
 ## Profile selection and callbacks {#balloon-effects}
 
 - The balloon uses ambient pressure at its location for [profile selection and fallback](./pressure-profiles.md#profile-selection).
+- In a mixed balloon, the gas with the most GU determines the trail and burst effects. If amounts are tied, the first of the tied gases in the balloon takes precedence. Only that gas’s amount counts toward the burst multiplier.
 - When a balloon bursts, `context.sourcePressurePa()` always returns 100,000 Pa.
 
 ## Examples {#balloon-example}

@@ -5,6 +5,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 
@@ -22,14 +23,21 @@ public final class GasRepackagerScan {
     private GasRepackagerScan() {
     }
 
-    public record Candidate(int slot, ItemStack box, GasStack gas) {
+    public record Candidate(int slot, ItemStack box, BalloonContents contents) {
         public Candidate {
             box = box.copyWithCount(1);
-            gas = gas.copy();
+        }
+
+        public Candidate(int slot, ItemStack box, GasStack gas) {
+            this(slot, box, gas.isEmpty() ? BalloonItem.getContentsOfBalloon(box) : new BalloonContents(List.of(gas)));
+        }
+
+        public GasStack gas() {
+            return contents.singleGas();
         }
 
         boolean isGasPackage() {
-            return !gas.isEmpty();
+            return !contents.isEmpty();
         }
     }
 
@@ -44,9 +52,8 @@ public final class GasRepackagerScan {
             }
 
             ItemStack packageStack = simulatedExtraction.copyWithCount(1);
-            GasStack gas = BalloonItem.getGas(packageStack);
-            boolean isGasBalloon = !gas.isEmpty();
-            Candidate candidate = new Candidate(slot, packageStack, gas);
+            Candidate candidate = new Candidate(slot, packageStack, BalloonItem.getContentsOfBalloon(packageStack));
+            boolean isGasBalloon = candidate.isGasPackage();
             if (PackageItem.isPackage(packageStack) && PackageItem.hasOrderData(packageStack)) {
                 orderedPackagesByOrder.computeIfAbsent(PackageItem.getOrderId(packageStack), ignored -> new ArrayList<>()).add(candidate);
                 if (isGasBalloon && isStandaloneFinalOrderPackage(packageStack)) {
@@ -62,7 +69,9 @@ public final class GasRepackagerScan {
                 continue;
             }
 
-            addToGroup(simpleGroups, candidate, PackageItem.getAddress(packageStack));
+            if (!candidate.contents().isMixed()) {
+                addToGroup(simpleGroups, candidate, PackageItem.getAddress(packageStack));
+            }
             passThroughPackages.add(candidate);
         }
         return new ScanResult(simpleGroups, orderedPackagesByOrder, passThroughPackages);

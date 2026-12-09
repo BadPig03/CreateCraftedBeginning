@@ -18,6 +18,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.DrillMiningDirection;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.AirtightHandheldDrillMiningTemplates;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeStatus;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateContents;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
@@ -51,6 +52,7 @@ public class CCBDataComponents {
     public static final DataComponentType<ResourceLocation> FILTER_MESH_FAN_PROCESSING_TYPE = register("filter_mesh_fan_processing_type", builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
 
     public static final DataComponentType<GasStack> BALLOON_GAS = register("balloon_gas", builder -> builder.persistent(GasStack.CODEC).networkSynchronized(GasStack.STREAM_CODEC));
+    public static final DataComponentType<BalloonContents> BALLOON_MIXTURE = register("balloon_mixture", builder -> builder.persistent(BalloonContents.MIXED_CODEC).networkSynchronized(BalloonContents.MIXED_STREAM_CODEC));
     public static final DataComponentType<Integer> GAS_VIRTUAL_ITEM_COLOR = register("gas_virtual_item_color", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DataComponentType<GasStack> GAS_VIRTUAL_ITEM_TYPE = register("gas_virtual_item_type", builder -> builder.persistent(GasStack.OPTIONAL_CODEC).networkSynchronized(GasStack.OPTIONAL_STREAM_CODEC));
     public static final DataComponentType<GasFilterData> GAS_FILTER_DATA = register("gas_filter_data", builder -> builder.persistent(GasFilterData.CODEC).networkSynchronized(GasFilterData.STREAM_CODEC));

@@ -25,6 +25,7 @@ editLink: false
 ## 选档与回调 {#balloon-effects}
 
 - 气球按所在位置的环境压力[选档与回退](./pressure-profiles.md#profile-selection)。
+- 混装气球只使用气量最多的组分选择尾迹和破裂效果；气量并列时取球中靠前的组分。破裂倍率只计算该组分的气量。
 - 气球破裂时，`context.sourcePressurePa()`固定返回100000Pa。
 
 ## 示例 {#balloon-example}

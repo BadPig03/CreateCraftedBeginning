@@ -103,6 +103,6 @@ final class GasRepackagerPlanner {
 
     static boolean needsLocalGasRepack(List<Candidate> candidates, long ambientPressurePa) {
         long localPackingLimit = BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa);
-        return localPackingLimit > 0 && candidates.stream().filter(Candidate::isGasPackage).anyMatch(candidate -> candidate.gas().getAmount() > localPackingLimit);
+        return localPackingLimit > 0 && candidates.stream().filter(Candidate::isGasPackage).anyMatch(candidate -> candidate.contents().amount() > localPackingLimit);
     }
 }

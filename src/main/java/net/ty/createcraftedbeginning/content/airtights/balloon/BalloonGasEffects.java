@@ -33,7 +33,7 @@ final class BalloonGasEffects {
             return;
         }
 
-        GasStack gas = BalloonItem.getGas(balloon.getBox());
+        GasStack gas = BalloonItem.getContentsOfBalloon(balloon.getBox()).dominantGas();
         if (gas.isEmpty()) {
             return;
         }
@@ -43,7 +43,7 @@ final class BalloonGasEffects {
     }
 
     static void release(PackageEntity balloon) {
-        GasStack gas = BalloonItem.getGas(balloon.getBox());
+        GasStack gas = BalloonItem.getContentsOfBalloon(balloon.getBox()).dominantGas();
         if (gas.isEmpty()) {
             return;
         }

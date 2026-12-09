@@ -193,7 +193,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         if (!insertionResult.returnedBalloon().isEmpty()) {
             queuedExitingPackages.addFirst(new BigItemStack(insertionResult.returnedBalloon(), 1));
         }
-        if (insertionResult.transferredAmount() > 0 && level != null && isForeignGas(level, BalloonItem.getGas(previouslyUnwrapped))) {
+        if (level != null && insertionResult.transferred().gases().stream().anyMatch(gas -> isForeignGas(level, gas))) {
             getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.A_GUIDE_TO_OTHERWORLDLY_LOGISTICS);
         }
         pendingGas.clear();

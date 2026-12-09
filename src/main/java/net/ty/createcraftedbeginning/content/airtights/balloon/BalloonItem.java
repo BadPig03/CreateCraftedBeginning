@@ -29,7 +29,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
@@ -72,6 +71,38 @@ public class BalloonItem extends PackageItem {
         return stack.getItem() instanceof BalloonItem;
     }
 
+    public static BalloonContents getContentsOfBalloon(ItemStack stack) {
+        if (!isBalloon(stack)) {
+            return BalloonContents.EMPTY;
+        }
+
+        BalloonContents mixed = stack.get(CCBDataComponents.BALLOON_MIXTURE);
+        if (mixed != null) {
+            return mixed;
+        }
+
+        GasStack single = stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY);
+        if (single.isEmpty()) {
+            return BalloonContents.EMPTY;
+        }
+
+        return new BalloonContents(List.of(single));
+    }
+
+    public static void setContents(ItemStack stack, BalloonContents contents) {
+        if (!isBalloon(stack)) {
+            return;
+        }
+
+        if (!contents.isMixed()) {
+            setGas(stack, contents.singleGas());
+            return;
+        }
+
+        stack.remove(CCBDataComponents.BALLOON_GAS);
+        stack.set(CCBDataComponents.BALLOON_MIXTURE, contents);
+    }
+
     public static GasStack getGas(ItemStack stack) {
         if (!isBalloon(stack)) {
             return GasStack.EMPTY;
@@ -90,6 +121,7 @@ public class BalloonItem extends PackageItem {
             return;
         }
 
+        stack.remove(CCBDataComponents.BALLOON_MIXTURE);
         if (gas.isEmpty()) {
             stack.remove(CCBDataComponents.BALLOON_GAS);
             return;
@@ -119,11 +151,16 @@ public class BalloonItem extends PackageItem {
             return 0;
         }
 
+        BalloonContents mixed = stack.get(CCBDataComponents.BALLOON_MIXTURE);
+        if (mixed != null) {
+            return mixed.amount();
+        }
+
         return stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY).getAmount();
     }
 
     private static void awardRelease(@Nullable Player player, Level level, ItemStack balloon) {
-        if (!(player instanceof ServerPlayer serverPlayer) || level.dimension() != Level.OVERWORLD || !getGas(balloon).is(CCBGases.ETHEREAL_AIR)) {
+        if (!(player instanceof ServerPlayer serverPlayer) || level.dimension() != Level.OVERWORLD || getContentsOfBalloon(balloon).gases().stream().noneMatch(gas -> gas.is(CCBGases.ETHEREAL_AIR))) {
             return;
         }
 
@@ -166,12 +203,9 @@ public class BalloonItem extends PackageItem {
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltip, flag);
-        GasStack gas = getGas(stack);
-        if (gas.isEmpty()) {
-            return;
+        for (GasStack gas : getContentsOfBalloon(stack).gases()) {
+            tooltip.add(gas.getHoverName().copy().append(" ").append(GasUnitFormat.amount(gas.getAmount()).component()).withStyle(ChatFormatting.GRAY));
         }
-
-        tooltip.add(CCBLang.gasName(gas.getGasType()).add(CCBLang.text(" ").add(GasUnitFormat.amount(gas.getAmount()))).style(ChatFormatting.GRAY).component());
     }
 
     @Override
