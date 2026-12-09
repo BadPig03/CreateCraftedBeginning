@@ -26,10 +26,11 @@ import net.ty.createcraftedbeginning.content.fluids.brimstone.BrimstoneFluidBloc
 import net.ty.createcraftedbeginning.content.fluids.brimstone.BrimstoneFluidType;
 import net.ty.createcraftedbeginning.content.fluids.slush.SlushVirtualFluid;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTabSection;
-import net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSectionTracker;
 import net.ty.createcraftedbeginning.registry.registrate.CCBRegistrateProvider;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+
+import static net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSectionTracker.inSection;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -38,17 +39,9 @@ public class CCBFluids {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
     private static final DeferredRegister<FluidType> FLUID_TYPES = DeferredRegister.create(Keys.FLUID_TYPES, CCBAPI.MOD_ID);
 
-    static {
-        CCBCreativeSectionTracker.set(CCB_REGISTRATE, CCBCreativeTabSection.OPTICAL_POWER);
-    }
+    public static final FluidEntry<AmethystSuspensionVirtualFluid> AMETHYST_SUSPENSION = CCB_REGISTRATE.virtualFluid("amethyst_suspension", CCBAPI.asResource("fluid/amethyst_suspension"), CCBAPI.asResource("fluid/amethyst_suspension"), CreateRegistrate::defaultFluidType, AmethystSuspensionVirtualFluid::createSource, AmethystSuspensionVirtualFluid::createFlowing).lang("Amethyst Suspension").bucket(AmethystSuspensionBucketItem::new).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).build().register();
 
-    public static final FluidEntry<AmethystSuspensionVirtualFluid> AMETHYST_SUSPENSION = CCB_REGISTRATE.virtualFluid("amethyst_suspension", CCBAPI.asResource("fluid/amethyst_suspension"), CCBAPI.asResource("fluid/amethyst_suspension"), CreateRegistrate::defaultFluidType, AmethystSuspensionVirtualFluid::createSource, AmethystSuspensionVirtualFluid::createFlowing).lang("Amethyst Suspension").bucket(AmethystSuspensionBucketItem::new).build().register();
-
-    static {
-        CCBCreativeSectionTracker.set(CCB_REGISTRATE, CCBCreativeTabSection.DECORATIONS);
-    }
-
-    public static final FluidEntry<Flowing> BRIMSTONE = CCB_REGISTRATE.standardFluid("brimstone", BrimstoneFluidType.create(0x831812, () -> 0.03125F)).lang("Brimstone").properties(properties -> properties.density(2000).temperature(3000).viscosity(6000).motionScale(0.05).lightLevel(12).canPushEntity(false).canSwim(false).canDrown(false).pathType(PathType.DANGER_OTHER).adjacentPathType(null).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA).sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA).supportsBoating(false)).fluidProperties(properties -> properties.levelDecreasePerBlock(3).slopeFindDistance(2).explosionResistance(100).tickRate(40)).source(Source::new).block(BrimstoneFluidBlock::new).properties(properties -> properties.mapColor(MapColor.COLOR_RED)).lang("Brimstone").build().bucket().build().register();
+    public static final FluidEntry<Flowing> BRIMSTONE = CCB_REGISTRATE.standardFluid("brimstone", BrimstoneFluidType.create(0x831812, () -> 0.03125F)).lang("Brimstone").properties(properties -> properties.density(2000).temperature(3000).viscosity(6000).motionScale(0.05).lightLevel(12).canPushEntity(false).canSwim(false).canDrown(false).pathType(PathType.DANGER_OTHER).adjacentPathType(null).sound(SoundActions.BUCKET_EMPTY, SoundEvents.BUCKET_EMPTY_LAVA).sound(SoundActions.BUCKET_FILL, SoundEvents.BUCKET_FILL_LAVA).supportsBoating(false)).fluidProperties(properties -> properties.levelDecreasePerBlock(3).slopeFindDistance(2).explosionResistance(100).tickRate(40)).source(Source::new).block(BrimstoneFluidBlock::new).properties(properties -> properties.mapColor(MapColor.COLOR_RED)).lang("Brimstone").transform(inSection(CCBCreativeTabSection.DECORATIONS)).build().bucket().transform(inSection(CCBCreativeTabSection.DECORATIONS)).build().register();
 
     public static final FluidEntry<SlushVirtualFluid> SLUSH = CCB_REGISTRATE.virtualFluid("slush", CCBAPI.asResource("fluid/slush"), CCBAPI.asResource("fluid/slush"), CreateRegistrate::defaultFluidType, SlushVirtualFluid::createSource, SlushVirtualFluid::createFlowing).lang("Slush").tag(CCBTags.commonFluidTag("snow")).register();
 

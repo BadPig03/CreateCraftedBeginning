@@ -1,55 +1,41 @@
 package net.ty.createcraftedbeginning.registry.registrate;
 
-import com.simibubi.create.foundation.data.CreateRegistrate;
+import com.tterrag.registrate.builders.Builder;
 import com.tterrag.registrate.util.entry.RegistryEntry;
+import com.tterrag.registrate.util.nullness.NonNullUnaryOperator;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.ItemLike;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTabSection;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBCreativeSectionTracker {
-    private static final Map<RegistryEntry<?, ?>, CCBCreativeTabSection> SECTION_LOOKUP = new IdentityHashMap<>();
-    private static final Set<RegistryEntry<?, ?>> SEEN = Collections.newSetFromMap(new IdentityHashMap<>());
-    private static CreateRegistrate registrate;
-    private static CCBCreativeTabSection currentSection;
+    private static final Map<ResourceKey<?>, CCBCreativeTabSection> SECTION_LOOKUP = new ConcurrentHashMap<>();
 
     private CCBCreativeSectionTracker() {
     }
 
-    public static synchronized void set(CreateRegistrate registrate, CCBCreativeTabSection section) {
-        CCBCreativeSectionTracker.registrate = registrate;
-        capture(registrate);
-        currentSection = section;
-    }
-
-    public static synchronized boolean isOutOfSection(RegistryEntry<?, ?> entry, CCBCreativeTabSection section) {
-        CreateRegistrate activeRegistrate = registrate;
-        if (activeRegistrate != null) {
-            capture(activeRegistrate);
-        }
-        return SECTION_LOOKUP.get(entry) != section;
-    }
-
-    private static void capture(CreateRegistrate registrate) {
-        capture(registrate.getAll(Registries.BLOCK));
-        capture(registrate.getAll(Registries.ITEM));
-    }
-
-    private static void capture(Collection<? extends RegistryEntry<?, ?>> entries) {
-        for (RegistryEntry<?, ?> entry : entries) {
-            if (!SEEN.add(entry) || currentSection == null) {
-                continue;
+    public static <R extends ItemLike, B extends Builder<R, ?, ?, ?>> NonNullUnaryOperator<B> inSection(CCBCreativeTabSection section) {
+        return builder -> {
+            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(builder.getOwner().getModid(), builder.getName());
+            ResourceKey<R> key = ResourceKey.create(builder.getRegistryKey(), id);
+            SECTION_LOOKUP.put(key, section);
+            if (key.isFor(Registries.BLOCK)) {
+                SECTION_LOOKUP.putIfAbsent(ResourceKey.create(Registries.ITEM, id), section);
             }
 
-            SECTION_LOOKUP.put(entry, currentSection);
-        }
+            return builder;
+        };
+    }
+
+    public static boolean isOutOfSection(RegistryEntry<?, ?> entry, CCBCreativeTabSection section) {
+        return SECTION_LOOKUP.get(entry.getKey()) != section;
     }
 }

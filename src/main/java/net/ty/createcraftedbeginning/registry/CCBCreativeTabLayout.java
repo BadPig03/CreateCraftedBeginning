@@ -88,10 +88,10 @@ public final class CCBCreativeTabLayout {
 
     public enum CCBCreativeTabSection {
         AIRTIGHTS,
+        CANISTERS,
         OPTICAL_POWER,
         ENDS,
-        DECORATIONS,
-        CANISTERS
+        DECORATIONS
     }
 
     public record PositionedSection(CCBCreativeTabSection section, int bannerRow) {}

@@ -4,7 +4,6 @@ import com.simibubi.create.AllCreativeModeTabs;
 import com.tterrag.registrate.util.entry.ItemProviderEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
-import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.Registries;
@@ -28,16 +27,16 @@ import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTa
 import net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSectionTracker;
 import net.ty.createcraftedbeginning.registry.registrate.CCBRegistrateProvider;
 import org.jetbrains.annotations.ApiStatus.Internal;
-import org.jetbrains.annotations.Contract;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
-import java.util.LinkedList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedSet;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -45,7 +44,6 @@ import java.util.function.Predicate;
 @MethodsReturnNonnullByDefault
 public class CCBCreativeTabs {
     private static final DeferredRegister<CreativeModeTab> REGISTER = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, CCBAPI.MOD_ID);
-    private static final EnumMap<CCBCreativeTabSection, List<ItemProviderEntry<?, ?>>> SECTION_INIT_ITEMS = new EnumMap<>(CCBCreativeTabSection.class);
     private static final EnumMap<CCBCreativeTabSection, List<ItemProviderEntry<?, ?>>> SECTION_TAIL_ITEMS = new EnumMap<>(CCBCreativeTabSection.class);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> CREATIVE_TAB = REGISTER.register("base", () -> CreativeModeTab.builder().title(CCBLang.translateDirect("item_groups.base_creative_tab")).withTabsBefore(AllCreativeModeTabs.BASE_CREATIVE_TAB.getKey()).icon(() -> new ItemStack(CCBBlocks.BREEZE_COOLER_BLOCK)).displayItems(new RegistrateDisplayItemsGenerator()).build());
@@ -53,10 +51,6 @@ public class CCBCreativeTabs {
     @Internal
     public static void register(IEventBus eventBus) {
         REGISTER.register(eventBus);
-    }
-
-    public static void registerSectionInit(CCBCreativeTabSection section, ItemProviderEntry<?, ?>... entries) {
-        SECTION_INIT_ITEMS.computeIfAbsent(section, ignored -> new ArrayList<>()).addAll(List.of(entries));
     }
 
     public static void registerSectionTail(CCBCreativeTabSection section, ItemProviderEntry<?, ?>... entries) {
@@ -72,62 +66,6 @@ public class CCBCreativeTabs {
             itemsExclusions.addAll(List.of(CCBItems.BALLOON_RARE_REVERTED, CCBItems.BALLOON_RARE_SMILE, CCBItems.BALLOON_RARE_CRY, CCBItems.BALLOON_RARE_EYE, CCBItems.BALLOON_RARE_ISAAC, CCBItems.BALLOON_RARE_GHAST, CCBItems.BALLOON_RARE_TROLLFACE, CCBItems.BALLOON_RARE_TENNA, CCBItems.BALLOON_RARE_PVZ, CCBItems.BALLOON_RARE_QUESTION_MARKS, CCBItems.BALLOON_RARE_POWERFUL, CCBItems.BALLOON_RARE_CHEESE));
             itemsExclusions.stream().map(ItemProviderEntry::asItem).forEach(exclusions::add);
             return exclusions::contains;
-        }
-
-        private static List<ItemOrdering> makeOrderings() {
-            List<ItemOrdering> orderings = new ReferenceArrayList<>();
-            orderings.add(ItemOrdering.before(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL.asItem(), CCBBlocks.AIRTIGHT_TANK_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.AIRTIGHT_METER.asItem(), CCBBlocks.AIRTIGHT_FLOWMETER_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.AMETHYST_CRYSTAL_SHEET.asItem(), CCBBlocks.OPTICAL_FIBER_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.END_ALLOY_SHEET.asItem(), CCBBlocks.END_CASING_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.GAS_CANISTER.asItem(), CCBItems.CREATIVE_GAS_CANISTER.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.FILTER_MESH.asItem(), CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.MIRROR.asItem(), CCBBlocks.AMETHYST_MIRROR_BLOCK.asItem()));
-            orderings.add(ItemOrdering.before(CCBItems.TESLA_TURBINE_ROTOR.asItem(), CCBBlocks.TESLA_TURBINE_BLOCK.asItem()));
-            return orderings;
-        }
-
-        private static void applyOrderings(List<Item> items, List<ItemOrdering> orderings) {
-            for (ItemOrdering ordering : orderings) {
-                int anchorIndex = items.indexOf(ordering.anchor());
-                if (anchorIndex == -1) {
-                    continue;
-                }
-
-                Item item = ordering.item();
-                int itemIndex = items.indexOf(item);
-                if (itemIndex != -1) {
-                    items.remove(itemIndex);
-                    if (itemIndex < anchorIndex) {
-                        anchorIndex--;
-                    }
-                }
-
-                int insertionIndex = ordering.before ? anchorIndex : anchorIndex + 1;
-                items.add(insertionIndex, item);
-            }
-        }
-
-        private static void applySectionItems(List<Item> items, CCBCreativeTabSection section) {
-            List<ItemProviderEntry<?, ?>> initEntries = SECTION_INIT_ITEMS.getOrDefault(section, List.of());
-            for (ItemProviderEntry<?, ?> entry : initEntries) {
-                Item item = entry.asItem();
-                if (!items.remove(item)) {
-                    continue;
-                }
-
-                items.addFirst(item);
-            }
-
-            List<ItemProviderEntry<?, ?>> tailEntries = SECTION_TAIL_ITEMS.getOrDefault(section, List.of());
-            for (ItemProviderEntry<?, ?> entry : tailEntries) {
-                Item item = entry.asItem();
-                if (!items.remove(item)) {
-                    continue;
-                }
-
-                items.add(item);
-            }
         }
 
         private static List<Item> collectItems(Predicate<Item> exclusionPredicate, CCBCreativeTabSection section) {
@@ -162,22 +100,19 @@ public class CCBCreativeTabs {
 
                 items.add(item);
             }
-            return new ReferenceArrayList<>(new ReferenceLinkedOpenHashSet<>(items));
+            return items;
         }
 
         @Override
         public void accept(ItemDisplayParameters parameters, Output output) {
             Predicate<Item> exclusionPredicate = makeExclusionPredicate();
-            List<ItemOrdering> orderings = makeOrderings();
             EnumMap<CCBCreativeTabSection, List<ItemStack>> stacksBySection = new EnumMap<>(CCBCreativeTabSection.class);
             Map<Item, CCBCreativeTabSection> itemSections = new IdentityHashMap<>();
             for (CCBCreativeTabSection section : CCBCreativeTabSection.values()) {
-                List<Item> items = new LinkedList<>();
-                items.addAll(collectBlocks(exclusionPredicate, section));
-                items.addAll(collectItems(exclusionPredicate, section));
-                applyOrderings(items, orderings);
-                applySectionItems(items, section);
-
+                SequencedSet<Item> remaining = new LinkedHashSet<>(collectBlocks(exclusionPredicate, section));
+                remaining.addAll(collectItems(exclusionPredicate, section));
+                List<ItemProviderEntry<?, ?>> tail = SECTION_TAIL_ITEMS.getOrDefault(section, List.of());
+                List<Item> items = CCBCreativeTabOrder.arrange(section, remaining, tail);
                 List<ItemStack> stacks = new ArrayList<>(items.size());
                 items.stream().map(ItemStack::new).forEach(stacks::add);
                 if (section == CCBCreativeTabSection.CANISTERS) {
@@ -194,19 +129,6 @@ public class CCBCreativeTabs {
                     output.accept(stack, TabVisibility.PARENT_AND_SEARCH_TABS);
                 }
             }
-        }
-    }
-
-    private record ItemOrdering(Item item, Item anchor, boolean before) {
-        @Contract("_, _ -> new")
-        public static ItemOrdering before(Item item, Item anchor) {
-            return new ItemOrdering(item, anchor, true);
-        }
-
-        @SuppressWarnings("unused")
-        @Contract("_, _ -> new")
-        public static ItemOrdering after(Item item, Item anchor) {
-            return new ItemOrdering(item, anchor, false);
         }
     }
 }
