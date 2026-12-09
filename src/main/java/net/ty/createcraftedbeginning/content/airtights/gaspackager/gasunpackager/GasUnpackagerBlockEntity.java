@@ -26,8 +26,8 @@ import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerPendingGas.InsertionResult;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasManipulationBehaviour;
@@ -122,7 +122,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
     @Override
     public boolean unwrapBox(ItemStack box, boolean simulate) {
-        if (animationTicks > 0 || !BalloonItem.containsGas(box) || level == null) {
+        if (animationTicks > 0 || !GasPackageCargo.containsGas(box) || level == null) {
             return false;
         }
 

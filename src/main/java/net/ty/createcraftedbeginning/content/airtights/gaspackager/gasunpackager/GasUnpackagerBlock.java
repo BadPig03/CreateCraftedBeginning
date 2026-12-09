@@ -20,9 +20,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
-import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
@@ -92,7 +92,7 @@ public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IB
                 return ItemInteractionResult.SUCCESS;
             }
 
-            if (!BalloonItem.isBalloon(stack)) {
+            if (!GasPackageCargo.containsGas(stack)) {
                 return ItemInteractionResult.SUCCESS;
             }
 

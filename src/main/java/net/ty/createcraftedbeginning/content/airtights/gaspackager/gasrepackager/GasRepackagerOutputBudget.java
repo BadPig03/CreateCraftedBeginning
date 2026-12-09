@@ -39,7 +39,7 @@ final class GasRepackagerOutputBudget {
         return true;
     }
 
-    @Nullable ItemPlan planItems(List<Candidate> candidates, @Nullable PackageOrderWithCrafts context) {
+    @Nullable ItemPlan planItems(List<Candidate> candidates, @Nullable PackageOrderWithCrafts context, int availableBalloons) {
         InventorySummary summary = new InventorySummary();
         for (Candidate candidate : candidates) {
             ItemStackHandler contents = PackageItem.getContents(candidate.box());
@@ -111,7 +111,7 @@ final class GasRepackagerOutputBudget {
                 if (targetAmount % stackSize != 0) {
                     outputSlots++;
                 }
-                if (outputSlots > (long) remainingPackages * PackageItem.SLOTS) {
+                if (outputSlots > (long) (remainingPackages + availableBalloons) * PackageItem.SLOTS) {
                     return null;
                 }
 
@@ -122,11 +122,6 @@ final class GasRepackagerOutputBudget {
                 break;
             }
         }
-        int packageCount = (int) (outputSlots / PackageItem.SLOTS);
-        if (outputSlots % PackageItem.SLOTS != 0) {
-            packageCount++;
-        }
-        remainingPackages -= packageCount;
         if (context == null) {
             return new ItemPlan(null);
         }

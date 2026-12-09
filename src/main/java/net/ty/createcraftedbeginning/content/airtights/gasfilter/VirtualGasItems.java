@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Unmodifiable;
@@ -54,8 +54,8 @@ public final class VirtualGasItems {
             return List.of(stack.copyWithCount(1));
         }
 
-        if (BalloonItem.isBalloon(stack)) {
-            return BalloonItem.getContentsOfBalloon(stack).gases().stream().map(VirtualGasItems::createVirtualItem).toList();
+        if (GasPackageCargo.containsGas(stack)) {
+            return GasPackageCargo.read(stack).gases().stream().map(VirtualGasItems::createVirtualItem).toList();
         }
 
         GasCanisterContainer canisterContainer = stack.getCapability(CanisterCapabilities.ITEM);

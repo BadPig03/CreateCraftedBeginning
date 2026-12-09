@@ -6,7 +6,7 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.balloon.PendingBalloonCargo;
 import org.jetbrains.annotations.Nullable;
 
@@ -16,7 +16,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class GasPackagerPendingGas extends PendingBalloonCargo {
     boolean canStage(ItemStack box, GasHandler handler, long sourcePressurePa) {
-        BalloonContents cargo = BalloonItem.getContentsOfBalloon(box);
+        BalloonContents cargo = GasPackageCargo.read(box);
         return !cargo.isEmpty() && sourcePressurePa > GasPressure.VACUUM_PA
                 && handler.tryFillAtomicallyFromPressure(cargo.gases(), sourcePressurePa, GasAction.SIMULATE).isSuccess();
     }
@@ -31,7 +31,7 @@ final class GasPackagerPendingGas extends PendingBalloonCargo {
             return new InsertionResult(previouslyUnwrapped.copy(), false);
         }
 
-        return new InsertionResult(ItemStack.EMPTY, true);
+        return new InsertionResult(GasPackageCargo.withRemainingGas(previouslyUnwrapped, BalloonContents.EMPTY), true);
     }
 
     record InsertionResult(ItemStack returnedPackage, boolean inventoryChanged) {

@@ -3,7 +3,7 @@ package net.ty.createcraftedbeginning.mixin.common.create;
 import com.simibubi.create.content.logistics.packager.repackager.PackageRepackageHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,7 +18,7 @@ public abstract class PackageRepackageHelperMixin {
     @SuppressWarnings("MethodMayBeStatic")
     @Inject(method = "isFragmented", at = @At("HEAD"), cancellable = true)
     private void ccb$isFragmented(ItemStack box, CallbackInfoReturnable<Boolean> callback) {
-        if (!BalloonItem.containsGas(box)) {
+        if (!GasPackageCargo.containsGas(box)) {
             return;
         }
 

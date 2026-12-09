@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerInventoryTracker.ScanResult;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPendingGas.InsertionResult;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerRequestProcessor.Result;
@@ -56,7 +57,7 @@ final class GasPackagerController {
     }
 
     boolean unwrapBox(ItemStack box, boolean simulate) {
-        if (blockEntity.isGasPackageAnimationActive() || !BalloonItem.containsGas(box)) {
+        if (blockEntity.isGasPackageAnimationActive() || !GasPackageCargo.containsGas(box)) {
             return false;
         }
 

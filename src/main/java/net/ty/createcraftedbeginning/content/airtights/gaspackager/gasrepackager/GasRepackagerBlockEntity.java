@@ -20,8 +20,8 @@ import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
@@ -184,7 +184,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
         @Override
         public ItemStack getStackInSlot(int slot) {
             ItemStack stack = delegate.getStackInSlot(slot);
-            if (BalloonItem.containsGas(stack)) {
+            if (GasPackageCargo.containsGas(stack)) {
                 return ItemStack.EMPTY;
             }
 
@@ -193,7 +193,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
         @Override
         public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (BalloonItem.containsGas(stack)) {
+            if (GasPackageCargo.containsGas(stack)) {
                 return stack;
             }
 
@@ -203,7 +203,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
         @Override
         public ItemStack extractItem(int slot, int amount, boolean simulate) {
             ItemStack simulated = delegate.extractItem(slot, amount, true);
-            if (BalloonItem.containsGas(simulated)) {
+            if (GasPackageCargo.containsGas(simulated)) {
                 return ItemStack.EMPTY;
             }
 
@@ -217,7 +217,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
         @Override
         public boolean isItemValid(int slot, ItemStack stack) {
-            return !BalloonItem.containsGas(stack) && delegate.isItemValid(slot, stack);
+            return !GasPackageCargo.containsGas(stack) && delegate.isItemValid(slot, stack);
         }
     }
 }

@@ -6,6 +6,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerOutputs.OutputResult;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.Candidate;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.GasGroupCandidates;
@@ -129,9 +130,9 @@ final class GasRepackagerController {
                 continue;
             }
 
-            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && candidate.contents().isMixed()) {
+            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && (candidate.contents().isMixed() || GasPackageCargo.hasItemCargo(candidate.box()))) {
                 String address = blockEntity.resolveGasOutputAddress(PackageItem.getAddress(candidate.box()));
-                OutputResult output = GasRepackagerOutputs.resizeMixedBalloon(candidate, address, packingLimit);
+                OutputResult output = GasRepackagerOutputs.resizeGasPackage(candidate, address, packingLimit);
                 if (output.limitExceeded()) {
                     blockedSlots.add(candidate.slot());
                     continue;

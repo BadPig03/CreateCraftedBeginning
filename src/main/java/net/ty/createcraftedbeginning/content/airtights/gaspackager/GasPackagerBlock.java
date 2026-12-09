@@ -19,7 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
@@ -48,7 +48,7 @@ public class GasPackagerBlock extends PackagerBlock implements GasPackageMachine
             return;
         }
 
-        if (!BalloonItem.isBalloon(stack) || level.isClientSide() || !blockEntity.unwrapBox(stack.copyWithCount(1), false)) {
+        if (!GasPackageCargo.containsGas(stack) || level.isClientSide() || !blockEntity.unwrapBox(stack.copyWithCount(1), false)) {
             return;
         }
 

@@ -6,7 +6,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -29,7 +29,7 @@ public final class GasRepackagerScan {
         }
 
         public Candidate(int slot, ItemStack box, GasStack gas) {
-            this(slot, box, gas.isEmpty() ? BalloonItem.getContentsOfBalloon(box) : new BalloonContents(List.of(gas)));
+            this(slot, box, gas.isEmpty() ? GasPackageCargo.read(box) : new BalloonContents(List.of(gas)));
         }
 
         public GasStack gas() {
@@ -52,11 +52,10 @@ public final class GasRepackagerScan {
             }
 
             ItemStack packageStack = simulatedExtraction.copyWithCount(1);
-            Candidate candidate = new Candidate(slot, packageStack, BalloonItem.getContentsOfBalloon(packageStack));
-            boolean isGasBalloon = candidate.isGasPackage();
+            Candidate candidate = new Candidate(slot, packageStack, GasPackageCargo.read(packageStack));
             if (PackageItem.isPackage(packageStack) && PackageItem.hasOrderData(packageStack)) {
                 orderedPackagesByOrder.computeIfAbsent(PackageItem.getOrderId(packageStack), ignored -> new ArrayList<>()).add(candidate);
-                if (isGasBalloon && isStandaloneFinalOrderPackage(packageStack)) {
+                if (candidate.isGasPackage() && isStandaloneFinalOrderPackage(packageStack)) {
                     passThroughPackages.add(candidate);
                 }
                 continue;
@@ -69,7 +68,7 @@ public final class GasRepackagerScan {
                 continue;
             }
 
-            if (!candidate.contents().isMixed()) {
+            if (!candidate.contents().isMixed() && !GasPackageCargo.hasItemCargo(packageStack)) {
                 addToGroup(simpleGroups, candidate, PackageItem.getAddress(packageStack));
             }
             passThroughPackages.add(candidate);

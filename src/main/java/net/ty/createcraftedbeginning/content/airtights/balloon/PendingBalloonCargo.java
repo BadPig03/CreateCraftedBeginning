@@ -24,7 +24,7 @@ public abstract class PendingBalloonCargo {
     }
 
     public void stage(ItemStack balloon) {
-        contents = BalloonItem.getContentsOfBalloon(balloon);
+        contents = GasPackageCargo.read(balloon);
     }
 
     public void clear() {

@@ -3,9 +3,8 @@ package net.ty.createcraftedbeginning.content.airtights.balloon;
 import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.content.logistics.box.PackageEntity;
 import com.simibubi.create.content.logistics.box.PackageItem;
-import com.simibubi.create.content.logistics.box.PackageStyles;
 import com.simibubi.create.content.logistics.box.PackageStyles.PackageStyle;
-import net.minecraft.ChatFormatting;
+import com.simibubi.create.content.logistics.box.PackageStyles;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.advancements.AdvancementHolder;
 import net.minecraft.core.BlockPos;
@@ -29,9 +28,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
-import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 import org.jetbrains.annotations.Nullable;
 
@@ -72,62 +69,23 @@ public class BalloonItem extends PackageItem {
     }
 
     public static BalloonContents getContentsOfBalloon(ItemStack stack) {
-        if (!isBalloon(stack)) {
-            return BalloonContents.EMPTY;
-        }
-
-        BalloonContents mixed = stack.get(CCBDataComponents.BALLOON_MIXTURE);
-        if (mixed != null) {
-            return mixed;
-        }
-
-        GasStack single = stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY);
-        if (single.isEmpty()) {
-            return BalloonContents.EMPTY;
-        }
-
-        return new BalloonContents(List.of(single));
+        return isBalloon(stack) ? GasPackageCargo.read(stack) : BalloonContents.EMPTY;
     }
 
     public static void setContents(ItemStack stack, BalloonContents contents) {
-        if (!isBalloon(stack)) {
-            return;
+        if (isBalloon(stack)) {
+            GasPackageCargo.write(stack, contents);
         }
-
-        if (!contents.isMixed()) {
-            setGas(stack, contents.singleGas());
-            return;
-        }
-
-        stack.remove(CCBDataComponents.BALLOON_GAS);
-        stack.set(CCBDataComponents.BALLOON_MIXTURE, contents);
     }
 
     public static GasStack getGas(ItemStack stack) {
-        if (!isBalloon(stack)) {
-            return GasStack.EMPTY;
-        }
-
-        GasStack gas = stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY);
-        if (gas.isEmpty()) {
-            return GasStack.EMPTY;
-        }
-
-        return gas.copy();
+        return isBalloon(stack) ? GasPackageCargo.getGas(stack) : GasStack.EMPTY;
     }
 
     public static void setGas(ItemStack stack, GasStack gas) {
-        if (!isBalloon(stack)) {
-            return;
+        if (isBalloon(stack)) {
+            GasPackageCargo.setGas(stack, gas);
         }
-
-        stack.remove(CCBDataComponents.BALLOON_MIXTURE);
-        if (gas.isEmpty()) {
-            stack.remove(CCBDataComponents.BALLOON_GAS);
-            return;
-        }
-
-        stack.set(CCBDataComponents.BALLOON_GAS, gas.copy());
     }
 
     public static float getHookDistance(ItemStack balloon) {
@@ -147,16 +105,7 @@ public class BalloonItem extends PackageItem {
     }
 
     static long getGasAmount(ItemStack stack) {
-        if (!isBalloon(stack)) {
-            return 0;
-        }
-
-        BalloonContents mixed = stack.get(CCBDataComponents.BALLOON_MIXTURE);
-        if (mixed != null) {
-            return mixed.amount();
-        }
-
-        return stack.getOrDefault(CCBDataComponents.BALLOON_GAS, GasStack.EMPTY).getAmount();
+        return isBalloon(stack) ? GasPackageCargo.amount(stack) : 0;
     }
 
     private static void awardRelease(@Nullable Player player, Level level, ItemStack balloon) {
@@ -192,20 +141,18 @@ public class BalloonItem extends PackageItem {
     }
 
     @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
+        super.appendHoverText(stack, context, tooltip, flag);
+        GasPackageCargo.appendTooltip(stack, tooltip);
+    }
+
+    @Override
     public String getDescriptionId() {
         if (rare) {
             return "item." + CCBAPI.MOD_ID + ".rare_balloon";
         }
 
         return "item." + CCBAPI.MOD_ID + ".balloon";
-    }
-
-    @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
-        for (GasStack gas : getContentsOfBalloon(stack).gases()) {
-            tooltip.add(gas.getHoverName().copy().append(" ").append(GasUnitFormat.amount(gas.getAmount()).component()).withStyle(ChatFormatting.GRAY));
-        }
     }
 
     @Override
