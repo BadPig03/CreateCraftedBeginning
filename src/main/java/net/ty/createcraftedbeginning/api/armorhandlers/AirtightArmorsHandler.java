@@ -18,9 +18,8 @@ public interface AirtightArmorsHandler {
      */
     float getConsumptionMultiplier(EquipmentSlot slot);
 
-    /**
-     * Scales elytra boost strength, not its gas cost. The multiplier must be finite and non-negative;
-     * zero prevents this gas from powering a boost.
-     */
-    float getMultiplierForBoostingElytra();
+    /** Vanilla flight duration (1–255); zero disables powered boosts without disabling gliding. */
+    default int getElytraRocketDuration() {
+        return 1;
+    }
 }

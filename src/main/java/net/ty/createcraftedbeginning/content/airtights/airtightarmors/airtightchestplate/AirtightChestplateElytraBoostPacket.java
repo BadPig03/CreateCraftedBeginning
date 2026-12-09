@@ -7,7 +7,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.upgrades.ElytraUpgrade;
 import net.ty.createcraftedbeginning.registry.CCBPackets;
 
@@ -20,9 +19,8 @@ public record AirtightChestplateElytraBoostPacket(int requestId) implements Serv
 
     @Override
     public void handle(ServerPlayer player) {
-        float multiplier = ElytraUpgrade.tryApplySpeedBoost(player);
-        Vec3 movement = multiplier > 0 ? player.getDeltaMovement() : player.getKnownMovement();
-        CatnipServices.NETWORK.sendToClient(player, new AirtightChestplateBoostReplyPacket(requestId, multiplier, movement));
+        boolean accepted = ElytraUpgrade.tryLaunchRocket(player);
+        CatnipServices.NETWORK.sendToClient(player, new AirtightChestplateBoostReplyPacket(requestId, accepted));
     }
 
     @Override

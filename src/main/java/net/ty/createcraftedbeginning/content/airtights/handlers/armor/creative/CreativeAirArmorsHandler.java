@@ -23,7 +23,7 @@ public class CreativeAirArmorsHandler implements AirtightArmorsHandler {
     }
 
     @Override
-    public float getMultiplierForBoostingElytra() {
+    public int getElytraRocketDuration() {
         return 3;
     }
 }

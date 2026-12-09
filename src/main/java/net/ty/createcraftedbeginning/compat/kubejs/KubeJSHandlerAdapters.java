@@ -45,7 +45,7 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class KubeJSHandlerAdapters {
-    private static final Set<String> ARMOR_FIELDS = Set.of("consumption", "elytraBoostMultiplier", "canCureEffect");
+    private static final Set<String> ARMOR_FIELDS = Set.of("consumption", "elytraRocketDuration", "canCureEffect");
     private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
     private KubeJSHandlerAdapters() {
@@ -54,7 +54,7 @@ public final class KubeJSHandlerAdapters {
     public static void registerArmors(Context context, ResourceLocation gasId, @Nullable Object settings) {
         Map<?, ?> fields = readArmorsFields(settings);
         if (fields.size() != ARMOR_FIELDS.size()) {
-            throw new IllegalArgumentException("Armor handler settings must include 'consumption', 'elytraBoostMultiplier', and 'canCureEffect'.");
+            throw new IllegalArgumentException("Armor handler settings must include 'consumption', 'elytraRocketDuration', and 'canCureEffect'.");
         }
 
         Map<EquipmentSlot, Float> consumption = readArmorsConsumption(fields.get("consumption"));
@@ -62,7 +62,7 @@ public final class KubeJSHandlerAdapters {
             throw new IllegalArgumentException("Armor handler field 'consumption' must include 'helmet', 'chestplate', 'leggings', and 'boots'.");
         }
 
-        float elytraBoostMultiplier = readArmorsMultiplier("elytraBoostMultiplier", fields.get("elytraBoostMultiplier"));
+        int elytraRocketDuration = readElytraRocketDuration(fields.get("elytraRocketDuration"));
         Predicate<MobEffectInstance> canCureEffect = readArmorsPredicate(context, fields.get("canCureEffect"));
         AirtightArmorsHandlers.register(gasId, GameplayPressureProfiles.NORMAL, new AirtightArmorsHandler() {
             @Override
@@ -76,8 +76,8 @@ public final class KubeJSHandlerAdapters {
             }
 
             @Override
-            public float getMultiplierForBoostingElytra() {
-                return elytraBoostMultiplier;
+            public int getElytraRocketDuration() {
+                return elytraRocketDuration;
             }
         });
     }
@@ -85,9 +85,9 @@ public final class KubeJSHandlerAdapters {
     public static void modifyArmors(Context context, ResourceLocation gasId, @Nullable Object changes) {
         Map<?, ?> fields = readArmorsFields(changes);
         Map<EquipmentSlot, Float> consumption = fields.containsKey("consumption") ? readArmorsConsumption(fields.get("consumption")) : Map.of();
-        Float elytraBoostMultiplier = fields.containsKey("elytraBoostMultiplier") ? readArmorsMultiplier("elytraBoostMultiplier", fields.get("elytraBoostMultiplier")) : null;
+        Integer elytraRocketDuration = fields.containsKey("elytraRocketDuration") ? readElytraRocketDuration(fields.get("elytraRocketDuration")) : null;
         Predicate<MobEffectInstance> canCureEffect = fields.containsKey("canCureEffect") ? readArmorsPredicate(context, fields.get("canCureEffect")) : null;
-        AirtightArmorsHandlers.modify(gasId, GameplayPressureProfiles.NORMAL, new AirtightArmorsHandlerPatch(consumption, elytraBoostMultiplier, canCureEffect));
+        AirtightArmorsHandlers.modify(gasId, GameplayPressureProfiles.NORMAL, new AirtightArmorsHandlerPatch(consumption, elytraRocketDuration, canCureEffect));
     }
 
     public static void registerDrill(Context context, ResourceLocation gasId, @Nullable Object settings) {
@@ -273,6 +273,10 @@ public final class KubeJSHandlerAdapters {
 
         ArmorsHandler handler = (ArmorsHandler) context.jsToJava(value, TypeInfo.of(ArmorsHandler.class));
         return handler::apply;
+    }
+
+    private static int readElytraRocketDuration(@Nullable Object value) {
+        return (int) KubeJSIntegers.requireInRange(value, "Armor handler field 'elytraRocketDuration'", 0, 255);
     }
 
     private static float readArmorsMultiplier(String field, @Nullable Object value) {

@@ -61,7 +61,7 @@ public final class AirtightArmorsHandlers {
     }
 
     /**
-     * Checks the four armor slot multipliers and the elytra boost multiplier, then registers the handler itself.
+     * Checks the slot multipliers and elytra rocket duration, then registers the handler.
      * Equipment queries that handler at use time. Registering the same gas and profile twice logs an error
      * and keeps the existing handler. Use {@link #modify(ResourceLocation, GameplayPressureProfile, AirtightArmorsHandlerPatch)} to update it.
      */
@@ -86,7 +86,7 @@ public final class AirtightArmorsHandlers {
 
     /**
      * Updates only the registration for the specified gas and profile, never a lower-profile fallback.
-     * If the patched handler returns an invalid multiplier, the error is logged and the previous handler stays registered.
+     * If the patched handler returns an invalid multiplier or flight duration, the error is logged and the previous handler stays registered.
      *
      * @throws IllegalArgumentException if the gas is unknown or empty, or the profile is not registered
      * @throws IllegalStateException if this gas has no registration at the specified profile
@@ -121,9 +121,9 @@ public final class AirtightArmorsHandlers {
             return false;
         }
 
-        float elytraMultiplier = handler.getMultiplierForBoostingElytra();
-        if (!GasConsumptionMath.isNonNegativeFinite(elytraMultiplier)) {
-            CCBAPI.LOGGER.error("Failed to {} airtight armor handler for gas '{}': elytra multiplier must be finite and non-negative, got {}.", operation, location, elytraMultiplier);
+        int flightDuration = handler.getElytraRocketDuration();
+        if (flightDuration < 0 || flightDuration > 255) {
+            CCBAPI.LOGGER.error("Failed to {} airtight armor handler for gas '{}': rocket flight duration must be between 0 and 255, got {}.", operation, location, flightDuration);
             return false;
         }
 

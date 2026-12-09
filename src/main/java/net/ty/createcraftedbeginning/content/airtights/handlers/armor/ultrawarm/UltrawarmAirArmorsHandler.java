@@ -21,9 +21,4 @@ public class UltrawarmAirArmorsHandler implements AirtightArmorsHandler {
     public float getConsumptionMultiplier(EquipmentSlot slot) {
         return 0.8F;
     }
-
-    @Override
-    public float getMultiplierForBoostingElytra() {
-        return 1;
-    }
 }

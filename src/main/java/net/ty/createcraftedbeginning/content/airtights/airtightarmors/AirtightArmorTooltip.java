@@ -6,13 +6,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.TooltipFlag;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
-import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -52,8 +50,12 @@ public final class AirtightArmorTooltip {
         tooltip.add(CCBLang.gasName(gas).add(CCBLang.translate("gui.gas_tools.content")).style(ChatFormatting.GRAY).component());
 
         AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(gas.getGasType());
-        float boostMultiplier = handler.getMultiplierForBoostingElytra();
-        MutableComponent advancedBoost = tooltipFlag.isAdvanced() ? CCBLang.text(" [x" + GasConsumptionMath.format(boostMultiplier) + ']').component() : Component.empty();
-        tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_boost", GasConsumptionMath.formatPercent(boostMultiplier)).add(advancedBoost.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());
+        int flightDuration = handler.getElytraRocketDuration();
+        if (flightDuration == 0) {
+            tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_boost_disabled").style(ChatFormatting.GRAY).component());
+            return;
+        }
+
+        tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_rocket_duration", flightDuration).style(ChatFormatting.DARK_GREEN).component());
     }
 }

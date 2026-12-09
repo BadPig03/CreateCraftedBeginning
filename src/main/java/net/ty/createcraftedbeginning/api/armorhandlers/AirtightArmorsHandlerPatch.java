@@ -16,15 +16,15 @@ import java.util.function.Predicate;
  * Omitted slots and optional fields left {@code null} still call the previous handler.
  *
  * @param consumption replacement cost multipliers for head, chest, legs or feet; use an empty map to keep all slot costs
- * @param elytraBoostMultiplier replacement boost multiplier, not a factor applied to the previous value
+ * @param elytraRocketDuration replacement rocket duration (0–255); zero disables powered boosts
  * @param canCureEffect replacement effect test, not an additional condition on the previous test
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, @Nullable Float elytraBoostMultiplier, @Nullable Predicate<MobEffectInstance> canCureEffect) {
+public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, @Nullable Integer elytraRocketDuration, @Nullable Predicate<MobEffectInstance> canCureEffect) {
     public AirtightArmorsHandlerPatch {
         consumption = Map.copyOf(consumption);
-        if (consumption.isEmpty() && elytraBoostMultiplier == null && canCureEffect == null) {
+        if (consumption.isEmpty() && elytraRocketDuration == null && canCureEffect == null) {
             throw new IllegalArgumentException("An airtight armor handler patch must change at least one field.");
         }
 
@@ -37,8 +37,8 @@ public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, 
                 throw new IllegalArgumentException("Airtight armor consumption for slot '" + slot + "' must be finite and non-negative, got " + entry.getValue() + '.');
             }
         }
-        if (elytraBoostMultiplier != null && !GasConsumptionMath.isNonNegativeFinite(elytraBoostMultiplier)) {
-            throw new IllegalArgumentException("Airtight armor elytra boost multiplier must be finite and non-negative, got " + elytraBoostMultiplier + '.');
+        if (elytraRocketDuration != null && (elytraRocketDuration < 0 || elytraRocketDuration > 255)) {
+            throw new IllegalArgumentException("Airtight armor rocket flight duration must be between 0 and 255, got " + elytraRocketDuration + '.');
         }
     }
 
@@ -64,12 +64,12 @@ public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, 
             }
 
             @Override
-            public float getMultiplierForBoostingElytra() {
-                if (elytraBoostMultiplier == null) {
-                    return original.getMultiplierForBoostingElytra();
+            public int getElytraRocketDuration() {
+                if (elytraRocketDuration == null) {
+                    return original.getElytraRocketDuration();
                 }
 
-                return elytraBoostMultiplier;
+                return elytraRocketDuration;
             }
         };
     }

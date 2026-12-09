@@ -22,24 +22,22 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 
 ## Parameters {#armor-settings}
 
-- All four gas cost multipliers and the elytra boost multiplier must be finite, non-negative numbers. Decimals are allowed.
-- `add` requires all four gas cost multipliers, the boost multiplier, and the protection callback.
-- `modify` requires at least one multiplier or the callback. Omitted settings keep their current values.
+- With `add`, specify the gas cost multipliers for all four armor pieces, the rocket flight duration, and the effect protection callback.
+- With `modify`, specify only the fields you want to change. All other settings keep their current values.
 
-| Parameter               | Effect                                                                                                                                                 | If the gas has no registered armor settings      |
-|-------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------|
-| `consumption`           | Base gas cost multipliers for `helmet`, `chestplate`, `leggings`, and `boots`                                                                          | 1 for each piece                                 |
-| `elytraBoostMultiplier` | Scales the speed gained per boost                                                                                                                      | 0.5                                              |
-| `canCureEffect`         | Receives the incoming `MobEffectInstance`. Returning `true` lets the helmet block it if the protection upgrade is enabled and enough gas is available. | Blocks only harmful effects that milk can remove |
+| Parameter              | Effect                                                                                                                            | Default for a gas without armor settings         |
+|------------------------|-----------------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------|
+| `consumption`          | Gas cost multipliers for `helmet`, `chestplate`, `leggings`, and `boots`. Use finite, non-negative numbers; decimals are allowed. | 1 for each piece                                 |
+| `elytraRocketDuration` | Vanilla rocket Flight Duration, an integer from 0 to 255. Zero disables powered boosts for this gas but still allows gliding.     | 1                                                |
+| `canCureEffect`        | Receives an incoming `MobEffectInstance`. Return `true` to allow the powered helmet upgrade to block it.                          | Blocks only harmful effects that milk can remove |
 
 ## Examples {#recipe}
 
-Set the helmet cost multiplier to 0.8 without changing the other armor pieces or elytra boost.
-
 ```js
 CCBEvents.airtightArmorsHandler(event => {
+    // Set steam's flight duration to 2 and leave its other settings unchanged.
     event.modify('createcraftedbeginning:steam', {
-        consumption: { helmet: 0.8 }
+        elytraRocketDuration: 2
     })
 })
 ```

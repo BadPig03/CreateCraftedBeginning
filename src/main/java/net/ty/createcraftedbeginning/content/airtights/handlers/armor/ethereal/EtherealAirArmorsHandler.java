@@ -21,9 +21,4 @@ public class EtherealAirArmorsHandler implements AirtightArmorsHandler {
     public float getConsumptionMultiplier(EquipmentSlot slot) {
         return 0.6F;
     }
-
-    @Override
-    public float getMultiplierForBoostingElytra() {
-        return 1.2F;
-    }
 }

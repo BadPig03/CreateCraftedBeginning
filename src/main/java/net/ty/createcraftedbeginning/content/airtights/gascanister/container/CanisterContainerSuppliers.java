@@ -138,6 +138,21 @@ public final class CanisterContainerSuppliers {
         return findFirstGasContent(player, gas -> true);
     }
 
+    public static GasStack findFirstGasContent(Player player, Predicate<Gas> acceptsGas) {
+        for (GasCanisterContainer container : getAllSuppliers(player)) {
+            for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
+                GasStack gasContent = container.getGasInTank(tankIndex);
+                Gas gasType = gasContent.getGasType();
+                if (gasContent.isEmpty() || !acceptsGas.test(gasType)) {
+                    continue;
+                }
+
+                return gasContent;
+            }
+        }
+        return GasStack.EMPTY;
+    }
+
     public static void invalidateCache(Player player) {
         synchronized (SUPPLIER_CACHE) {
             SUPPLIER_CACHE.remove(player);
@@ -170,21 +185,6 @@ public final class CanisterContainerSuppliers {
             }
         }
         return CanisterSupplierSnapshot.EMPTY;
-    }
-
-    private static GasStack findFirstGasContent(Player player, Predicate<Gas> acceptsGas) {
-        for (GasCanisterContainer container : getAllSuppliers(player)) {
-            for (int tankIndex = 0; tankIndex < container.getTanks(); tankIndex++) {
-                GasStack gasContent = container.getGasInTank(tankIndex);
-                Gas gasType = gasContent.getGasType();
-                if (gasContent.isEmpty() || !acceptsGas.test(gasType)) {
-                    continue;
-                }
-
-                return gasContent;
-            }
-        }
-        return GasStack.EMPTY;
     }
 
     private static List<GasCanisterContainer> getOffhandCanister(Player player) {

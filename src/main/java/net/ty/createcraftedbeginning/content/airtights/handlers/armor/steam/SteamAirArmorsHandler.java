@@ -8,4 +8,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class SteamAirArmorsHandler extends EnergizedEtherealAirArmorsHandler {
+
+    @Override
+    public int getElytraRocketDuration() {
+        return 1;
+    }
 }

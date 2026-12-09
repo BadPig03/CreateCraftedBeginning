@@ -11,7 +11,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -57,10 +56,10 @@ public final class AirtightChestplateClientEvents {
             return;
         }
 
-        float multiplier = ElytraUpgrade.predictSpeedBoost(player);
+        boolean feedbackPlayed = ElytraUpgrade.canAffordBoost(player);
         int requestId = ++nextRequestId;
-        pending = new PendingBoost(player, requestId, multiplier, player.getDeltaMovement());
-        if (multiplier > 0) {
+        pending = new PendingBoost(player, requestId, feedbackPlayed);
+        if (feedbackPlayed) {
             playBoostFeedback(player);
         }
         CatnipServices.NETWORK.sendToServer(new AirtightChestplateElytraBoostPacket(requestId));
@@ -110,15 +109,7 @@ public final class AirtightChestplateClientEvents {
         }
 
         pending = null;
-        if (request.multiplier() == 0 && reply.multiplier() == 0) {
-            return;
-        }
-
-        if (request.multiplier() != reply.multiplier() || !request.movement().equals(reply.movement())) {
-            player.setDeltaMovement(reply.movement());
-            player.hasImpulse = true;
-        }
-        if (request.multiplier() > 0 || reply.multiplier() <= 0) {
+        if (!reply.accepted() || request.feedbackPlayed()) {
             return;
         }
 
@@ -132,5 +123,5 @@ public final class AirtightChestplateClientEvents {
         Minecraft.getInstance().getSoundManager().play(new EntityBoundSoundInstance(CCBSoundEvents.AIRTIGHT_JETPACK_LAUNCH.getMainEvent(), SoundSource.PLAYERS, 1, 1, player, player.getRandom().nextLong()));
     }
 
-    private record PendingBoost(LocalPlayer player, int id, float multiplier, Vec3 movement) {}
+    private record PendingBoost(LocalPlayer player, int id, boolean feedbackPlayed) {}
 }

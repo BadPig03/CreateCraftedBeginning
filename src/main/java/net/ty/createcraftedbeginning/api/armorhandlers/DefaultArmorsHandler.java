@@ -25,9 +25,4 @@ public final class DefaultArmorsHandler implements AirtightArmorsHandler {
     public float getConsumptionMultiplier(EquipmentSlot slot) {
         return 1;
     }
-
-    @Override
-    public float getMultiplierForBoostingElytra() {
-        return 0.5F;
-    }
 }

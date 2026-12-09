@@ -9,12 +9,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
-import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
+import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.ChestplateRocket;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
@@ -24,7 +24,7 @@ import net.ty.createcraftedbeginning.content.airtights.gascanister.container.Can
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.registry.CCBItems;
-import org.jetbrains.annotations.Nullable;
+import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -39,9 +39,6 @@ public enum ElytraUpgrade implements AirtightUpgrade {
     private static final ResourceLocation ID = CCBAPI.asResource("elytra");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);
     private static final int BOOST_COOLDOWN_TICKS = 40;
-    private static final double BOOST_SPEED_IMPULSE = 0.5;
-    private static final double BOOST_TURN_WEIGHT = 0.5;
-    private static final double MIN_DIRECTION_LENGTH_SQR = 1.0E-12;
 
     public static boolean shouldInterceptBoostInput(Player player) {
         if (!player.isFallFlying() || !player.getMainHandItem().isEmpty()) {
@@ -61,98 +58,59 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         return !player.getCooldowns().isOnCooldown(chestplate.getItem());
     }
 
-    public static float predictSpeedBoost(Player player) {
-        if (!player.level().isClientSide || !canRequestBoost(player)) {
-            return 0;
-        }
-
-        Optional<AffordableFuel> boostFuel = findBoostFuel(player);
-        if (boostFuel.isEmpty()) {
-            return 0;
-        }
-
-        AffordableFuel selectedFuel = boostFuel.get();
-        float boostMultiplier = AirtightArmorsHandlers.resolveForEquipment(selectedFuel.gasType()).getMultiplierForBoostingElytra();
-        Vec3 nextMovement = calculateBoostMovement(player.getDeltaMovement(), player.getLookAngle(), boostMultiplier);
-        if (nextMovement == null) {
-            return 0;
-        }
-
-        player.setDeltaMovement(nextMovement);
-        player.hasImpulse = true;
-        return boostMultiplier;
+    public static boolean canAffordBoost(Player player) {
+        return findBoostFuel(player).isPresent();
     }
 
-    public static float tryApplySpeedBoost(Player player) {
+    public static boolean tryLaunchRocket(Player player) {
         if (player.level().isClientSide || !canRequestBoost(player)) {
-            return 0;
+            return false;
         }
 
-        ItemStack chestplate = player.getItemBySlot(EquipmentSlot.CHEST);
         Optional<AffordableFuel> boostFuel = findBoostFuel(player);
         if (boostFuel.isEmpty()) {
-            GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, CanisterContainerSuppliers.getFirstEquipmentFuel(player));
-            return 0;
-        }
+            GasStack first = CanisterContainerSuppliers.getFirstEquipmentFuel(player);
+            if (!first.isEmpty() && AirtightArmorsHandlers.resolveForEquipment(first.getGasType()).getElytraRocketDuration() == 0) {
+                GasStack boostable = CanisterContainerSuppliers.findFirstGasContent(player, gas -> gas.isUsableInEquipment() && AirtightArmorsHandlers.resolveForEquipment(gas).getElytraRocketDuration() > 0);
+                if (boostable.isEmpty()) {
+                    GasInteractionFeedback.sendWarningFeedback(player, "gui.airtight_armors.elytra_boost_disabled");
+                    return false;
+                }
 
-        AffordableFuel selectedFuel = boostFuel.get();
-        float boostMultiplier = AirtightArmorsHandlers.resolveForEquipment(selectedFuel.gasType()).getMultiplierForBoostingElytra();
-        Vec3 nextMovement = calculateBoostMovement(player.getKnownMovement(), player.getLookAngle(), boostMultiplier);
-        if (nextMovement == null) {
-            return 0;
-        }
-
-        if (!CanisterContainerConsumers.interactContainer(player, selectedFuel, () -> true, false)) {
-            GasInteractionFeedback.sendInsufficientGasWarning(player, selectedFuel.gasContent());
-            return 0;
-        }
-
-        player.setDeltaMovement(nextMovement);
-        player.hasImpulse = true;
-        player.getCooldowns().addCooldown(chestplate.getItem(), BOOST_COOLDOWN_TICKS);
-        return boostMultiplier;
-    }
-
-    private static @Nullable Vec3 calculateBoostMovement(Vec3 currentMovement, Vec3 lookDirection, float boostMultiplier) {
-        if (!GasConsumptionMath.isFinite(boostMultiplier) || boostMultiplier <= 0) {
-            return null;
-        }
-
-        double directionLengthSqr = lookDirection.lengthSqr();
-        if (!Double.isFinite(directionLengthSqr) || directionLengthSqr <= MIN_DIRECTION_LENGTH_SQR) {
-            return null;
-        }
-
-        double currentSpeed = currentMovement.length();
-        if (!Double.isFinite(currentSpeed)) {
-            return null;
-        }
-
-        Vec3 forward = lookDirection.scale(1.0 / Math.sqrt(directionLengthSqr));
-        Vec3 boostDirection = forward;
-        if (currentSpeed > 0) {
-            Vec3 blendedDirection = currentMovement.scale((1 - BOOST_TURN_WEIGHT) / currentSpeed).add(forward.scale(BOOST_TURN_WEIGHT));
-            double blendedLengthSqr = blendedDirection.lengthSqr();
-            if (blendedLengthSqr > MIN_DIRECTION_LENGTH_SQR) {
-                boostDirection = blendedDirection.scale(1.0 / Math.sqrt(blendedLengthSqr));
+                first = boostable;
             }
+            GasInteractionFeedback.sendInsufficientEquipmentFuelWarning(player, first);
+            return false;
         }
 
-        double speedImpulse = BOOST_SPEED_IMPULSE * boostMultiplier;
-        Vec3 nextMovement = boostDirection.scale(currentSpeed + speedImpulse);
-        if (!Double.isFinite(nextMovement.x) || !Double.isFinite(nextMovement.y) || !Double.isFinite(nextMovement.z)) {
-            return null;
+        AffordableFuel fuel = boostFuel.get();
+        AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(fuel.gasType());
+        int flightDuration = handler.getElytraRocketDuration();
+        if (flightDuration < 1 || flightDuration > 255) {
+            return false;
         }
 
-        return nextMovement;
+        MutableBoolean spawnAttempted = new MutableBoolean();
+        if (!CanisterContainerConsumers.executeWithFuel(player, fuel, () -> {
+            spawnAttempted.setTrue();
+            return ChestplateRocket.launch(player, flightDuration);
+        })) {
+            if (spawnAttempted.isFalse()) {
+                GasInteractionFeedback.sendInsufficientGasWarning(player, fuel.gasContent());
+            }
+            return false;
+        }
+
+        player.getCooldowns().addCooldown(CCBItems.AIRTIGHT_CHESTPLATE.get(), BOOST_COOLDOWN_TICKS);
+        return true;
     }
 
     private static Optional<AffordableFuel> findBoostFuel(Player player) {
         int baseGasCost = CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
         return CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
-            float boostMultiplier = armorHandler.getMultiplierForBoostingElytra();
-            if (!GasConsumptionMath.isFinite(boostMultiplier) || boostMultiplier <= 0) {
+            int duration = armorHandler.getElytraRocketDuration();
+            if (duration < 1 || duration > 255) {
                 return -1;
             }
 

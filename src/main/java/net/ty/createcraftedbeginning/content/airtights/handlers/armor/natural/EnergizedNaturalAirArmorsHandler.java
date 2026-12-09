@@ -12,9 +12,4 @@ public class EnergizedNaturalAirArmorsHandler extends NaturalAirArmorsHandler {
     public float getConsumptionMultiplier(EquipmentSlot slot) {
         return super.getConsumptionMultiplier(slot) * 0.75F;
     }
-
-    @Override
-    public float getMultiplierForBoostingElytra() {
-        return 1;
-    }
 }
