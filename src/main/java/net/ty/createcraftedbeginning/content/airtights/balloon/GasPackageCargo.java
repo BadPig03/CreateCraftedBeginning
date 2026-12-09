@@ -33,6 +33,7 @@ public final class GasPackageCargo {
 
         balloon.applyComponents(carton.getComponentsPatch());
         balloon.remove(AllDataComponents.PACKAGE_CONTENTS);
+        balloon.remove(AllDataComponents.PACKAGE_ORDER_DATA);
         return balloon;
     }
 

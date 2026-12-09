@@ -26,6 +26,7 @@ import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerPendingGas.InsertionResult;
@@ -126,9 +127,13 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
             return false;
         }
 
-        long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
         GasHandler gasHandler = gasHandler();
-        if (gasHandler == null || !pendingGas.canStage(box, gasHandler, ambientPressurePa)) {
+        if (gasHandler == null) {
+            return splitCarton(box, simulate);
+        }
+
+        long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
+        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa)) {
             return false;
         }
 
@@ -137,10 +142,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         }
 
         pendingGas.stage(box);
-        previouslyUnwrapped = box.copyWithCount(1);
-        animationInward = true;
-        animationTicks = CYCLE;
-        notifyUpdate();
+        beginUnpacking(box);
         return true;
     }
 
@@ -185,6 +187,34 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         }
 
         targetInventory.onNeighborChanged(neighborPos);
+    }
+
+    private boolean splitCarton(ItemStack box, boolean simulate) {
+        if (!GasPackageCargo.hasItemCargo(box) || !heldBox.isEmpty() || !queuedExitingPackages.isEmpty() || targetInventory.getInventory() == null) {
+            return false;
+        }
+
+        if (simulate) {
+            return true;
+        }
+
+        ItemStack balloon = GasPackageCargo.createGasOnlyBalloon(box);
+        if (balloon.isEmpty()) {
+            return false;
+        }
+
+        ItemStack carton = GasPackageCargo.withRemainingGas(box, BalloonContents.EMPTY);
+        queuedExitingPackages.addLast(new BigItemStack(carton, 1));
+        queuedExitingPackages.addLast(new BigItemStack(balloon, 1));
+        beginUnpacking(box);
+        return true;
+    }
+
+    private void beginUnpacking(ItemStack box) {
+        previouslyUnwrapped = box.copyWithCount(1);
+        animationInward = true;
+        animationTicks = CYCLE;
+        notifyUpdate();
     }
 
     private void performPendingGasInsertion() {
