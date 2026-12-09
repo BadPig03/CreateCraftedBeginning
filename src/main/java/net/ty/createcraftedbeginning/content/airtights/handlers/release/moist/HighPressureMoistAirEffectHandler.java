@@ -10,6 +10,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class HighPressureMoistAirEffectHandler extends MoistAirEffectHandler {
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 10);
+        applyEffects(context, 4);
     }
 }

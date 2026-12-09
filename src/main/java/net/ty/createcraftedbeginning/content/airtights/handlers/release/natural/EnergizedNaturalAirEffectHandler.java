@@ -10,6 +10,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class EnergizedNaturalAirEffectHandler extends NaturalAirEffectHandler {
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 5);
+        applyEffects(context, ZOMBIFICATION_TICKS / 2);
     }
 }

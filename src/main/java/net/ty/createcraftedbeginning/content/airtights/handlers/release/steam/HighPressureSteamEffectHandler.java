@@ -6,4 +6,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class HighPressureSteamEffectHandler extends SteamEffectHandler {}
+public class HighPressureSteamEffectHandler extends SteamEffectHandler {
+    public HighPressureSteamEffectHandler() {
+        super(80, 1);
+    }
+}

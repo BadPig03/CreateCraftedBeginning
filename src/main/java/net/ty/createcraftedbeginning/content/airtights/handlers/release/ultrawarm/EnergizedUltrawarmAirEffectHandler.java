@@ -10,6 +10,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class EnergizedUltrawarmAirEffectHandler extends UltrawarmAirEffectHandler {
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 5);
+        applyEffects(context, 10);
     }
 }

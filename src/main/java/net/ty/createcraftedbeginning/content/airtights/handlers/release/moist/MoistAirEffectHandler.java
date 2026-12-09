@@ -21,7 +21,7 @@ public class MoistAirEffectHandler implements GasReleaseHandler {
         applyEffects(context, 1);
     }
 
-    protected void applyEffects(GasReleaseContext context, int scale) {
+    protected void applyEffects(GasReleaseContext context, int drowningDamage) {
         Level level = context.level();
         List<LivingEntity> entities = context.findEntities(LivingEntity.class);
         for (LivingEntity entity : entities) {
@@ -29,7 +29,7 @@ public class MoistAirEffectHandler implements GasReleaseHandler {
                 entity.extinguishFire();
             }
             if (entity.isSensitiveToWater()) {
-                entity.hurt(level.damageSources().drown(), scale);
+                entity.hurt(level.damageSources().drown(), drowningDamage);
             }
             if (entity instanceof WaterAnimal || entity instanceof Axolotl) {
                 entity.setAirSupply(entity.getMaxAirSupply());

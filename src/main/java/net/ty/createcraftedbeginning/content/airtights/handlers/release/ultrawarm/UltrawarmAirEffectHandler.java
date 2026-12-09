@@ -19,10 +19,10 @@ import java.util.List;
 public class UltrawarmAirEffectHandler implements GasReleaseHandler {
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 1);
+        applyEffects(context, 5);
     }
 
-    protected void applyEffects(GasReleaseContext context, int scale) {
+    protected void applyEffects(GasReleaseContext context, int immunitySeconds) {
         Level level = context.level();
         List<LivingEntity> entities = context.findEntities(LivingEntity.class);
         for (LivingEntity entity : entities) {
@@ -32,7 +32,7 @@ public class UltrawarmAirEffectHandler implements GasReleaseHandler {
                     continue;
                 }
 
-                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION_IMMUNITY, 20 * scale, 0, true, true), null);
+                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION_IMMUNITY, 20 * immunitySeconds, 0, true, true), null);
                 continue;
             }
 

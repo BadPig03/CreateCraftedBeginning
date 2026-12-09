@@ -22,6 +22,14 @@ public final class EntityConversionBridge {
         conversionAccess.ccb$setTimeInOverworld(conversionAccess.ccb$getTimeInOverworld() + amount);
     }
 
+    public static void ensureOverworldConversionProgress(LivingEntity entity, int minimumTicks) {
+        if (!(entity instanceof OverworldConversionAccess conversionAccess) || conversionAccess.ccb$getTimeInOverworld() >= minimumTicks) {
+            return;
+        }
+
+        conversionAccess.ccb$setTimeInOverworld(minimumTicks);
+    }
+
     public static void tryStartUnderwaterConversion(Zombie zombie, int conversionTime) {
         if (zombie.isUnderWaterConverting() || !(zombie instanceof ZombieAccess zombieAccess) || !zombieAccess.ccb$convertsInWater()) {
             return;
