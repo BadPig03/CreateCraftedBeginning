@@ -25,7 +25,7 @@ public class CCBAirtightTurbineHandlers {
 
         AirtightTurbineHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), 1, 4);
 
-        AirtightTurbineHandlers.register(CCBGases.STEAM.get().getResourceLocation(), 4, 12);
+        AirtightTurbineHandlers.register(CCBGases.STEAM.get().getResourceLocation(), 1, 4);
 
         AirtightTurbineHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), 16, 16);
     }
