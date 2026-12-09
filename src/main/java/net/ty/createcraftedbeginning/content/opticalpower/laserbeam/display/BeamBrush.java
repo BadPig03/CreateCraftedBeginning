@@ -36,6 +36,7 @@ final class BeamBrush extends DrawUnit {
     private final boolean startFace;
     private final boolean endFace;
     private final AABB bounds;
+    private final List<AABB> tileBounds;
     private final FlowTrack flow;
 
     private BeamBrush(Vec3[][] shells, int[] samples, int[][] clippedSamples, int[] cap, Vec3[] capCorners, boolean hitsBlock, boolean startFace, boolean endFace, AABB bounds, FlowTrack flow) {
@@ -48,6 +49,7 @@ final class BeamBrush extends DrawUnit {
         this.startFace = startFace;
         this.endFace = endFace;
         this.bounds = bounds;
+        tileBounds = BeamTileBounds.brush(bounds, shells, clippedSamples, capCorners, FACES);
         this.flow = flow;
     }
 
@@ -181,6 +183,10 @@ final class BeamBrush extends DrawUnit {
     @Override
     FlowTrack flow() {
         return flow;
+    }
+
+    List<AABB> tileBounds() {
+        return tileBounds;
     }
 
     void draw(VertexConsumer vertices, Pose pose, Vec3 eye) {

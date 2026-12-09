@@ -139,16 +139,16 @@ final class BeamCoverage {
             return;
         }
 
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, brush, List.of()));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, brush.tileBounds(), brush, List.of()));
     }
 
-    void slices(BlockPos owner, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges) {
+    void slices(BlockPos owner, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges, List<AABB> tileBounds) {
         if (ranges.isEmpty() || !visible(bounds)) {
             return;
         }
 
         List<Slice> slices = ranges.stream().map(range -> new Slice(batch, base + range.first(), base + range.end())).toList();
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, null, slices));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, tileBounds, null, slices));
     }
 
     void draw(RenderTarget destination, int cloudDepth) {
@@ -192,7 +192,7 @@ final class BeamCoverage {
                     continue;
                 }
 
-                parts.add(new Placement(piece, area));
+                parts.add(new Placement(piece, area, List.of()));
                 region = region == null ? area : region.union(area);
             }
             if (region == null) {
@@ -215,7 +215,7 @@ final class BeamCoverage {
                 List<Group> layers = new ArrayList<>();
                 for (Placement part : families.get(i).parts) {
                     Group layer = Group.available(layers, part.region, i);
-                    layer.parts.add(part);
+                    layer.parts.add(part.projectFootprint(eye, clip, width, height));
                     layer.regions.add(part.region);
                 }
                 groups.addAll(layers);
@@ -231,6 +231,9 @@ final class BeamCoverage {
     }
 
     private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {
+        if (groups.size() > 1) {
+            groups = Group.clip(groups, tile);
+        }
         if (groups.isEmpty()) {
             return;
         }
@@ -245,6 +248,10 @@ final class BeamCoverage {
         }
 
         int count = groups.size();
+        tile = groups.getFirst().bounds();
+        for (int i = 1; i < count; i++) {
+            tile = tile.union(groups.get(i).bounds());
+        }
         RenderTarget atlas = coverageTarget.depthAtlas(tile, count);
         int width = tile.width();
         int height = tile.height() + 1;
@@ -262,8 +269,8 @@ final class BeamCoverage {
                 first = new BeamScissor(tile.left(), tile.bottom(), tile.right(), middle);
                 second = new BeamScissor(tile.left(), middle, tile.right(), tile.top());
             }
-            drawTile(destination, coverageTarget, shader, first, Group.clip(groups, first));
-            drawTile(destination, coverageTarget, shader, second, Group.clip(groups, second));
+            drawTile(destination, coverageTarget, shader, first, groups);
+            drawTile(destination, coverageTarget, shader, second, groups);
             return;
         }
 
@@ -288,10 +295,7 @@ final class BeamCoverage {
 
     private BeamScissor drawGroup(BeamCoverageTarget coverageTarget, ShaderInstance shader, Group group) {
         coverageTarget.bind();
-        BeamScissor area = group.regions.getFirst();
-        for (int i = 1; i < group.regions.size(); i++) {
-            area = area.union(group.regions.get(i));
-        }
+        BeamScissor area = group.bounds();
         RenderSystem.enableScissor(area.left(), area.bottom(), area.width(), area.height());
         RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
         RenderSystem.enableDepthTest();
@@ -378,13 +382,13 @@ final class BeamCoverage {
                 Group result = new Group(group.family);
                 result.rank = group.rank;
                 for (Placement part : group.parts) {
-                    if (!part.region.overlaps(tile)) {
+                    Placement visible = part.clipTo(tile);
+                    if (visible == null) {
                         continue;
                     }
 
-                    BeamScissor area = part.region.intersect(tile);
-                    result.regions.add(area);
-                    result.parts.add(new Placement(part.piece, area));
+                    result.regions.add(visible.region);
+                    result.parts.add(visible);
                 }
                 if (result.parts.isEmpty()) {
                     continue;
@@ -394,12 +398,54 @@ final class BeamCoverage {
             }
             return clipped;
         }
+
+        private BeamScissor bounds() {
+            BeamScissor bounds = regions.getFirst();
+            for (int i = 1; i < regions.size(); i++) {
+                bounds = bounds.union(regions.get(i));
+            }
+            return bounds;
+        }
     }
 
-    private record Piece(AABB bounds, @Nullable BeamBrush brush, List<Slice> slices) {
+    private record Piece(AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, List<Slice> slices) {
     }
 
-    private record Placement(Piece piece, BeamScissor region) {
+    private record Placement(Piece piece, BeamScissor region, List<BeamScissor> footprint) {
+        private Placement projectFootprint(Vec3 eye, Matrix4f clip, int width, int height) {
+            List<BeamScissor> projected = new ArrayList<>(piece.tileBounds.size());
+            for (AABB slab : piece.tileBounds) {
+                BeamScissor area = BeamScissor.project(slab, eye, clip, width, height);
+                if (area == null || !area.overlaps(region)) {
+                    continue;
+                }
+
+                projected.add(area.intersect(region));
+            }
+            return new Placement(piece, region, projected);
+        }
+
+        private @Nullable Placement clipTo(BeamScissor tile) {
+            if (!region.overlaps(tile)) {
+                return null;
+            }
+
+            BeamScissor area = region.intersect(tile);
+            BeamScissor occupied = null;
+            for (BeamScissor slab : footprint) {
+                if (!slab.overlaps(area)) {
+                    continue;
+                }
+
+                BeamScissor overlap = slab.intersect(area);
+                occupied = occupied == null ? overlap : occupied.union(overlap);
+            }
+            if (occupied == null) {
+                return null;
+            }
+
+            return new Placement(piece, occupied, footprint);
+        }
     }
 
     private record Slice(FoldedLaserBatch batch, int first, int end) {
