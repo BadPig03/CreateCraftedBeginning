@@ -33,6 +33,8 @@ import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.chamberstates.InactiveChamberState;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -43,7 +45,7 @@ import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider {
+public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, GasStorageReadoutSource, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider {
     private static final int LAZY_TICK_RATE = 20;
     private static Consumer<BreezeChamberBlockEntity> clientTicker = chamber -> {};
 
@@ -139,6 +141,11 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
     public void onLoad() {
         super.onLoad();
         controller.onLoad();
+    }
+
+    @Override
+    public GasStorageReadout getGasStorageReadout() {
+        return GasStorageReadout.PRESSURE_ONLY;
     }
 
     @Override

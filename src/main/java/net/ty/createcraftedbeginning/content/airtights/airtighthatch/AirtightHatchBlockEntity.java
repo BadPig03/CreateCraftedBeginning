@@ -26,6 +26,8 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthatch.AirtightHat
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,7 +37,7 @@ import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, CreativeGasContainer, ThresholdSwitchObservable {
+public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, CreativeGasContainer, GasStorageReadoutSource, ThresholdSwitchObservable {
     private static final int LAZY_TICK_RATE = 20;
     private final AirtightHatchCanisterManager canisterManager;
     private final AirtightHatchController controller;
@@ -123,7 +125,12 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToGoggleTooltip(tooltip);
+        return display.addToGoggleTooltip(tooltip, getCanisterType());
+    }
+
+    @Override
+    public GasStorageReadout getGasStorageReadout() {
+        return AirtightHatchDisplay.storageReadout(getCanisterType());
     }
 
     @Override

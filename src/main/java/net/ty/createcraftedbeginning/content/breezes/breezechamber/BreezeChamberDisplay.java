@@ -61,7 +61,7 @@ final class BreezeChamberDisplay {
 
         tooltip.add(CommonComponents.EMPTY);
         GasStorageHandler outputHandler = chamber.getTankBehaviourInternal().getPrimaryHandler();
-        GasUnitsTooltips.addContainer(tooltip, outputHandler);
+        GasUnitsTooltips.addContainer(tooltip, outputHandler, false, chamber.getGasStorageReadout());
         return true;
     }
 

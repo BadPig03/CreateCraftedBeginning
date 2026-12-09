@@ -24,6 +24,8 @@ import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
 import net.ty.createcraftedbeginning.gas.storage.GasTankLimits;
 import net.ty.createcraftedbeginning.gas.storage.GasTankState;
 import net.ty.createcraftedbeginning.gas.storage.SmartGasTank;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
@@ -32,7 +34,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasCanisterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class GasCanisterBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageReadoutSource {
     private static final String COMPOUND_KEY_CANISTER = "Canister";
 
     private ItemStack canister = ItemStack.EMPTY;
@@ -117,13 +119,18 @@ public class GasCanisterBlockEntity extends SmartBlockEntity implements IHaveGog
     }
 
     @Override
+    public GasStorageReadout getGasStorageReadout() {
+        return GasStorageReadout.PRESSURE_ONLY;
+    }
+
+    @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         if (level == null) {
             return false;
         }
 
         SmartGasTank gasTank = tankBehaviour.getPrimaryHandler();
-        GasUnitsTooltips.addContainer(tooltip, gasTank);
+        GasUnitsTooltips.addContainer(tooltip, gasTank, false, getGasStorageReadout());
         return true;
     }
 
