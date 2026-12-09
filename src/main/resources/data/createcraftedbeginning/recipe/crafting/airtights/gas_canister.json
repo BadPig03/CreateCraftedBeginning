@@ -10,7 +10,7 @@
       "item": "createcraftedbeginning:airtight_sheet"
     },
     "B": {
-      "item": "minecraft:bucket"
+      "item": "createcraftedbeginning:airtight_tank"
     }
   },
   "result": {

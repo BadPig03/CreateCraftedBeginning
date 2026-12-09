@@ -24,8 +24,8 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class GasCanister extends ConfigBase {
-        public final ConfigInt gasVolume = i(2, 1, "gas_volume", "[Unit: kL]", "Base physical volume of a Gas Canister before Capacity enchantment scaling. Gas amount at a given pressure scales with this volume.");
-        public final ConfigFloat maxPressure = f(10, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum absolute pressure a Gas Canister can accept. This value cannot exceed the global 24 atm hard limit.");
+        public final ConfigInt gasVolume = i(4, 1, "gas_volume", "[Unit: kL]", "Base physical volume of a Gas Canister before Capacity enchantment scaling. Gas amount at a given pressure scales with this volume.");
+        public final ConfigFloat maxPressure = f(GasPressureLimits.SAFE_PRESSURE_ATM, 0, GasPressureLimits.HARD_PRESSURE_ATM, "max_pressure", "[Unit: atm; 1 atm = 100000 Pa]", "Maximum absolute pressure a Gas Canister can accept. This value cannot exceed the global 24 atm hard limit.");
 
         @Override
         public String getName() {
