@@ -37,11 +37,10 @@ final class AmethystCaptureCageRenderer extends CustomRenderedItemModelRenderer 
     @Override
     protected void render(ItemStack cage, CustomRenderedItemModel model, PartialItemModelRenderer renderer, ItemDisplayContext context, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
         float phase = AmethystCaptureCageAnimation.phase();
-        boolean animateFrame = context.firstPerson() || context == ItemDisplayContext.THIRD_PERSON_LEFT_HAND || context == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || context == ItemDisplayContext.GROUND;
         RenderType cutout = Sheets.cutoutBlockSheet();
         poses.pushPose();
         try {
-            if (animateFrame) {
+            if (context == ItemDisplayContext.GROUND) {
                 float scale = AmethystCaptureCageAnimation.frameScale(phase);
                 poses.scale(scale, scale, scale);
             }
@@ -52,6 +51,10 @@ final class AmethystCaptureCageRenderer extends CustomRenderedItemModelRenderer 
         }
         renderer.render(CCBPartialModels.AMETHYST_CAPTURE_CAGE_LINING.get(), cutout, light);
 
-        occupantRenderer.render(cage.getComponents(), animateFrame || context == ItemDisplayContext.GUI, phase, renderer, poses, buffer, light, overlay);
+        boolean animateOccupant = switch (context) {
+            case GUI, GROUND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> true;
+            default -> false;
+        };
+        occupantRenderer.render(cage.getComponents(), animateOccupant, phase, renderer, poses, buffer, light, overlay);
     }
 }
