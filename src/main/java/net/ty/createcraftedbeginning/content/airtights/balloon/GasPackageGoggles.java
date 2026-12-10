@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.balloon;
 
-import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.equipment.goggles.GogglesItem;
 import com.simibubi.create.content.logistics.box.PackageEntity;
@@ -14,8 +13,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.phys.EntityHitResult;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -32,26 +29,17 @@ public final class GasPackageGoggles {
     }
 
     public static boolean append(List<Component> tooltip, PackageEntity packageEntity) {
-        ItemStack box = packageEntity.getBox();
-        BalloonContents contents = GasPackageCargo.read(box);
+        BalloonContents contents = GasPackageCargo.read(packageEntity.getBox());
         if (contents.isEmpty()) {
             return false;
         }
 
-        if (tooltip.isEmpty()) {
-            String title = BalloonItem.isBalloon(box) ? "gui.balloon.contents" : "gui.package.contents";
-            CCBLang.translate(title).forGoggles(tooltip);
-            ItemContainerContents items = box.getOrDefault(AllDataComponents.PACKAGE_CONTENTS, ItemContainerContents.EMPTY);
-            for (ItemStack item : items.nonEmptyItems()) {
-                GoggleCargoLines.appendItem(tooltip, item.getHoverName(), item.getCount());
-            }
-        }
-        else {
+        if (!tooltip.isEmpty()) {
             tooltip.add(CommonComponents.EMPTY);
-            CCBLang.translate("gui.gas_container").forGoggles(tooltip);
         }
+        CCBLang.translate("gui.gas_container").forGoggles(tooltip);
         for (GasStack gas : contents.gases()) {
-            GoggleCargoLines.appendGas(tooltip, gas);
+            GoggleCargoLines.appendGas(tooltip, gas, 1);
         }
         return true;
     }

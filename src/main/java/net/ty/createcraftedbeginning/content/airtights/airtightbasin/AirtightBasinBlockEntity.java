@@ -97,7 +97,7 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        AirtightBasinDisplay.append(tooltip, itemCapability, fluidCapability, gasPort, getGasStorageReadout());
+        AirtightBasinDisplay.append(tooltip, this, itemCapability, fluidCapability);
         return true;
     }
 

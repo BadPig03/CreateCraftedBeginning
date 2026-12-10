@@ -57,7 +57,7 @@ public final class CCBClient extends ConfigBase {
         public final ConfigBool showCurrentGasInfo = b(true, "show_current_gas_info", "Show the currently selected gas supply in the player HUD. The display remains hidden while the HUD is hidden.");
         public final ConfigInt gasInfoXOffset = i(0, "gas_info_x_offset", "[Unit: pixels]", "Horizontal offset of the current gas supply display.");
         public final ConfigInt gasInfoYOffset = i(0, "gas_info_y_offset", "[Unit: pixels]", "Vertical offset of the current gas supply display.");
-        public final ConfigInt maxGoggleItemStacks = i(4, 1, 27, "max_goggle_item_stacks", "[Unit: item stacks]", "Maximum number of item stacks displayed in Airtight Forging Press and Airtight Reactor Kettle tooltips while wearing Engineer's Goggles.");
+        public final ConfigInt maxGoggleItemStacks = i(4, 1, 27, "max_goggle_item_stacks", "[Unit: item stacks]", "Maximum number of item stacks displayed in grouped machine contents while wearing Engineer's Goggles.");
 
         @Override
         public String getName() {
