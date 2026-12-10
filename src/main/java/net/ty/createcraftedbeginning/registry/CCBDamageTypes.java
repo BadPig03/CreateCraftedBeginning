@@ -20,11 +20,13 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class CCBDamageTypes {
     public static final ResourceKey<DamageType> BRIMSTONE_FIRE = key("brimstone_fire");
     public static final ResourceKey<DamageType> BRIMSTONE = key("brimstone");
+    public static final ResourceKey<DamageType> LASER = key("laser");
     public static final ResourceKey<DamageType> REACTOR_KETTLE_MIXER = key("reactor_kettle_mixer");
 
     public static void bootstrap(BootstrapContext<DamageType> context) {
         new DamageTypeBuilder(BRIMSTONE_FIRE).effects(DamageEffects.BURNING).register(context);
         new DamageTypeBuilder(BRIMSTONE).effects(DamageEffects.HURT).register(context);
+        new DamageTypeBuilder(LASER).effects(DamageEffects.BURNING).register(context);
         new DamageTypeBuilder(REACTOR_KETTLE_MIXER).register(context);
     }
 

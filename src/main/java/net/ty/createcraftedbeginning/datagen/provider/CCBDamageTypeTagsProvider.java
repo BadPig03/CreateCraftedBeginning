@@ -29,6 +29,6 @@ public class CCBDamageTypeTagsProvider extends TagsProvider<DamageType> {
 
     @Override
     protected void addTags(Provider provider) {
-        tag(DamageTypeTags.IS_FIRE).add(CCBDamageTypes.BRIMSTONE).add(CCBDamageTypes.BRIMSTONE_FIRE);
+        tag(DamageTypeTags.IS_FIRE).add(CCBDamageTypes.BRIMSTONE).add(CCBDamageTypes.BRIMSTONE_FIRE).add(CCBDamageTypes.LASER);
     }
 }

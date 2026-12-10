@@ -53,6 +53,7 @@ public final class StraightLaserRuntime {
     final PhotothermalInputs receivers = new PhotothermalInputs();
     final StraightLaserDisplay display = new StraightLaserDisplay();
     private final Long2ObjectOpenHashMap<Set<LaserBeamTracker>> byColumn = new Long2ObjectOpenHashMap<>();
+    private final List<LaserBeamTracker> entitySamples = new ArrayList<>();
     private Set<LaserBeamTracker> pending = new HashSet<>();
     private Set<LaserBeamTracker> processing = new HashSet<>();
 
@@ -294,15 +295,18 @@ public final class StraightLaserRuntime {
     }
 
     private void flush(ServerLevel level) {
+        long time = level.getGameTime();
         for (LaserBeamTracker beam : supplied) {
-            if (!beam.needsRefresh()) {
+            if (beam.needsRefresh()) {
+                pending.add(beam);
                 continue;
             }
 
-            pending.add(beam);
-        }
-        if (pending.isEmpty()) {
-            return;
+            if (!beam.samplesAt(time) || pending.contains(beam)) {
+                continue;
+            }
+
+            entitySamples.add(beam);
         }
 
         Set<LaserBeamTracker> batch = pending;
@@ -316,5 +320,13 @@ public final class StraightLaserRuntime {
             beam.refresh(level);
         }
         batch.clear();
+        for (LaserBeamTracker beam : entitySamples) {
+            if (!supplied.contains(beam)) {
+                continue;
+            }
+
+            beam.sampleEntities(level, true);
+        }
+        entitySamples.clear();
     }
 }

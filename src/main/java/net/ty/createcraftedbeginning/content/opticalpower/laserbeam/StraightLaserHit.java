@@ -136,6 +136,10 @@ public record StraightLaserHit(double distance, Vec3 center, Stop reason, @Nulla
     }
 
     public enum Stop {
-        BLOCK, RANGE, UNLOADED, MOVING_BLOCK
+        BLOCK,
+        RANGE,
+        UNLOADED,
+        MOVING_BLOCK,
+        ENTITY
     }
 }

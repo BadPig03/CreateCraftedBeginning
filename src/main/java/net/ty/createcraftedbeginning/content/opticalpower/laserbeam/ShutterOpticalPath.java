@@ -4,9 +4,11 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.EntityBeamPath.Blockage;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.BoxEntry;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.Panel;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterMotion.Target;
@@ -23,6 +25,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -120,6 +123,18 @@ final class ShutterOpticalPath {
         }
         Reflection shortened = new Reflection(mirror.transverse(), end, fold, clipped ? null : mirror.light());
         return new StraightLaserHit(turn.distance(), turn.center(), turn.reason(), turn.obstacle(), turn.port(), shortened, null, turn.crystal());
+    }
+
+    @Nullable Blockage firstEntity(Function<AABB, List<Entity>> candidates) {
+        for (Segment segment : segments) {
+            Blockage hit = EntityBeamPath.first(candidates.apply(segment.bounds()), segment.bearing(), segment.contact());
+            if (hit == null) {
+                continue;
+            }
+
+            return new Blockage(truncate(world, segment.turn(), hit.stop()), hit.entity());
+        }
+        return null;
     }
 
     boolean crosses(AABB reach, @Nullable ShipShutter ship) {

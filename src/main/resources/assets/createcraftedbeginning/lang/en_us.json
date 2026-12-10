@@ -1498,6 +1498,8 @@
   "curios.identifier.ccb_gas_canister_pack": "Gas Canister Pack",
   "death.attack.createcraftedbeginning.brimstone": "%1$s was transmuted into particles",
   "death.attack.createcraftedbeginning.brimstone_fire": "%1$s was burned down",
+  "death.attack.createcraftedbeginning.laser": "%1$s was burned by a laser",
+  "death.attack.createcraftedbeginning.laser.player": "%1$s was burned by a laser while fighting %2$s",
   "death.attack.createcraftedbeginning.reactor_kettle_mixer": "%1$s was thoroughly mixed",
   "effect.createcraftedbeginning.fungal_infection": "Fungal Infection",
   "effect.createcraftedbeginning.jetpack_flight": "Jetpack Flight",

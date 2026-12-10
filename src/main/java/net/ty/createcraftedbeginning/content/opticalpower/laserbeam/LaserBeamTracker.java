@@ -4,15 +4,18 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.EntityBeamPath.Blockage;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam.Launch;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserQuery.Trace;
+import net.ty.createcraftedbeginning.registry.CCBDamageSources;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,12 +29,18 @@ import java.util.function.IntSupplier;
 @MethodsReturnNonnullByDefault
 @Internal
 public final class LaserBeamTracker {
+    private static final int ENTITY_SAMPLE_TICKS = 4;
+    private static final float LASER_DAMAGE = 2;
+    private static final int IGNITION_SECONDS = 2;
+
     private final BlockEntity owner;
     private final IntSupplier rangeSetting;
     private final DoubleSupplier allocatedFlux;
     private final Consumer<@Nullable StraightLaserHit> onPublication;
     private @Nullable StraightLaserRuntime runtime;
     private @Nullable StraightLaserCache cache;
+    private @Nullable EntityBeamPath entityPath;
+    private @Nullable Entity blocker;
     private @Nullable StraightLaserBeam published;
     private @Nullable StraightLaserHit publishedWorld;
     private @Nullable AABB directBounds;
@@ -106,7 +115,13 @@ public final class LaserBeamTracker {
     }
 
     public @Nullable StraightLaserHit query() {
-        if (!(owner.getLevel() instanceof ServerLevel level) || owner.isRemoved() || allocatedFlux.getAsDouble() <= 0) {
+        if (!(owner.getLevel() instanceof ServerLevel level) || owner.isRemoved()) {
+            withdraw();
+            return null;
+        }
+
+        double flux = allocatedFlux.getAsDouble();
+        if (flux <= 0) {
             withdraw();
             return null;
         }
@@ -115,7 +130,14 @@ public final class LaserBeamTracker {
         Direction facing = owner.getBlockState().getValue(DirectionalBlock.FACING);
         int range = rangeSetting.getAsInt();
         Launch launch = Launch.of(level, pos, facing);
-        return clip(level, pos, facing, range, geometry(level, pos, facing, range, launch), launch).hit();
+        StraightLaserHit hit = clip(level, pos, facing, range, geometry(level, pos, facing, range, launch), launch).hit();
+        StraightLaserBeam beam = new StraightLaserBeam(pos, facing, range, flux, hit, launch);
+        Blockage blockage = resolveEntityPath(beam).sample(level);
+        if (blockage == null) {
+            return hit;
+        }
+
+        return blockage.stop();
     }
 
     boolean needsRefresh() {
@@ -200,21 +222,77 @@ public final class LaserBeamTracker {
         if (cache != null) {
             cache.redirect(redirect, incoming);
         }
-        StraightLaserBeam beam = published;
-        if (beam != null) {
-            StraightLaserHit previousHit = beam.hit();
-            if ((previousHit == hit || hit != world && hit.equals(previousHit)) && beam.fluxLm() == flux && beam.range() == range && beam.facing() == facing && beam.emitter().equals(pos) && Objects.equals(launch, beam.mounted())) {
-                return;
-            }
+        StraightLaserBeam base = new StraightLaserBeam(pos.immutable(), facing, range, flux, hit, launch);
+        EntityBeamPath nextPath = resolveEntityPath(base);
+        boolean due = samplesAt(level.getGameTime());
+        if (nextPath == entityPath && !due) {
+            return;
         }
 
-        published = new StraightLaserBeam(pos.immutable(), facing, range, flux, hit, launch);
+        entityPath = nextPath;
+        sampleEntities(level, due);
+    }
+
+    boolean samplesAt(long time) {
+        return Math.floorMod(time + owner.getBlockPos().hashCode(), ENTITY_SAMPLE_TICKS) == 0;
+    }
+
+    void sampleEntities(ServerLevel level, boolean damage) {
+        EntityBeamPath path = entityPath;
+        if (path == null || owner.isRemoved() || allocatedFlux.getAsDouble() <= 0) {
+            return;
+        }
+
+        StraightLaserBeam base = path.beam;
+        Blockage blockage = null;
+        if (damage) {
+            blockage = path.sample(level);
+        }
+        else if (blocker != null && blocker.isAlive() && !blocker.isSpectator()) {
+            blockage = path.reclip(blocker);
+        }
+        if (blockage == null) {
+            blocker = null;
+            publish(base);
+            return;
+        }
+
+        Entity target = blockage.entity();
+        blocker = target;
+        publish(new StraightLaserBeam(base.emitter(), base.facing(), base.range(), base.fluxLm(), blockage.stop(), base.mounted()));
+        if (!damage) {
+            return;
+        }
+
+        if (!target.fireImmune()) {
+            target.igniteForSeconds(IGNITION_SECONDS);
+        }
+        target.hurt(CCBDamageSources.laser(level), LASER_DAMAGE);
+    }
+
+    private EntityBeamPath resolveEntityPath(StraightLaserBeam beam) {
+        EntityBeamPath path = entityPath;
+        if (path != null && path.beam.equals(beam)) {
+            return path;
+        }
+
+        ShutterOpticalPath outgoing = beam.hit() == publishedWorld ? opticalPath : ShutterOpticalPath.of(beam.hit(), beam.direction(), beam.transverse());
+        return new EntityBeamPath(beam, outgoing);
+    }
+
+    private void publish(StraightLaserBeam next) {
+        StraightLaserBeam beam = published;
+        if (next.equals(beam)) {
+            return;
+        }
+
+        published = next;
         if (runtime != null) {
             runtime.receivers.change(beam, published);
             runtime.crystals.change(beam, published);
             runtime.display.change(beam, published);
         }
-        onPublication.accept(hit);
+        onPublication.accept(next.hit());
     }
 
     private Trace clip(ServerLevel level, BlockPos pos, Direction facing, int range, StraightLaserHit world, @Nullable Launch launch) {
@@ -266,6 +344,8 @@ public final class LaserBeamTracker {
         }
         published = null;
         publishedWorld = null;
+        entityPath = null;
+        blocker = null;
         directBounds = null;
         opticalPath = null;
         redirectedPath = null;

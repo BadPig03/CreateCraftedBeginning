@@ -21,6 +21,10 @@ public class CCBDamageSources {
         return register(CCBDamageTypes.BRIMSTONE, level);
     }
 
+    public static DamageSource laser(Level level) {
+        return register(CCBDamageTypes.LASER, level);
+    }
+
     public static DamageSource reactorKettleMixer(Level level) {
         return register(CCBDamageTypes.REACTOR_KETTLE_MIXER, level);
     }

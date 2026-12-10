@@ -1,6 +1,7 @@
 {
   "values": [
     "createcraftedbeginning:brimstone",
-    "createcraftedbeginning:brimstone_fire"
+    "createcraftedbeginning:brimstone_fire",
+    "createcraftedbeginning:laser"
   ]
 }

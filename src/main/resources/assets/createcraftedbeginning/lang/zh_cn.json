@@ -1392,6 +1392,8 @@
   "curios.identifier.ccb_gas_canister_pack": "气罐组",
   "death.attack.createcraftedbeginning.brimstone": "%1$s被炼成了粒子",
   "death.attack.createcraftedbeginning.brimstone_fire": "%1$s被焚烧殆尽",
+  "death.attack.createcraftedbeginning.laser": "%1$s被激光灼死了",
+  "death.attack.createcraftedbeginning.laser.player": "%1$s在与%2$s战斗时被激光灼死了",
   "death.attack.createcraftedbeginning.reactor_kettle_mixer": "%1$s被搅拌均匀了",
   "effect.createcraftedbeginning.fungal_infection": "真菌感染",
   "effect.createcraftedbeginning.jetpack_flight": "喷气背包飞行",
