@@ -1,22 +1,18 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
-import com.simibubi.create.foundation.utility.CreateLang;
-import net.createmod.catnip.lang.LangBuilder;
-import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
-import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
+import net.ty.createcraftedbeginning.platform.client.GoggleCargoLines;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -35,7 +31,7 @@ final class AirtightBasinDisplay {
             appendItems(contents, items);
         }
         if (fluids != null && GoggleTooltip.isVisible(tooltip, Section.FLUID_STORAGE)) {
-            appendFluids(contents, fluids);
+            GoggleCargoLines.appendFluids(contents, fluids);
         }
         if (GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
             appendGases(contents, gases, readout);
@@ -56,20 +52,7 @@ final class AirtightBasinDisplay {
                 continue;
             }
 
-            CreateLang.text("").add(Component.translatable(item.getDescriptionId()).withStyle(ChatFormatting.GRAY)).add(CreateLang.text(" x" + item.getCount()).style(ChatFormatting.GREEN)).forGoggles(contents, 1);
-        }
-    }
-
-    private static void appendFluids(List<Component> contents, IFluidHandler fluids) {
-        LangBuilder unit = CreateLang.translate("generic.unit.millibuckets");
-        int tanks = fluids.getTanks();
-        for (int tank = 0; tank < tanks; tank++) {
-            FluidStack fluid = fluids.getFluidInTank(tank);
-            if (fluid.isEmpty()) {
-                continue;
-            }
-
-            CreateLang.text("").add(CreateLang.fluidName(fluid).space().style(ChatFormatting.GRAY).add(CreateLang.number(fluid.getAmount()).add(unit).style(ChatFormatting.BLUE))).forGoggles(contents, 1);
+            GoggleCargoLines.appendItem(contents, Component.translatable(item.getDescriptionId()), item.getCount());
         }
     }
 
@@ -81,7 +64,7 @@ final class AirtightBasinDisplay {
                 continue;
             }
 
-            CCBLang.gasName(gas).space().style(ChatFormatting.GRAY).add(GasUnitFormat.amount(gas.getAmount()).style(ChatFormatting.AQUA)).forGoggles(contents, 1);
+            GoggleCargoLines.appendGas(contents, gas);
             GasUnitsTooltips.addPressureReading(contents, gases, tank, 2, readout);
         }
     }

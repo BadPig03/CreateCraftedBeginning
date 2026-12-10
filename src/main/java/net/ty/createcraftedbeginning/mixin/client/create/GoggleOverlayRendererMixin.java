@@ -8,9 +8,11 @@ import com.llamalad7.mixinextras.sugar.ref.LocalRef;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.content.equipment.goggles.GoggleOverlayRenderer;
+import com.simibubi.create.content.logistics.box.PackageEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.phys.HitResult;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageGoggles;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
@@ -33,6 +35,11 @@ public abstract class GoggleOverlayRendererMixin {
 
     @WrapOperation(method = "renderOverlay", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/api/equipment/goggles/IHaveGoggleInformation;addToGoggleTooltip(Ljava/util/List;Z)Z"))
     private static boolean ccb$renderOverlay$addToGoggleTooltip(IHaveGoggleInformation information, List<Component> tooltip, boolean sneaking, Operation<Boolean> original, @Share("ccb$collectorPanel") LocalRef<AmethystCollectorPanelBlockEntity> collectorPanel, @Share("ccb$collectorOutput") LocalRef<AmethystCollectorPanelOutput> collectorOutput) {
+        if (information instanceof PackageEntity packageEntity) {
+            boolean added = original.call(information, tooltip, sneaking);
+            return GasPackageGoggles.append(tooltip, packageEntity) || added;
+        }
+
         if (!(information instanceof AmethystCollectorPanelBlockEntity panel)) {
             return original.call(information, tooltip, sneaking);
         }

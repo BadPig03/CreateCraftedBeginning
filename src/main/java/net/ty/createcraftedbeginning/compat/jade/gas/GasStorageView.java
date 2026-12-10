@@ -40,11 +40,9 @@ final class GasStorageView {
     final Component overrideText;
     final boolean creative;
 
-    private GasStorageView(GasStorageEntry gas, String maxAmountText, boolean hasCapacity, float ratio, long pressurePa, @Nullable Component overrideText, boolean creative) {
-        long amount = gas.amount();
-        GasStack stack = new GasStack(gas.gasType(), amount, gas.components());
+    private GasStorageView(GasStack stack, String maxAmountText, boolean hasCapacity, float ratio, long pressurePa, @Nullable Component overrideText, boolean creative) {
         overlay = new GasStorageElement(stack);
-        currentAmountText = GasUnitFormat.formatPrecise(amount);
+        currentAmountText = GasUnitFormat.formatPrecise(stack.getAmount());
         this.maxAmountText = maxAmountText;
         this.hasCapacity = hasCapacity;
         this.ratio = ratio;
@@ -53,6 +51,10 @@ final class GasStorageView {
         gasTooltip = stack.getGasType().getTooltip(stack);
         this.overrideText = overrideText;
         this.creative = creative;
+    }
+
+    static GasStorageView cargo(GasStack stack) {
+        return new GasStorageView(stack, "", false, 1, NO_PRESSURE_READING, null, false);
     }
 
     static CompoundTag writeAmountOnly(GasStorageEntry storageEntry, boolean creative) {
@@ -86,8 +88,9 @@ final class GasStorageView {
             ratio = (float) gas.amount() / maxAmount;
         }
         long pressurePa = includePressure ? Math.max(NO_PRESSURE_READING, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_STORAGE_PRESSURE, NO_PRESSURE_READING)) : NO_PRESSURE_READING;
+        GasStack stack = new GasStack(gas.gasType(), gas.amount(), gas.components());
         if (!empty) {
-            return new GasStorageView(gas, maxAmountText, hasCapacity, ratio, pressurePa, null, creative);
+            return new GasStorageView(stack, maxAmountText, hasCapacity, ratio, pressurePa, null, creative);
         }
 
         Component overrideText;
@@ -100,7 +103,7 @@ final class GasStorageView {
         else {
             overrideText = Component.translatable("jade.gas.empty_unmeasured");
         }
-        return new GasStorageView(gas, maxAmountText, hasCapacity, ratio, pressurePa, overrideText, creative);
+        return new GasStorageView(stack, maxAmountText, hasCapacity, ratio, pressurePa, overrideText, creative);
     }
 
     static CompoundTag writeObserved(GasStorageEntry storageEntry, long maxAmount, boolean creative, long pressurePa, boolean includeCapacity, boolean includePressure) {

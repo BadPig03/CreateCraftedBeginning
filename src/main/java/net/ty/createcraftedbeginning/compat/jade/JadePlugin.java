@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.compat.jade;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
+import com.simibubi.create.content.logistics.box.PackageEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
@@ -41,6 +42,7 @@ public class JadePlugin implements IWailaPlugin {
         registration.addConfig(GAS, true);
         registration.addTooltipCollectedCallback(JadeGoggleTooltip::onTooltipCollected);
 
+        registration.registerEntityComponent(GasPackageTooltipProvider.INSTANCE, PackageEntity.class);
         registration.registerEntityComponent(GasStorageContraptionTooltipProvider.INSTANCE, AbstractContraptionEntity.class);
         registration.registerBlockComponent(GasStorageTooltipProvider.INSTANCE, Block.class);
         registration.registerBlockComponent(GasPipeTelemetryTooltipProvider.INSTANCE, Block.class);

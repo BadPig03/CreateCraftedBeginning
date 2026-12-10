@@ -128,6 +128,13 @@ public class GasStorageDataProvider {
         });
     }
 
+    public static void appendCargo(ITooltip tooltip, List<GasStack> cargo, boolean showDetails) {
+        IElementHelper elements = IElementHelper.get();
+        for (GasStack gas : cargo) {
+            appendView(tooltip, GasStorageView.cargo(gas), showDetails, false, elements);
+        }
+    }
+
     @Contract(pure = true)
     private static StorageCollection collectStorage(GasHandler gasHandler, boolean includeCapacity, boolean includePressure) {
         StorageCollection storageCollection = new StorageCollection();

@@ -23,6 +23,7 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.CCBCreativeTabBanners.BannerLayout;
 import net.ty.createcraftedbeginning.client.gas.GasFilteringRenderer;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.compat.CCBCompatMods;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateLayer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.AirtightLeggingsLayer;
 import net.ty.createcraftedbeginning.content.airtights.airtightcannon.AirtightCannonItemRenderer;
@@ -30,6 +31,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightcannon.AirtightCa
 import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.AirtightExtendArmRenderHandler;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillOutlineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeOutlineRenderer;
+import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageGoggles;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterOverlay;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackClientOverrides;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
@@ -106,6 +108,11 @@ public class CCBClientEvents {
     @SubscribeEvent
     public static void registerGuiOverlays(RegisterGuiLayersEvent event) {
         event.registerAbove(VanillaGuiLayers.HOTBAR, GasCanisterOverlay.RESOURCE, GasCanisterOverlay.INSTANCE);
+        if (CCBCompatMods.CREATE_FLUID_LOGISTICS.isLoaded()) {
+            return;
+        }
+
+        event.registerAbove(VanillaGuiLayers.HOTBAR, CCBAPI.asResource("gas_package_goggles"), GasPackageGoggles::render);
     }
 
     @SubscribeEvent

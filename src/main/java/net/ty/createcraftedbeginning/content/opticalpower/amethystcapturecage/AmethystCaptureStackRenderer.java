@@ -40,8 +40,8 @@ final class AmethystCaptureStackRenderer {
         BakedModel model = renderer.getModel(stack, null, null, 0);
         boolean block = model.isGui3d();
         boolean upright = !block || BeltHelper.isItemUpright(stack);
-        boolean parcel = block && PackageItem.isPackage(stack);
-        float scale = parcel ? 1.5F : 0.5F;
+        boolean isPackage = block && PackageItem.isPackage(stack);
+        float scale = isPackage ? 1.5F : 0.5F;
         float balloonScale = 1;
         if (BalloonItem.isBalloon(stack)) {
             BlockPos pos = cagePos == null ? minecraft.gameRenderer.getMainCamera().getBlockPosition() : cagePos;
@@ -64,7 +64,7 @@ final class AmethystCaptureStackRenderer {
                 if (block) {
                     poses.translate(itemOffsets.nextFloat() * layer / 16.0F, 0, itemOffsets.nextFloat() * layer / 16.0F);
                 }
-                if (parcel) {
+                if (isPackage) {
                     poses.translate(0, 0.25F, 0);
                 }
                 poses.scale(scale, scale, scale);
