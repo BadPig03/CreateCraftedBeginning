@@ -9,6 +9,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.ItemLike;
 import net.ty.createcraftedbeginning.registry.CCBCreativeTabLayout.CCBCreativeTabSection;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Map;
@@ -35,7 +36,11 @@ public final class CCBCreativeSectionTracker {
         };
     }
 
+    public static @Nullable CCBCreativeTabSection getSection(RegistryEntry<?, ?> entry) {
+        return SECTION_LOOKUP.get(entry.getKey());
+    }
+
     public static boolean isOutOfSection(RegistryEntry<?, ?> entry, CCBCreativeTabSection section) {
-        return SECTION_LOOKUP.get(entry.getKey()) != section;
+        return getSection(entry) != section;
     }
 }

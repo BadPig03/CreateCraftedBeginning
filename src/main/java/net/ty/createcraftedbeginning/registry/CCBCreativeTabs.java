@@ -3,11 +3,9 @@ package net.ty.createcraftedbeginning.registry;
 import com.simibubi.create.AllCreativeModeTabs;
 import com.tterrag.registrate.util.entry.ItemProviderEntry;
 import com.tterrag.registrate.util.entry.RegistryEntry;
-import it.unimi.dsi.fastutil.objects.ReferenceArrayList;
 import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTab.DisplayItemsGenerator;
 import net.minecraft.world.item.CreativeModeTab.ItemDisplayParameters;
@@ -16,6 +14,7 @@ import net.minecraft.world.item.CreativeModeTab.TabVisibility;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -30,7 +29,6 @@ import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
@@ -68,39 +66,18 @@ public class CCBCreativeTabs {
             return exclusions::contains;
         }
 
-        private static List<Item> collectItems(Predicate<Item> exclusionPredicate, CCBCreativeTabSection section) {
-            List<Item> items = new ReferenceArrayList<>();
-            for (RegistryEntry<Item, Item> entry : CCBRegistrateProvider.get().getAll(Registries.ITEM)) {
-                if (CCBCreativeSectionTracker.isOutOfSection(entry, section)) {
-                    continue;
-                }
-
-                Item item = entry.get();
-                if (item instanceof BlockItem || exclusionPredicate.test(item)) {
-                    continue;
-                }
-
-                items.add(item);
+        private static void collectEntry(RegistryEntry<?, ? extends ItemLike> entry, Predicate<Item> excluded, Map<Item, CCBCreativeTabSection> itemSections, Map<CCBCreativeTabSection, SequencedSet<Item>> itemsBySection) {
+            CCBCreativeTabSection section = CCBCreativeSectionTracker.getSection(entry);
+            if (section == null) {
+                return;
             }
-            return items;
-        }
 
-        private static List<Item> collectBlocks(Predicate<Item> exclusionPredicate, CCBCreativeTabSection section) {
-            List<Item> items = new ReferenceArrayList<>();
-            Collection<RegistryEntry<Block, Block>> registryEntries = CCBRegistrateProvider.get().getAll(Registries.BLOCK);
-            for (RegistryEntry<Block, Block> entry : registryEntries) {
-                if (CCBCreativeSectionTracker.isOutOfSection(entry, section)) {
-                    continue;
-                }
-
-                Item item = entry.get().asItem();
-                if (item == Items.AIR || exclusionPredicate.test(item)) {
-                    continue;
-                }
-
-                items.add(item);
+            Item item = entry.get().asItem();
+            if (item == Items.AIR || excluded.test(item) || itemSections.putIfAbsent(item, section) != null) {
+                return;
             }
-            return items;
+
+            itemsBySection.get(section).add(item);
         }
 
         @Override
@@ -108,19 +85,29 @@ public class CCBCreativeTabs {
             Predicate<Item> exclusionPredicate = makeExclusionPredicate();
             EnumMap<CCBCreativeTabSection, List<ItemStack>> stacksBySection = new EnumMap<>(CCBCreativeTabSection.class);
             Map<Item, CCBCreativeTabSection> itemSections = new IdentityHashMap<>();
+            EnumMap<CCBCreativeTabSection, SequencedSet<Item>> itemsBySection = new EnumMap<>(CCBCreativeTabSection.class);
             for (CCBCreativeTabSection section : CCBCreativeTabSection.values()) {
-                SequencedSet<Item> remaining = new LinkedHashSet<>(collectBlocks(exclusionPredicate, section));
-                remaining.addAll(collectItems(exclusionPredicate, section));
+                itemsBySection.put(section, new LinkedHashSet<>());
+            }
+            for (RegistryEntry<Block, Block> entry : CCBRegistrateProvider.get().getAll(Registries.BLOCK)) {
+                collectEntry(entry, exclusionPredicate, itemSections, itemsBySection);
+            }
+            for (RegistryEntry<Item, Item> entry : CCBRegistrateProvider.get().getAll(Registries.ITEM)) {
+                collectEntry(entry, exclusionPredicate, itemSections, itemsBySection);
+            }
+
+            for (CCBCreativeTabSection section : CCBCreativeTabSection.values()) {
                 List<ItemProviderEntry<?, ?>> tail = SECTION_TAIL_ITEMS.getOrDefault(section, List.of());
-                List<Item> items = CCBCreativeTabOrder.arrange(section, remaining, tail);
+                List<Item> items = CCBCreativeTabOrder.arrange(section, itemsBySection.get(section), tail);
                 List<ItemStack> stacks = new ArrayList<>(items.size());
                 items.stream().map(ItemStack::new).forEach(stacks::add);
                 if (section == CCBCreativeTabSection.CANISTERS) {
-                    stacks.addAll(GasCanisterDisplayVariants.createCanisterVariants());
+                    List<ItemStack> variants = GasCanisterDisplayVariants.createCanisterVariants();
+                    variants.forEach(stack -> itemSections.put(stack.getItem(), section));
+                    stacks.addAll(variants);
                 }
 
                 stacksBySection.put(section, stacks);
-                stacks.forEach(stack -> itemSections.put(stack.getItem(), section));
             }
 
             CCBCreativeTabLayout.setItemSections(itemSections);
