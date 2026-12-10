@@ -15,6 +15,7 @@ public enum CCBCompatMods {
     CREATE_DRAGONS_PLUS("create_dragons_plus"),
     CREATE_FLUID_LOGISTICS("fluidlogistics"),
     CURIOS("curios"),
+    DEPLOYER("deployer"),
     DNDESIRES("dndesires"),
     FUNCTIONAL_STORAGE("functionalstorage"),
     IRIS("iris"),

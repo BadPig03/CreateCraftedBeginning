@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.compat.deployer.DeployerOrderMarker;
 import net.ty.createcraftedbeginning.compat.fluidlogistics.FluidPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
@@ -176,7 +177,19 @@ public final class GasRepackagerOutputs {
     }
 
     private static boolean canCarryGas(ItemStack box) {
-        return GasPackageCargo.hasOtherCargo(box) && box.getComponentsPatch().entrySet().stream().allMatch(entry -> ITEM_PACKAGE_COMPONENTS.contains(entry.getKey()) || FluidPackageCargo.isFluidComponent(entry.getKey()));
+        if (!GasPackageCargo.hasOtherCargo(box)) {
+            return false;
+        }
+
+        for (Entry<DataComponentType<?>, ?> entry : box.getComponentsPatch().entrySet()) {
+            DataComponentType<?> type = entry.getKey();
+            if (ITEM_PACKAGE_COMPONENTS.contains(type) || FluidPackageCargo.isFluidComponent(type) || DeployerOrderMarker.isDefault(box, type)) {
+                continue;
+            }
+
+            return false;
+        }
+        return true;
     }
 
     private static List<BigItemStack> createLoadedBalloons(List<BalloonContents> loads, String address) {
