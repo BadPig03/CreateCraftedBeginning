@@ -12,6 +12,7 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickItem;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.compat.CCBCompatBootstrap;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -48,17 +49,17 @@ final class GasPackageEvents {
     @SubscribeEvent
     private static void onItemTooltip(ItemTooltipEvent event) {
         ItemStack box = event.getItemStack();
-        if (BalloonItem.isBalloon(box) || !GasPackageCargo.containsGas(box)) {
+        if (CCBCompatBootstrap.hasActiveGasPackageTooltip() || BalloonItem.isBalloon(box) || box.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP) || !GasPackageCargo.containsGas(box)) {
             return;
         }
 
         List<Component> tooltip = event.getToolTip();
         int cargoEnd = Math.min(1, tooltip.size());
-        if (!box.has(DataComponents.HIDE_ADDITIONAL_TOOLTIP)) {
-            List<Component> preview = new ArrayList<>();
-            box.getItem().appendHoverText(box, event.getContext(), preview, event.getFlags());
+        List<Component> preview = new ArrayList<>();
+        box.getItem().appendHoverText(box, event.getContext(), preview, event.getFlags());
+        if (!preview.isEmpty()) {
             int start = Collections.indexOfSubList(tooltip, preview);
-            if (start >= 0 && !preview.isEmpty()) {
+            if (start >= 0) {
                 cargoEnd = start + preview.size();
             }
         }

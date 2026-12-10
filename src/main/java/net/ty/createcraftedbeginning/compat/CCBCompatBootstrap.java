@@ -2,29 +2,47 @@ package net.ty.createcraftedbeginning.compat;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.compat.createdragonsplus.CreateDragonsPlusCompat;
 import net.ty.createcraftedbeginning.compat.curios.CuriosCompat;
 import net.ty.createcraftedbeginning.compat.dndesires.DnDesiresCompat;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.GasPackageResourceType;
 import net.ty.createcraftedbeginning.compat.functionalstorage.FunctionalStorageCompat;
 import net.ty.createcraftedbeginning.compat.functionalstorage.client.FunctionalStorageClientCompat;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEICompat;
 import net.ty.createcraftedbeginning.compat.sable.MultiblockAssemblyCompat;
 import net.ty.createcraftedbeginning.compat.sable.SableSubLevelCompat;
+import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBCompatBootstrap {
+    private static final DefaultArtifactVersion GAS_RESOURCE_API_VERSION = new DefaultArtifactVersion("1.3.3");
+    private static volatile boolean gasPackageResourceRegistered;
+
     private CCBCompatBootstrap() {
+    }
+
+    public static boolean hasFactoryGaugeApi() {
+        return ModList.get().getModContainerById(CCBCompatMods.CREATE_FLUID_LOGISTICS.id()).filter(container -> container.getModInfo().getVersion().compareTo(GAS_RESOURCE_API_VERSION) >= 0).isPresent();
+    }
+
+    public static boolean hasActiveGasPackageTooltip() {
+        return gasPackageResourceRegistered && GasPackageResourceType.isResourceApiReady();
     }
 
     public static void initialize() {
         CCBCompatMods.CREATE_DRAGONS_PLUS.executeIfInstalled(() -> CreateDragonsPlusCompat::register);
         CCBCompatMods.CURIOS.executeIfInstalled(() -> CuriosCompat::register);
         CCBCompatMods.DNDESIRES.executeIfInstalled(() -> DnDesiresCompat::register);
+        if (hasFactoryGaugeApi()) {
+            GasPackageResourceType.register();
+            gasPackageResourceRegistered = true;
+        }
         CCBCompatMods.SABLE.executeIfInstalled(() -> SableSubLevelCompat::register);
         CCBCompatMods.FUNCTIONAL_STORAGE.executeIfInstalled(() -> FunctionalStorageHook::register);
     }

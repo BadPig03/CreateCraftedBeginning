@@ -149,7 +149,7 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
     }
 
     @SuppressWarnings("DataFlowIssue")
-    @WrapOperation(method = "renderForeground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
+    @WrapOperation(method = "renderForeground", order = 1100, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderTooltip(Lnet/minecraft/client/gui/Font;Lnet/minecraft/world/item/ItemStack;II)V"))
     private void ccb$renderForeground(GuiGraphics graphics, Font font, ItemStack stack, int mouseX, int mouseY, Operation<Void> original, @Local BigItemStack entry, @Local Couple<Integer> hoveredSlot) {
         StockKeeperRequestScreen screen = (StockKeeperRequestScreen) (Object) this;
         if (!VirtualGasItems.isVirtualItem(stack) || Minecraft.getInstance().screen != screen || !ItemStack.isSameItemSameComponents(stack, entry.stack)) {
