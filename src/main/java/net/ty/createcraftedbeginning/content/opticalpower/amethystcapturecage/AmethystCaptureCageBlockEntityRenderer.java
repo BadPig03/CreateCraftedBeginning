@@ -10,6 +10,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageOccupantRenderer.OccupantPose;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
@@ -42,9 +43,14 @@ public final class AmethystCaptureCageBlockEntityRenderer implements BlockEntity
             poses.translate(0.5, 0.5, 0.5);
             OccupantPose pose = OccupantPose.IDLE;
             if (death != null) {
+                Level level = blockEntity.getLevel();
+                if (level == null) {
+                    return;
+                }
+
                 pose = OccupantPose.STILL;
                 overlay = OverlayTexture.pack(0, true);
-                AmethystCaptureCageAnimation.applyDeathPose(poses, death.progress(blockEntity.getLevel().getGameTime(), partialTick));
+                AmethystCaptureCageAnimation.applyDeathPose(poses, death.progress(level.getGameTime(), partialTick));
             }
             PartialItemModelRenderer renderer = PartialItemModelRenderer.of(cage, ItemDisplayContext.NONE, poses, buffer, overlay);
             occupantRenderer.render(components, blockEntity.getBlockPos(), pose, AmethystCaptureCageAnimation.phase(), renderer, poses, buffer, light, overlay);

@@ -17,6 +17,7 @@ final class AmethystCaptureCageAnimation {
     private static final float DEATH_FALL_FRACTION = 0.7F;
     private static final float FRAME_CONTRACTED_TIME = 0.83333F;
     private static final Keyframe[] POSITION = {new Keyframe(0, 0, 0, 0), new Keyframe(0.16667F, 0, 0, 1), new Keyframe(0.375F, 1, 0, -1), new Keyframe(0.58333F, -1, 0, 0), new Keyframe(0.79167F, 0, -1, 1)};
+    @SuppressWarnings("ConstantExpression")
     private static final Keyframe[] ROTATION = {new Keyframe(0, 0, 0, 0), new Keyframe(0.25F, 5.019F, 4.9809F, 0.4369F), new Keyframe(0.5F, -5, -10, 0), new Keyframe(0.75F, 7.4717F, -0.6518F, 4.9574F)};
 
     private AmethystCaptureCageAnimation() {
@@ -37,7 +38,7 @@ final class AmethystCaptureCageAnimation {
     static void applyDeathPose(PoseStack poses, float progress) {
         float fall = Mth.clamp(progress / DEATH_FALL_FRACTION, 0, 1);
         fall = fall * fall * (3 - 2 * fall);
-        poses.translate(0, -0.15F * fall, 0);
+        poses.translate(0, 0.15F * -fall, 0);
         poses.mulPose(Axis.ZP.rotationDegrees(90 * fall));
     }
 

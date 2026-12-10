@@ -50,7 +50,8 @@ final class AmethystMirrorReflectionPlanner {
         for (StraightLaserBeam beam : StraightLaserRuntime.hitting(level, pos)) {
             Vec3 start = beam.start();
             Vec3 direction = beam.direction();
-            for (StraightLaserHit hit = beam.hit();;) {
+            StraightLaserHit hit = beam.hit();
+            while (true) {
                 if (pos.equals(hit.obstacle()) && hit.reason() == Stop.BLOCK) {
                     if (incoming != null && incoming.distanceToSqr(direction) > 1.0E-10) {
                         return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MULTIPLE_INPUTS);
@@ -88,7 +89,8 @@ final class AmethystMirrorReflectionPlanner {
 
         Vec3 start = selected.start();
         double remaining = selected.range();
-        for (StraightLaserHit hit = mirror.traceAim(rotation, source, level);;) {
+        StraightLaserHit hit = mirror.traceAim(rotation, source, level);
+        while (true) {
             remaining -= hit.distance();
             Leg leg = hit.outgoing();
             if (pos.equals(hit.obstacle()) && hit.reason() == Stop.BLOCK) {

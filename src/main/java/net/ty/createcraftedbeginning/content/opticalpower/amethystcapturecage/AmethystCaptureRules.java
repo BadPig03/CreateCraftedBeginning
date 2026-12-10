@@ -54,15 +54,7 @@ public final class AmethystCaptureRules {
             }
         }
 
-        if (!CCBEntityFlags.AMETHYST_CAGE_CAPTURABLE.matches(type)) {
-            return false;
-        }
-
-        if (type == EntityType.SLIME || type == EntityType.MAGMA_CUBE) {
-            return mob instanceof Slime slime && slime.getSize() == 1;
-        }
-
-        return true;
+        return CCBEntityFlags.AMETHYST_CAGE_CAPTURABLE.matches(type) && (type != EntityType.SLIME && type != EntityType.MAGMA_CUBE || mob instanceof Slime slime && slime.getSize() == 1);
     }
 
     @SubscribeEvent

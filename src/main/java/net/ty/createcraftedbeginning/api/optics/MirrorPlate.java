@@ -5,6 +5,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.api.optics.LaserOptic.Mirror;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -12,7 +13,7 @@ import java.util.List;
 /** A block-centered, two-sided mirror with a rim that rotates with the glass. */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public non-sealed interface MirrorPlate extends LaserOptic.Mirror {
+public non-sealed interface MirrorPlate extends Mirror {
     /**
      * Lists opaque rim boxes in plate-local coordinates, followed by the square glass slab centered on the origin.
      * Include the slab even without a rim: the default {@link #surface()} uses the last box's maximum X as the aperture half-width.

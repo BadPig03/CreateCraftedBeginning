@@ -106,7 +106,7 @@ public enum GasCanisterOverlay implements Layer {
             }
         }
 
-        if ((ammo != null && ammo.width() > leftEdge - SCREEN_MARGIN) || (equipment != null && equipment.width() > screenWidth - rightEdge - SCREEN_MARGIN)) {
+        if (ammo != null && ammo.width() > leftEdge - SCREEN_MARGIN || equipment != null && equipment.width() > screenWidth - rightEdge - SCREEN_MARGIN) {
             if (ammo != null) {
                 ammo.hideCapacity(font);
             }
@@ -118,7 +118,7 @@ public enum GasCanisterOverlay implements Layer {
         int ammoEdge = ammo == null ? leftEdge : Math.max(leftEdge, SCREEN_MARGIN + ammo.width());
         int equipmentEdge = equipment == null ? rightEdge : Math.min(rightEdge, screenWidth - SCREEN_MARGIN - equipment.width());
         int y = guiGraphics.guiHeight() - 19 + overlays.gasInfoYOffset.get();
-        if ((ammo != null && ammoEdge > leftEdge) || (equipment != null && equipmentEdge < rightEdge)) {
+        if (ammo != null && ammoEdge > leftEdge || equipment != null && equipmentEdge < rightEdge) {
             y -= 64;
         }
 

@@ -140,7 +140,7 @@ public final class PhotothermalInputs {
                 mask |= input.port().getMask();
                 double adjusted = input.fluxLm() - roundingError;
                 double next = total + adjusted;
-                roundingError = (next - total) - adjusted;
+                roundingError = next - total - adjusted;
                 total = next;
             }
 

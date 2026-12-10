@@ -25,7 +25,7 @@ final class PortExposure {
     private PortExposure() {
     }
 
-    static @Nullable PortFootprint measure(BlockGetter blocks, BlockPos owner, PhotothermalChamberPort port, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range, double first) {
+    static PortFootprint measure(BlockGetter blocks, BlockPos owner, PhotothermalChamberPort port, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range, double first) {
         Vec3 origin = start.subtract(Vec3.atLowerCornerOf(owner));
         PortFootprint light = measure(blocks, owner, port, origin, frame, profile, range, first, UNIT_SCALE, null);
         if (light == null) {

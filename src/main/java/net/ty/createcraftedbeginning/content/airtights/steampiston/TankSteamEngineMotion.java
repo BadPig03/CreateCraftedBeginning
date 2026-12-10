@@ -28,7 +28,7 @@ final class TankSteamEngineMotion {
 
     static float getPistonAngle(SteamDriveShaftBlockEntity shaft, Axis axis, Direction facing) {
         float angle = KineticBlockEntityRenderer.getAngleForBe(shaft, shaft.getBlockPos(), axis);
-        if (axis.isHorizontal() && (facing.getAxis() == Axis.X ^ facing.getAxisDirection() == AxisDirection.POSITIVE)) {
+        if (axis.isHorizontal() && facing.getAxis() == Axis.X ^ facing.getAxisDirection() == AxisDirection.POSITIVE) {
             angle = -angle;
         }
         if (axis == Axis.X && facing == Direction.DOWN) {

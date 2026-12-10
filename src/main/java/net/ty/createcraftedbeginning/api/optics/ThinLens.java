@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.api.optics;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.api.optics.LaserOptic.Lens;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -11,7 +12,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
  */
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class ThinLens implements LaserOptic.Lens {
+public final class ThinLens implements Lens {
     private final OpticSurface surface;
     private final VoxelShape frame;
     private final int signedFocalLength;

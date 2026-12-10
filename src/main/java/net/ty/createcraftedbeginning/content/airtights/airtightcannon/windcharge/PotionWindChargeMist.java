@@ -16,6 +16,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.common.CommonHooks;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonShotContext;
 import net.ty.createcraftedbeginning.content.airtights.potiongas.PotionGas;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
@@ -37,23 +38,24 @@ final class PotionWindChargeMist {
 
     static void release(ServerLevel level, AirtightCannonWindChargeProjectileEntity projectile, Vec3 center, @Nullable Entity directTarget, MobEffectInstance payload) {
         Entity owner = projectile.getOwner();
-        Holder<MobEffect> effect = payload.getEffect();
-        int color = 0xFF000000 | effect.value().getColor();
+        Holder<MobEffect> effectHolder = payload.getEffect();
+        MobEffect effect = effectHolder.value();
+        int color = 0xFF000000 | effect.getColor();
         level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, color), center.x, center.y, center.z, 40, 0.55, 0.45, 0.55, 0.1);
         level.playSound(null, center.x, center.y, center.z, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6F, 1.3F);
 
-        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(RADIUS), target -> target.isAlive() && !target.isSpectator() && target.isAffectedByPotions() && target.getBoundingBox().distanceToSqr(center) <= RADIUS * RADIUS && target.canBeAffected(payload) && !(isHarmful(effect, target) && AirtightCannonShotContext.isProtectedTarget(owner, target)));
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(RADIUS), target -> target.isAlive() && !target.isSpectator() && target.isAffectedByPotions() && target.getBoundingBox().distanceToSqr(center) <= RADIUS * RADIUS && !(isHarmful(effect, target) && AirtightCannonShotContext.isProtectedTarget(owner, target)));
         targets.sort(Comparator.comparingInt((LivingEntity target) -> target == directTarget ? 0 : 1).thenComparingDouble(target -> target.getBoundingBox().distanceToSqr(center)).thenComparingInt(Entity::getId));
         int applied = 0;
         for (LivingEntity target : targets) {
-            if (effect.value().isInstantenous()) {
-                if (!claimInstantEffect(target, effect.getRegisteredName(), level.getGameTime())) {
+            if (effect.isInstantenous()) {
+                if (!CommonHooks.canMobEffectBeApplied(target, payload, owner) || !claimInstantEffect(target, effectHolder.getRegisteredName(), level.getGameTime())) {
                     continue;
                 }
 
-                effect.value().applyInstantenousEffect(projectile, owner, target, payload.getAmplifier(), INSTANT_INTENSITY);
+                effect.applyInstantenousEffect(projectile, owner, target, payload.getAmplifier(), INSTANT_INTENSITY);
             }
-            else if (!target.addEffect(new MobEffectInstance(effect, PotionGas.EFFECT_DURATION, payload.getAmplifier()), owner)) {
+            else if (!target.addEffect(new MobEffectInstance(effectHolder, PotionGas.EFFECT_DURATION, payload.getAmplifier()), owner)) {
                 continue;
             }
 
@@ -66,12 +68,18 @@ final class PotionWindChargeMist {
         }
     }
 
-    private static boolean isHarmful(Holder<MobEffect> effect, LivingEntity target) {
-        if (target.isInvertedHealAndHarm() && (effect.is(MobEffects.HEAL) || effect.is(MobEffects.HARM))) {
-            return effect.is(MobEffects.HEAL);
+    private static boolean isHarmful(MobEffect effect, LivingEntity target) {
+        if (target.isInvertedHealAndHarm()) {
+            if (effect == MobEffects.HEAL.value()) {
+                return true;
+            }
+
+            if (effect == MobEffects.HARM.value()) {
+                return false;
+            }
         }
 
-        return effect.value().getCategory() == MobEffectCategory.HARMFUL;
+        return effect.getCategory() == MobEffectCategory.HARMFUL;
     }
 
     private static boolean claimInstantEffect(LivingEntity target, String effectId, long gameTime) {

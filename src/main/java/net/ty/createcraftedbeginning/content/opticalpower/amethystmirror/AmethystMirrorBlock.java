@@ -21,7 +21,7 @@ import net.minecraft.world.level.block.state.StateDefinition.Builder;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.ty.createcraftedbeginning.api.optics.LaserOpticBlock;
+import net.ty.createcraftedbeginning.api.optics.LaserOpticBlock.Framed;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -31,7 +31,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystMirrorBlock extends DirectionalBlock implements IBE<AmethystMirrorBlockEntity>, IWrenchable, LaserOpticBlock.Framed {
+public final class AmethystMirrorBlock extends DirectionalBlock implements IBE<AmethystMirrorBlockEntity>, IWrenchable, Framed {
     public AmethystMirrorBlock(Properties properties) {
         super(properties);
         registerDefaultState(defaultBlockState().setValue(FACING, Direction.UP));

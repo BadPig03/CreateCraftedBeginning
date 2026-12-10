@@ -24,8 +24,6 @@ import java.io.IOException;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 final class BeamInk extends RenderType {
-    private static final int BLOCK_HIT_MATERIAL = 8;
-    private static final int PATH_STEPS = 1022;
     static final double CAP_LIFT = 0.002;
 
     private static ShaderInstance bodyShader;
@@ -83,9 +81,9 @@ final class BeamInk extends RenderType {
         int u = channel(delta.dot(across) / width);
         int v = channel(delta.dot(direction.cross(across)) / width);
         int range = skin.boundary().path().range();
-        int station = range == 0 ? 0 : (int) Math.round(PATH_STEPS * Math.clamp((skin.travel() + along) / range, 0, 1));
+        int station = range == 0 ? 0 : (int) Math.round(1022 * Math.clamp((skin.travel() + along) / range, 0, 1));
 
-        return u | v << 5 | station << 10 | positiveHalf(width, 3) << 20;
+        return u | v << 5 | station << 10 | packWidth(width) << 20;
     }
 
     static int endFace(int sample) {
@@ -93,7 +91,7 @@ final class BeamInk extends RenderType {
     }
 
     static void write(VertexConsumer vertex, int packed, short brightness, BeamShell shell, boolean hitsBlock) {
-        int material = shell.ordinal() | (hitsBlock ? BLOCK_HIT_MATERIAL : 0);
+        int material = shell.ordinal() | (hitsBlock ? 8 : 0);
         vertex.setColor(packed & 255, packed >>> 8 & 255, packed >>> 16 & 255, packed >>> 24).setUv2(brightness, material);
     }
 
@@ -120,8 +118,8 @@ final class BeamInk extends RenderType {
         return Math.clamp(Math.round((offset + 0.5) * 31), 0, 31);
     }
 
-    private static int positiveHalf(double value, int shift) {
-        int half = Short.toUnsignedInt(Float.floatToFloat16((float) value));
-        return Math.min(0x7BFF, half + (1 << shift - 1)) >>> shift;
+    private static int packWidth(double width) {
+        int half = Short.toUnsignedInt(Float.floatToFloat16((float) width));
+        return Math.min(0x7BFF, half + 4) >>> 3;
     }
 }

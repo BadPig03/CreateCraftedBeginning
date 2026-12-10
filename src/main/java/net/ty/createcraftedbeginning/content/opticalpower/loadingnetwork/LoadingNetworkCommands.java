@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork;
 
+import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -63,25 +64,32 @@ final class LoadingNetworkCommands {
     @SubscribeEvent
     private static void register(RegisterCommandsEvent event) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("stabilizer").requires(source -> source.hasPermission(Commands.LEVEL_ADMINS));
-        root.then(Commands.literal("list").executes(context -> list(context.getSource(), 1)).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(context -> list(context.getSource(), IntegerArgumentType.getInteger(context, "page")))));
-        root.then(Commands.literal("show").then(networkArgument().executes(context -> new LoadingNetworkCommands(context).show(1)).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(context -> new LoadingNetworkCommands(context).show(IntegerArgumentType.getInteger(context, "page"))))));
-        root.then(Commands.literal("info").then(networkArgument().then(Commands.argument("member", UuidArgument.uuid()).executes(context -> new LoadingNetworkCommands(context).info(UuidArgument.getUuid(context, "member"))))));
+        root.then(Commands.literal("list").executes(asCommand(context -> list(context.getSource(), 1))).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(asCommand(context -> list(context.getSource(), IntegerArgumentType.getInteger(context, "page"))))));
+        root.then(Commands.literal("show").then(networkArgument().executes(asCommand(context -> new LoadingNetworkCommands(context).show(1))).then(Commands.argument("page", IntegerArgumentType.integer(1)).executes(asCommand(context -> new LoadingNetworkCommands(context).show(IntegerArgumentType.getInteger(context, "page")))))));
+        root.then(Commands.literal("info").then(networkArgument().then(Commands.argument("member", UuidArgument.uuid()).executes(asCommand(context -> new LoadingNetworkCommands(context).info(UuidArgument.getUuid(context, "member")))))));
         for (Setting setting : Setting.values()) {
             RequiredArgumentBuilder<CommandSourceStack, UUID> member = Commands.argument("member", UuidArgument.uuid());
-            member.then(Commands.literal("on").executes(context -> new LoadingNetworkCommands(context).setMember(UuidArgument.getUuid(context, "member"), setting, true)));
-            member.then(Commands.literal("off").executes(context -> new LoadingNetworkCommands(context).setMember(UuidArgument.getUuid(context, "member"), setting, false)));
+            member.then(Commands.literal("on").executes(asCommand(context -> new LoadingNetworkCommands(context).setMember(UuidArgument.getUuid(context, "member"), setting, true))));
+            member.then(Commands.literal("off").executes(asCommand(context -> new LoadingNetworkCommands(context).setMember(UuidArgument.getUuid(context, "member"), setting, false))));
             root.then(Commands.literal(setting.key).then(networkArgument().then(member)));
         }
-        root.then(Commands.literal("rename").then(networkArgument().then(Commands.argument("name", StringArgumentType.greedyString()).executes(context -> new LoadingNetworkCommands(context).rename(StringArgumentType.getString(context, "name"))))));
-        root.then(Commands.literal("color").then(networkArgument().then(Commands.literal("default").executes(context -> new LoadingNetworkCommands(context).color("default"))).then(Commands.argument("rgb", StringArgumentType.word()).executes(context -> new LoadingNetworkCommands(context).color(StringArgumentType.getString(context, "rgb"))))));
+        root.then(Commands.literal("rename").then(networkArgument().then(Commands.argument("name", StringArgumentType.greedyString()).executes(asCommand(context -> new LoadingNetworkCommands(context).rename(StringArgumentType.getString(context, "name")))))));
+        root.then(Commands.literal("color").then(networkArgument().then(Commands.literal("default").executes(asCommand(context -> new LoadingNetworkCommands(context).color("default")))).then(Commands.argument("rgb", StringArgumentType.word()).executes(asCommand(context -> new LoadingNetworkCommands(context).color(StringArgumentType.getString(context, "rgb")))))));
         event.getDispatcher().register(Commands.literal("ccb").then(root));
+    }
+
+    private static Command<CommandSourceStack> asCommand(CommandAction action) {
+        return context -> {
+            action.run(context);
+            return Command.SINGLE_SUCCESS;
+        };
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, UUID> networkArgument() {
         return Commands.argument("network", UuidArgument.uuid());
     }
 
-    private static int list(CommandSourceStack source, int page) throws CommandSyntaxException {
+    private static void list(CommandSourceStack source, int page) throws CommandSyntaxException {
         List<Summary> networks = LoadingNetworkSavedData.get(source.getLevel()).directory();
         int total = networks.size();
         int pages = pages(total, page);
@@ -90,7 +98,6 @@ final class LoadingNetworkCommands {
             String id = network.id().toString();
             source.sendSuccess(() -> suggest(message("network", network.name(), id, network.owner().toString(), network.members()), "show " + id), false);
         }
-        return 1;
     }
 
     private static int pages(int size, int page) throws CommandSyntaxException {
@@ -151,7 +158,7 @@ final class LoadingNetworkCommands {
         return String.format(Locale.ROOT, "#%06X", color & 0xFFFFFF);
     }
 
-    private int show(int page) throws CommandSyntaxException {
+    private void show(int page) throws CommandSyntaxException {
         ChunkStabilizerSnapshot snapshot = ChunkStabilizerMembers.create(data, network, false);
         List<Member> members = snapshot.members();
         int total = members.size();
@@ -161,7 +168,6 @@ final class LoadingNetworkCommands {
         for (Member member : page(members, page)) {
             source.sendSuccess(() -> suggest(memberLine(member), "info " + network + ' ' + member.identity()), false);
         }
-        return 1;
     }
 
     private Member member(UUID identity) throws CommandSyntaxException {
@@ -173,7 +179,7 @@ final class LoadingNetworkCommands {
         return member;
     }
 
-    private int info(UUID identity) throws CommandSyntaxException {
+    private void info(UUID identity) throws CommandSyntaxException {
         Member member = member(identity);
         source.sendSuccess(() -> memberLine(member), false);
         ChunkStabilizerLocation location = ChunkStabilizerMapTarget.resolve(source.getServer(), member);
@@ -188,15 +194,14 @@ final class LoadingNetworkCommands {
         source.sendSuccess(() -> position, false);
         source.sendSuccess(() -> message("beam", state(member.beamEnabled())), false);
         if (member.status() == Status.ASSEMBLED) {
-            return 1;
+            return;
         }
 
         String target = network.toString() + ' ' + identity + ' ';
         source.sendSuccess(() -> suggest(message("action.loading"), "loading " + target + (member.enabled() ? "off" : "on")).append("  ").append(suggest(message("action.beam"), "beam " + target + (member.beamEnabled() ? "off" : "on"))), false);
-        return 1;
     }
 
-    private int setMember(UUID identity, Setting setting, boolean enabled) throws CommandSyntaxException {
+    private void setMember(UUID identity, Setting setting, boolean enabled) throws CommandSyntaxException {
         Member member = member(identity);
         if (member.status() == Status.ASSEMBLED) {
             throw error("unsupported", identity.toString());
@@ -216,19 +221,17 @@ final class LoadingNetworkCommands {
             ChunkStabilizerMembers.updateLoadedBeam(server, data, member, enabled);
         }
         source.sendSuccess(() -> message("changed." + setting.key, identity.toString(), state(enabled)), true);
-        return 1;
     }
 
-    private int rename(String name) throws CommandSyntaxException {
+    private void rename(String name) throws CommandSyntaxException {
         if (!data.rename(network, name)) {
             throw error("invalid_name", LoadingNetworkBinding.MAX_NAME_LENGTH);
         }
 
         source.sendSuccess(() -> message("renamed", network.toString(), name.strip()), true);
-        return 1;
     }
 
-    private int color(String value) throws CommandSyntaxException {
+    private void color(String value) throws CommandSyntaxException {
         Integer rgb = null;
         if (!"default".equals(value)) {
             if (!RGB.matcher(value).matches()) {
@@ -244,7 +247,11 @@ final class LoadingNetworkCommands {
         String color = hex(data.color(network));
         String key = rgb == null ? "color_reset" : "colored";
         source.sendSuccess(() -> message(key, network.toString(), color), true);
-        return 1;
+    }
+
+    @FunctionalInterface
+    private interface CommandAction {
+        void run(CommandContext<CommandSourceStack> context) throws CommandSyntaxException;
     }
 
     private enum Setting {

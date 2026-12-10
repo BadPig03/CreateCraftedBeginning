@@ -23,16 +23,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public record StraightLaserSpanPacket(ResourceLocation dimension, BlockPos source, Direction facing, short start, short end, BeamBoundary boundary) implements ClientboundPacketPayload {
     public static final StreamCodec<RegistryFriendlyByteBuf, StraightLaserSpanPacket> STREAM_CODEC = StreamCodec.composite(ResourceLocation.STREAM_CODEC, StraightLaserSpanPacket::dimension, BlockPos.STREAM_CODEC, StraightLaserSpanPacket::source, Direction.STREAM_CODEC, StraightLaserSpanPacket::facing, ByteBufCodecs.SHORT, StraightLaserSpanPacket::start, ByteBufCodecs.SHORT, StraightLaserSpanPacket::end, BeamBoundary.CODEC, StraightLaserSpanPacket::boundary, StraightLaserSpanPacket::new);
 
-    StraightLaserSpanPacket(ResourceLocation dimension, BlockPos source, Direction facing, short start, short end, byte tip) {
-        this(dimension, source, facing, start, end, new BeamBoundary(tip));
-    }
-
     static StraightLaserSpanPacket of(ServerLevel level, BlockPos source, StraightLaserSpan span, boolean remove) {
         ResourceLocation dimension = level.dimension().location();
         Direction facing = span.facing();
         short start = (short) span.start();
         if (remove) {
-            return new StraightLaserSpanPacket(dimension, source, facing, start, (short) 0, BeamTip.NONE);
+            return new StraightLaserSpanPacket(dimension, source, facing, start, (short) 0, new BeamBoundary(BeamTip.NONE));
         }
 
         return new StraightLaserSpanPacket(dimension, source, facing, start, (short) span.end(), span.boundary());

@@ -48,17 +48,10 @@ public final class FluidPackageCargo {
     }
 
     public static boolean transfer(ItemStack box, IFluidHandler target, FluidAction action) {
-        if (CONTENTS == null || !box.has(CONTENTS)) {
-            return false;
-        }
-
-        return Native.transfer(box, target, action);
+        return CONTENTS != null && box.has(CONTENTS) && Native.transfer(box, target, action);
     }
 
     private static final class Native {
-        private Native() {
-        }
-
         private static boolean hasFluid(ItemStack box) {
             PackageFluidContents contents = box.get(AllDataComponents.PACKAGE_FLUID_CONTENT);
             return contents != null && !contents.isEmpty();

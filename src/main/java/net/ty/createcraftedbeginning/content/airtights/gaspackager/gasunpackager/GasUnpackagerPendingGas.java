@@ -58,7 +58,7 @@ final class GasUnpackagerPendingGas extends PendingBalloonCargo {
     }
 
     void stage(ItemStack box, @Nullable BlockPos port) {
-        super.stage(box);
+        stage(box);
         kettlePort = port;
     }
 

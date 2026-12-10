@@ -30,6 +30,7 @@ import java.util.function.IntSupplier;
 @Internal
 public final class LaserBeamTracker {
     private static final int ENTITY_SAMPLE_TICKS = 4;
+    private static final double BEAM_HALF_DIAGONAL = 1.4142135623730951 * StraightLaserQuery.HALF_WIDTH;
 
     private final BlockEntity owner;
     private final IntSupplier rangeSetting;
@@ -183,7 +184,7 @@ public final class LaserBeamTracker {
         StraightLaserHit world = geometry(level, pos, facing, range, launch);
         if (world != publishedWorld) {
             publishedWorld = world;
-            directBounds = launch == null ? ShutterBeamClip.bounds(pos, facing, world.center()) : new AABB(launch.start(), world.center()).inflate(Math.sqrt(2) * StraightLaserQuery.HALF_WIDTH);
+            directBounds = launch == null ? ShutterBeamClip.bounds(pos, facing, world.center()) : new AABB(launch.start(), world.center()).inflate(BEAM_HALF_DIAGONAL);
             opticalPath = launch == null ? ShutterOpticalPath.of(world, facing) : launch.path(world);
         }
 

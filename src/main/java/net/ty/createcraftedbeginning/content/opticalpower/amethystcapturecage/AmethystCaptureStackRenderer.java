@@ -26,7 +26,7 @@ import java.util.Random;
 @MethodsReturnNonnullByDefault
 final class AmethystCaptureStackRenderer {
     private static final double SPIN_RADIANS_PER_TICK = 0.05;
-    private static final float UPRIGHT_LAYER_SPACING = 1 / 16.0F;
+    private static final float UPRIGHT_LAYER_SPACING = 0.0625F;
     private final Random itemOffsets = new Random();
 
     void render(ItemStack stack, @Nullable BlockPos cagePos, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {

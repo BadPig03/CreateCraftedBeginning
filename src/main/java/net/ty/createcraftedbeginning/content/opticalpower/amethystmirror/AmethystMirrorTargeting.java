@@ -176,7 +176,8 @@ final class AmethystMirrorTargeting {
 
         Vec3 start = player.getEyePosition();
         Vec3 world = worldPoint(level, targetPos, raw);
-        if (!(world.distanceToSqr(Vec3.atCenterOf(mirror)) <= (TARGET_RANGE + 1) * (TARGET_RANGE + 1))) {
+        int validationRange = TARGET_RANGE + 1;
+        if (!(world.distanceToSqr(Vec3.atCenterOf(mirror)) <= validationRange * validationRange)) {
             return null;
         }
 

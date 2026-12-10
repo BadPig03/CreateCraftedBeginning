@@ -27,15 +27,7 @@ record BeamBoundary(byte tip, @Nullable Plane plane, boolean end, Path path) {
     private static final int PLANE_CULL_WIDTH_MULTIPLIER = 3;
 
     BeamBoundary(byte tip) {
-        this(tip, null, true, (byte) Math.max(0, tip));
-    }
-
-    BeamBoundary(byte tip, @Nullable Plane plane) {
-        this(tip, plane, true, (byte) Math.max(0, tip));
-    }
-
-    BeamBoundary(byte tip, @Nullable Plane plane, boolean end, byte range) {
-        this(tip, plane, end, new Path(range, false));
+        this(tip, null, true, new Path((byte) Math.max(0, tip), false));
     }
 
     static BeamBoundary read(FriendlyByteBuf buf) {
@@ -77,7 +69,7 @@ record BeamBoundary(byte tip, @Nullable Plane plane, boolean end, Path path) {
 
         static Path read(FriendlyByteBuf buf) {
             int flags = buf.readUnsignedByte();
-            return new Path((byte) (flags & (BLOCK_HIT - 1)), (flags & BLOCK_HIT) != 0);
+            return new Path((byte) (flags & BLOCK_HIT - 1), (flags & BLOCK_HIT) != 0);
         }
 
         void write(FriendlyByteBuf buf) {

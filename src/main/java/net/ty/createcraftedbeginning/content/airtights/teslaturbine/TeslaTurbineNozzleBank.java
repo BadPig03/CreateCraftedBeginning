@@ -73,7 +73,7 @@ final class TeslaTurbineNozzleBank {
         }
 
         int usefulLevel = Math.min(rotorLevel, (int) (weightedLevel / available));
-        long budget = Math.min(available, usefulLevel * TeslaTurbineFlowMeter.FLOW_PER_SUPPLY_LEVEL);
+        long budget = Math.min(available, (long) usefulLevel * TeslaTurbineFlowMeter.FLOW_PER_SUPPLY_LEVEL);
         long extras = budget;
         for (Jet jet : jets) {
             extras -= budget * jet.amount / available;

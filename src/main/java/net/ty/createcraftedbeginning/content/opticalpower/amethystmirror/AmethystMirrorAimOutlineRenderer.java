@@ -52,7 +52,7 @@ final class AmethystMirrorAimOutlineRenderer {
         }
 
         Vec3 target = SubLevelBridge.createRenderTransform(level, Vec3.atCenterOf(hit.getBlockPos()), partialTick).transformPosition(hit.getLocation());
-        outliner.showAABB(TARGET, new AABB(target, target).inflate(1.0 / 40)).colored(color).lineWidth(1F / 64).disableLineNormals();
+        outliner.showAABB(TARGET, new AABB(target, target).inflate(0.025)).colored(color).lineWidth(0.015625F).disableLineNormals();
     }
 
     static void clear() {

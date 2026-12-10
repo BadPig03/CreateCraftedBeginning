@@ -165,10 +165,15 @@ final class BeamCoverageTarget implements AutoCloseable {
     }
 
     void store(RenderTarget atlas, BeamScissor region, int offsetX, int offsetY) {
+        RenderTarget depth = nearDepth;
+        if (depth == null) {
+            throw new IllegalStateException("Storing overlapping beam coverage requires an initialized near-depth target.");
+        }
+
         atlas.bindWrite(true);
         RenderSystem.enableScissor(region.left() - offsetX, region.bottom() - offsetY, region.width(), region.height());
         ShaderInstance shader = BeamInk.compositeShader(layers, true);
-        shader.setSampler("NearDepth", nearDepth);
+        shader.setSampler("NearDepth", depth);
         shader.safeGetUniform("SourceOffset").set(offsetX, offsetY);
         drawScreen(shader);
     }

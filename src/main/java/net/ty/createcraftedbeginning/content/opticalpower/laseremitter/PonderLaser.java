@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.laseremitter;
 
 import net.createmod.ponder.api.element.PonderElement;
 import net.createmod.ponder.api.level.PonderLevel;
+import net.createmod.ponder.foundation.PonderScene;
 import net.createmod.ponder.foundation.element.AnimatedSceneElementBase;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
@@ -39,9 +40,14 @@ final class PonderLaser extends AnimatedSceneElementBase {
             throw new IllegalArgumentException("Ponder luminous flux must be finite; got " + flux + " lm.");
         }
 
+        PonderScene scene = world.scene;
+        if (scene == null) {
+            return;
+        }
+
         BlockPos pos = emitter.getBlockPos();
         PonderLaser laser = null;
-        for (PonderElement element : world.scene.getElements()) {
+        for (PonderElement element : scene.getElements()) {
             if (element instanceof PonderLaser existing && existing.pos.equals(pos)) {
                 laser = existing;
                 break;
@@ -53,7 +59,7 @@ final class PonderLaser extends AnimatedSceneElementBase {
             }
 
             laser = new PonderLaser(pos);
-            world.scene.addElement(laser);
+            scene.addElement(laser);
         }
         laser.flux = Math.clamp(flux, 0, MAX_PONDER_FLUX_LM);
         laser.lastTick = -1;
@@ -61,11 +67,12 @@ final class PonderLaser extends AnimatedSceneElementBase {
 
     @Override
     protected void renderLast(PonderLevel world, MultiBufferSource buffers, GuiGraphics graphics, float fade, float partialTick) {
-        if (flux <= 0 || !(world.getBlockEntity(pos) instanceof LaserEmitterBlockEntity emitter)) {
+        PonderScene scene = world.scene;
+        if (scene == null || flux <= 0 || !(world.getBlockEntity(pos) instanceof LaserEmitterBlockEntity emitter)) {
             return;
         }
 
-        int tick = world.scene.getCurrentTime();
+        int tick = scene.getCurrentTime();
         if (tick != lastTick) {
             lastTick = tick;
             Direction facing = emitter.getBlockState().getValue(LaserEmitterBlock.FACING);

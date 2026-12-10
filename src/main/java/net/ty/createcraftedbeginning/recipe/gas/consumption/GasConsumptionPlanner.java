@@ -20,6 +20,8 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasConsumptionPlanner {
+    private static final int SOURCE_NODE = 0;
+
     private GasConsumptionPlanner() {
     }
 
@@ -101,7 +103,8 @@ public final class GasConsumptionPlanner {
         }
 
         List<TankDrain> drains = new ArrayList<>();
-        for (long remaining = crafts; remaining > 0;) {
+        long remaining = crafts;
+        while (remaining > 0) {
             long count = allocateCrafts(requirements, sources, perCraft, remaining, drains);
             if (count == 0) {
                 return Optional.empty();
@@ -129,7 +132,7 @@ public final class GasConsumptionPlanner {
         for (Source source : sources) {
             int tank = 1 + source.tankIndex;
             long capacity = Math.min(source.capacity - source.planned, perCraft);
-            residual[0][tank] = capacity;
+            residual[SOURCE_NODE][tank] = capacity;
             if (capacity == 0) {
                 continue;
             }
@@ -145,13 +148,13 @@ public final class GasConsumptionPlanner {
             }
         }
 
-        if (findMaximumFlow(residual, 0, sink, perCraft) != perCraft) {
+        if (findMaximumFlow(residual, sink, perCraft) != perCraft) {
             return 0;
         }
 
         long count = remaining;
         for (Source source : sources) {
-            long draw = residual[1 + source.tankIndex][0];
+            long draw = residual[1 + source.tankIndex][SOURCE_NODE];
             if (count == 1) {
                 break;
             }
@@ -163,7 +166,7 @@ public final class GasConsumptionPlanner {
         }
         for (Source source : sources) {
             int tank = 1 + source.tankIndex;
-            long draw = residual[tank][0];
+            long draw = residual[tank][SOURCE_NODE];
             if (draw == 0) {
                 continue;
             }
@@ -186,14 +189,14 @@ public final class GasConsumptionPlanner {
         return count;
     }
 
-    private static long findMaximumFlow(long[][] residual, int sourceNode, int sinkNode, long targetFlow) {
+    private static long findMaximumFlow(long[][] residual, int sinkNode, long targetFlow) {
         long totalFlow = 0;
         int[] parent = new int[residual.length];
         while (totalFlow < targetFlow) {
             Arrays.fill(parent, -1);
-            parent[sourceNode] = sourceNode;
+            parent[SOURCE_NODE] = SOURCE_NODE;
             ArrayDeque<Integer> pendingNodes = new ArrayDeque<>();
-            pendingNodes.add(sourceNode);
+            pendingNodes.add(SOURCE_NODE);
             while (!pendingNodes.isEmpty() && parent[sinkNode] == -1) {
                 int currentNode = pendingNodes.removeFirst();
                 for (int nextNode = 0; nextNode < residual.length; nextNode++) {
@@ -210,10 +213,10 @@ public final class GasConsumptionPlanner {
             }
 
             long pathFlow = targetFlow - totalFlow;
-            for (int node = sinkNode; node != sourceNode; node = parent[node]) {
+            for (int node = sinkNode; node != SOURCE_NODE; node = parent[node]) {
                 pathFlow = Math.min(pathFlow, residual[parent[node]][node]);
             }
-            for (int node = sinkNode; node != sourceNode; node = parent[node]) {
+            for (int node = sinkNode; node != SOURCE_NODE; node = parent[node]) {
                 int previousNode = parent[node];
                 residual[previousNode][node] -= pathFlow;
                 residual[node][previousNode] += pathFlow;

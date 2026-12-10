@@ -168,7 +168,7 @@ record AmethystCollectorPanelGeometry(BlockPos anchor, List<BlockPos> dependenci
                 boundary.add(member.relative(direction));
             }
         }
-        boundary.removeAll(dependencies);
+        dependencies.forEach(boundary::remove);
         return new ShapeSnapshot(AmethystCollectorPanelLayout.at(this, pos), dependencies, List.copyOf(boundary));
     }
 

@@ -116,6 +116,6 @@ final class AmethystCaptureBurn {
             return;
         }
 
-        cage.updateContents(level, CCBDataComponents.CAGED_MOB, snapshot, hurt || (previousFire > 0) != (fire > 0) || (previousHurt > 0) != (mob.hurtTime > 0));
+        cage.updateContents(level, CCBDataComponents.CAGED_MOB, snapshot, hurt || previousFire > 0 != fire > 0 || previousHurt > 0 != mob.hurtTime > 0);
     }
 }

@@ -79,5 +79,15 @@ public final class AirtightEngineHandlers {
         HANDLERS.put(gasType, new FuelValue(workFactor, maxLevel));
     }
 
-    private record FuelValue(double getWorkFactor, int getMaxLevel) implements AirtightEngineHandler {}
+    private record FuelValue(double workFactor, int maxLevel) implements AirtightEngineHandler {
+        @Override
+        public double getWorkFactor() {
+            return workFactor;
+        }
+
+        @Override
+        public int getMaxLevel() {
+            return maxLevel;
+        }
+    }
 }

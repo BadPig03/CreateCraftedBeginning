@@ -129,6 +129,6 @@ public final class CCBRecipeSchemas {
     }
 
     private static boolean isArray(@Nullable Object value) {
-        return value instanceof Iterable<?> || (value != null && value.getClass().isArray());
+        return value instanceof Iterable<?> || value != null && value.getClass().isArray();
     }
 }

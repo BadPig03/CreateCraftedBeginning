@@ -35,7 +35,7 @@ public final class CoolingKubeRecipe extends MachineKubeRecipe {
             @Override
             public void setValues(RecipeScriptContext context, RecipeSchemaType schemaType, ComponentValueMap values) {
                 Object input = values.get(INPUTS);
-                if (input instanceof Iterable<?> || (input != null && input.getClass().isArray())) {
+                if (input instanceof Iterable<?> || input != null && input.getClass().isArray()) {
                     throw new IllegalArgumentException("Cooling recipe input must be one item or fluid ingredient; got an array or collection.");
                 }
 
