@@ -2,20 +2,18 @@ package net.ty.createcraftedbeginning.mixin.client.create;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnectionHandler;
 import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeConnections;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeConnections.Check;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlock;
-import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -28,13 +26,12 @@ public abstract class FactoryPanelConnectionHandlerMixin {
         return original.call(entry, state) || entry == AllBlocks.PACKAGER && state.getBlock() instanceof GasPackagerBlock;
     }
 
-    @Inject(method = "checkForIssues(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;)Ljava/lang/String;", at = @At("HEAD"), cancellable = true)
-    private static void ccb$checkForIssues(@Nullable FactoryPanelBehaviour from, @Nullable FactoryPanelBehaviour to, CallbackInfoReturnable<String> callback) {
-        Check check = GasFactoryGaugeConnections.check(from, to);
-        if (check == null) {
-            return;
+    @WrapOperation(method = "checkForIssues(Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBehaviour;)Ljava/lang/String;", at = @At(value = "FIELD", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;restocker:Z"))
+    private static boolean ccb$checkForIssues$targetMode(FactoryPanelBlockEntity host, Operation<Boolean> original, @Local(argsOnly = true, ordinal = 1) FactoryPanelBehaviour target) {
+        if (target instanceof GasFactoryGaugeBehaviour gas) {
+            return gas.isGasRestocker();
         }
 
-        callback.setReturnValue(check.issue());
+        return original.call(host);
     }
 }

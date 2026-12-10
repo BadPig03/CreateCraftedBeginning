@@ -35,7 +35,7 @@ public class CCBPonderTags {
         entryHelper.addToTag(AllCreatePonderTags.CREATIVE).add(CCBBlocks.CREATIVE_AIRTIGHT_TANK_BLOCK);
         entryHelper.addToTag(AllCreatePonderTags.KINETIC_SOURCES).add(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).add(CCBBlocks.TESLA_TURBINE_BLOCK);
         entryHelper.addToTag(AllCreatePonderTags.KINETIC_APPLIANCES).add(CCBBlocks.BELLOWS_BLOCK);
-        entryHelper.addToTag(AllCreatePonderTags.HIGH_LOGISTICS).add(CCBBlocks.GAS_PACKAGER_BLOCK).add(CCBBlocks.GAS_UNPACKAGER_BLOCK).add(CCBBlocks.GAS_REPACKAGER_BLOCK).add(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK);
+        entryHelper.addToTag(AllCreatePonderTags.HIGH_LOGISTICS).add(CCBBlocks.GAS_PACKAGER_BLOCK).add(CCBBlocks.GAS_UNPACKAGER_BLOCK).add(CCBBlocks.GAS_REPACKAGER_BLOCK).add(CCBItems.GAS_FACTORY_GAUGE);
         entryHelper.addToTag(AllCreatePonderTags.DISPLAY_SOURCES).add(CCBBlocks.AIRTIGHT_FLOWMETER_BLOCK).add(CCBBlocks.AIRTIGHT_MANOMETER_BLOCK);
 
         entryHelper.addToTag(CRATES_TAG_ID).add(CCBBlocks.ANDESITE_CRATE_BLOCK).add(CCBBlocks.BRASS_CRATE_BLOCK).add(CCBBlocks.STURDY_CRATE_BLOCK).add(CCBBlocks.CARDBOARD_CRATE_BLOCK);

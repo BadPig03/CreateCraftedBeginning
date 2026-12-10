@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators;
 
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeSlots;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
@@ -47,7 +48,6 @@ import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState;
@@ -161,7 +161,8 @@ public class GasFactoryGaugeScenes {
         scene.world().showSection(targetSelection, Direction.EAST);
 
         scene.idle(20);
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
+            GasGaugeSlots.install(gauge, PanelSlot.TOP_LEFT, true);
             gauge.addPanel(PanelSlot.TOP_LEFT, PONDER_NETWORK);
             gauge.restocker = true;
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
@@ -194,7 +195,7 @@ public class GasFactoryGaugeScenes {
         scene.overlay().showText(60).text("Right-click with a container holding exactly one gas to choose the monitored gas").colored(PonderPalette.BLUE).pointAt(gaugeVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(7);
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null) {
                 return;
@@ -210,7 +211,7 @@ public class GasFactoryGaugeScenes {
         scene.overlay().showText(60).text("Hold Right-click to set the target gas amount").colored(PonderPalette.BLUE).pointAt(gaugeVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(7);
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null) {
                 return;
@@ -221,7 +222,7 @@ public class GasFactoryGaugeScenes {
             gauge.redraw = true;
             gauge.notifyUpdate();
         });
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -242,7 +243,7 @@ public class GasFactoryGaugeScenes {
         scene.overlay().showText(60).text("Right-click to open the gauge settings and set the delivery address").colored(PonderPalette.BLUE).pointAt(gaugeVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(7);
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null) {
                 return;
@@ -261,13 +262,13 @@ public class GasFactoryGaugeScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, targetTankObject, targetTankArea, 57);
 
         scene.idle(7);
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             panel.restockerPromises.add(new RequestPromise(new BigItemStack(gasToken.copyWithCount(1), missingAmount)));
             panel.promisedSatisfied = panel.getLevelInStorage() + panel.getPromised() >= panel.getAmount();
             gauge.notifyUpdate();
         });
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -377,7 +378,7 @@ public class GasFactoryGaugeScenes {
                 scene.world().modifyBlockEntity(targetPackagerPos, GasPackagerBlockEntity.class, packager -> packager.inventory.insertItem(0, balloon.copy(), false));
 
                 scene.idle(25);
-                scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+                scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
                     FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
                     if (panel == null || !panel.isActive()) {
                         return;
@@ -399,7 +400,7 @@ public class GasFactoryGaugeScenes {
             scene.idle(70);
         }
 
-        scene.world().modifyBlockEntity(targetGaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(targetGaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -496,7 +497,8 @@ public class GasFactoryGaugeScenes {
             blockEntity.redraw = true;
             blockEntity.notifyUpdate();
         });
-        scene.world().modifyBlockEntity(gasGauge, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gasGauge, FactoryPanelBlockEntity.class, gauge -> {
+            GasGaugeSlots.install(gauge, PanelSlot.TOP_LEFT, true);
             gauge.addPanel(PanelSlot.TOP_LEFT, PONDER_NETWORK);
             gauge.restocker = false;
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
@@ -730,7 +732,8 @@ public class GasFactoryGaugeScenes {
         scene.world().setKineticSpeed(beltSelection, mediumSpeed);
 
         scene.idle(5);
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
+            GasGaugeSlots.install(gauge, PanelSlot.TOP_LEFT, true);
             gauge.addPanel(PanelSlot.TOP_LEFT, PONDER_NETWORK);
             gauge.restocker = true;
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
@@ -746,7 +749,7 @@ public class GasFactoryGaugeScenes {
             gauge.notifyUpdate();
         });
         scene.world().modifyBlockEntity(tankPos, AirtightTankBlockEntity.class, tank -> tank.getTankInventory().tryReplaceContents(new GasStack(CCBGases.NATURAL_AIR.get(), lowAmount)).requireAccepted());
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -785,7 +788,7 @@ public class GasFactoryGaugeScenes {
 
         scene.idle(10);
         scene.world().modifyBlockEntity(tankPos, AirtightTankBlockEntity.class, tank -> tank.getTankInventory().tryReplaceContents(new GasStack(CCBGases.NATURAL_AIR.get(), targetAmount)).requireAccepted());
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -806,13 +809,13 @@ public class GasFactoryGaugeScenes {
         scene.idle(70);
         scene.world().toggleRedstonePower(redstoneSelection);
         scene.world().modifyBlockEntity(tankPos, AirtightTankBlockEntity.class, tank -> tank.getTankInventory().tryReplaceContents(new GasStack(CCBGases.NATURAL_AIR.get(), lowAmount)).requireAccepted());
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             panel.restockerPromises.add(new RequestPromise(new BigItemStack(gasToken.copyWithCount(1), promisedAmount)));
             panel.promisedSatisfied = panel.getLevelInStorage() + panel.getPromised() >= panel.getAmount();
             gauge.notifyUpdate();
         });
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -861,7 +864,7 @@ public class GasFactoryGaugeScenes {
         scene.world().modifyBlockEntity(packagerPos, GasPackagerBlockEntity.class, packager -> packager.inventory.insertItem(0, inFlightBalloon.copy(), false));
 
         scene.idle(25);
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null || !panel.isActive()) {
                 return;
@@ -883,7 +886,7 @@ public class GasFactoryGaugeScenes {
         scene.idle(20);
         scene.overlay().showControls(gaugeVec, Pointing.DOWN, 60).showing(AllIcons.I_ADD);
         addPanelConnection(scene, gaugePos, displayLinkPos, 1);
-        scene.world().modifyBlockEntity(gaugePos, GasFactoryGaugeBlockEntity.class, gauge -> {
+        scene.world().modifyBlockEntity(gaugePos, FactoryPanelBlockEntity.class, gauge -> {
             FactoryPanelBehaviour panel = gauge.panels.get(PanelSlot.TOP_LEFT);
             if (panel == null) {
                 return;

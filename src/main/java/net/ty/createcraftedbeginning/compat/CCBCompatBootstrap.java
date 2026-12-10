@@ -1,6 +1,11 @@
 package net.ty.createcraftedbeginning.compat;
 
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Item.Properties;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
@@ -8,12 +13,15 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.compat.createdragonsplus.CreateDragonsPlusCompat;
 import net.ty.createcraftedbeginning.compat.curios.CuriosCompat;
 import net.ty.createcraftedbeginning.compat.dndesires.DnDesiresCompat;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.FluidLogisticsGaugeCompat;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.GasGaugeClientCompat;
 import net.ty.createcraftedbeginning.compat.fluidlogistics.GasPackageResourceType;
 import net.ty.createcraftedbeginning.compat.functionalstorage.FunctionalStorageCompat;
 import net.ty.createcraftedbeginning.compat.functionalstorage.client.FunctionalStorageClientCompat;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEICompat;
 import net.ty.createcraftedbeginning.compat.sable.MultiblockAssemblyCompat;
 import net.ty.createcraftedbeginning.compat.sable.SableSubLevelCompat;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeItem;
 import org.apache.maven.artifact.versioning.DefaultArtifactVersion;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -33,6 +41,22 @@ public final class CCBCompatBootstrap {
 
     public static boolean hasActiveGasPackageTooltip() {
         return gasPackageResourceRegistered && GasPackageResourceType.isResourceApiReady();
+    }
+
+    public static Item createGasGaugeItem(Properties properties) {
+        if (hasFactoryGaugeApi()) {
+            return FluidLogisticsGaugeCompat.createGaugeItem(properties);
+        }
+
+        return new GasGaugeItem(properties);
+    }
+
+    public static FactoryPanelBehaviour newOrdinaryPanel(FactoryPanelBlockEntity host, PanelSlot slot) {
+        if (hasFactoryGaugeApi()) {
+            return FluidLogisticsGaugeCompat.newOrdinaryPanel(host, slot);
+        }
+
+        return new FactoryPanelBehaviour(host, slot);
     }
 
     public static void initialize() {
@@ -69,6 +93,9 @@ public final class CCBCompatBootstrap {
     }
 
     public static void registerClientListeners(IEventBus modEventBus) {
+        if (hasFactoryGaugeApi()) {
+            GasGaugeClientCompat.registerModels();
+        }
         CCBCompatMods.FUNCTIONAL_STORAGE.executeIfInstalled(() -> {
             FunctionalStorageClientHook.registerListeners(modEventBus);
             return () -> {};

@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.registry;
 
+import net.ty.createcraftedbeginning.compat.CCBCompatBootstrap;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyItem;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
@@ -116,6 +117,7 @@ public class CCBItems {
     public static final ItemEntry<GasCanisterItem> GAS_CANISTER = CCB_REGISTRATE.item("gas_canister", properties -> new GasCanisterItem(properties, CCBItems.GAS_CANISTER_PLACEABLE)).transform(GasCanisterRegistration.gasCanister()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
     public static final ItemEntry<GasCanisterPackItem> GAS_CANISTER_PACK = CCB_REGISTRATE.item("gas_canister_pack", GasCanisterPackItem::new).transform(CCBItemModelTransformer.gasCanisterPack()).transform(GasCanisterRegistration.gasCanisterPack()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
     public static final ItemEntry<GasCanisterBlockItem> GAS_CANISTER_PLACEABLE = CCB_REGISTRATE.item("gas_canister_placeable", properties -> new GasCanisterBlockItem(CCBBlocks.GAS_CANISTER_BLOCK.get(), CCBItems.GAS_CANISTER::get, properties)).transform(CCBItemModelTransformer.gasCanister()).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
+    public static final ItemEntry<Item> GAS_FACTORY_GAUGE = CCB_REGISTRATE.item("gas_factory_gauge", CCBCompatBootstrap::createGasGaugeItem).model((context, provider) -> provider.withExistingParent(context.getName(), provider.modLoc("block/gas_factory_gauge/item"))).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<GasFilterItem> GAS_FILTER = CCB_REGISTRATE.item("gas_filter", GasFilterItem::new).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<GasVirtualItem> GAS_VIRTUAL_ITEM = CCB_REGISTRATE.item("gas_virtual_item", GasVirtualItem::new).transform(CCBItemPropertiesTransformer.stack1()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
     public static final ItemEntry<Item> GOLDEN_ICE_CREAM = CCB_REGISTRATE.item("golden_ice_cream", Item::new).transform(IceCreamRegistration.flavoredIceCream(8, 1.2F)).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();

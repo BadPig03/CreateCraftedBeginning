@@ -188,7 +188,7 @@
   "block.createcraftedbeginning.gas_drawer_1": "Gas Drawer (1x1)",
   "block.createcraftedbeginning.gas_drawer_2": "Gas Drawer (1x2)",
   "block.createcraftedbeginning.gas_drawer_4": "Gas Drawer (2x2)",
-  "block.createcraftedbeginning.gas_factory_gauge": "Gas Factory Gauge",
+  "item.createcraftedbeginning.gas_factory_gauge": "Gas Factory Gauge",
   "block.createcraftedbeginning.gas_injection_chamber": "Gas Injection Chamber",
   "block.createcraftedbeginning.gas_packager": "Gas Packager",
   "block.createcraftedbeginning.gas_repackager": "Gas Repackager",

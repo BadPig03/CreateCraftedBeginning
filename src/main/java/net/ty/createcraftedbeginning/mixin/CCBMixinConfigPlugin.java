@@ -71,6 +71,12 @@ public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".FactoryPanelNativeDropsMixin")) {
+            return !hasClassResource("com.yision.fluidlogistics.content.logistics.factoryGauge.FactoryGaugeDropPolicy");
+        }
+        if (mixinClassName.startsWith("net.ty.createcraftedbeginning.mixin.compat.fluidlogistics.")) {
+            return hasClassResource(targetClassName);
+        }
         switch (mixinClassName) {
             case BLOCK_GETTER_MIXIN-> {
                 return !SABLE_ASSEMBLY_AVAILABLE;

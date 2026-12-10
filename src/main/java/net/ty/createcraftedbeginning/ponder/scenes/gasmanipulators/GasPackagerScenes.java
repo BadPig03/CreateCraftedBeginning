@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators;
 
+import net.ty.createcraftedbeginning.registry.CCBItems;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
@@ -90,7 +91,7 @@ public class GasPackagerScenes {
 
         long demoBalloonAmount = BalloonPackingLimits.getBaseAmount();
         ItemStack demoBalloon = BalloonFactory.create(new GasStack(CCBGases.NATURAL_AIR.get(), demoBalloonAmount));
-        ItemStack gasFactoryGaugeItem = new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK.asItem());
+        ItemStack gasFactoryGaugeItem = new ItemStack(CCBItems.GAS_FACTORY_GAUGE.asItem());
 
         scene.idle(20);
         scene.world().showSection(sourceTankSelection, Direction.NORTH);

@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.gaspackager;
 
+import net.ty.createcraftedbeginning.registry.CCBItems;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllSoundEvents;
@@ -21,7 +22,6 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -91,7 +91,7 @@ public class GasPackagerBlock extends PackagerBlock implements GasPackageMachine
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (AllItems.WRENCH.isIn(stack) || AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBBlocks.GAS_FACTORY_GAUGE_BLOCK.isIn(stack) || AllBlocks.STOCK_LINK.isIn(stack) && !(state.hasProperty(LINKED) && state.getValue(LINKED)) || AllBlocks.PACKAGE_FROGPORT.isIn(stack)) {
+        if (AllItems.WRENCH.isIn(stack) || AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBItems.GAS_FACTORY_GAUGE.isIn(stack) || AllBlocks.STOCK_LINK.isIn(stack) && !(state.hasProperty(LINKED) && state.getValue(LINKED)) || AllBlocks.PACKAGE_FROGPORT.isIn(stack)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 

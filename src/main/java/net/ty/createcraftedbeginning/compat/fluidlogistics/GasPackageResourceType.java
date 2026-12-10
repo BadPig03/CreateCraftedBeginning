@@ -39,6 +39,7 @@ public final class GasPackageResourceType implements PackageResourceType {
 
     public static void register() {
         PackageResources.register(new GasPackageResourceType());
+        FluidLogisticsGaugeCompat.register(ID);
     }
 
     public static boolean isResourceApiReady() {

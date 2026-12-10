@@ -28,7 +28,6 @@ import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerS
 import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlockEntity;
@@ -109,7 +108,6 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<GasPackagerBlockEntity> GAS_PACKAGER = CCB_REGISTRATE.blockEntity("gas_packager", GasPackagerBlockEntity::new).validBlock(CCBBlocks.GAS_PACKAGER_BLOCK).register();
     public static final BlockEntityEntry<GasUnpackagerBlockEntity> GAS_UNPACKAGER = CCB_REGISTRATE.blockEntity("gas_unpackager", GasUnpackagerBlockEntity::new).validBlock(CCBBlocks.GAS_UNPACKAGER_BLOCK).register();
     public static final BlockEntityEntry<GasRepackagerBlockEntity> GAS_REPACKAGER = CCB_REGISTRATE.blockEntity("gas_repackager", GasRepackagerBlockEntity::new).validBlock(CCBBlocks.GAS_REPACKAGER_BLOCK).register();
-    public static final BlockEntityEntry<GasFactoryGaugeBlockEntity> GAS_FACTORY_GAUGE = CCB_REGISTRATE.blockEntity("gas_factory_gauge", GasFactoryGaugeBlockEntity::new).validBlock(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK).register();
 
     public static final BlockEntityEntry<GasCanisterBlockEntity> GAS_CANISTER = CCB_REGISTRATE.blockEntity("gas_canister", GasCanisterBlockEntity::new).validBlock(CCBBlocks.GAS_CANISTER_BLOCK).register();
     public static final BlockEntityEntry<CreativeGasCanisterBlockEntity> CREATIVE_GAS_CANISTER = CCB_REGISTRATE.blockEntity("creative_gas_canister", CreativeGasCanisterBlockEntity::new).validBlock(CCBBlocks.CREATIVE_GAS_CANISTER_BLOCK).register();

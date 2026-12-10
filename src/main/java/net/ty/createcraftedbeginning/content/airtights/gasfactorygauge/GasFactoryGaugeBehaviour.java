@@ -3,7 +3,9 @@ package net.ty.createcraftedbeginning.content.airtights.gasfactorygauge;
 import com.simibubi.create.AllSoundEvents;
 import com.simibubi.create.Create;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelEffectPacket;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
@@ -13,10 +15,10 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
-import com.simibubi.create.foundation.utility.CreateLang;
 import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -41,23 +43,30 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestFor
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.platform.client.ClientScreenBridge;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.registry.CCBItems;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+
 import java.util.List;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
+public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
     private static final int BOARD_MAX_VALUE = 100;
     private static final int[] ROW_MULTIPLIERS = {1, 10, 100, 1000, 10000};
 
     public static final int MAX_TARGET_AMOUNT = BOARD_MAX_VALUE * ROW_MULTIPLIERS[ROW_MULTIPLIERS.length - 1];
 
+    static final String COMPOUND_KEY_GAS_GAUGE = "CCBGasGauge";
+    private static final String COMPOUND_KEY_GAS_RESTOCKER = "GasRestocker";
+    private static final String COMPOUND_KEY_TASK_EDITOR_ID = "TaskEditorId";
+
+    private boolean gasRestocker;
     private UUID configurationId = UUID.randomUUID();
 
-    GasFactoryGaugeBehaviour(GasFactoryGaugeBlockEntity blockEntity, PanelSlot slot) {
+    public GasFactoryGaugeBehaviour(FactoryPanelBlockEntity blockEntity, PanelSlot slot) {
         super(blockEntity, slot);
     }
 
@@ -100,12 +109,11 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
 
     @Override
     public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        CompoundTag panelTag = compoundTag.getCompound(slot.getSerializedName());
+        gasRestocker = panelTag.getBoolean(COMPOUND_KEY_GAS_RESTOCKER);
         super.read(compoundTag, provider, clientPacket);
-        if (clientPacket && isActive()) {
-            CompoundTag panelTag = compoundTag.getCompound(CreateLang.asId(slot.name()));
-            if (panelTag.hasUUID("TaskEditorId")) {
-                configurationId = panelTag.getUUID("TaskEditorId");
-            }
+        if (clientPacket && isActive() && panelTag.hasUUID(COMPOUND_KEY_TASK_EDITOR_ID)) {
+            configurationId = panelTag.getUUID(COMPOUND_KEY_TASK_EDITOR_ID);
         }
         activeCraftingArrangement = List.of();
         upTo = true;
@@ -121,11 +129,18 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
     @Override
     public void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
-        if (!clientPacket || !isActive()) {
+        if (!isActive()) {
             return;
         }
 
-        compoundTag.getCompound(CreateLang.asId(slot.name())).putUUID("TaskEditorId", configurationId);
+        CompoundTag panelTag = compoundTag.getCompound(slot.getSerializedName());
+        panelTag.putBoolean(COMPOUND_KEY_GAS_GAUGE, true);
+        panelTag.putBoolean(COMPOUND_KEY_GAS_RESTOCKER, gasRestocker);
+        if (!clientPacket) {
+            return;
+        }
+
+        panelTag.putUUID(COMPOUND_KEY_TASK_EDITOR_ID, configurationId);
     }
 
     @Override
@@ -189,6 +204,7 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             int displayedValue = Math.max(1, (targetAmount + multiplier / 2) / multiplier);
             return new ValueSettings(row, Mth.clamp(displayedValue, 1, BOARD_MAX_VALUE));
         }
+
         return new ValueSettings(ROW_MULTIPLIERS.length - 1, BOARD_MAX_VALUE);
     }
 
@@ -242,7 +258,7 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             return ItemRequirement.NONE;
         }
 
-        return new ItemRequirement(ItemUseType.CONSUME, new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK));
+        return new ItemRequirement(ItemUseType.CONSUME, CCBItems.GAS_FACTORY_GAUGE.asStack());
     }
 
     @Override
@@ -250,13 +266,50 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         return GasFactoryGaugeSetGasMenu.create(containerId, playerInventory, this);
     }
 
-    public void performGasRestock() {
-        ItemStack gasToken = getFilter();
-        if (!VirtualGasItems.isVirtualItem(gasToken) || !(panelBE() instanceof GasFactoryGaugeBlockEntity gasGauge)) {
+    @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (!isActive() || getWorld().isClientSide()) {
             return;
         }
 
-        GasPackagerBlockEntity packager = gasGauge.getRestockedPackager();
+        BlockPos behind = getPos().relative(FactoryPanelBlock.connectedDirection(blockEntity.getBlockState()).getOpposite());
+        if (!getWorld().isLoaded(behind)) {
+            return;
+        }
+
+        boolean attached = getWorld().getBlockEntity(behind) instanceof GasPackagerBlockEntity;
+        if (gasRestocker == attached) {
+            return;
+        }
+
+        gasRestocker = attached;
+        panelBE().redraw = true;
+        blockEntity.notifyUpdate();
+    }
+
+    @Override
+    public void writeSafe(CompoundTag tag, Provider provider) {
+        super.writeSafe(tag, provider);
+        if (!isActive()) {
+            return;
+        }
+
+        tag.getCompound(slot.getSerializedName()).putBoolean(COMPOUND_KEY_GAS_GAUGE, true);
+    }
+
+    @Override
+    public boolean isMissingAddress() {
+        return (!targetedBy.isEmpty() || isGasRestocker()) && count != 0 && recipeAddress.isBlank();
+    }
+
+    public void performGasRestock() {
+        ItemStack gasToken = getFilter();
+        if (!VirtualGasItems.isVirtualItem(gasToken)) {
+            return;
+        }
+
+        GasPackagerBlockEntity packager = getGasPackager();
         if (packager == null) {
             return;
         }
@@ -275,6 +328,24 @@ public class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         }
 
         restockerPromises.add(new RequestPromise(restockResult.promisedGas()));
+    }
+
+    public boolean isGasRestocker() {
+        if (blockEntity.isVirtual()) {
+            return panelBE().restocker;
+        }
+
+        return gasRestocker;
+    }
+
+    public @Nullable GasPackagerBlockEntity getGasPackager() {
+        Level level = getWorld();
+        BlockPos behind = getPos().relative(FactoryPanelBlock.connectedDirection(blockEntity.getBlockState()).getOpposite());
+        if (level != null && level.isLoaded(behind) && level.getBlockEntity(behind) instanceof GasPackagerBlockEntity packager) {
+            return packager;
+        }
+
+        return null;
     }
 
     UUID getConfigurationId() {

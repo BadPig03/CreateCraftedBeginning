@@ -35,7 +35,7 @@ final class CCBCreativeTabOrder {
                 take(remaining, ordered, CCBItems.AIRTIGHT_CANNON, CCBItems.AIRTIGHT_EXTEND_ARM, CCBItems.AIRTIGHT_HANDHELD_DRILL);
                 take(remaining, ordered, CCBItems.AIRTIGHT_HELMET, CCBItems.AIRTIGHT_CHESTPLATE, CCBItems.AIRTIGHT_LEGGINGS, CCBItems.AIRTIGHT_BOOTS);
                 take(remaining, ordered, CCBItems.UNFILLED_WEATHER_FLARE, CCBItems.SUNNY_FLARE, CCBItems.RAIN_FLARE, CCBItems.THUNDERSTORM_FLARE, CCBItems.ANCHOR_FLARE);
-                take(remaining, tail, CCBBlocks.PORTABLE_GAS_INTERFACE_BLOCK, CCBBlocks.GAS_PACKAGER_BLOCK, CCBBlocks.GAS_UNPACKAGER_BLOCK, CCBBlocks.GAS_REPACKAGER_BLOCK, CCBBlocks.GAS_FACTORY_GAUGE_BLOCK);
+                take(remaining, tail, CCBBlocks.PORTABLE_GAS_INTERFACE_BLOCK, CCBBlocks.GAS_PACKAGER_BLOCK, CCBBlocks.GAS_UNPACKAGER_BLOCK, CCBBlocks.GAS_REPACKAGER_BLOCK, CCBItems.GAS_FACTORY_GAUGE);
                 take(remaining, tail, CCBItems.BALLOON_10X8, CCBItems.BALLOON_10X12, CCBItems.BALLOON_12X10, CCBItems.BALLOON_12X12);
             }
             case OPTICAL_POWER -> {

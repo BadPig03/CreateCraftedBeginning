@@ -50,8 +50,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightVal
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentVisual;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackScreen;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeModel;
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeRenderer;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeSetGasScreen;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreen;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberRenderer;
@@ -125,7 +123,6 @@ public final class CCBClientRegistrations {
             models.register(id, AirtightPipeAttachmentModel::withAO);
         }
 
-        models.register(CCBAPI.asResource("gas_factory_gauge"), GasFactoryGaugeModel::new);
         models.register(CCBAPI.asResource("amethyst_collector_panel"), AmethystCollectorPanelModel::new);
         models.register(CCBAPI.asResource("optical_fiber"), OpticalFiberModel::new);
     }
@@ -190,7 +187,6 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_PACKAGER.get(), GasPackagerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_UNPACKAGER.get(), GasUnpackagerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_REPACKAGER.get(), GasRepackagerRenderer::new);
-        event.registerBlockEntityRenderer(CCBBlockEntities.GAS_FACTORY_GAUGE.get(), GasFactoryGaugeRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_MIRROR.get(), AmethystMirrorRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.CHUNK_STABILIZER.get(), ChunkStabilizerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AMETHYST_ANTENNA.get(), AmethystAntennaRenderer::new);

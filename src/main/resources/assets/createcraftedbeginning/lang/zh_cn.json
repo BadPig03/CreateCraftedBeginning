@@ -215,7 +215,7 @@
   "block.createcraftedbeginning.gas_drawer_1": "气体抽屉（1×1）",
   "block.createcraftedbeginning.gas_drawer_2": "气体抽屉（1×2）",
   "block.createcraftedbeginning.gas_drawer_4": "气体抽屉（2×2）",
-  "block.createcraftedbeginning.gas_factory_gauge": "气体工厂仪表",
+  "item.createcraftedbeginning.gas_factory_gauge": "气体工厂仪表",
   "block.createcraftedbeginning.airtight_basin": "气密工作盆",
   "block.createcraftedbeginning.gas_injection_chamber": "注气室",
   "block.createcraftedbeginning.gas_packager": "气体打包机",

@@ -42,16 +42,16 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestAmo
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestFormat;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Nullable;
 
-import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -75,7 +75,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
         position = behaviour.getPanelPosition();
         configurationId = behaviour.getConfigurationId();
         minecraft = Minecraft.getInstance();
-        restocker = behaviour.panelBE().restocker;
+        restocker = behaviour.isGasRestocker();
         outputConfig = new BigItemStack(behaviour.getFilter().copy(), behaviour.recipeOutput);
         refreshInputs();
     }
@@ -224,7 +224,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
 
         poseStack.pushPose();
         poseStack.translate(0, restocker ? -16 : 60, 0);
-        GuiGameElement.of(new ItemStack(CCBBlocks.GAS_FACTORY_GAUGE_BLOCK)).scale(4).at(0, 0, -200).render(graphics, x + 195, y + 55);
+        GuiGameElement.of(CCBItems.GAS_FACTORY_GAUGE.asStack()).scale(4).at(0, 0, -200).render(graphics, x + 195, y + 55);
         if (!behaviour.getFilter().isEmpty()) {
             GuiGameElement.of(behaviour.getFilter()).scale(1.625).at(0, 0, 100).render(graphics, x + 214, y + 68);
         }

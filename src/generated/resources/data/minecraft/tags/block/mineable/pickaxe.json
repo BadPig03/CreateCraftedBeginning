@@ -39,7 +39,6 @@
     "createcraftedbeginning:gas_packager",
     "createcraftedbeginning:gas_unpackager",
     "createcraftedbeginning:gas_repackager",
-    "createcraftedbeginning:gas_factory_gauge",
     "createcraftedbeginning:gas_canister",
     "createcraftedbeginning:creative_gas_canister",
     "createcraftedbeginning:amethyst_capture_cage",

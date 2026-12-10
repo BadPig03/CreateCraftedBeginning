@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager;
 
+import net.ty.createcraftedbeginning.registry.CCBItems;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllSoundEvents;
@@ -24,7 +25,6 @@ import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -73,7 +73,7 @@ public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IB
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        if (AllBlocks.STOCK_LINK.isIn(stack) || AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBBlocks.GAS_FACTORY_GAUGE_BLOCK.isIn(stack)) {
+        if (AllBlocks.STOCK_LINK.isIn(stack) || AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBItems.GAS_FACTORY_GAUGE.isIn(stack)) {
             return ItemInteractionResult.FAIL;
         }
 
