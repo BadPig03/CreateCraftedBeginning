@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.SharedConstants;
@@ -13,6 +14,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystCaptureCageAnimation {
+    private static final float DEATH_FALL_FRACTION = 0.7F;
     private static final float FRAME_CONTRACTED_TIME = 0.83333F;
     private static final Keyframe[] POSITION = {new Keyframe(0, 0, 0, 0), new Keyframe(0.16667F, 0, 0, 1), new Keyframe(0.375F, 1, 0, -1), new Keyframe(0.58333F, -1, 0, 0), new Keyframe(0.79167F, 0, -1, 1)};
     private static final Keyframe[] ROTATION = {new Keyframe(0, 0, 0, 0), new Keyframe(0.25F, 5.019F, 4.9809F, 0.4369F), new Keyframe(0.5F, -5, -10, 0), new Keyframe(0.75F, 7.4717F, -0.6518F, 4.9574F)};
@@ -30,6 +32,13 @@ final class AmethystCaptureCageAnimation {
             contraction = (1 - phase) / (1 - FRAME_CONTRACTED_TIME);
         }
         return Mth.catmullrom(contraction, 0.9F, 1, 0.9F, 1);
+    }
+
+    static void applyDeathPose(PoseStack poses, float progress) {
+        float fall = Mth.clamp(progress / DEATH_FALL_FRACTION, 0, 1);
+        fall = fall * fall * (3 - 2 * fall);
+        poses.translate(0, -0.15F * fall, 0);
+        poses.mulPose(Axis.ZP.rotationDegrees(90 * fall));
     }
 
     static void applyOccupantPose(PoseStack poses, float phase) {

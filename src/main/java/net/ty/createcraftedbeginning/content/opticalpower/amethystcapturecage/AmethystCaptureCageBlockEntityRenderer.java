@@ -6,6 +6,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider.Context;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
@@ -25,15 +26,25 @@ public final class AmethystCaptureCageBlockEntityRenderer implements BlockEntity
     @Override
     public void render(AmethystCaptureCageBlockEntity blockEntity, float partialTick, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
         DataComponentMap components = blockEntity.components();
+        AmethystCaptureDeathPreview death = null;
         if (!AmethystCaptureCageItem.isFilled(components)) {
-            return;
+            death = AmethystCaptureDeathPreview.get(blockEntity);
+            if (death == null) {
+                return;
+            }
+
+            components = death.contents();
         }
 
         poses.pushPose();
         try {
             poses.translate(0.5, 0.5, 0.5);
+            if (death != null) {
+                overlay = OverlayTexture.pack(0, true);
+                AmethystCaptureCageAnimation.applyDeathPose(poses, death.progress(blockEntity.getLevel().getGameTime(), partialTick));
+            }
             PartialItemModelRenderer renderer = PartialItemModelRenderer.of(cage, ItemDisplayContext.NONE, poses, buffer, overlay);
-            occupantRenderer.render(components, true, AmethystCaptureCageAnimation.phase(), renderer, poses, buffer, light, overlay);
+            occupantRenderer.render(components, death == null, AmethystCaptureCageAnimation.phase(), renderer, poses, buffer, light, overlay);
         }
         finally {
             poses.popPose();

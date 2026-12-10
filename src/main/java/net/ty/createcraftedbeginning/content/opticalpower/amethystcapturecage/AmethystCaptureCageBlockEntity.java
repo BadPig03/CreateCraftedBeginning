@@ -4,22 +4,34 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AmethystCaptureCageBlockEntity extends BlockEntity {
+    private static final String COMPOUND_KEY_DEATH_MOB = "CageDeathMob";
+    private static final String COMPOUND_KEY_DEATH_TICKS = "CageDeathTicks";
+
     private final AmethystCaptureProcessing processing = new AmethystCaptureProcessing();
+    private @Nullable AmethystCaptureBurn occupant;
+    private long deathEndsAt;
+    private @Nullable UUID deadMob;
 
     public AmethystCaptureCageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -27,7 +39,24 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity {
 
     @Override
     public ClientboundBlockEntityDataPacket getUpdatePacket() {
-        return ClientboundBlockEntityDataPacket.create(this);
+        return ClientboundBlockEntityDataPacket.create(this, (cage, registries) -> {
+            CompoundTag tag = getUpdateTag(registries);
+            if (deadMob == null || level == null) {
+                return tag;
+            }
+
+            long remaining = deathEndsAt - level.getGameTime();
+            if (remaining <= 0 || AmethystCaptureCageItem.isFilled(components())) {
+                deadMob = null;
+                return tag;
+            }
+
+            CompoundTag identity = new CompoundTag();
+            identity.putUUID(Entity.UUID_TAG, deadMob);
+            tag.put(COMPOUND_KEY_DEATH_MOB, identity);
+            tag.putInt(COMPOUND_KEY_DEATH_TICKS, (int) remaining);
+            return tag;
+        });
     }
 
     @Override
@@ -35,19 +64,82 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity {
         return saveWithoutMetadata(registries);
     }
 
-    public void onLaserHit(ServerLevel level) {
-        CustomData item = components().get(CCBDataComponents.CAGED_ITEM);
-        if (item == null) {
+    @Override
+    public void onDataPacket(Connection connection, ClientboundBlockEntityDataPacket packet, Provider registries) {
+        CompoundTag tag = packet.getTag();
+        CustomData previousMob = components().get(CCBDataComponents.CAGED_MOB);
+        handleUpdateTag(tag, registries);
+        if (level == null || !level.isClientSide) {
             return;
         }
 
-        processing.process(level, this, item);
+        int remaining = tag.getInt(COMPOUND_KEY_DEATH_TICKS);
+        if (remaining <= 0 || AmethystCaptureCageItem.isFilled(components())) {
+            AmethystCaptureDeathPreview.clear(this);
+            return;
+        }
+
+        CompoundTag identity = tag.getCompound(COMPOUND_KEY_DEATH_MOB);
+        if (previousMob == null || !identity.hasUUID(Entity.UUID_TAG) || !previousMob.matchedBy(identity)) {
+            return;
+        }
+
+        AmethystCaptureDeathPreview.start(this, previousMob, level.getGameTime() + remaining);
     }
 
-    void setProcessedItem(ServerLevel level, CustomData item) {
-        setComponents(DataComponentMap.builder().addAll(components()).set(CCBDataComponents.CAGED_ITEM, item).build());
+    public void onLaserHit(ServerLevel level) {
+        CustomData item = components().get(CCBDataComponents.CAGED_ITEM);
+        if (item != null) {
+            processing.process(level, this, item);
+            return;
+        }
+
+        AmethystCaptureBurn burn = occupant(level);
+        if (burn == null) {
+            return;
+        }
+
+        burn.hit(level, this);
+    }
+
+    void clearDeadMob(ServerLevel level, UUID id) {
+        deadMob = id;
+        deathEndsAt = level.getGameTime() + LivingEntity.DEATH_DURATION;
+        occupant = null;
+        updateContents(level, CCBDataComponents.CAGED_MOB, null, true);
+    }
+
+    void tickBurn(ServerLevel level) {
+        AmethystCaptureBurn burn = occupant(level);
+        if (burn == null) {
+            return;
+        }
+
+        burn.tick(level, this);
+    }
+
+    void updateContents(ServerLevel level, DataComponentType<CustomData> type, @Nullable CustomData data, boolean sync) {
+        setComponents(DataComponentMap.builder().addAll(components()).set(type, data).build());
+        if (!sync) {
+            level.blockEntityChanged(worldPosition);
+            return;
+        }
+
         setChanged();
         BlockState state = getBlockState();
         level.sendBlockUpdated(worldPosition, state, state, Block.UPDATE_CLIENTS);
+    }
+
+    private @Nullable AmethystCaptureBurn occupant(ServerLevel level) {
+        CustomData data = components().get(CCBDataComponents.CAGED_MOB);
+        if (data == null) {
+            occupant = null;
+            return null;
+        }
+
+        if (occupant == null || !occupant.matches(data)) {
+            occupant = AmethystCaptureBurn.load(level, worldPosition, data);
+        }
+        return occupant;
     }
 }

@@ -5,6 +5,8 @@ import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -46,6 +48,15 @@ public final class AmethystCaptureCageBlock extends TransparentBlock implements 
     @Override
     public AmethystCaptureCageBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new AmethystCaptureCageBlockEntity(CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), pos, state);
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!(level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage)) {
+            return;
+        }
+
+        cage.tickBurn(level);
     }
 
     @Override

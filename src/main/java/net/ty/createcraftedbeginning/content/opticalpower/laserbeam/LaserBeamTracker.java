@@ -16,7 +16,6 @@ import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLase
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserQuery.Trace;
-import net.ty.createcraftedbeginning.registry.CCBDamageSources;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,8 +30,6 @@ import java.util.function.IntSupplier;
 @Internal
 public final class LaserBeamTracker {
     private static final int ENTITY_SAMPLE_TICKS = 4;
-    private static final float LASER_DAMAGE = 2;
-    private static final int IGNITION_SECONDS = 2;
 
     private final BlockEntity owner;
     private final IntSupplier rangeSetting;
@@ -273,10 +270,7 @@ public final class LaserBeamTracker {
             return;
         }
 
-        if (!target.fireImmune()) {
-            target.igniteForSeconds(IGNITION_SECONDS);
-        }
-        target.hurt(CCBDamageSources.laser(level), LASER_DAMAGE);
+        LaserDamage.hit(level, target);
     }
 
     private EntityBeamPath resolveEntityPath(StraightLaserBeam beam) {

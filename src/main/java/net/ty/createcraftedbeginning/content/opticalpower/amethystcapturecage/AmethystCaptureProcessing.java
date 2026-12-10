@@ -83,6 +83,6 @@ final class AmethystCaptureProcessing {
             return;
         }
 
-        cage.setProcessedItem(level, processed);
+        cage.updateContents(level, CCBDataComponents.CAGED_ITEM, processed, true);
     }
 }

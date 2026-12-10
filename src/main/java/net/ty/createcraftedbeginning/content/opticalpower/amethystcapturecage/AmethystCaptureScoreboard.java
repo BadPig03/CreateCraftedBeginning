@@ -52,6 +52,17 @@ final class AmethystCaptureScoreboard {
         snapshot.put(COMPOUND_KEY_SCORES, scores);
     }
 
+    static void copySnapshot(CompoundTag from, CompoundTag to) {
+        if (from.contains(COMPOUND_KEY_TEAM, Tag.TAG_STRING)) {
+            to.putString(COMPOUND_KEY_TEAM, from.getString(COMPOUND_KEY_TEAM));
+        }
+        if (!from.contains(COMPOUND_KEY_SCORES, Tag.TAG_COMPOUND)) {
+            return;
+        }
+
+        to.put(COMPOUND_KEY_SCORES, from.getCompound(COMPOUND_KEY_SCORES).copy());
+    }
+
     static void restore(Entity entity, CompoundTag snapshot) {
         Scoreboard board = entity.level().getScoreboard();
         if (snapshot.contains(COMPOUND_KEY_TEAM, Tag.TAG_STRING)) {
