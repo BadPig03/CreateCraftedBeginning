@@ -10,6 +10,7 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.FluidPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
@@ -55,7 +56,7 @@ public final class GasRepackagerOutputs {
             return OutputResult.LIMIT_EXCEEDED;
         }
 
-        List<Candidate> itemCandidates = sortedCandidates.stream().filter(candidate -> !candidate.isGasPackage() || GasPackageCargo.hasItemCargo(candidate.box())).toList();
+        List<Candidate> itemCandidates = sortedCandidates.stream().filter(candidate -> !candidate.isGasPackage() || GasPackageCargo.hasOtherCargo(candidate.box())).toList();
         PackageOrderWithCrafts orderContext = sortedCandidates.reversed().stream().map(candidate -> PackageItem.getOrderContext(candidate.box())).filter(context -> context != null && !context.isEmpty()).findFirst().orElse(null);
         ItemPlan itemPlan = budget.planItems(itemCandidates, orderContext, loads.size());
         if (itemPlan == null) {
@@ -79,6 +80,9 @@ public final class GasRepackagerOutputs {
                 helper.addPackageFragment(fragment);
             }
             itemPackages = helper.repack(orderId, random);
+            if (itemPackages.isEmpty() && itemCandidates.stream().anyMatch(candidate -> FluidPackageCargo.hasFluid(candidate.box()))) {
+                return OutputResult.EMPTY;
+            }
         }
         List<BigItemStack> outputPackages = new ArrayList<>(itemPackages.size() + loads.size());
         List<ItemStack> outerOrderPackages = new ArrayList<>();
@@ -151,7 +155,7 @@ public final class GasRepackagerOutputs {
             return OutputResult.LIMIT_EXCEEDED;
         }
 
-        if (!GasPackageCargo.hasItemCargo(candidate.box())) {
+        if (!GasPackageCargo.hasOtherCargo(candidate.box())) {
             return new OutputResult(createLoadedBalloons(loads, address), false);
         }
 
@@ -172,7 +176,7 @@ public final class GasRepackagerOutputs {
     }
 
     private static boolean canCarryGas(ItemStack box) {
-        return GasPackageCargo.hasItemCargo(box) && box.getComponentsPatch().entrySet().stream().allMatch(entry -> ITEM_PACKAGE_COMPONENTS.contains(entry.getKey()));
+        return GasPackageCargo.hasOtherCargo(box) && box.getComponentsPatch().entrySet().stream().allMatch(entry -> ITEM_PACKAGE_COMPONENTS.contains(entry.getKey()) || FluidPackageCargo.isFluidComponent(entry.getKey()));
     }
 
     private static List<BigItemStack> createLoadedBalloons(List<BalloonContents> loads, String address) {

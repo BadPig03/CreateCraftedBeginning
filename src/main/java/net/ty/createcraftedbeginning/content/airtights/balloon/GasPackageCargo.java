@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.FluidPackageCargo;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 
@@ -33,6 +34,7 @@ public final class GasPackageCargo {
 
         balloon.applyComponents(carton.getComponentsPatch());
         balloon.remove(AllDataComponents.PACKAGE_CONTENTS);
+        FluidPackageCargo.removeFluid(balloon);
         balloon.remove(AllDataComponents.PACKAGE_ORDER_DATA);
         return balloon;
     }
@@ -41,13 +43,21 @@ public final class GasPackageCargo {
         return !box.getOrDefault(AllDataComponents.PACKAGE_CONTENTS, ItemContainerContents.EMPTY).equals(ItemContainerContents.EMPTY);
     }
 
+    public static boolean hasOtherCargo(ItemStack box) {
+        return hasItemCargo(box) || FluidPackageCargo.hasFluid(box);
+    }
+
     public static ItemStack withRemainingGas(ItemStack box, BalloonContents remainder) {
-        if (remainder.isEmpty() && !hasItemCargo(box)) {
+        if (remainder.isEmpty() && !hasOtherCargo(box)) {
             return ItemStack.EMPTY;
         }
 
         ItemStack result = box.copyWithCount(1);
         write(result, remainder);
+        if (remainder.isEmpty() && !hasItemCargo(result) && FluidPackageCargo.hasFluid(result)) {
+            return FluidPackageCargo.fluidOnly(result);
+        }
+
         return result;
     }
 

@@ -139,14 +139,14 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
         Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         BlockPos port = worldPosition.relative(facing.getOpposite());
-        KettlePackageInput kettle = GasPackageCargo.hasItemCargo(box) ? KettlePackageInput.find(level, port, facing) : null;
+        KettlePackageInput kettle = GasPackageCargo.hasOtherCargo(box) ? KettlePackageInput.find(level, port, facing) : null;
         GasHandler gasHandler = kettle == null ? gasHandler() : kettle.gas();
         if (gasHandler == null) {
             return splitCarton(box, simulate);
         }
 
         long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
-        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa) && (kettle == null || !kettle.canAcceptItems(box))) {
+        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa) && (kettle == null || !kettle.canAcceptCargo(box))) {
             return false;
         }
 
@@ -203,7 +203,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
     }
 
     private boolean splitCarton(ItemStack box, boolean simulate) {
-        if (!GasPackageCargo.hasItemCargo(box) || !heldBox.isEmpty() || !queuedExitingPackages.isEmpty() || targetInventory.getInventory() == null) {
+        if (!GasPackageCargo.hasOtherCargo(box) || !heldBox.isEmpty() || !queuedExitingPackages.isEmpty() || targetInventory.getInventory() == null) {
             return false;
         }
 

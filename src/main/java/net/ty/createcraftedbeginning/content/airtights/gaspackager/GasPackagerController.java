@@ -57,7 +57,7 @@ final class GasPackagerController {
     }
 
     boolean unwrapBox(ItemStack box, boolean simulate) {
-        if (blockEntity.isGasPackageAnimationActive() || !GasPackageCargo.containsGas(box) || GasPackageCargo.hasItemCargo(box)) {
+        if (blockEntity.isGasPackageAnimationActive() || !GasPackageCargo.containsGas(box) || GasPackageCargo.hasOtherCargo(box)) {
             return false;
         }
 

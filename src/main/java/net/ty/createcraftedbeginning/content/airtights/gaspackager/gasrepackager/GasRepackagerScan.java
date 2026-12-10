@@ -68,7 +68,7 @@ public final class GasRepackagerScan {
                 continue;
             }
 
-            if (!candidate.contents().isMixed() && !GasPackageCargo.hasItemCargo(packageStack)) {
+            if (!candidate.contents().isMixed() && !GasPackageCargo.hasOtherCargo(packageStack)) {
                 addToGroup(simpleGroups, candidate, PackageItem.getAddress(packageStack));
             }
             passThroughPackages.add(candidate);

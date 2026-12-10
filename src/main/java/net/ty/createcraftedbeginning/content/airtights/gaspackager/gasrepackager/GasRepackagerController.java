@@ -130,7 +130,7 @@ final class GasRepackagerController {
                 continue;
             }
 
-            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && (candidate.contents().isMixed() || GasPackageCargo.hasItemCargo(candidate.box()))) {
+            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && (candidate.contents().isMixed() || GasPackageCargo.hasOtherCargo(candidate.box()))) {
                 String address = blockEntity.resolveGasOutputAddress(PackageItem.getAddress(candidate.box()));
                 OutputResult output = GasRepackagerOutputs.resizeGasPackage(candidate, address, packingLimit);
                 if (output.limitExceeded()) {
