@@ -15,19 +15,19 @@ public final class GasRequestFormat {
     }
 
     public static String format(int amount, boolean compact) {
+        if (!compact) {
+            return formatStandardAmount(amount, " ");
+        }
+
         if (amount >= BigItemStack.INF) {
-            if (compact) {
-                return "+";
-            }
-
-            return Component.translatable("createcraftedbeginning.generic.infinity_mark").getString();
+            return "+";
         }
 
-        if (compact) {
-            return GasUnitFormat.formatCompactTight(amount);
-        }
+        return GasUnitFormat.formatCompactTight(amount);
+    }
 
-        return GasUnitFormat.formatCompact(amount);
+    public static String formatPanelAmount(int amount) {
+        return formatStandardAmount(amount, "");
     }
 
     public static String formatPrecise(int amount) {
@@ -56,6 +56,14 @@ public final class GasRequestFormat {
         }
 
         return formatDecorationUnit(amount, GasUnits.GU_PER_MGU, "m");
+    }
+
+    private static String formatStandardAmount(int amount, String unitSeparator) {
+        if (amount >= BigItemStack.INF) {
+            return Component.translatable("createcraftedbeginning.generic.infinity_mark").getString();
+        }
+
+        return GasUnitFormat.formatCompact(amount, unitSeparator);
     }
 
     private static String formatDecorationUnit(long amount, long unit, String suffix) {

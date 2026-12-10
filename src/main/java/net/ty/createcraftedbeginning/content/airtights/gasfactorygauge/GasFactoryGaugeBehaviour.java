@@ -15,6 +15,7 @@ import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsFormatter;
+import net.createmod.catnip.lang.LangBuilder;
 import net.createmod.catnip.platform.CatnipServices;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -223,9 +224,7 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             return CCBLang.text("?").component();
         }
 
-        int storedAmount = getLevelInStorage();
-        int promisedAmount = getPromised();
-        String storedText = GasRequestFormat.format(storedAmount, false);
+        String storedText = GasRequestFormat.formatPanelAmount(getLevelInStorage());
         if (count == 0) {
             return CCBLang.text(storedText).color(0xF1EFE8).component();
         }
@@ -240,11 +239,12 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         else {
             color = 0xFFBFA8;
         }
-        if (promisedAmount == 0) {
-            return CCBLang.text(storedText).color(color).add(CCBLang.text("")).add(CCBLang.text("/").style(ChatFormatting.WHITE)).add(CCBLang.text(GasRequestFormat.format(count, false)).color(0xF1EFE8)).component();
+        LangBuilder label = CCBLang.text(storedText).color(color);
+        if (getPromised() != 0) {
+            label.add(CCBLang.text("⏶"));
         }
 
-        return CCBLang.text(storedText).color(color).add(CCBLang.text("⏶")).add(CCBLang.text("/").style(ChatFormatting.WHITE)).add(CCBLang.text(GasRequestFormat.format(count, false)).color(0xF1EFE8)).component();
+        return label.add(CCBLang.text("/").style(ChatFormatting.WHITE)).add(CCBLang.text(GasRequestFormat.formatPanelAmount(count)).color(0xF1EFE8)).component();
     }
 
     @Override

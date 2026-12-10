@@ -25,19 +25,23 @@ public final class GasUnitFormat {
     }
 
     public static String formatCompact(long gasUnits) {
+        return formatCompact(gasUnits, " ");
+    }
+
+    public static String formatCompact(long gasUnits, String unitSeparator) {
         if (gasUnits < GasUnits.GU_PER_KGU) {
-            return gasUnits + " GU";
+            return gasUnits + unitSeparator + "GU";
         }
 
         if (gasUnits < GasUnits.GU_PER_MGU) {
-            return formatTenths(gasUnits, GasUnits.GU_PER_KGU) + " kGU";
+            return formatTenths(gasUnits, GasUnits.GU_PER_KGU) + unitSeparator + "kGU";
         }
 
         if (gasUnits < GasUnits.GU_PER_GGU) {
-            return formatTenths(gasUnits, GasUnits.GU_PER_MGU) + " MGU";
+            return formatTenths(gasUnits, GasUnits.GU_PER_MGU) + unitSeparator + "MGU";
         }
 
-        return formatTenths(gasUnits, GasUnits.GU_PER_GGU) + " GGU";
+        return formatTenths(gasUnits, GasUnits.GU_PER_GGU) + unitSeparator + "GGU";
     }
 
     public static String formatCompactTight(long gasUnits) {
