@@ -4,22 +4,20 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.simibubi.create.foundation.item.render.PartialItemModelRenderer;
 import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
-import net.createmod.catnip.animation.AnimationTickHolder;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -36,10 +34,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 final class AmethystCaptureCageOccupantRenderer {
     private static final int MAX_PREVIEWS = 128;
-    private static final double ITEM_SPIN_RADIANS_PER_TICK = 0.05;
     private static final CompoundTag SHULKER_TYPE = Util.make(new CompoundTag(), tag -> tag.putString(Entity.ID_TAG, EntityType.getKey(EntityType.SHULKER).toString()));
     private static final Reference2ObjectLinkedOpenHashMap<CustomData, Entity> PREVIEWS = new Reference2ObjectLinkedOpenHashMap<>();
     private static @Nullable ClientLevel previewLevel;
+    private final AmethystCaptureStackRenderer stackRenderer = new AmethystCaptureStackRenderer();
     private boolean renderingPreview;
 
     @SubscribeEvent
@@ -87,7 +85,7 @@ final class AmethystCaptureCageOccupantRenderer {
         return entity;
     }
 
-    void render(DataComponentMap components, boolean animate, float phase, PartialItemModelRenderer renderer, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
+    void render(DataComponentMap components, @Nullable BlockPos cagePos, OccupantPose pose, float phase, PartialItemModelRenderer renderer, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
         if (renderingPreview) {
             return;
         }
@@ -103,16 +101,12 @@ final class AmethystCaptureCageOccupantRenderer {
         try {
             if (item != null) {
                 if (preview(item) instanceof ItemEntity drop) {
-                    Level level = drop.level();
-                    double ticks = level.getGameTime() + (double) AnimationTickHolder.getPartialTicks(level);
-                    poses.mulPose(Axis.YP.rotation((float) (ticks * ITEM_SPIN_RADIANS_PER_TICK % Math.TAU)));
-                    poses.scale(0.6F, 0.6F, 0.6F);
-                    Minecraft.getInstance().getItemRenderer().renderStatic(drop.getItem(), ItemDisplayContext.NONE, light, overlay, poses, buffer, level, 0);
+                    stackRenderer.render(drop, cagePos, poses, buffer, light, overlay);
                 }
                 return;
             }
 
-            if (animate) {
+            if (pose == OccupantPose.IDLE) {
                 AmethystCaptureCageAnimation.applyOccupantPose(poses, phase);
             }
             if (data.matchedBy(SHULKER_TYPE)) {
@@ -136,5 +130,9 @@ final class AmethystCaptureCageOccupantRenderer {
             poses.popPose();
             renderingPreview = false;
         }
+    }
+
+    enum OccupantPose {
+        STILL, IDLE
     }
 }

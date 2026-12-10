@@ -18,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageOccupantRenderer.OccupantPose;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -51,10 +52,10 @@ final class AmethystCaptureCageRenderer extends CustomRenderedItemModelRenderer 
         }
         renderer.render(CCBPartialModels.AMETHYST_CAPTURE_CAGE_LINING.get(), cutout, light);
 
-        boolean animateOccupant = switch (context) {
-            case GUI, GROUND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> true;
-            default -> false;
+        OccupantPose pose = switch (context) {
+            case GUI, GROUND, FIRST_PERSON_LEFT_HAND, FIRST_PERSON_RIGHT_HAND, THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> OccupantPose.IDLE;
+            default -> OccupantPose.STILL;
         };
-        occupantRenderer.render(cage.getComponents(), animateOccupant, phase, renderer, poses, buffer, light, overlay);
+        occupantRenderer.render(cage.getComponents(), null, pose, phase, renderer, poses, buffer, light, overlay);
     }
 }

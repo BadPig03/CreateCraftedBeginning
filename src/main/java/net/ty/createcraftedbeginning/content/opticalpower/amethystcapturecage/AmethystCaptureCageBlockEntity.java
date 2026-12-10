@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
@@ -7,6 +8,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
@@ -20,11 +22,12 @@ import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystCaptureCageBlockEntity extends BlockEntity {
+public final class AmethystCaptureCageBlockEntity extends BlockEntity implements IHaveGoggleInformation {
     private static final String COMPOUND_KEY_DEATH_MOB = "CageDeathMob";
     private static final String COMPOUND_KEY_DEATH_TICKS = "CageDeathTicks";
 
@@ -85,6 +88,21 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity {
         }
 
         AmethystCaptureDeathPreview.start(this, previousMob, level.getGameTime() + remaining);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
+        if (level == null) {
+            return false;
+        }
+
+        AmethystCaptureCageDisplay contents = AmethystCaptureCageDisplay.read(components(), level.registryAccess());
+        if (contents == null) {
+            return false;
+        }
+
+        contents.addToGoggleTooltip(tooltip);
+        return true;
     }
 
     public void onLaserHit(ServerLevel level) {

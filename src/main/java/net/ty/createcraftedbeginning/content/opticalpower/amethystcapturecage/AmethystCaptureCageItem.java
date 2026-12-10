@@ -1,24 +1,19 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
-import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -44,11 +39,9 @@ import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInte
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
@@ -151,34 +144,6 @@ public final class AmethystCaptureCageItem extends BlockItem {
         return InteractionResult.CONSUME;
     }
 
-    private static @Nullable Component describeContents(ItemStack cage, @Nullable Provider registries) {
-        CustomData item = cage.get(CCBDataComponents.CAGED_ITEM);
-        if (item != null && registries != null) {
-            ItemStack stack = AmethystCaptureStack.read(item, registries);
-            if (stack.isEmpty()) {
-                return null;
-            }
-
-            MutableComponent name = Component.empty().withStyle(ChatFormatting.GOLD);
-            stack.getHoverName().visit((style, text) -> {
-                name.append(Component.literal(text).withStyle(style.withColor(ChatFormatting.GOLD)));
-                return Optional.empty();
-            }, Style.EMPTY);
-            name.append(" ×" + stack.getCount());
-            return Component.translatable("item.createcraftedbeginning.amethyst_capture_cage.item_occupant", name).withStyle(ChatFormatting.GRAY);
-        }
-
-        CustomData mob = cage.get(CCBDataComponents.CAGED_MOB);
-        if (mob == null) {
-            return null;
-        }
-
-        return EntityType.by(mob.copyTag()).map(type -> {
-            Component name = type.getDescription().copy().withStyle(ChatFormatting.GOLD);
-            return Component.translatable("item.createcraftedbeginning.amethyst_capture_cage.occupant", name).withStyle(ChatFormatting.GRAY);
-        }).orElse(null);
-    }
-
     @Override
     public int getMaxStackSize(ItemStack stack) {
         if (isFilled(stack.getComponents())) {
@@ -265,7 +230,7 @@ public final class AmethystCaptureCageItem extends BlockItem {
 
     @Override
     public void appendHoverText(ItemStack cage, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        Component contents = describeContents(cage, context.registries());
+        AmethystCaptureCageDisplay contents = AmethystCaptureCageDisplay.read(cage.getComponents(), context.registries());
         if (contents == null) {
             return;
         }
@@ -273,6 +238,6 @@ public final class AmethystCaptureCageItem extends BlockItem {
         if (flag.hasShiftDown()) {
             tooltip.add(CommonComponents.EMPTY);
         }
-        tooltip.add(contents);
+        tooltip.add(contents.itemTooltip());
     }
 }
