@@ -12,7 +12,6 @@ import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -30,16 +29,19 @@ final class AmethystCaptureStackRenderer {
     private static final float UPRIGHT_LAYER_SPACING = 1 / 16.0F;
     private final Random itemOffsets = new Random();
 
-    void render(ItemEntity drop, @Nullable BlockPos cagePos, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
+    void render(ItemStack stack, @Nullable BlockPos cagePos, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
         Minecraft minecraft = Minecraft.getInstance();
         ItemRenderer renderer = minecraft.getItemRenderer();
-        ItemStack stack = drop.getItem();
+        Level level = minecraft.level;
+        if (level == null || stack.isEmpty()) {
+            return;
+        }
+
         BakedModel model = renderer.getModel(stack, null, null, 0);
         boolean block = model.isGui3d();
         boolean upright = !block || BeltHelper.isItemUpright(stack);
         boolean parcel = block && PackageItem.isPackage(stack);
         float scale = parcel ? 1.5F : 0.5F;
-        Level level = drop.level();
         float balloonScale = 1;
         if (BalloonItem.isBalloon(stack)) {
             BlockPos pos = cagePos == null ? minecraft.gameRenderer.getMainCamera().getBlockPosition() : cagePos;

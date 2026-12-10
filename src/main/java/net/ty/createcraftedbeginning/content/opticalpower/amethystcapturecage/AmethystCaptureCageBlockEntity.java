@@ -14,10 +14,14 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -31,6 +35,7 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
     private static final String COMPOUND_KEY_DEATH_MOB = "CageDeathMob";
     private static final String COMPOUND_KEY_DEATH_TICKS = "CageDeathTicks";
 
+    final AmethystCaptureCageInventory inventory = new AmethystCaptureCageInventory(this);
     private final AmethystCaptureProcessing processing = new AmethystCaptureProcessing();
     private @Nullable AmethystCaptureBurn occupant;
     private long deathEndsAt;
@@ -38,6 +43,10 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
 
     public AmethystCaptureCageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
+    }
+
+    public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(ItemHandler.BLOCK, CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), (cage, side) -> cage.inventory);
     }
 
     @Override
@@ -96,7 +105,7 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
             return false;
         }
 
-        AmethystCaptureCageDisplay contents = AmethystCaptureCageDisplay.read(components(), level.registryAccess());
+        AmethystCaptureCageDisplay contents = AmethystCaptureCageDisplay.read(components());
         if (contents == null) {
             return false;
         }
@@ -106,7 +115,7 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
     }
 
     public void onLaserHit(ServerLevel level) {
-        CustomData item = components().get(CCBDataComponents.CAGED_ITEM);
+        ItemContainerContents item = components().get(CCBDataComponents.CAGED_ITEM);
         if (item != null) {
             processing.process(level, this, item);
             return;
@@ -136,7 +145,7 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
         burn.tick(level, this);
     }
 
-    void updateContents(ServerLevel level, DataComponentType<CustomData> type, @Nullable CustomData data, boolean sync) {
+    <T> void updateContents(ServerLevel level, DataComponentType<T> type, @Nullable T data, boolean sync) {
         setComponents(DataComponentMap.builder().addAll(components()).set(type, data).build());
         if (!sync) {
             level.blockEntityChanged(worldPosition);

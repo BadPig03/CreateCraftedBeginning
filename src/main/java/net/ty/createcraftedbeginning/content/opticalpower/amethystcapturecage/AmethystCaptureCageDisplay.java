@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -14,6 +13,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
@@ -27,10 +27,10 @@ import java.util.Optional;
 record AmethystCaptureCageDisplay(boolean item, Component name) {
     private static final MapCodec<ResourceLocation> ENTITY_ID = ResourceLocation.CODEC.fieldOf(Entity.ID_TAG);
 
-    static @Nullable AmethystCaptureCageDisplay read(DataComponentMap contents, @Nullable Provider registries) {
-        CustomData item = contents.get(CCBDataComponents.CAGED_ITEM);
-        if (item != null && registries != null) {
-            ItemStack stack = AmethystCaptureStack.read(item, registries);
+    static @Nullable AmethystCaptureCageDisplay read(DataComponentMap contents) {
+        ItemContainerContents item = contents.get(CCBDataComponents.CAGED_ITEM);
+        if (item != null) {
+            ItemStack stack = item.copyOne();
             if (stack.isEmpty()) {
                 return null;
             }

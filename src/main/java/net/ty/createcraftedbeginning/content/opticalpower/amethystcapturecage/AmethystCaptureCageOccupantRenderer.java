@@ -16,8 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -35,7 +35,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class AmethystCaptureCageOccupantRenderer {
     private static final int MAX_PREVIEWS = 128;
     private static final CompoundTag SHULKER_TYPE = Util.make(new CompoundTag(), tag -> tag.putString(Entity.ID_TAG, EntityType.getKey(EntityType.SHULKER).toString()));
-    private static final Reference2ObjectLinkedOpenHashMap<CustomData, Entity> PREVIEWS = new Reference2ObjectLinkedOpenHashMap<>();
+    private static final Reference2ObjectLinkedOpenHashMap<CustomData, Mob> PREVIEWS = new Reference2ObjectLinkedOpenHashMap<>();
     private static @Nullable ClientLevel previewLevel;
     private final AmethystCaptureStackRenderer stackRenderer = new AmethystCaptureStackRenderer();
     private boolean renderingPreview;
@@ -50,7 +50,7 @@ final class AmethystCaptureCageOccupantRenderer {
         previewLevel = null;
     }
 
-    private static @Nullable Entity preview(CustomData data) {
+    private static @Nullable Mob preview(CustomData data) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null) {
             return null;
@@ -61,28 +61,25 @@ final class AmethystCaptureCageOccupantRenderer {
             previewLevel = level;
         }
 
-        Entity entity = PREVIEWS.getAndMoveToFirst(data);
-        if (entity != null) {
-            return entity;
+        Mob cached = PREVIEWS.getAndMoveToFirst(data);
+        if (cached != null) {
+            return cached;
         }
 
-        entity = EntityType.create(data.copyTag(), level).orElse(null);
-        if (entity == null) {
+        if (!(EntityType.create(data.copyTag(), level).orElse(null) instanceof Mob mob)) {
             return null;
         }
 
-        if (entity instanceof Mob mob) {
-            mob.setCustomNameVisible(false);
-            mob.yBodyRot = mob.yBodyRotO = 0;
-            mob.yHeadRot = mob.yHeadRotO = 0;
-            mob.setXRot(0);
-            mob.xRotO = 0;
-        }
+        mob.setCustomNameVisible(false);
+        mob.yBodyRot = mob.yBodyRotO = 0;
+        mob.yHeadRot = mob.yHeadRotO = 0;
+        mob.setXRot(0);
+        mob.xRotO = 0;
         if (PREVIEWS.size() == MAX_PREVIEWS) {
             PREVIEWS.removeLast();
         }
-        PREVIEWS.putAndMoveToFirst(data, entity);
-        return entity;
+        PREVIEWS.putAndMoveToFirst(data, mob);
+        return mob;
     }
 
     void render(DataComponentMap components, @Nullable BlockPos cagePos, OccupantPose pose, float phase, PartialItemModelRenderer renderer, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
@@ -90,7 +87,7 @@ final class AmethystCaptureCageOccupantRenderer {
             return;
         }
 
-        CustomData item = components.get(CCBDataComponents.CAGED_ITEM);
+        ItemContainerContents item = components.get(CCBDataComponents.CAGED_ITEM);
         CustomData data = components.get(CCBDataComponents.CAGED_MOB);
         if (item == null && data == null) {
             return;
@@ -100,9 +97,7 @@ final class AmethystCaptureCageOccupantRenderer {
         poses.pushPose();
         try {
             if (item != null) {
-                if (preview(item) instanceof ItemEntity drop) {
-                    stackRenderer.render(drop, cagePos, poses, buffer, light, overlay);
-                }
+                stackRenderer.render(item.copyOne(), cagePos, poses, buffer, light, overlay);
                 return;
             }
 
@@ -115,7 +110,8 @@ final class AmethystCaptureCageOccupantRenderer {
                 return;
             }
 
-            if (!(preview(data) instanceof Mob mob)) {
+            Mob mob = preview(data);
+            if (mob == null) {
                 return;
             }
 

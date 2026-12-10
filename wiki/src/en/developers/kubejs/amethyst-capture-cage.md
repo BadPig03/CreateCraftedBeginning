@@ -16,7 +16,7 @@ Use an empty cage on an eligible mob to capture it immediately.
 
 - Edit the `createcraftedbeginning:amethyst_cage_capturable` entity type tag to add or remove mob types from the [capture list](#defaults).
 - Use `setRule` to check individual mobs. For that type, the script replaces the tag and default size checks. Pet ownership, leash, and riding restrictions still apply.
-- These rules apply only to mob capture. Dropped items use the player’s pickup permissions. Releasing cage contents does not check capture rules.
+- These rules apply only to mob capture. You can move items into or out of a cage in your inventory or after placing it in the world. A held cage cannot collect dropped items. Releasing cage contents does not check capture rules.
 
 ## Parameters {#rules}
 

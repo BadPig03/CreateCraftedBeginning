@@ -7,7 +7,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeManager;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
@@ -25,10 +25,10 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystCaptureProcessing {
-    private @Nullable CustomData unprocessedItem;
+    private @Nullable ItemContainerContents unprocessedItem;
     private @Nullable Generation recipeGeneration;
 
-    private static boolean ejectSurplus(ServerLevel level, AmethystCaptureCageBlockEntity cage, CustomData input, ItemStack result, int surplus) {
+    private static boolean ejectSurplus(ServerLevel level, AmethystCaptureCageBlockEntity cage, ItemContainerContents input, ItemStack result, int surplus) {
         BlockPos pos = cage.getBlockPos();
         int limit = result.getMaxStackSize();
         List<ItemEntity> emitted = new ArrayList<>();
@@ -57,7 +57,7 @@ final class AmethystCaptureProcessing {
         }
     }
 
-    void process(ServerLevel level, AmethystCaptureCageBlockEntity cage, CustomData item) {
+    void process(ServerLevel level, AmethystCaptureCageBlockEntity cage, ItemContainerContents item) {
         RecipeManager manager = level.getRecipeManager();
         Generation generation = CCBRecipeReloads.getGeneration(manager);
         if (unprocessedItem == item && recipeGeneration == generation) {
@@ -65,7 +65,7 @@ final class AmethystCaptureProcessing {
         }
 
         Provider registries = level.registryAccess();
-        ItemStack stack = AmethystCaptureStack.read(item, registries);
+        ItemStack stack = item.copyOne();
         SingleRecipeInput input = new SingleRecipeInput(stack);
         RecipeHolder<LaserProcessingRecipe> match = manager.getRecipeFor(CCBRecipeTypes.LASER_PROCESSING.<SingleRecipeInput, LaserProcessingRecipe>getType(), input, level).orElse(null);
         if (match == null) {
@@ -78,13 +78,12 @@ final class AmethystCaptureProcessing {
         int total = result.getCount() * stack.getCount();
         int limit = result.getMaxStackSize();
         result.setCount(Math.min(total, limit));
-        CustomData processed = AmethystCaptureStack.replace(item, registries, result);
         int surplus = total - result.getCount();
         if (surplus > 0 && !ejectSurplus(level, cage, item, result, surplus)) {
             return;
         }
 
-        cage.updateContents(level, CCBDataComponents.CAGED_ITEM, processed, true);
+        cage.updateContents(level, CCBDataComponents.CAGED_ITEM, ItemContainerContents.fromItems(List.of(result)), true);
         BlockPos pos = cage.getBlockPos();
         level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 8, 0.18, 0.14, 0.18, 0.65);
     }
