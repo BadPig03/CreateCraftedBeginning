@@ -1,0 +1,10 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredient": {
+    "item": "create:rose_quartz"
+  },
+  "result": {
+    "id": "create:polished_rose_quartz",
+    "count": 1
+  }
+}

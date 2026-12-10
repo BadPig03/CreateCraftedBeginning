@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -9,7 +8,6 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -57,9 +55,6 @@ import java.util.UUID;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 public final class AmethystCaptureCageItem extends BlockItem {
-    private static final String COMPOUND_KEY_ITEM = "Item";
-    private static final MapCodec<ItemStack> DROPPED_STACK = ItemStack.CODEC.fieldOf(COMPOUND_KEY_ITEM);
-
     public AmethystCaptureCageItem(Block block, Properties properties) {
         super(block, properties);
     }
@@ -159,7 +154,7 @@ public final class AmethystCaptureCageItem extends BlockItem {
     private static @Nullable Component describeContents(ItemStack cage, @Nullable Provider registries) {
         CustomData item = cage.get(CCBDataComponents.CAGED_ITEM);
         if (item != null && registries != null) {
-            ItemStack stack = item.read(registries.createSerializationContext(NbtOps.INSTANCE), DROPPED_STACK).result().orElse(ItemStack.EMPTY);
+            ItemStack stack = AmethystCaptureStack.read(item, registries);
             if (stack.isEmpty()) {
                 return null;
             }

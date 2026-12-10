@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.laserbeam;
 
 import com.simibubi.create.content.contraptions.AbstractContraptionEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
@@ -18,6 +19,7 @@ import java.util.function.Function;
 @MethodsReturnNonnullByDefault
 final class EntityBeamPath {
     final StraightLaserBeam beam;
+    final @Nullable BlockPos terminalBlock;
     private final BearingBeamFrame direct;
     private final AABB bounds;
     private final BoxEntry contact;
@@ -27,6 +29,8 @@ final class EntityBeamPath {
         this.beam = beam;
         this.outgoing = outgoing;
         StraightLaserHit hit = beam.hit();
+        StraightLaserHit terminal = hit.terminal();
+        terminalBlock = terminal.reason() == Stop.BLOCK ? terminal.obstacle() : null;
         SquareBeamSweep frame = new SquareBeamSweep(beam.direction(), beam.transverse());
         direct = new BearingBeamFrame(beam.start(), frame.direction, frame.transverse, hit.distance(), BeamWidthProfile.ONE_PIXEL, true);
         bounds = direct.bounds(direct.start(), hit.center(), frame);

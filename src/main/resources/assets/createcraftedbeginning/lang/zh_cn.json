@@ -1337,6 +1337,7 @@
   "createcraftedbeginning.recipe.fractionation_tower_condensation": "冷凝",
   "createcraftedbeginning.recipe.fractionation_tower_fractionation": "分馏",
   "createcraftedbeginning.recipe.gas_injection": "注气",
+  "createcraftedbeginning.recipe.laser_processing": "激光加工",
   "createcraftedbeginning.recipe.potion_fractionation": "药水分馏",
   "createcraftedbeginning.recipe.reactor_kettle": "反应釜",
   "createcraftedbeginning.recipe.reactor_kettle_auto_brewing": "反应釜自动酿造",

@@ -1443,6 +1443,7 @@
   "createcraftedbeginning.recipe.fractionation_tower_condensation": "Condensation",
   "createcraftedbeginning.recipe.fractionation_tower_fractionation": "Fractionation",
   "createcraftedbeginning.recipe.gas_injection": "Gas Injection",
+  "createcraftedbeginning.recipe.laser_processing": "Laser Processing",
   "createcraftedbeginning.recipe.potion_fractionation": "Potion Fractionation",
   "createcraftedbeginning.recipe.reactor_kettle": "Reactor Kettle",
   "createcraftedbeginning.recipe.reactor_kettle_auto_brewing": "Reactor Kettle Auto Brewing",

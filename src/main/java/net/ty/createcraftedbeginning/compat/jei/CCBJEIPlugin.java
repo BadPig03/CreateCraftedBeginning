@@ -52,6 +52,7 @@ import net.ty.createcraftedbeginning.compat.jei.category.ForgingPressCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.ForgingPressCrushingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.FractionationTowerCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.GasInjectionCategory;
+import net.ty.createcraftedbeginning.compat.jei.category.LaserProcessingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.ReactorKettleCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.AirflowPrecipitationCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.WindChargingCategory;
@@ -81,6 +82,7 @@ import net.ty.createcraftedbeginning.recipe.EnergizationRecipe;
 import net.ty.createcraftedbeginning.recipe.ForgingPressRecipe;
 import net.ty.createcraftedbeginning.recipe.FractionationTowerRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
+import net.ty.createcraftedbeginning.recipe.LaserProcessingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleBrewingRecipes;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleMixingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleRecipe;
@@ -238,6 +240,7 @@ public class CCBJEIPlugin implements IModPlugin {
         builder(CrushingRecipe.class).enableWhen(CCBConfig.server().machines.airtightForgingPress.enableAutomaticCrushingRecipes).addAllRecipesIf(AirtightForgingPressRecipeLookup::isAllowedAutomaticCrushingRecipe, holder -> new RecipeHolder<>(holder.id(), (CrushingRecipe) holder.value())).catalyst(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK::get).doubleItemIcon(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK, AllBlocks.CRUSHING_WHEEL).emptyBackground(177, 103).build("forging_press_auto_crushing", ForgingPressCrushingCategory::new);
         builder(ForgingPressRecipe.class).enableWhen(CCBConfig.server().machines.airtightForgingPress.enableAutomaticSmithingRecipes).addAllRecipesIf(holder -> AirtightForgingPressRecipeLookup.isAllowedAutomaticSmithingRecipe(holder) && ForgingPressRecipe.canConvertSmithingRecipe(holder.value()), ForgingPressRecipe::convertToForgingPressRecipe).catalyst(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK::get).doubleItemIcon(CCBBlocks.AIRTIGHT_FORGING_PRESS_BLOCK, Blocks.SMITHING_TABLE).emptyBackground(177, 103).build("forging_press_auto_smithing", ForgingPressCategory::new);
         builder(ChillingRecipe.class).addTypedRecipes(CCBRecipeTypes.CHILLING).catalystStack(ChillingCategory.getCatalystStack()).doubleItemIcon(AllItems.PROPELLER.get(), CCBBlocks.BREEZE_COOLER_BLOCK).emptyBackground(178, 72).build("chilling", ChillingCategory::new);
+        builder(LaserProcessingRecipe.class).addTypedRecipes(CCBRecipeTypes.LASER_PROCESSING).catalyst(CCBBlocks.LASER_EMITTER_BLOCK::get).catalyst(CCBItems.AMETHYST_CAPTURE_CAGE::get).doubleItemIcon(CCBBlocks.LASER_EMITTER_BLOCK, CCBItems.AMETHYST_CAPTURE_CAGE).emptyBackground(134, 30).build("laser_processing", LaserProcessingCategory::new);
         builder(GasInjectionRecipe.class).addTypedRecipes(CCBRecipeTypes.GAS_INJECTION).catalyst(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK::get).doubleItemIcon(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK, CCBItems.GAS_CANISTER).emptyBackground(177, 70).build("gas_injection", GasInjectionCategory::new);
         builder(FractionationTowerRecipe.class).addTypedRecipes(CCBRecipeTypes.FRACTIONATION_TOWER).addRecipeListConsumer(recipes -> recipes.removeIf(holder -> holder.value().isCondensation())).catalyst(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL::get).catalyst(CCBBlocks.AIRTIGHT_TANK_BLOCK::get).doubleItemIcon(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL, AllBlocks.BLAZE_BURNER).emptyBackground(177, 103).build("fractionation_tower_fractionation", FractionationTowerCategory::new);
         builder(FractionationTowerRecipe.class).addRecipeListConsumer(recipes -> {
