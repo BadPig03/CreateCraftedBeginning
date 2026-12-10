@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -84,5 +85,7 @@ final class AmethystCaptureProcessing {
         }
 
         cage.updateContents(level, CCBDataComponents.CAGED_ITEM, processed, true);
+        BlockPos pos = cage.getBlockPos();
+        level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 8, 0.18, 0.14, 0.18, 0.65);
     }
 }
