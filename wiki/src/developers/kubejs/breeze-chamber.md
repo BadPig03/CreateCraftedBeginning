@@ -38,7 +38,8 @@ editLink: false
 
 ## 默认蓄风时间算法 {#default-wind}
 
-- 仅适用于有食物属性、食物值$F$大于0且未含有`#createcraftedbeginning:wind_charging_excluded`标签的物品。
+- 没有匹配的`wind_charging`配方时，带有`#createcraftedbeginning:wind_charging_excluded`标签的物品无法投喂。
+- 默认算法要求物品有食物属性，且食物值$F$大于0。
 - 增减的时长$T$以tick为单位，向上取整，最多为2147483647tick：
 
 $$
@@ -115,5 +116,10 @@ ServerEvents.recipes(event => {
     ccb.wind_charging('createcraftedbeginning:creative_ice_cream')
         .cycleCreative()
         .id('tutorial:wind_cycle_creative')
+})
+
+ServerEvents.tags('item', event => {
+    // 将兔肉煲加入禁喂标签
+    event.add('createcraftedbeginning:wind_charging_excluded', 'minecraft:rabbit_stew')
 })
 ```

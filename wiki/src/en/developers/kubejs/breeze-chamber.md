@@ -38,7 +38,8 @@ Feed the Breeze Chamber to add or subtract wind time, clear its ill state or swi
 
 ## Default wind time calculation {#default-wind}
 
-- Applies only to items with food properties and a food value $F$ above 0 that are not in the `#createcraftedbeginning:wind_charging_excluded` tag.
+- If no `wind_charging` recipe matches, the chamber rejects items in the `#createcraftedbeginning:wind_charging_excluded` tag.
+- The default calculation requires food properties and a food value $F$ above 0.
 - The amount of time to add or subtract, $T$, is rounded up to a whole tick and capped at 2147483647 ticks:
 
 $$
@@ -115,5 +116,10 @@ ServerEvents.recipes(event => {
     ccb.wind_charging('createcraftedbeginning:creative_ice_cream')
         .cycleCreative()
         .id('tutorial:wind_cycle_creative')
+})
+
+ServerEvents.tags('item', event => {
+    // Add Rabbit Stew to the feeding exclusion tag
+    event.add('createcraftedbeginning:wind_charging_excluded', 'minecraft:rabbit_stew')
 })
 ```
