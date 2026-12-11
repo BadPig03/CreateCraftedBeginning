@@ -629,6 +629,7 @@
   "createcraftedbeginning.gui.airtight_valve.open": "Open",
   "createcraftedbeginning.gui.airtight_valve.state": "Valve State: ",
   "createcraftedbeginning.gui.amethyst_capture_cage.header": "Amethyst Capture Cage Information:",
+  "createcraftedbeginning.gui.amethyst_capture_cage.input": "Received Luminous Flux:",
   "createcraftedbeginning.gui.amethyst_capture_cage.item": "Caged Item:",
   "createcraftedbeginning.gui.amethyst_capture_cage.mob": "Caged Mob:",
   "createcraftedbeginning.gui.amethyst_collector_panel.failure": "Amethyst Collector Panel Cannot Work",

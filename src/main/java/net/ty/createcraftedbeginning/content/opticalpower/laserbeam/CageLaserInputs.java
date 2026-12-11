@@ -33,11 +33,7 @@ final class CageLaserInputs {
         if (previous != null) {
             StraightLaserHit end = previous.hit().terminal();
             if (end.cageFraction() >= 0) {
-                Map<BlockPos, Double> contributions = sources.get(end.obstacle());
-                contributions.remove(previous.emitter());
-                if (contributions.isEmpty()) {
-                    sources.remove(end.obstacle());
-                }
+                sources.get(end.obstacle()).remove(previous.emitter());
             }
         }
         if (next == null) {
@@ -59,19 +55,39 @@ final class CageLaserInputs {
     void settle(ServerLevel level) {
         for (BlockPos pos : List.copyOf(sources.keySet())) {
             Map<BlockPos, Double> contributions = sources.get(pos);
-            if (contributions == null || !level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage)) {
+            if (contributions == null) {
                 continue;
             }
 
-            if (cage.components().has(CCBDataComponents.CAGED_ITEM)) {
-                double flux = contributions.values().stream().mapToDouble(Double::doubleValue).sum();
-                if (flux > 0) {
-                    cage.onLaserHit(level, flux);
+            boolean noSources = contributions.isEmpty();
+            if (noSources) {
+                sources.remove(pos);
+            }
+
+            if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage)) {
+                continue;
+            }
+
+            double fluxLm = contributions.values().stream().mapToDouble(Double::doubleValue).sum();
+            cage.updateReceivedFluxLm(fluxLm);
+            if (noSources) {
+                continue;
+            }
+
+            if (!cage.components().has(CCBDataComponents.CAGED_ITEM)) {
+                if (!hits.contains(pos)) {
+                    continue;
                 }
-            }
-            else if (hits.contains(pos)) {
+
                 cage.onLaserHit(level);
+                continue;
             }
+
+            if (!(fluxLm > 0)) {
+                continue;
+            }
+
+            cage.onLaserHit(level, fluxLm);
         }
         hits.clear();
     }

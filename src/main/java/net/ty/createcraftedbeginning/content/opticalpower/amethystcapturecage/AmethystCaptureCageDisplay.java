@@ -46,15 +46,23 @@ record AmethystCaptureCageDisplay(boolean item, Component name) {
         return mob.read(ENTITY_ID).result().flatMap(BuiltInRegistries.ENTITY_TYPE::getOptional).map(EntityType::getDescription).map(name -> new AmethystCaptureCageDisplay(false, name.copy().withStyle(ChatFormatting.GOLD))).orElse(null);
     }
 
+    static void addToGoggleTooltip(List<Component> tooltip, DataComponentMap contents, double receivedFluxLm) {
+        CCBLang.translate("gui.amethyst_capture_cage.header").forGoggles(tooltip);
+        CCBLang.translate("gui.amethyst_capture_cage.input").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.number(receivedFluxLm).translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
+
+        AmethystCaptureCageDisplay display = read(contents);
+        if (display == null) {
+            return;
+        }
+
+        String key = display.item() ? "gui.amethyst_capture_cage.item" : "gui.amethyst_capture_cage.mob";
+        CCBLang.translate(key).style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.builder().add(display.name()).forGoggles(tooltip, 1);
+    }
+
     Component itemTooltip() {
         String key = item ? "item.createcraftedbeginning.amethyst_capture_cage.item_occupant" : "item.createcraftedbeginning.amethyst_capture_cage.occupant";
         return Component.translatable(key, name).withStyle(ChatFormatting.GRAY);
-    }
-
-    void addToGoggleTooltip(List<Component> tooltip) {
-        String key = item ? "gui.amethyst_capture_cage.item" : "gui.amethyst_capture_cage.mob";
-        CCBLang.translate("gui.amethyst_capture_cage.header").forGoggles(tooltip);
-        CCBLang.translate(key).style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.builder().add(name).forGoggles(tooltip, 1);
     }
 }

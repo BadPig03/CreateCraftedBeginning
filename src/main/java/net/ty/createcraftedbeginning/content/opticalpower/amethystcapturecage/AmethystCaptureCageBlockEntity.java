@@ -24,6 +24,7 @@ import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -35,6 +36,7 @@ import java.util.UUID;
 public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     private static final String COMPOUND_KEY_DEATH_MOB = "CageDeathMob";
     private static final String COMPOUND_KEY_DEATH_TICKS = "CageDeathTicks";
+    private static final String COMPOUND_KEY_RECEIVED_FLUX_LM = "ReceivedFluxLm";
 
     AmethystCaptureConveyor conveyor;
     final AmethystCaptureCageInventory inventory = new AmethystCaptureCageInventory(this);
@@ -42,6 +44,7 @@ public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity imple
     private @Nullable AmethystCaptureBurn occupant;
     private long deathEndsAt;
     private @Nullable UUID deadMob;
+    private double receivedFluxLm;
 
     public AmethystCaptureCageBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -60,6 +63,7 @@ public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity imple
     @Override
     public void handleUpdateTag(CompoundTag tag, Provider registries) {
         loadWithComponents(tag, registries);
+        receivedFluxLm = tag.getDouble(COMPOUND_KEY_RECEIVED_FLUX_LM);
     }
 
     @Override
@@ -86,7 +90,9 @@ public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity imple
 
     @Override
     public CompoundTag getUpdateTag(Provider registries) {
-        return saveWithoutMetadata(registries);
+        CompoundTag tag = saveWithoutMetadata(registries);
+        tag.putDouble(COMPOUND_KEY_RECEIVED_FLUX_LM, receivedFluxLm);
+        return tag;
     }
 
     @Override
@@ -118,13 +124,18 @@ public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity imple
             return false;
         }
 
-        AmethystCaptureCageDisplay contents = AmethystCaptureCageDisplay.read(components());
-        if (contents == null) {
-            return false;
+        AmethystCaptureCageDisplay.addToGoggleTooltip(tooltip, components(), receivedFluxLm);
+        return true;
+    }
+
+    @Internal
+    public void updateReceivedFluxLm(double fluxLm) {
+        if (receivedFluxLm == fluxLm) {
+            return;
         }
 
-        contents.addToGoggleTooltip(tooltip);
-        return true;
+        receivedFluxLm = fluxLm;
+        sendData();
     }
 
     public void onLaserHit(ServerLevel level) {
