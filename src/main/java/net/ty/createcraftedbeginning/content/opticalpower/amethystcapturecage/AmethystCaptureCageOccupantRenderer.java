@@ -16,8 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -87,17 +87,17 @@ final class AmethystCaptureCageOccupantRenderer {
             return;
         }
 
-        ItemContainerContents item = components.get(CCBDataComponents.CAGED_ITEM);
-        CustomData data = components.get(CCBDataComponents.CAGED_MOB);
-        if (item == null && data == null) {
-            return;
-        }
-
         renderingPreview = true;
         poses.pushPose();
         try {
-            if (item != null) {
-                stackRenderer.render(item.copyOne(), cagePos, poses, buffer, light, overlay);
+            ItemStack item = AmethystCaptureCageInventory.visible(components);
+            if (!item.isEmpty()) {
+                stackRenderer.render(item, cagePos, poses, buffer, light, overlay);
+                return;
+            }
+
+            CustomData data = components.get(CCBDataComponents.CAGED_MOB);
+            if (data == null) {
                 return;
             }
 

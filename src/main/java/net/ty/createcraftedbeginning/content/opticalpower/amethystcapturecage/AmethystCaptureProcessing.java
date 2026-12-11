@@ -1,10 +1,11 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
+import com.simibubi.create.AllDataComponents;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.Recipe;
@@ -30,34 +31,6 @@ final class AmethystCaptureProcessing {
     private double minimumFlux;
     private int remainingTicks;
     private long lastTick = Long.MIN_VALUE;
-    private @Nullable Batch retry;
-
-    private static boolean ejectSurplus(ServerLevel level, AmethystCaptureCageBlockEntity cage, ItemContainerContents input, List<ItemStack> surplus) {
-        BlockPos pos = cage.getBlockPos();
-        List<ItemEntity> emitted = new ArrayList<>();
-        boolean complete = false;
-        try {
-            for (ItemStack stack : surplus) {
-                ItemEntity drop = new ItemEntity(level, pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5, stack.copy());
-                drop.setDefaultPickUpDelay();
-                emitted.add(drop);
-                if (!level.addFreshEntity(drop)) {
-                    return false;
-                }
-
-                if (cage.isRemoved() || cage.components().get(CCBDataComponents.CAGED_ITEM) != input) {
-                    return false;
-                }
-            }
-            complete = true;
-            return true;
-        }
-        finally {
-            if (!complete) {
-                emitted.forEach(ItemEntity::discard);
-            }
-        }
-    }
 
     private static void pack(List<ItemStack> stacks, ItemStack output) {
         int remaining = output.getCount();
@@ -80,62 +53,7 @@ final class AmethystCaptureProcessing {
         }
     }
 
-    void process(ServerLevel level, AmethystCaptureCageBlockEntity cage, ItemContainerContents item, double receivedFlux) {
-        long tick = level.getGameTime();
-        if (tick == lastTick) {
-            return;
-        }
-
-        lastTick = tick;
-        Generation generation = CCBRecipeReloads.getGeneration(level.getRecipeManager());
-        boolean polishingEnabled = CCBConfig.server().opticalPower.amethystCaptureCage.enableAutomaticPolishingRecipes.get();
-        if (currentItem != item || recipeGeneration != generation || fallbackPolishingEnabled != null && fallbackPolishingEnabled != polishingEnabled) {
-            currentItem = item;
-            recipeGeneration = generation;
-            retry = null;
-            RecipeHolder<? extends Recipe<SingleRecipeInput>> match = LaserProcessingRecipe.find(level, new SingleRecipeInput(item.copyOne()), polishingEnabled);
-            if (match != null && match.value() instanceof LaserProcessingRecipe laser) {
-                fallbackPolishingEnabled = null;
-                remainingTicks = laser.getProcessingDuration();
-                minimumFlux = laser.minimumFlux();
-            }
-            else {
-                fallbackPolishingEnabled = polishingEnabled;
-                remainingTicks = match == null ? 0 : LaserProcessingRecipe.DEFAULT_PROCESSING_TIME;
-                minimumFlux = 0;
-            }
-        }
-        if (receivedFlux < minimumFlux) {
-            return;
-        }
-
-        Batch batch = retry;
-        if (batch == null) {
-            if (remainingTicks == 0 || --remainingTicks > 0) {
-                return;
-            }
-
-            ItemStack stack = item.copyOne();
-            SingleRecipeInput input = new SingleRecipeInput(stack);
-            RecipeHolder<? extends Recipe<SingleRecipeInput>> match = LaserProcessingRecipe.find(level, input, polishingEnabled);
-            if (match == null) {
-                return;
-            }
-
-            batch = prepare(level, match.value(), input, stack.getCount());
-        }
-        if (!batch.surplus().isEmpty() && !ejectSurplus(level, cage, item, batch.surplus())) {
-            retry = batch;
-            return;
-        }
-
-        retry = null;
-        cage.updateContents(level, CCBDataComponents.CAGED_ITEM, batch.stored(), true);
-        BlockPos pos = cage.getBlockPos();
-        level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 8, 0.18, 0.14, 0.18, 0.65);
-    }
-
-    private static Batch prepare(ServerLevel level, Recipe<SingleRecipeInput> matched, SingleRecipeInput input, int count) {
+    private static List<ItemStack> prepare(ServerLevel level, Recipe<SingleRecipeInput> matched, SingleRecipeInput input, int count) {
         List<ItemStack> outputs = new ArrayList<>();
         if (matched instanceof LaserProcessingRecipe recipe) {
             for (int i = 0; i < count; i++) {
@@ -151,12 +69,65 @@ final class AmethystCaptureProcessing {
             }
         }
 
-        ItemContainerContents stored = null;
-        if (!outputs.isEmpty()) {
-            stored = ItemContainerContents.fromItems(List.of(outputs.removeFirst()));
-        }
-        return new Batch(stored, outputs);
+        return outputs;
     }
 
-    private record Batch(@Nullable ItemContainerContents stored, List<ItemStack> surplus) {}
+    boolean hasRecipe(ServerLevel level, ItemContainerContents item, boolean polishingEnabled) {
+        Generation generation = CCBRecipeReloads.getGeneration(level.getRecipeManager());
+        if (currentItem != item || recipeGeneration != generation || fallbackPolishingEnabled != null && fallbackPolishingEnabled != polishingEnabled) {
+            currentItem = item;
+            recipeGeneration = generation;
+            RecipeHolder<? extends Recipe<SingleRecipeInput>> match = LaserProcessingRecipe.find(level, new SingleRecipeInput(item.copyOne()), polishingEnabled);
+            if (match != null && match.value() instanceof LaserProcessingRecipe laser) {
+                fallbackPolishingEnabled = null;
+                remainingTicks = laser.getProcessingDuration();
+                minimumFlux = laser.minimumFlux();
+            }
+            else {
+                fallbackPolishingEnabled = polishingEnabled;
+                remainingTicks = match == null ? 0 : LaserProcessingRecipe.DEFAULT_PROCESSING_TIME;
+                minimumFlux = 0;
+            }
+        }
+        return remainingTicks > 0;
+    }
+
+    void process(ServerLevel level, AmethystCaptureCageBlockEntity cage, ItemContainerContents item, double receivedFlux) {
+        long tick = level.getGameTime();
+        if (tick == lastTick) {
+            return;
+        }
+
+        lastTick = tick;
+        boolean polishingEnabled = CCBConfig.server().opticalPower.amethystCaptureCage.enableAutomaticPolishingRecipes.get();
+        if (!hasRecipe(level, item, polishingEnabled) || receivedFlux < minimumFlux) {
+            return;
+        }
+
+        if (--remainingTicks > 0) {
+            return;
+        }
+
+        ItemStack stack = item.copyOne();
+        SingleRecipeInput input = new SingleRecipeInput(stack);
+        RecipeHolder<? extends Recipe<SingleRecipeInput>> match = LaserProcessingRecipe.find(level, input, polishingEnabled);
+        if (match == null) {
+            return;
+        }
+
+        List<ItemStack> outputs = prepare(level, match.value(), input, stack.getCount());
+        ItemContainerContents nextInput = null;
+        if (!outputs.isEmpty()) {
+            ItemStack first = outputs.getFirst();
+            if (first.has(AllDataComponents.SEQUENCED_ASSEMBLY) && outputs.stream().allMatch(stackOutput -> ItemStack.isSameItemSameComponents(first, stackOutput)) && LaserProcessingRecipe.find(level, new SingleRecipeInput(first), polishingEnabled) != null) {
+                int count = outputs.stream().mapToInt(ItemStack::getCount).sum();
+                nextInput = ItemContainerContents.fromItems(List.of(first.copyWithCount(count)));
+                outputs.clear();
+            }
+        }
+        cage.setComponents(DataComponentMap.builder().addAll(cage.components()).set(CCBDataComponents.CAGED_ITEM, nextInput).set(CCBDataComponents.CAGED_OUTPUT, AmethystCaptureOutput.fromStacks(outputs)).build());
+        cage.notifyUpdate();
+        BlockPos pos = cage.getBlockPos();
+        level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 8, 0.18, 0.14, 0.18, 0.65);
+    }
 }

@@ -29,7 +29,7 @@ final class AmethystCaptureMenuTransfer {
             return false;
         }
 
-        ItemStack stored = cage.getOrDefault(CCBDataComponents.CAGED_ITEM, ItemContainerContents.EMPTY).copyOne();
+        ItemStack stored = AmethystCaptureCageInventory.visible(cage.getComponents());
         if (source.isEmpty()) {
             if (stored.isEmpty()) {
                 return false;
@@ -43,6 +43,10 @@ final class AmethystCaptureMenuTransfer {
 
             setContents(cage, remaining);
             player.playSound(SoundEvents.BUNDLE_REMOVE_ONE);
+            return true;
+        }
+
+        if (cage.has(CCBDataComponents.CAGED_OUTPUT)) {
             return true;
         }
 
@@ -66,7 +70,7 @@ final class AmethystCaptureMenuTransfer {
             return false;
         }
 
-        ItemStack stored = cage.getOrDefault(CCBDataComponents.CAGED_ITEM, ItemContainerContents.EMPTY).copyOne();
+        ItemStack stored = AmethystCaptureCageInventory.visible(cage.getComponents());
         ItemStack updated = cage.copy();
         ItemStack nextCursor;
         if (carried.isEmpty()) {
@@ -78,6 +82,10 @@ final class AmethystCaptureMenuTransfer {
             setContents(updated, stored);
         }
         else {
+            if (cage.has(CCBDataComponents.CAGED_OUTPUT)) {
+                return true;
+            }
+
             int moved = AmethystCaptureCageInventory.insertionCount(stored, carried);
             if (moved == 0) {
                 return true;
@@ -101,6 +109,12 @@ final class AmethystCaptureMenuTransfer {
     }
 
     private static void setContents(ItemStack cage, ItemStack stack) {
+        AmethystCaptureOutput output = cage.get(CCBDataComponents.CAGED_OUTPUT);
+        if (output != null) {
+            cage.set(CCBDataComponents.CAGED_OUTPUT, output.afterTaking(stack));
+            return;
+        }
+
         if (stack.isEmpty()) {
             cage.remove(CCBDataComponents.CAGED_ITEM);
             return;

@@ -1,6 +1,8 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
@@ -16,7 +18,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
@@ -31,12 +32,13 @@ import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystCaptureCageBlockEntity extends BlockEntity implements IHaveGoggleInformation {
+public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
     private static final String COMPOUND_KEY_DEATH_MOB = "CageDeathMob";
     private static final String COMPOUND_KEY_DEATH_TICKS = "CageDeathTicks";
 
+    AmethystCaptureConveyor conveyor;
     final AmethystCaptureCageInventory inventory = new AmethystCaptureCageInventory(this);
-    private final AmethystCaptureProcessing processing = new AmethystCaptureProcessing();
+    final AmethystCaptureProcessing processing = new AmethystCaptureProcessing();
     private @Nullable AmethystCaptureBurn occupant;
     private long deathEndsAt;
     private @Nullable UUID deadMob;
@@ -47,6 +49,17 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(ItemHandler.BLOCK, CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), (cage, side) -> cage.inventory);
+    }
+
+    @Override
+    public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
+        conveyor = new AmethystCaptureConveyor(this);
+        behaviours.add(conveyor);
+    }
+
+    @Override
+    public void handleUpdateTag(CompoundTag tag, Provider registries) {
+        loadWithComponents(tag, registries);
     }
 
     @Override
@@ -121,7 +134,9 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
     public void onLaserHit(ServerLevel level, double receivedFlux) {
         ItemContainerContents item = components().get(CCBDataComponents.CAGED_ITEM);
         if (item != null) {
-            processing.process(level, this, item, receivedFlux);
+            if (!components().has(CCBDataComponents.CAGED_OUTPUT) && !conveyor.arriving(level.getGameTime())) {
+                processing.process(level, this, item, receivedFlux);
+            }
             return;
         }
 

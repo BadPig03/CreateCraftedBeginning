@@ -2,9 +2,9 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
+import com.simibubi.create.foundation.block.IBE;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
@@ -15,21 +15,24 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.TransparentBlock;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition.Builder;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AmethystCaptureCageBlock extends TransparentBlock implements EntityBlock, IWrenchable {
+public final class AmethystCaptureCageBlock extends TransparentBlock implements IBE<AmethystCaptureCageBlockEntity>, IWrenchable {
     public AmethystCaptureCageBlock(Properties properties) {
         super(properties);
     }
@@ -40,20 +43,33 @@ public final class AmethystCaptureCageBlock extends TransparentBlock implements 
     }
 
     @Override
-    public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
-        Level level = context.getLevel();
-        BlockPos support = context.getClickedPos().below();
-        BlockState base = level.getBlockState(support);
-        if (context.getClickedFace() != Direction.UP || !base.is(Blocks.HOPPER) && !base.isFaceSturdy(level, support, Direction.UP)) {
-            return null;
-        }
-
-        return defaultBlockState();
+    public BlockState getStateForPlacement(BlockPlaceContext context) {
+        return defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, context.getHorizontalDirection());
     }
 
     @Override
-    public AmethystCaptureCageBlockEntity newBlockEntity(BlockPos pos, BlockState state) {
-        return new AmethystCaptureCageBlockEntity(CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get(), pos, state);
+    protected void createBlockStateDefinition(Builder<Block, BlockState> builder) {
+        builder.add(BlockStateProperties.HORIZONTAL_FACING);
+    }
+
+    @Override
+    protected BlockState rotate(BlockState state, Rotation rotation) {
+        return state.setValue(BlockStateProperties.HORIZONTAL_FACING, rotation.rotate(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+    }
+
+    @Override
+    protected BlockState mirror(BlockState state, Mirror mirror) {
+        return state.setValue(BlockStateProperties.HORIZONTAL_FACING, mirror.mirror(state.getValue(BlockStateProperties.HORIZONTAL_FACING)));
+    }
+
+    @Override
+    public Class<AmethystCaptureCageBlockEntity> getBlockEntityClass() {
+        return AmethystCaptureCageBlockEntity.class;
+    }
+
+    @Override
+    public BlockEntityType<? extends AmethystCaptureCageBlockEntity> getBlockEntityType() {
+        return CCBBlockEntities.AMETHYST_CAPTURE_CAGE.get();
     }
 
     @Override
@@ -76,7 +92,7 @@ public final class AmethystCaptureCageBlock extends TransparentBlock implements 
         }
 
         if (stack.isEmpty()) {
-            ItemStack taken = cage.inventory.extractItem(0, Integer.MAX_VALUE, level.isClientSide);
+            ItemStack taken = cage.inventory.takeByHand(level.isClientSide);
             if (taken.isEmpty()) {
                 return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
             }

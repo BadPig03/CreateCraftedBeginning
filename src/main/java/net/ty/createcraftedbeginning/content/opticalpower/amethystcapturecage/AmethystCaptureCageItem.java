@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage;
 
+import com.simibubi.create.foundation.item.UncontainableBlockItem;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ClickAction;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
@@ -37,13 +37,13 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
-public final class AmethystCaptureCageItem extends BlockItem {
+public final class AmethystCaptureCageItem extends UncontainableBlockItem {
     public AmethystCaptureCageItem(Block block, Properties properties) {
         super(block, properties);
     }
 
     static boolean isFilled(DataComponentMap components) {
-        return components.has(CCBDataComponents.CAGED_MOB) || components.has(CCBDataComponents.CAGED_ITEM);
+        return components.has(CCBDataComponents.CAGED_MOB) || components.has(CCBDataComponents.CAGED_ITEM) || components.has(CCBDataComponents.CAGED_OUTPUT);
     }
 
     @SubscribeEvent
@@ -121,10 +121,6 @@ public final class AmethystCaptureCageItem extends BlockItem {
 
     @Override
     public InteractionResult useOn(UseOnContext context) {
-        if (!context.isSecondaryUseActive()) {
-            return InteractionResult.PASS;
-        }
-
         BlockPlaceContext placement = new BlockPlaceContext(context);
         BlockPos pos = placement.getClickedPos();
         Level level = placement.getLevel();
@@ -138,11 +134,7 @@ public final class AmethystCaptureCageItem extends BlockItem {
 
     @Override
     public InteractionResult onItemUseFirst(ItemStack cage, UseOnContext context) {
-        if (context.isSecondaryUseActive()) {
-            return InteractionResult.PASS;
-        }
-
-        if (!isFilled(cage.getComponents())) {
+        if (!context.isSecondaryUseActive() || !isFilled(cage.getComponents())) {
             return InteractionResult.PASS;
         }
 
@@ -171,7 +163,12 @@ public final class AmethystCaptureCageItem extends BlockItem {
         }
 
         super.onDestroyed(drop, source);
-        AmethystCaptureRelease.at(drop.getItem(), level, drop.position(), null);
+        ItemStack cage = drop.getItem();
+        while (isFilled(cage.getComponents())) {
+            if (!AmethystCaptureRelease.at(cage, level, drop.position(), null).consumesAction()) {
+                return;
+            }
+        }
     }
 
     @Override

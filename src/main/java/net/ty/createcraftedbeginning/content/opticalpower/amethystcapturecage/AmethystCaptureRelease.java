@@ -21,6 +21,7 @@ import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
@@ -30,15 +31,18 @@ final class AmethystCaptureRelease {
     }
 
     static InteractionResult at(ItemStack cage, ServerLevel level, Vec3 position, @Nullable Player player) {
+        AmethystCaptureOutput output = cage.get(CCBDataComponents.CAGED_OUTPUT);
         ItemContainerContents contents = cage.get(CCBDataComponents.CAGED_ITEM);
+        ItemStack remaining = ItemStack.EMPTY;
         Entity entity;
         CompoundTag mobSnapshot = null;
-        if (contents != null) {
-            ItemStack stack = contents.copyOne();
-            if (stack.isEmpty()) {
+        if (contents != null || output != null) {
+            remaining = AmethystCaptureCageInventory.visible(cage.getComponents());
+            if (remaining.isEmpty()) {
                 return InteractionResult.FAIL;
             }
 
+            ItemStack stack = remaining.split(remaining.getMaxStackSize());
             ItemEntity drop = new ItemEntity(level, position.x, position.y, position.z, stack);
             drop.setDefaultPickUpDelay();
             entity = drop;
@@ -78,8 +82,16 @@ final class AmethystCaptureRelease {
             return InteractionResult.FAIL;
         }
 
-        if (mobSnapshot == null) {
-            cage.remove(CCBDataComponents.CAGED_ITEM);
+        if (output != null) {
+            cage.set(CCBDataComponents.CAGED_OUTPUT, output.afterTaking(remaining));
+        }
+        else if (contents != null) {
+            if (remaining.isEmpty()) {
+                cage.remove(CCBDataComponents.CAGED_ITEM);
+            }
+            else {
+                cage.set(CCBDataComponents.CAGED_ITEM, ItemContainerContents.fromItems(List.of(remaining)));
+            }
         }
         else {
             cage.remove(CCBDataComponents.CAGED_MOB);

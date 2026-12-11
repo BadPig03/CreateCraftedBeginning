@@ -22,6 +22,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.Airtight
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateContents;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureOutput;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
 import org.jetbrains.annotations.NotNull;
 
@@ -62,6 +63,7 @@ public class CCBDataComponents {
 
     public static final DataComponentType<CustomData> CAGED_MOB = register("caged_mob", builder -> builder.persistent(CustomData.CODEC_WITH_ID));
     public static final DataComponentType<ItemContainerContents> CAGED_ITEM = register("caged_item", builder -> builder.persistent(ItemStack.CODEC.xmap(stack -> ItemContainerContents.fromItems(List.of(stack)), ItemContainerContents::copyOne)));
+    public static final DataComponentType<AmethystCaptureOutput> CAGED_OUTPUT = register("caged_output", builder -> builder.persistent(AmethystCaptureOutput.CODEC));
 
     public static void register(IEventBus eventBus) {
         COMPONENTS.register(eventBus);

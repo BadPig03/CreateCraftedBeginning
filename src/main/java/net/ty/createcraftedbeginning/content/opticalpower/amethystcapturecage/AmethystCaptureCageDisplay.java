@@ -13,7 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
@@ -28,13 +27,8 @@ record AmethystCaptureCageDisplay(boolean item, Component name) {
     private static final MapCodec<ResourceLocation> ENTITY_ID = ResourceLocation.CODEC.fieldOf(Entity.ID_TAG);
 
     static @Nullable AmethystCaptureCageDisplay read(DataComponentMap contents) {
-        ItemContainerContents item = contents.get(CCBDataComponents.CAGED_ITEM);
-        if (item != null) {
-            ItemStack stack = item.copyOne();
-            if (stack.isEmpty()) {
-                return null;
-            }
-
+        ItemStack stack = AmethystCaptureCageInventory.visible(contents);
+        if (!stack.isEmpty()) {
             MutableComponent name = Component.empty().withStyle(ChatFormatting.GOLD);
             stack.getHoverName().visit((style, text) -> {
                 name.append(Component.literal(text).withStyle(style.withColor(ChatFormatting.GOLD)));
