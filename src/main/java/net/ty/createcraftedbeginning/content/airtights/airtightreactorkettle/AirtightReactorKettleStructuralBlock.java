@@ -155,7 +155,7 @@ public class AirtightReactorKettleStructuralBlock extends Block implements IBE<A
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        return onBlockEntityUseItemOn(level, pos, structural -> AirtightReactorKettleInteraction.getUseItemOnResult(structural, level, player, pos, hand, stack));
+        return onBlockEntityUseItemOn(level, pos, structural -> AirtightReactorKettleInteraction.getUseItemOnResult(structural, level, player, hit, hand, stack));
     }
 
     @Override

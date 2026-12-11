@@ -47,6 +47,7 @@ import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
+import net.ty.createcraftedbeginning.gas.storage.handler.InputOnlyGasPort;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -88,6 +89,7 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
     private DeferralBehaviour updateChecker;
     private IFluidHandler fluidCapability;
     private GasStorageHandler gasCapability;
+    private GasStorageHandler gasInputPort;
     private SmartFluidTankBehaviour fluidTank;
     private SmartGasTankBehaviour gasTank;
     private OverpressureBehaviour overpressureBehaviour;
@@ -160,11 +162,13 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.REAL_WORLD_ALCHEMY));
         fluidTank = new SmartFluidTankBehaviour(SmartFluidTankBehaviour.INPUT, this, 1, Math.max(1, CCBConfig.server().machines.airtightForgingPress.fluidCapacity.get()) * FluidType.BUCKET_VOLUME, false).whenFluidUpdates(this::notifyContentsChanged);
-        fluidCapability = fluidTank.getCapability();
+        fluidCapability = fluidTank.getPrimaryHandler();
+        fluidTank.forbidExtraction();
         behaviours.add(fluidTank);
 
         gasTank = new SmartGasTankBehaviour(SmartGasTankBehaviour.INPUT, this, 1, Math.max(1, CCBConfig.server().machines.airtightForgingPress.gasVolume.get()) * GasUnits.LITERS_PER_KILOLITER, GasPressureLimits.HARD_PRESSURE_PA, false).whenTankUpdates(this::notifyContentsChanged);
         gasCapability = gasTank.getCapability();
+        gasInputPort = new InputOnlyGasPort(gasCapability);
         overpressureBehaviour = new OverpressureBehaviour(this, this::getCurrentGasPressurePa);
         behaviours.add(gasTank);
         behaviours.add(overpressureBehaviour);
@@ -345,6 +349,10 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
 
     AirtightForgingPressCore getCore() {
         return core;
+    }
+
+    GasStorageHandler getGasInputPort() {
+        return gasInputPort;
     }
 
     SmartFluidTankBehaviour getFluidTankBehaviour() {

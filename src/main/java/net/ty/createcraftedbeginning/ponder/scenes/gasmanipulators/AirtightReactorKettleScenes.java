@@ -14,7 +14,9 @@ import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -72,6 +74,7 @@ public class AirtightReactorKettleScenes {
         Vec3 realCenterVec = util.vector().centerOf(realCenterPos);
         Vec3 westCogVec = util.vector().centerOf(westCogPos);
         Vec3 bottomCenterVec = util.vector().centerOf(centerPos);
+        Vec3 bottomUseVec = util.vector().blockSurface(rightDownPos, Direction.NORTH);
         Vec3 fluidPipeVec = util.vector().centerOf(fluidPipePos);
         Vec3 airtightPipeVec = util.vector().centerOf(airtightPipePos);
         Vec3 hatchVec = util.vector().centerOf(hatchPos);
@@ -88,6 +91,9 @@ public class AirtightReactorKettleScenes {
         Object bottomObject = new Object();
         Object fluidPipeObject = new Object();
         Object airtightPipeObject = new Object();
+
+        ItemStack spongeItem = new ItemStack(Items.SPONGE);
+        ItemStack emptyCanisterItem = new ItemStack(CCBItems.GAS_CANISTER.asItem());
 
         float mediumSpeed = SpeedLevel.MEDIUM.getSpeedValue();
         float fastSpeed = SpeedLevel.FAST.getSpeedValue();
@@ -169,7 +175,26 @@ public class AirtightReactorKettleScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, bottomObject, bottomArea.inflate(0.5), 60);
         scene.overlay().showText(60).text("The bottom 3x3 layer is the shared Item, Fluid, and Gas interface").pointAt(bottomCenterVec).placeNearTarget().attachKeyFrame();
 
-        scene.idle(80);
+        scene.idle(77);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, bottomObject, bottomArea, 3);
+
+        scene.idle(3);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, bottomObject, bottomArea.inflate(0.5), 60);
+        scene.overlay().showText(60).text("Right-click the bottom layer with a dry Sponge to clear all fluids").colored(PonderPalette.BLUE).pointAt(bottomCenterVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(bottomUseVec, Pointing.RIGHT, 40).rightClick().withItem(spongeItem.copy());
+
+        scene.idle(77);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, bottomObject, bottomArea, 3);
+
+        scene.idle(3);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, bottomObject, bottomArea.inflate(0.5), 60);
+        scene.overlay().showText(60).text("Right-click the bottom layer with an empty Gas Canister to vent all gases").colored(PonderPalette.BLUE).pointAt(bottomCenterVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(bottomUseVec, Pointing.RIGHT, 40).rightClick().withItem(emptyCanisterItem.copy());
+
+        scene.idle(7);
+        scene.effects().emitParticles(bottomUseVec, scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, 0, -0.08)), 1, 8);
+
+        scene.idle(73);
         scene.world().showSection(fluidPipeSelection, Direction.SOUTH);
 
         scene.idle(20);

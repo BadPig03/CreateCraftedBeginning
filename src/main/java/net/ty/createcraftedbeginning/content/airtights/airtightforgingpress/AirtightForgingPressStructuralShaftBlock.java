@@ -140,7 +140,7 @@ public class AirtightForgingPressStructuralShaftBlock extends KineticBlock imple
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        return onBlockEntityUseItemOn(level, blockPos, shaftPart -> AirtightForgingPressInteraction.getUseItemOnResult(shaftPart, level, player, blockPos, hand, stack));
+        return onBlockEntityUseItemOn(level, blockPos, shaftPart -> AirtightForgingPressInteraction.getUseItemOnResult(shaftPart, level, player, hitResult, hand, stack));
     }
 
     @Override

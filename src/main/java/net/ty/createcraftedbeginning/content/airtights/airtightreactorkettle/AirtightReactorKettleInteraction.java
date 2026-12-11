@@ -13,9 +13,16 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.ty.createcraftedbeginning.content.airtights.MachineGasVenting;
+import net.ty.createcraftedbeginning.content.airtights.MachineSponge;
 import net.ty.createcraftedbeginning.registry.CCBDamageSources;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -41,10 +48,19 @@ final class AirtightReactorKettleInteraction {
         itemEntity.setItem(insertionRemainder);
     }
 
-    static ItemInteractionResult getUseItemOnResult(AirtightReactorKettleStructuralBlockEntity structural, Level level, Player player, BlockPos pos, InteractionHand hand, ItemStack stack) {
+    static ItemInteractionResult getUseItemOnResult(AirtightReactorKettleStructuralBlockEntity structural, Level level, Player player, BlockHitResult hit, InteractionHand hand, ItemStack stack) {
         AirtightReactorKettleBlockEntity kettle = structural.getMasterBlockEntity();
         if (kettle == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        if (MachineGasVenting.tryVentAll(level, hit, stack, kettle.getAvailableGases())) {
+            return ItemInteractionResult.SUCCESS;
+        }
+
+        BlockPos pos = hit.getBlockPos();
+        if (stack.is(Items.SPONGE) && MachineSponge.clearFluids(kettle.getAvailableFluids(), level.isClientSide ? FluidAction.SIMULATE : FluidAction.EXECUTE)) {
+            return ItemInteractionResult.SUCCESS;
         }
 
         if (stack.isEmpty()) {
@@ -66,12 +82,12 @@ final class AirtightReactorKettleInteraction {
             return ItemInteractionResult.SUCCESS;
         }
 
-        if (FluidHelper.tryFillItemFromBE(level, player, hand, stack, kettle) || GenericItemFilling.canItemBeFilled(level, stack)) {
+        if (GenericItemFilling.canItemBeFilled(level, stack)) {
+            fillHeldContainer(kettle, level, player, stack);
             return ItemInteractionResult.SUCCESS;
         }
 
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-
     }
 
     static void updateRecipeFilter(AirtightReactorKettleStructuralBlockEntity structural, ItemStack stack) {
@@ -105,6 +121,36 @@ final class AirtightReactorKettleInteraction {
         }
 
         livingEntity.hurt(CCBDamageSources.reactorKettleMixer(level), mixerDamage);
+    }
+
+    private static void fillHeldContainer(AirtightReactorKettleBlockEntity kettle, Level level, Player player, ItemStack stack) {
+        IFluidHandler storage = kettle.getAvailableFluids();
+        IFluidHandler output = kettle.getOutputFluidCapability();
+        for (int tank = 0; tank < storage.getTanks(); tank++) {
+            FluidStack fluid = storage.getFluidInTank(tank);
+            if (fluid.isEmpty()) {
+                continue;
+            }
+
+            int required = GenericItemFilling.getRequiredAmountForItem(level, stack, fluid.copy());
+            if (required <= 0 || required > fluid.getAmount()) {
+                continue;
+            }
+
+            FluidStack request = fluid.copyWithAmount(required);
+            IFluidHandler source = output.drain(request, FluidAction.SIMULATE).getAmount() == required ? output : storage;
+            FluidStack drawn = source.drain(request, FluidAction.EXECUTE);
+            if (drawn.getAmount() != required) {
+                return;
+            }
+
+            ItemStack filled = GenericItemFilling.fillItem(level, required, player.isCreative() ? stack.copy() : stack, drawn);
+            if (!player.isCreative()) {
+                player.getInventory().placeItemBackInInventory(filled);
+            }
+            kettle.notifyUpdate();
+            return;
+        }
     }
 
     private static void extractStoredItems(AirtightReactorKettleBlockEntity kettle, Level level, Player player, BlockPos pos) {

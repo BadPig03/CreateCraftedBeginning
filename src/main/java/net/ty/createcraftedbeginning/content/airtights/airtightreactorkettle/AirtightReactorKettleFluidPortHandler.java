@@ -52,12 +52,7 @@ record AirtightReactorKettleFluidPortHandler(IFluidHandler input, IFluidHandler 
 
     @Override
     public FluidStack drain(FluidStack resource, FluidAction action) {
-        FluidStack drained = output.drain(resource, action);
-        if (!drained.isEmpty()) {
-            return drained;
-        }
-
-        return input.drain(resource, action);
+        return output.drain(resource, action);
     }
 
     @Override
@@ -66,12 +61,7 @@ record AirtightReactorKettleFluidPortHandler(IFluidHandler input, IFluidHandler 
             return FluidStack.EMPTY;
         }
 
-        FluidStack drained = drainFirstVariant(output, maxDrain, action);
-        if (!drained.isEmpty()) {
-            return drained;
-        }
-
-        return drainFirstVariant(input, maxDrain, action);
+        return drainFirstVariant(output, maxDrain, action);
     }
 
     private IFluidHandler getHandler(int tank) {

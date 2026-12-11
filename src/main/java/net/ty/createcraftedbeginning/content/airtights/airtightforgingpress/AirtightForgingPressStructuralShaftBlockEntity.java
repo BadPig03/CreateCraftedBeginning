@@ -164,7 +164,7 @@ public class AirtightForgingPressStructuralShaftBlockEntity extends KineticBlock
             return null;
         }
 
-        return press.getFluidCapability();
+        return press.getFluidTankBehaviour().getCapability();
     }
 
     private @Nullable GasHandler getGasCapability() {
@@ -173,6 +173,6 @@ public class AirtightForgingPressStructuralShaftBlockEntity extends KineticBlock
             return null;
         }
 
-        return press.getGasCapability();
+        return press.getGasInputPort();
     }
 }

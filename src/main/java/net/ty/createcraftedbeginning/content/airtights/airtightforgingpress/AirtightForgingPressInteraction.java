@@ -13,8 +13,13 @@ import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.BlockHitResult;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.ty.createcraftedbeginning.content.airtights.MachineGasVenting;
+import net.ty.createcraftedbeginning.content.airtights.MachineSponge;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -127,13 +132,23 @@ final class AirtightForgingPressInteraction {
         return ItemInteractionResult.SUCCESS;
     }
 
-    static ItemInteractionResult getUseItemOnResult(AirtightForgingPressStructuralShaftBlockEntity shaftPart, Level level, Player player, BlockPos pos, InteractionHand hand, ItemStack stack) {
+    static ItemInteractionResult getUseItemOnResult(AirtightForgingPressStructuralShaftBlockEntity shaftPart, Level level, Player player, BlockHitResult hit, InteractionHand hand, ItemStack stack) {
         AirtightForgingPressBlockEntity press = shaftPart.getMasterBlockEntity();
         if (press == null) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
         if (level.isClientSide) {
+            return ItemInteractionResult.SUCCESS;
+        }
+
+        if (MachineGasVenting.tryVentAll(level, hit, stack, press.getGasCapability())) {
+            return ItemInteractionResult.SUCCESS;
+        }
+
+        BlockPos pos = hit.getBlockPos();
+        if (stack.is(Items.SPONGE)) {
+            MachineSponge.clearFluids(press.getFluidCapability(), FluidAction.EXECUTE);
             return ItemInteractionResult.SUCCESS;
         }
 

@@ -16,6 +16,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -24,6 +25,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
+import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -51,6 +53,7 @@ public class AirtightForgingPressScenes {
         BlockPos northShaftPos = centerPos.above(2).north(2);
         BlockPos motorPos = centerPos.west(3).above(2);
         BlockPos deployerPos = centerPos.west(2).above();
+        BlockPos topInterfacePos = centerPos.above(2);
         BlockPos topPortPos = centerPos.above(3);
         BlockPos deployerMotorPos = centerPos.west(2).above().south();
 
@@ -70,6 +73,8 @@ public class AirtightForgingPressScenes {
         Vec3 westShaftVec = util.vector().centerOf(westShaftPos);
         Vec3 deployerVec = util.vector().centerOf(deployerPos);
         Vec3 bottomCenterVec = util.vector().centerOf(centerPos);
+        Vec3 topInterfaceVec = util.vector().centerOf(topInterfacePos);
+        Vec3 topUseVec = util.vector().topOf(topInterfacePos);
         Vec3 topPortVec = util.vector().centerOf(topPortPos);
         Vec3 coreEastVec = util.vector().blockSurface(corePos, Direction.EAST);
 
@@ -78,12 +83,16 @@ public class AirtightForgingPressScenes {
         AABB shaftArea = new AABB(westShaftVec, westShaftVec);
         AABB pressHeadArea = new AABB(realCenterVec, realCenterVec);
         AABB bottomArea = new AABB(util.vector().centerOf(rightDownPos), util.vector().centerOf(bottomFarPos));
+        AABB topInterfaceArea = new AABB(topInterfaceVec, topInterfaceVec);
 
         Object pressObject = new Object();
         Object shaftObject = new Object();
         Object pressHeadObject = new Object();
         Object bottomObject = new Object();
+        Object topInterfaceObject = new Object();
 
+        ItemStack spongeItem = new ItemStack(Items.SPONGE);
+        ItemStack emptyCanisterItem = new ItemStack(CCBItems.GAS_CANISTER.asItem());
         ItemStack heavyCoreItem = new ItemStack(Items.HEAVY_CORE);
 
         float mediumSpeed = SpeedLevel.MEDIUM.getSpeedValue();
@@ -214,7 +223,26 @@ public class AirtightForgingPressScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, bottomObject, bottomArea.inflate(0.5), 60);
         scene.overlay().showText(60).text("The bottom 3x3 layer accepts Base Items and provides finished outputs").pointAt(bottomCenterVec).placeNearTarget().attachKeyFrame();
 
-        scene.idle(80);
+        scene.idle(77);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, topInterfaceObject, topInterfaceArea, 3);
+
+        scene.idle(3);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, topInterfaceObject, topInterfaceArea.inflate(0.5), 60);
+        scene.overlay().showText(60).text("Right-click the top-center interface with a dry Sponge to clear all fluids").colored(PonderPalette.BLUE).pointAt(topInterfaceVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(topUseVec, Pointing.RIGHT, 40).rightClick().withItem(spongeItem.copy());
+
+        scene.idle(77);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, topInterfaceObject, topInterfaceArea, 3);
+
+        scene.idle(3);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, topInterfaceObject, topInterfaceArea.inflate(0.5), 60);
+        scene.overlay().showText(60).text("Right-click the top-center interface with an empty Gas Canister to vent all gases").colored(PonderPalette.BLUE).pointAt(topInterfaceVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(topUseVec, Pointing.RIGHT, 40).rightClick().withItem(emptyCanisterItem.copy());
+
+        scene.idle(7);
+        scene.effects().emitParticles(topUseVec, scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(0, 0.08, 0)), 1, 8);
+
+        scene.idle(73);
         scene.world().showSection(topPortSelection, Direction.DOWN);
 
         scene.idle(20);

@@ -54,6 +54,7 @@ import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
 import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
 import net.ty.createcraftedbeginning.gas.storage.handler.CombinedGasStorageHandler;
+import net.ty.createcraftedbeginning.gas.storage.handler.InputOnlyGasPort;
 import net.ty.createcraftedbeginning.gas.storage.handler.InputOutputGasPort;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -520,7 +521,7 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
         GasStorageHandler inputCapability = inputGasTank.getCapability();
         GasStorageHandler outputCapability = outputGasTank.getCapability();
         recipeGasCapability = new CombinedGasStorageHandler(inputCapability, outputCapability);
-        gasPortCapability = new InputOutputGasPort(inputCapability, outputCapability);
+        gasPortCapability = new InputOutputGasPort(new InputOnlyGasPort(inputCapability), outputCapability);
 
         LongSupplier[] pressureChannels = new LongSupplier[recipeGasCapability.getTanks()];
         for (int channel = 0; channel < pressureChannels.length; channel++) {
