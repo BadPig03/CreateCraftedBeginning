@@ -49,6 +49,7 @@ public final class StraightLaserRuntime {
     private final ShutterMotion shutters = new ShutterMotion();
     private @Nullable List<Target> publishingTargets;
     private final Set<LaserBeamTracker> supplied = new HashSet<>();
+    final CageLaserInputs cages = new CageLaserInputs();
     final CrystalInputs crystals = new CrystalInputs();
     final PhotothermalInputs receivers = new PhotothermalInputs();
     final StraightLaserDisplay display = new StraightLaserDisplay();
@@ -186,6 +187,7 @@ public final class StraightLaserRuntime {
         finally {
             runtime.publishingTargets = null;
         }
+        runtime.cages.settle(level);
         runtime.receivers.publish();
         runtime.crystals.publish();
         runtime.display.flush(level);

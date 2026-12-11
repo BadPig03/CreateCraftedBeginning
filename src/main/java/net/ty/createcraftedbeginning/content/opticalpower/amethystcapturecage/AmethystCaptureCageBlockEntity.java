@@ -115,9 +115,13 @@ public final class AmethystCaptureCageBlockEntity extends BlockEntity implements
     }
 
     public void onLaserHit(ServerLevel level) {
+        onLaserHit(level, 0);
+    }
+
+    public void onLaserHit(ServerLevel level, double receivedFlux) {
         ItemContainerContents item = components().get(CCBDataComponents.CAGED_ITEM);
         if (item != null) {
-            processing.process(level, this, item);
+            processing.process(level, this, item, receivedFlux);
             return;
         }
 

@@ -196,7 +196,11 @@ final class ObliqueLaserQuery implements DoubleLineConsumer {
         if (light == null) {
             port = null;
         }
-        return new Trace(new StraightLaserHit(distance, center, reason, hitPos, port, null, null, List.of(), light).surface(impact), cacheable);
+        StraightLaserHit hit = new StraightLaserHit(distance, center, reason, hitPos, port, null, null, List.of(), light).surface(impact);
+        if (reason == Stop.BLOCK && hitPos != null && blocks.getBlockState(hitPos).is(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get())) {
+            hit = hit.atCage(CageLaserInputs.fraction(hitPos, start, sweep, BeamWidthProfile.ONE_PIXEL, range));
+        }
+        return new Trace(hit, cacheable);
     }
 
     private void visit(Vec3 from, Vec3 to) {

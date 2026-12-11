@@ -209,7 +209,11 @@ final class TaperedLaserQuery {
         if (hitPos != null && light != null && port != null) {
             light = PortExposure.measure(blocks, hitPos, port, start, frame, profile, range, distance);
         }
-        return new Trace(new StraightLaserHit(distance, center, reason, hitPos, port).surface(impact), cacheable);
+        StraightLaserHit hit = new StraightLaserHit(distance, center, reason, hitPos, port).surface(impact);
+        if (reason == Stop.BLOCK && hitPos != null && blocks.getBlockState(hitPos).is(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get())) {
+            hit = hit.atCage(CageLaserInputs.fraction(hitPos, start, frame, profile, range));
+        }
+        return new Trace(hit, cacheable);
     }
 
     private void visit(Vec3 a, Vec3 ea, Vec3 b, Vec3 eb) {

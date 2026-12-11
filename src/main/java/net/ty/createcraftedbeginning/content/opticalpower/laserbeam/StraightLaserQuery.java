@@ -170,7 +170,14 @@ final class StraightLaserQuery implements DoubleLineConsumer {
             return new Trace(new StraightLaserHit(query.distance, center, query.reason, query.obstacle, null, null, null, CrystalFootprint.measure(query.obstacle, start, frame, new BeamWidthProfile(BeamWidthProfile.PIXEL, 0), limit)).surface(query.impact), reusable);
         }
 
-        Trace trace = new Trace(new StraightLaserHit(query.distance, center, query.reason, query.obstacle, query.hitPort).surface(query.impact), reusable);
+        StraightLaserHit hit = new StraightLaserHit(query.distance, center, query.reason, query.obstacle, query.hitPort).surface(query.impact);
+        if (query.reason == Stop.BLOCK && query.obstacle != null && blocks.getBlockState(query.obstacle).is(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get())) {
+            Vec3 start = Vec3.atCenterOf(emitter).relative(facing, 0.5);
+            SquareBeamSweep frame = new SquareBeamSweep(Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()));
+            return new Trace(hit.atCage(CageLaserInputs.fraction(query.obstacle, start, frame, BeamWidthProfile.ONE_PIXEL, limit)), reusable);
+        }
+
+        Trace trace = new Trace(hit, reusable);
         if (query.opticPass != null && query.distance < range) {
             return TaperedLaserQuery.throughOptic(level, trace, query.opticPass, Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()), range - query.distance, facing);
         }

@@ -1,10 +1,14 @@
 {
   "type": "createcraftedbeginning:laser_processing",
-  "ingredient": {
-    "item": "createcraftedbeginning:powdered_amethyst_block"
-  },
-  "result": {
-    "id": "minecraft:tinted_glass",
-    "count": 1
-  }
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:powdered_amethyst_block"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:tinted_glass",
+      "count": 1
+    }
+  ]
 }

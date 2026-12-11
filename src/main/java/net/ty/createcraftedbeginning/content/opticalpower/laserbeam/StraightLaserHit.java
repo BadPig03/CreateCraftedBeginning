@@ -14,7 +14,15 @@ import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record StraightLaserHit(double distance, Vec3 center, Stop reason, @Nullable BlockPos obstacle, @Nullable PhotothermalChamberPort port, @Nullable Reflection reflection, @Nullable Transmission transmission, List<Spot> crystal, @Nullable PortFootprint portLight, @Nullable BeamContact impact, @Nullable PortFace mountedPort) {
+public record StraightLaserHit(double distance, Vec3 center, Stop reason, @Nullable BlockPos obstacle, @Nullable PhotothermalChamberPort port, @Nullable Reflection reflection, @Nullable Transmission transmission, List<Spot> crystal, @Nullable PortFootprint portLight, @Nullable BeamContact impact, @Nullable PortFace mountedPort, double cageFraction) {
+    public StraightLaserHit(double distance, Vec3 center, Stop reason, @Nullable BlockPos obstacle, @Nullable PhotothermalChamberPort port, @Nullable Reflection reflection, @Nullable Transmission transmission, List<Spot> crystal, @Nullable PortFootprint portLight, @Nullable BeamContact impact, @Nullable PortFace mountedPort) {
+        this(distance, center, reason, obstacle, port, reflection, transmission, crystal, portLight, impact, mountedPort, -1);
+    }
+
+    StraightLaserHit atCage(double fraction) {
+        return new StraightLaserHit(distance, center, reason, obstacle, port, reflection, transmission, crystal, portLight, impact, mountedPort, fraction);
+    }
+
     public StraightLaserHit {
         crystal = List.copyOf(crystal);
     }

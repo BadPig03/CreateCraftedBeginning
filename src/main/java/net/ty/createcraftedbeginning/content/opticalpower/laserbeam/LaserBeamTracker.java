@@ -9,7 +9,6 @@ import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.EntityBeamPath.Blockage;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam.Launch;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
@@ -258,8 +257,8 @@ public final class LaserBeamTracker {
                 return;
             }
 
-            if (level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage) {
-                cage.onLaserHit(level);
+            if (runtime != null && base.hit().terminal().cageFraction() >= 0) {
+                runtime.cages.hit(pos);
             }
             return;
         }
@@ -292,6 +291,7 @@ public final class LaserBeamTracker {
 
         published = next;
         if (runtime != null) {
+            runtime.cages.change(beam, published);
             runtime.receivers.change(beam, published);
             runtime.crystals.change(beam, published);
             runtime.display.change(beam, published);
@@ -340,6 +340,7 @@ public final class LaserBeamTracker {
     private void withdraw() {
         if (published != null) {
             if (runtime != null) {
+                runtime.cages.change(published, null);
                 runtime.receivers.change(published, null);
                 runtime.crystals.change(published, null);
                 runtime.display.change(published, null);

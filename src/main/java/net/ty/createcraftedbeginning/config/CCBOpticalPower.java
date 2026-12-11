@@ -10,6 +10,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public final class CCBOpticalPower extends ConfigBase {
     public final ChunkStabilizer chunkStabilizer = nested(0, ChunkStabilizer::new, "Chunk Stabilizer");
     public final AmethystCollectorPanel amethystCollectorPanel = nested(0, AmethystCollectorPanel::new, "Amethyst Collector Panel");
+    public final AmethystCaptureCage amethystCaptureCage = nested(0, AmethystCaptureCage::new, "Amethyst Capture Cage");
 
     @Override
     public String getName() {
@@ -31,6 +32,15 @@ public final class CCBOpticalPower extends ConfigBase {
         @Override
         public String getName() {
             return "amethyst_collector_panel";
+        }
+    }
+
+    public static final class AmethystCaptureCage extends ConfigBase {
+        public final ConfigBool enableAutomaticPolishingRecipes = b(true, "enable_automatic_polishing_recipes", "Allow the laser to use automatable sandpaper polishing recipes when no laser processing recipe matches.");
+
+        @Override
+        public String getName() {
+            return "amethyst_capture_cage";
         }
     }
 }
