@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.Air
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerInteractionPoint.GasPackagerType;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberInteractionPoint.BreezeChamberType;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerInteractionPoint.BreezeCoolerType;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageInteractionPointType;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -29,6 +30,7 @@ public class CCBArmInteractionPointTypes {
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> AIRTIGHT_FORGING_PRESS = register("airtight_forging_press", new ForgingPressType());
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> AIRTIGHT_HATCH = register("airtight_hatch", new AirtightHatchType());
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> GAS_PACKAGER = register("gas_packager", new GasPackagerType());
+    private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> AMETHYST_CAPTURE_CAGE = register("amethyst_capture_cage", new AmethystCaptureCageInteractionPointType());
 
     public static void register(IEventBus modBus) {
         TYPES.register(modBus);
