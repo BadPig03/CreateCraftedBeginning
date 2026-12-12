@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
@@ -13,6 +14,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Recove
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
+import net.ty.createcraftedbeginning.gas.network.segment.PipePageConnections.PageContact;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
@@ -21,6 +23,7 @@ import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.PassiveAdmission;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.PassiveConnection;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.Nullable;
 
@@ -576,7 +579,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
     }
 
-    private final class EdgeConnection implements InventoryConnection {
+    private final class EdgeConnection implements InventoryConnection, PassiveConnection {
         private final long version;
 
         private EdgeConnection(long version) {
@@ -586,6 +589,12 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         @Override
         public boolean getAsBoolean() {
             return isCurrent() && available.getAsBoolean() && isCurrent();
+        }
+
+        @Override
+        public boolean canReuseAfterRead(GasStack gas) {
+            return available instanceof PageContact && seamSpans == null && drive == null && gate == null
+                && gas.getGasType().getClass() == Gas.class && gas.isComponentsPatchEmpty();
         }
 
         @Override

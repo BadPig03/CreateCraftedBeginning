@@ -489,7 +489,7 @@ final class SegmentGasNetwork {
                 continue;
             }
 
-            if (!PipePageConnections.connect(level, binding, contact)) {
+            if (!PipePageConnections.connect(binding, contact)) {
                 return false;
             }
         }

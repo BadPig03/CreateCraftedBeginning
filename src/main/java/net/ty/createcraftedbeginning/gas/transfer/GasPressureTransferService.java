@@ -78,6 +78,11 @@ public final class GasPressureTransferService {
             }
         }
 
+        if (accepted == null && admission == null && plan.transferableAmount() > 0 && !plan.collision()
+            && connected instanceof PassiveConnection connection && connection.canReuseAfterRead(gas)) {
+            return commit(source, target, plan, NO_DRIVE_PRESSURE, connected, connection, retain, confirmDelivery);
+        }
+
         BooleanSupplier canCommit = accepted == null ? connected : () -> connected.getAsBoolean() && accepted.test(gas);
         return commit(source, target, plan, NO_DRIVE_PRESSURE, canCommit, retain, confirmDelivery);
     }
@@ -165,9 +170,21 @@ public final class GasPressureTransferService {
         recordBoundary.accept(amount);
     }
 
+    private static boolean isConnectedAfterRead(BooleanSupplier connected, @Nullable PassiveConnection pipe) {
+        if (pipe != null) {
+            return pipe.isCurrent();
+        }
+
+        return connected.getAsBoolean();
+    }
+
     private static long commit(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long boost, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
+        return commit(source, target, plan, boost, connected, null, retain, confirmDelivery);
+    }
+
+    private static long commit(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long boost, BooleanSupplier connected, @Nullable PassiveConnection pipe, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
         long transferableAmount = plan.transferableAmount();
-        if (transferableAmount <= 0 || !connected.getAsBoolean()) {
+        if (transferableAmount <= 0 || !isConnectedAfterRead(connected, pipe)) {
             return 0;
         }
 
@@ -177,12 +194,12 @@ public final class GasPressureTransferService {
         }
 
         GasTransferSnapshot sourceSnapshot = source.captureTransferSnapshot();
-        if (sourceSnapshot == null || !connected.getAsBoolean()) {
+        if (sourceSnapshot == null || !isConnectedAfterRead(connected, pipe)) {
             return 0;
         }
 
         GasTransferSnapshot targetSnapshot = target.captureTransferSnapshot();
-        if (targetSnapshot == null || !connected.getAsBoolean()) {
+        if (targetSnapshot == null || !isConnectedAfterRead(connected, pipe)) {
             return 0;
         }
 
@@ -218,7 +235,7 @@ public final class GasPressureTransferService {
                 }
             }
 
-            if (fillLimit > 0 && connected.getAsBoolean()) {
+            if (fillLimit > 0 && isConnectedAfterRead(connected, pipe)) {
                 offered = fillLimit;
                 filled = target.executeAtomicFill(gas, offered, plan.sourcePressurePa());
             }
@@ -321,6 +338,13 @@ public final class GasPressureTransferService {
         }
 
         return new GasPressureTransferResult(requestedAmount, transferableAmount, drainedAmount, filledAmount, restoredAmount, GasStack.EMPTY, true);
+    }
+
+    @Internal
+    public interface PassiveConnection extends BooleanSupplier {
+        boolean canReuseAfterRead(GasStack gas);
+
+        boolean isCurrent();
     }
 
     @Internal

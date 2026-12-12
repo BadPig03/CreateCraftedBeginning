@@ -57,8 +57,8 @@ final class PipePageConnections {
                 continue;
             }
 
-            PageContact contact = new PageContact(page, cell, face, peer, peerCell);
-            if (!contact.isOpen(level)) {
+            PageContact contact = new PageContact(level, page, cell, face, peer, peerCell);
+            if (!contact.getAsBoolean()) {
                 continue;
             }
 
@@ -68,20 +68,19 @@ final class PipePageConnections {
         return contacts;
     }
 
-    static boolean connect(ServerLevel level, PipePageBinding binding, PageContact contact) {
-        BooleanSupplier open = () -> contact.isOpen(level);
-        if (!open.getAsBoolean()) {
+    static boolean connect(PipePageBinding binding, PageContact contact) {
+        if (!contact.getAsBoolean()) {
             return false;
         }
 
         PipePageRuntime page = contact.page;
         PipePageRuntime peer = contact.peer;
         if (page.storage.junction()) {
-            return connectJunction(level, binding, page, peer, contact.cell, contact.peerCell, contact.face.getOpposite(), open);
+            return connectJunction(binding, page, peer, contact.cell, contact.peerCell, contact.face.getOpposite(), contact);
         }
 
         if (peer.storage.junction()) {
-            return connectJunction(level, binding, peer, page, contact.peerCell, contact.cell, contact.face, open);
+            return connectJunction(binding, peer, page, contact.peerCell, contact.cell, contact.face, contact);
         }
 
         Run pageRun = page.storage.run(page.storage.index(contact.cell));
@@ -93,15 +92,15 @@ final class PipePageConnections {
         LocalGasNode pageNode = binding.exchange.bindSegment(pageRun);
         LocalGasNode peerNode = binding.exchange.bindSegment(peerRun);
         if (contact.face.getAxisDirection() == AxisDirection.POSITIVE) {
-            binding.connectSeam(level, pageNode, peerNode, contact.cell, contact.peerCell, open);
+            binding.connectSeam(contact.level, pageNode, peerNode, contact.cell, contact.peerCell, contact);
             return true;
         }
 
-        binding.connectSeam(level, peerNode, pageNode, contact.peerCell, contact.cell, open);
+        binding.connectSeam(contact.level, peerNode, pageNode, contact.peerCell, contact.cell, contact);
         return true;
     }
 
-    private static boolean connectJunction(ServerLevel level, PipePageBinding binding, PipePageRuntime junctionPage, PipePageRuntime neighborPage, BlockPos junctionCell, BlockPos neighborCell, Direction neighborFace, BooleanSupplier open) {
+    private static boolean connectJunction(PipePageBinding binding, PipePageRuntime junctionPage, PipePageRuntime neighborPage, BlockPos junctionCell, BlockPos neighborCell, Direction neighborFace, PageContact contact) {
         PipePageStorage neighbor = neighborPage.storage;
         Run junctionRun = junctionPage.storage.run(0);
         Run neighborRun = neighbor.run(neighbor.index(neighborCell));
@@ -112,8 +111,9 @@ final class PipePageConnections {
         LocalGasNode junctionNode = binding.bindJunction(junctionRun, junctionPage);
         boolean neighborJunction = neighbor.junction();
         LocalGasNode neighborNode = neighborJunction ? binding.bindJunction(neighborRun, neighborPage) : binding.exchange.bindSegment(neighborRun);
+        ServerLevel level = contact.level;
         Recovery retain = (source, target, custody) -> UnresolvedGasCustody.retainTransfer(level, source == junctionNode ? junctionCell : neighborCell, target == junctionNode ? junctionCell : neighborCell, custody);
-        GasTransferEdge edge = binding.connectContact(junctionNode, neighborNode, open, retain);
+        GasTransferEdge edge = binding.connectContact(junctionNode, neighborNode, contact, retain);
         edge.observe(GasInflowContact.forEndpoints(level, junctionNode, junctionCell, neighborCell));
         if (!neighborJunction) {
             edge.observePipeEnds(null, new PipeEnd(neighborCell, neighborFace));
@@ -138,9 +138,10 @@ final class PipePageConnections {
         return storage.origin;
     }
 
-    record PageContact(PipePageRuntime page, BlockPos cell, Direction face, PipePageRuntime peer, BlockPos peerCell) {
-        private boolean isOpen(ServerLevel level) {
-            return page.accessible() && peer.accessible() && isPipeFaceReady(level, cell, face) && isPipeFaceReady(level, peerCell, face.getOpposite());
+    record PageContact(ServerLevel level, PipePageRuntime page, BlockPos cell, Direction face, PipePageRuntime peer, BlockPos peerCell) implements BooleanSupplier {
+        @Override
+        public boolean getAsBoolean() {
+            return (page.storage.junction() || page.accessible()) && (peer.storage.junction() || peer.accessible()) && isPipeFaceReady(level, cell, face) && isPipeFaceReady(level, peerCell, face.getOpposite());
         }
     }
 }
