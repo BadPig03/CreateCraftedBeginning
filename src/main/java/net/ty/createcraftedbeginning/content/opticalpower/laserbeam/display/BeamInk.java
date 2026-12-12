@@ -16,6 +16,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.io.IOException;
@@ -45,6 +46,12 @@ final class BeamInk extends RenderType {
 
     static ShaderInstance coverageShader(int cloudDepth) {
         return cloudDepth(coverageShader, cloudDepth);
+    }
+
+    static void setMoteDepth(@Nullable RenderTarget depth) {
+        ShaderInstance shader = moteShader;
+        shader.safeGetUniform("UseBeamDepth").set(depth == null ? 0 : 1);
+        shader.setSampler("BeamDepth", depth == null ? -1 : depth);
     }
 
     static ShaderInstance wallShader(int cloudDepth) {
@@ -107,11 +114,16 @@ final class BeamInk extends RenderType {
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("laser_clouds"), DefaultVertexFormat.BLIT_SCREEN), loaded -> cloudShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("wall_spot"), WALL_FORMAT), loaded -> wallShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_body"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> bodyShader = loaded);
-        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_coverage"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> coverageShader = loaded);
+        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_mote"), DefaultVertexFormat.POSITION_TEX_COLOR), loaded -> moteShader = loaded);
+        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_coverage"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> {
+            coverageShader = loaded;
+            try (CloudDrawState ignored = new CloudDrawState()) {
+                BeamCoverage.release();
+            }
+        });
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_composite"), DefaultVertexFormat.BLIT_SCREEN), loaded -> compositeShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_depth_store"), DefaultVertexFormat.BLIT_SCREEN), loaded -> depthStoreShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_depth_resolve"), DefaultVertexFormat.BLIT_SCREEN), loaded -> depthResolveShader = loaded);
-        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_mote"), DefaultVertexFormat.POSITION_TEX_COLOR), loaded -> moteShader = loaded);
     }
 
     private static int channel(double offset) {

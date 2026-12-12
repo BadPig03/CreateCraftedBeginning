@@ -100,11 +100,12 @@ final class FoldedLaserMesh extends DrawUnit {
         for (int index = 0; index < faces.size(); index++) {
             if (hasRuns && index == nextFace) {
                 Run group = runs.get(nextRun++);
-                if (skin != null && !skin.equals(group.skin())) {
-                    writer.finishPart(origin, firstVertices, parts);
+                BeamSkin nextSkin = group.skin();
+                if (skin != null && !skin.equals(nextSkin)) {
+                    writer.finishPart(origin, skin, firstVertices, parts);
                     firstVertices = writer.offsets();
                 }
-                skin = group.skin();
+                skin = nextSkin;
                 nextFace += group.count();
                 material = group.material();
                 ends = material == Material.LAYERED || material == Material.FLOW ? BeamShell.cuts(skin, faces.subList(index, nextFace)) : List.of();
@@ -126,7 +127,7 @@ final class FoldedLaserMesh extends DrawUnit {
         int firstCore = writer.starts[core];
         AABB bounds = writer.bounds(origin, 0, writer.capVertex);
         AABB coreBounds = counts[core] == 0 ? bounds : writer.bounds(origin, firstCore, writer.capVertex);
-        writer.finishPart(origin, firstVertices, parts);
+        writer.finishPart(origin, skin, firstVertices, parts);
         return new FoldedLaserMesh(hasRuns && runs.getFirst().skin().boundary().path().hitsBlock(), origin, bounds, writer.positions, writer.samples, writer.starts, coreBounds, List.copyOf(parts), rails, null);
     }
 
@@ -197,12 +198,12 @@ final class FoldedLaserMesh extends DrawUnit {
     }
 
     @Override
-    public AABB bounds() {
+    AABB bounds() {
         return bounds;
     }
 
     @Override
-    public FlowTrack flow() {
+    FlowTrack flow() {
         return flow;
     }
 
@@ -216,7 +217,7 @@ final class FoldedLaserMesh extends DrawUnit {
 
     void collect(BeamCoverage coverage, BlockPos owner, FoldedLaserBatch batch, int first) {
         for (DepthPart part : depthParts) {
-            coverage.slices(owner, part.bounds, batch, first, part.ranges, part.tileBounds);
+            coverage.slices(owner, part.skin, part.bounds, batch, first, part.ranges, part.tileBounds);
         }
     }
 
@@ -313,7 +314,7 @@ final class FoldedLaserMesh extends DrawUnit {
     record Range(int first, int end) {
     }
 
-    private record DepthPart(AABB bounds, List<Range> ranges, List<AABB> tileBounds) {
+    private record DepthPart(@Nullable BeamSkin skin, AABB bounds, List<Range> ranges, List<AABB> tileBounds) {
     }
 
     private static final class LayerWriter {
@@ -340,7 +341,7 @@ final class FoldedLaserMesh extends DrawUnit {
             return offsets;
         }
 
-        private void finishPart(Vec3 origin, int[] from, List<DepthPart> parts) {
+        private void finishPart(Vec3 origin, @Nullable BeamSkin skin, int[] from, List<DepthPart> parts) {
             List<Range> ranges = new ArrayList<>();
             AABB extent = null;
             for (int i = 0; i < from.length; i++) {
@@ -362,7 +363,7 @@ final class FoldedLaserMesh extends DrawUnit {
                 return;
             }
 
-            parts.add(new DepthPart(extent, List.copyOf(ranges), BeamTileBounds.mesh(extent, origin, positions, ranges)));
+            parts.add(new DepthPart(skin, extent, List.copyOf(ranges), BeamTileBounds.mesh(extent, origin, positions, ranges)));
         }
 
         private void face(List<Vec3> face, @Nullable BeamSkin skin, List<Cut> cuts, boolean cap, Material material) {

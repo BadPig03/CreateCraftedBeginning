@@ -2,6 +2,9 @@
 
 #moj_import <createcraftedbeginning:beam_color.glsl>
 
+const float visibleAlpha = 0.5 / 255.0;
+const float opaqueAlpha = 254.5 / 255.0;
+
 out vec4 coverage[4];
 
 void main() {
@@ -17,7 +20,10 @@ void main() {
     } else {
         coverage[0][shell] = color.a;
     }
-    if (color.a >= 0.5 / 255.0) {
+    if (color.a >= visibleAlpha) {
         coverage[3].r = gl_FragCoord.w;
+    }
+    if (CloudForeground == 0 && color.a >= opaqueAlpha) {
+        coverage[3].g = gl_FragCoord.w;
     }
 }

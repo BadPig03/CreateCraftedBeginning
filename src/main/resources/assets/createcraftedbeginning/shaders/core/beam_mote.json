@@ -2,8 +2,18 @@
   "vertex": "createcraftedbeginning:beam_mote",
   "fragment": "createcraftedbeginning:beam_mote",
   "attributes": ["Position", "UV0", "Color"],
-  "samplers": [],
+  "samplers": [
+    {
+      "name": "BeamDepth"
+    }
+  ],
   "uniforms": [
+    {
+      "name": "UseBeamDepth",
+      "type": "int",
+      "count": 1,
+      "values": [0]
+    },
     {
       "name": "ModelViewMat",
       "type": "matrix4x4",

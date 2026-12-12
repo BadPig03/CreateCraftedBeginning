@@ -27,13 +27,16 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 final class BeamCoverageTarget implements AutoCloseable {
     private static final int ATLAS_SIDE_BUDGET = 2048;
+    private static final float[] CLEAR_DEPTHS = {0, 0, 0, 0};
     private final RenderTarget[] layers = new RenderTarget[3];
     private final VertexBuffer screen = new VertexBuffer(Usage.STATIC);
-    private @Nullable ShaderInstance configuredShader;
+    private final int firstOutput;
+    private int outputCount;
     private @Nullable RenderTarget depthAtlas;
     private @Nullable RenderTarget nearDepth;
 
-    BeamCoverageTarget(RenderTarget scene) {
+    BeamCoverageTarget(RenderTarget scene, ShaderInstance shader) {
+        firstOutput = GL30.glGetFragDataLocation(shader.getId(), "coverage[0]");
         int width = scene.width;
         int height = scene.height;
         for (int i = 0; i < layers.length; i++) {
@@ -83,34 +86,55 @@ final class BeamCoverageTarget implements AutoCloseable {
         return first.width == scene.width && first.height == scene.height && first.isStencilEnabled() == scene.isStencilEnabled();
     }
 
-    void bind() {
-        layers[0].bindWrite(true);
-    }
-
-    void begin(RenderTarget scene, ShaderInstance shader, boolean overlapping) {
+    @Nullable RenderTarget begin(RenderTarget scene, boolean overlapping, boolean captureMotes) {
         RenderTarget framebuffer = layers[0];
-        if (overlapping && nearDepth == null) {
-            RenderTarget depth = new TextureTarget(scene.width, scene.height, false, Minecraft.ON_OSX);
-            RenderSystem.bindTexture(depth.getColorTextureId());
-            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_R32F, scene.width, scene.height, 0, GL11.GL_RED, GL11.GL_FLOAT, 0L);
+        RenderTarget depth = nearDepth;
+        if ((overlapping || captureMotes) && depth == null) {
+            depth = new TextureTarget(scene.width, scene.height, false, Minecraft.ON_OSX);
+            int texture = depth.getColorTextureId();
+            RenderSystem.bindTexture(texture);
+            GL11.glTexImage2D(GL11.GL_TEXTURE_2D, 0, GL30.GL_RG32F, scene.width, scene.height, 0, GL30.GL_RG, GL11.GL_FLOAT, 0L);
             bind();
-            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT3, GL11.GL_TEXTURE_2D, depth.getColorTextureId(), 0);
+            GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0 + layers.length, GL11.GL_TEXTURE_2D, texture, 0);
             nearDepth = depth;
-            configuredShader = null;
         }
-        if (configuredShader != shader) {
+        int count = depth == null ? layers.length : layers.length + 1;
+        if (outputCount != count) {
             bind();
-            int firstOutput = GL30.glGetFragDataLocation(shader.getId(), "coverage[0]");
-            int count = nearDepth == null ? layers.length : layers.length + 1;
             int[] outputs = new int[firstOutput + count];
             for (int i = 0; i < count; i++) {
                 outputs[firstOutput + i] = GL30.GL_COLOR_ATTACHMENT0 + i;
             }
             GL20.glDrawBuffers(outputs);
             framebuffer.checkStatus();
-            configuredShader = shader;
+            outputCount = count;
         }
         framebuffer.copyDepthFrom(scene);
+        if (!captureMotes) {
+            return null;
+        }
+
+        bind();
+        GL30.glClearBufferfv(GL11.GL_COLOR, firstOutput + layers.length, CLEAR_DEPTHS);
+        return depth;
+    }
+
+    void clearGroup(BeamScissor area) {
+        bind();
+        RenderSystem.enableScissor(area.left(), area.bottom(), area.width(), area.height());
+        if (nearDepth == null) {
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+            return;
+        }
+
+        int depthOutput = firstOutput + layers.length;
+        GL30.glColorMaski(depthOutput, true, false, true, true);
+        try {
+            RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        }
+        finally {
+            GL30.glColorMaski(depthOutput, true, true, true, true);
+        }
     }
 
     void composite(List<BeamScissor> regions) {
@@ -186,6 +210,10 @@ final class BeamCoverageTarget implements AutoCloseable {
         shader.safeGetUniform("Columns").set(columns);
         shader.safeGetUniform("SurfaceCount").set(count);
         drawScreen(shader);
+    }
+
+    private void bind() {
+        layers[0].bindWrite(true);
     }
 
     private void drawScreen(ShaderInstance shader) {

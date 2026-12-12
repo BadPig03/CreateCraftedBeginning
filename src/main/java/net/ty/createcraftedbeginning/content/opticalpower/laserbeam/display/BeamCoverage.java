@@ -12,6 +12,7 @@ import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.culling.Frustum;
@@ -35,6 +36,7 @@ import org.lwjgl.opengl.GL30;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,23 +71,33 @@ final class BeamCoverage {
     }
 
     static void release() {
-        if (target == null) {
+        BeamCoverageTarget previous = target;
+        if (previous == null) {
             return;
         }
 
-        target.close();
         target = null;
+        BeamInk.setMoteDepth(null);
+        previous.close();
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     private static void render(RenderLevelStageEvent event) {
-        if (event.getStage() != Stage.AFTER_BLOCK_ENTITIES) {
+        Stage stage = event.getStage();
+        if (stage != Stage.AFTER_BLOCK_ENTITIES && stage != Stage.AFTER_LEVEL) {
+            return;
+        }
+
+        BeamClouds.foreground(null);
+        if (target != null) {
+            BeamInk.setMoteDepth(null);
+        }
+        if (stage == Stage.AFTER_LEVEL) {
             return;
         }
 
         Minecraft minecraft = Minecraft.getInstance();
         ClientLevel level = minecraft.level;
-        BeamClouds.foreground(null);
         if (level == null) {
             return;
         }
@@ -139,16 +151,16 @@ final class BeamCoverage {
             return;
         }
 
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, brush.tileBounds(), brush, List.of()));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(brush.skin(), bounds, brush.tileBounds(), brush, List.of()));
     }
 
-    void slices(BlockPos owner, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges, List<AABB> tileBounds) {
+    void slices(BlockPos owner, @Nullable BeamSkin skin, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges, List<AABB> tileBounds) {
         if (ranges.isEmpty() || !visible(bounds)) {
             return;
         }
 
         List<Slice> slices = ranges.stream().map(range -> new Slice(batch, base + range.first(), base + range.end())).toList();
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(bounds, tileBounds, null, slices));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(skin, bounds, tileBounds, null, slices));
     }
 
     void draw(RenderTarget destination, int cloudDepth) {
@@ -171,22 +183,39 @@ final class BeamCoverage {
         }
     }
 
-    private void drawBodies(RenderTarget destination, int cloudDepth) {
-        ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
-        BeamCoverageTarget coverageTarget = target;
-        if (coverageTarget == null || !coverageTarget.matches(destination)) {
-            release();
-            coverageTarget = new BeamCoverageTarget(destination);
-            target = coverageTarget;
+    private List<List<Piece>> straightRuns() {
+        List<List<Piece>> runs = new ArrayList<>(sources.size());
+        for (Entry<BlockPos, List<Piece>> entry : sources.entrySet().stream().sorted(Entry.comparingByKey()).toList()) {
+            List<Piece> pieces = entry.getValue();
+            int count = pieces.size();
+            if (count == 1) {
+                runs.add(pieces);
+                continue;
+            }
+
+            pieces.sort(Piece.BY_TRAVEL);
+            for (int start = 0; start < count; ) {
+                Piece first = pieces.get(start);
+                int end = start + 1;
+                while (end < count && first.sameRay(pieces.get(end))) {
+                    end++;
+                }
+                runs.add(start == 0 && end == count ? pieces : pieces.subList(start, end));
+                start = end;
+            }
         }
+        return runs;
+    }
+
+    private void drawBodies(RenderTarget destination, int cloudDepth) {
         int width = destination.width;
         int height = destination.height;
         List<Group> families = new ArrayList<>();
         BeamScissor bounds = null;
-        for (Entry<BlockPos, List<Piece>> entry : sources.entrySet().stream().sorted(Entry.comparingByKey()).toList()) {
+        for (List<Piece> run : straightRuns()) {
             List<Placement> parts = new ArrayList<>();
             BeamScissor region = null;
-            for (Piece piece : entry.getValue()) {
+            for (Piece piece : run) {
                 BeamScissor area = BeamScissor.project(piece.bounds, eye, clip, width, height);
                 if (area == null) {
                     continue;
@@ -224,10 +253,24 @@ final class BeamCoverage {
                 groups.get(i).rank = i;
             }
         }
-        coverageTarget.begin(destination, shader, groups.size() > 1);
+        ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
+        BeamCoverageTarget coverageTarget = target;
+        if (coverageTarget == null || !coverageTarget.matches(destination)) {
+            release();
+            coverageTarget = new BeamCoverageTarget(destination, shader);
+            target = coverageTarget;
+        }
+        Minecraft minecraft = Minecraft.getInstance();
+        boolean captureMotes = destination == minecraft.getMainRenderTarget() && minecraft.options.particles().get() != ParticleStatus.MINIMAL;
+        RenderTarget moteDepth = coverageTarget.begin(destination, groups.size() > 1, captureMotes);
         RenderSystem.depthMask(false);
         RenderSystem.clearColor(0, 0, 0, 0);
         drawTile(destination, coverageTarget, shader, bounds, groups);
+        if (moteDepth == null) {
+            return;
+        }
+
+        BeamInk.setMoteDepth(moteDepth);
     }
 
     private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {
@@ -294,10 +337,8 @@ final class BeamCoverage {
     }
 
     private BeamScissor drawGroup(BeamCoverageTarget coverageTarget, ShaderInstance shader, Group group) {
-        coverageTarget.bind();
         BeamScissor area = group.bounds();
-        RenderSystem.enableScissor(area.left(), area.bottom(), area.width(), area.height());
-        RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+        coverageTarget.clearGroup(area);
         RenderSystem.enableDepthTest();
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
         RenderSystem.enableCull();
@@ -408,7 +449,28 @@ final class BeamCoverage {
         }
     }
 
-    private record Piece(AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, List<Slice> slices) {
+    private record Piece(@Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, List<Slice> slices) {
+        private static final Comparator<Piece> BY_TRAVEL = Comparator.comparing(Piece::skin, Comparator.nullsFirst(Comparator.comparingDouble(BeamSkin::travel)));
+        private static final double RAY_TOLERANCE_SQUARED = 1.0E-10;
+
+        private boolean sameRay(Piece other) {
+            BeamSkin next = other.skin;
+            if (skin == next) {
+                return true;
+            }
+
+            if (skin == null || next == null) {
+                return false;
+            }
+
+            Vec3 direction = skin.direction();
+            if (direction.distanceToSqr(next.direction()) > RAY_TOLERANCE_SQUARED) {
+                return false;
+            }
+
+            Vec3 expected = skin.start().add(direction.scale(next.travel() - skin.travel()));
+            return expected.distanceToSqr(next.start()) <= RAY_TOLERANCE_SQUARED;
+        }
     }
 
     private record Placement(Piece piece, BeamScissor region, List<BeamScissor> footprint) {
