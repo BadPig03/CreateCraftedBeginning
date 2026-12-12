@@ -35,9 +35,10 @@ Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine re
 
 ### Device Handlers {#device-handlers}
 
-Except for the Amethyst Capture Cage, register these handlers in `kubejs/startup_scripts/` and restart the game or server after editing them.
+Except for Block Gas Injection and the Amethyst Capture Cage, register these handlers in `kubejs/startup_scripts/` and restart the game or server after editing them.
 
 - [Pressure Profiles](./kubejs/pressure-profiles.md)—profile selection and fallback rules shared by gas release effects and Airtight Cannon balloons.
+- [Block Gas Injection](./kubejs/block-gas-injection.md)—set how the Gas Injection Chamber changes placed blocks in `kubejs/server_scripts/`. Run `/reload` to apply changes.
 - [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.
 - [Tesla Turbine](./kubejs/tesla-turbine.md)—set how a gas's level limit changes with nozzle chamber pressure.
 - [Thermoregulator](./kubejs/thermoregulator.md)—set how much heat or cold a block contributes.

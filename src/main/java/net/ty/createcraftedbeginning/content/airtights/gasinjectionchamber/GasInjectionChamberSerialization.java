@@ -54,7 +54,7 @@ final class GasInjectionChamberSerialization {
         }
         else if (!virtual) {
             operation.clearTransientOperation();
-            chamber.scheduleBasinCheck();
+            chamber.scheduleTargetCheck();
         }
         visual.readCloud(compoundTag, clientPacket).ifPresent(display::spawnCloud);
     }

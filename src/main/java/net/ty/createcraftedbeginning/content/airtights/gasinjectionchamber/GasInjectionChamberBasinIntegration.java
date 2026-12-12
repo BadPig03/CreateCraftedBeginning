@@ -36,7 +36,7 @@ public final class GasInjectionChamberBasinIntegration {
             return;
         }
 
-        chamber.scheduleBasinCheck();
+        chamber.scheduleTargetCheck();
     }
 
     static @Nullable TransactionView getTransactionView(BasinBlockEntity basin) {

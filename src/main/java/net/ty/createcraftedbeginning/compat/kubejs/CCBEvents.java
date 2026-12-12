@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightTurbineHandler
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightUpgradeMaterialsEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AmethystCaptureCageEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AtmosphereProviderEvent;
+import net.ty.createcraftedbeginning.compat.kubejs.events.BlockGasInjectionHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.GasReleaseHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.WeatherFlareHandlerEvent;
 
@@ -25,6 +26,7 @@ public interface CCBEvents {
     EventGroup GROUP = EventGroup.of("CCBEvents");
 
     EventHandler AMETHYST_CAPTURE_CAGE = GROUP.server("amethystCaptureCage", () -> AmethystCaptureCageEvent.class);
+    EventHandler BLOCK_GAS_INJECTION_HANDLER = GROUP.server("blockGasInjectionHandler", () -> BlockGasInjectionHandlerEvent.class);
 
     EventHandler ATMOSPHERE_PROVIDER = GROUP.startup("atmosphereProvider", () -> AtmosphereProviderEvent.class);
 

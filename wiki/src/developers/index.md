@@ -35,9 +35,10 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 
 ### 设备处理器 {#device-handlers}
 
-除紫晶捕捉笼外，以下设备行为均在`kubejs/startup_scripts/`中注册，修改后需重启游戏或服务端。
+除方块注气和紫晶捕捉笼外，以下设备行为均在`kubejs/startup_scripts/`中注册，修改后需重启游戏或服务端。
 
 - [压力档位](./kubejs/pressure-profiles.md)——气体释放和加农炮气球共用的选档与回退规则。
+- [方块注气](./kubejs/block-gas-injection.md)——在`kubejs/server_scripts/`中设置注气室对方块的注气效果，执行`/reload`生效。
 - [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。
 - [特斯拉涡轮机](./kubejs/tesla-turbine.md)——设置气体随喷嘴气室压力变化的等级上限。
 - [温控器](./kubejs/thermoregulator.md)——设置方块提供的加热或冷却值。

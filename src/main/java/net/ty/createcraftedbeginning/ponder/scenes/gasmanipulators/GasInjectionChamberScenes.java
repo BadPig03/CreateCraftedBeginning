@@ -17,6 +17,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -330,6 +331,63 @@ public class GasInjectionChamberScenes {
         scene.effects().indicateSuccess(basinPos);
 
         scene.idle(55);
+        scene.markAsFinished();
+    }
+
+    public static void block(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+        RandomSource random = RandomSource.create();
+
+        scene.title("gas_injection_chamber_block", "Injecting Gas into Blocks");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+
+        BlockPos targetPos = util.grid().at(3, 1, 3);
+        BlockPos chamberPos = targetPos.above(2);
+        BlockPos lowerPipePos = targetPos.above(3);
+        BlockPos upperPipePos = targetPos.above(5);
+
+        Selection targetSelection = util.select().position(targetPos);
+        Selection chamberSelection = util.select().position(chamberPos);
+        Selection pipeSelection = util.select().fromTo(lowerPipePos, upperPipePos);
+
+        Vec3 targetVec = util.vector().centerOf(targetPos);
+        Vec3 chamberVec = util.vector().centerOf(chamberPos);
+        Vec3 nozzleVec = util.vector().topOf(targetPos);
+        Vec3 upperPipeVec = util.vector().centerOf(upperPipePos);
+
+        ItemStack energizedEtherealAirCanister = new ItemStack(CCBItems.GAS_CANISTER.get());
+        energizedEtherealAirCanister.set(CCBDataComponents.CANISTER_CONTAINER_CONTENTS, new GasStack(CCBGases.ENERGIZED_ETHEREAL_AIR.get(), 1));
+
+        scene.idle(20);
+        scene.world().showSection(targetSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.world().showSection(chamberSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.world().showSection(pipeSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.overlay().showText(60).text("The chamber can inject gas directly into a Block of Amethyst placed two blocks below it").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(80);
+        scene.overlay().showText(60).text("After the chamber injects 5000GU of Energized Ethereal Air...").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(upperPipeVec, Pointing.DOWN, 60).withItem(energizedEtherealAirCanister.copy());
+
+        scene.idle(10);
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, compoundTag -> compoundTag.putFloat(GasInjectionChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
+
+        scene.idle(35);
+        scene.world().modifyBlockEntity(chamberPos, GasInjectionChamberBlockEntity.class, chamber -> getGasTank(chamber).drain(5000, GasAction.EXECUTE));
+        scene.world().setBlock(targetPos, Blocks.BUDDING_AMETHYST.defaultBlockState(), false);
+        emitCloud(scene, nozzleVec, random);
+        scene.effects().indicateSuccess(targetPos);
+
+        scene.idle(35);
+        scene.overlay().showText(60).text("...the Block of Amethyst turns into Budding Amethyst").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(60);
         scene.markAsFinished();
     }
 

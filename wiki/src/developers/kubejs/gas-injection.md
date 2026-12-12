@@ -18,6 +18,8 @@ editLink: false
 - 输出为1项物品或流体。
 - 支持[气体标签和压力条件](./gas-inputs-and-outputs.md)和[概率物品产物](./item-outputs.md#chance)。
 
+要直接给已放置的方块注气，见[方块注气](./block-gas-injection.md)。
+
 ## 示例 {#recipe}
 
 ```js

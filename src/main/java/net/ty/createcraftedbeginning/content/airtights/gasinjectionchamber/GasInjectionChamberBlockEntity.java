@@ -74,7 +74,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     private OverpressureBehaviour overpressureBehaviour;
     private SmartGasTankBehaviour tankBehaviour;
     private GasHandler exposedGasHandler;
-    private boolean basinCheckScheduled = true;
+    private boolean targetCheckScheduled = true;
     private boolean clientFilterLocked;
 
     public GasInjectionChamberBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState blockState) {
@@ -86,7 +86,8 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         GasInjectionChamberOperationPlanner operationPlanner = new GasInjectionChamberOperationPlanner(this, filter);
         GasInjectionChamberBeltProcessor beltProcessor = new GasInjectionChamberBeltProcessor(this, operation, filter, visualState, operationPlanner);
         GasInjectionChamberBasinProcessor basinProcessor = new GasInjectionChamberBasinProcessor(this, operation);
-        controller = new GasInjectionChamberController(this, operation, beltProcessor, basinProcessor, visualState);
+        GasInjectionChamberBlockProcessor blockProcessor = new GasInjectionChamberBlockProcessor(this, operation);
+        controller = new GasInjectionChamberController(this, operation, beltProcessor, basinProcessor, blockProcessor, visualState);
         serialization = new GasInjectionChamberSerialization(this, operation, filter, visualState, display);
     }
 
@@ -116,7 +117,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        tankBehaviour = SmartGasTankBehaviour.single(this, CCBConfig.server().machines.gasInjectionChamber.gasVolume.get() * GasUnits.LITERS_PER_KILOLITER, GasPressureLimits.HARD_PRESSURE_PA).whenTankUpdates(this::scheduleBasinCheck);
+        tankBehaviour = SmartGasTankBehaviour.single(this, CCBConfig.server().machines.gasInjectionChamber.gasVolume.get() * GasUnits.LITERS_PER_KILOLITER, GasPressureLimits.HARD_PRESSURE_PA).whenTankUpdates(this::scheduleTargetCheck);
         behaviours.add(tankBehaviour);
 
         exposedGasHandler = tankBehaviour.getCapability();
@@ -141,7 +142,7 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
     @Override
     public void lazyTick() {
         super.lazyTick();
-        scheduleBasinCheck();
+        scheduleTargetCheck();
     }
 
     @Override
@@ -271,20 +272,20 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         return filter.getInstalledFilter();
     }
 
-    void scheduleBasinCheck() {
+    void scheduleTargetCheck() {
         if (level != null && level.isClientSide) {
             return;
         }
 
-        basinCheckScheduled = true;
+        targetCheckScheduled = true;
     }
 
-    boolean consumeBasinCheckScheduled() {
-        if (!basinCheckScheduled) {
+    boolean consumeTargetCheckScheduled() {
+        if (!targetCheckScheduled) {
             return false;
         }
 
-        basinCheckScheduled = false;
+        targetCheckScheduled = false;
         return true;
     }
 

@@ -137,6 +137,10 @@ public final class GasInjectionChamberBeltProcessor {
         }
 
         if (operation.isRunning()) {
+            if (operation.type.usesWorldTarget()) {
+                return HOLD;
+            }
+
             if (!operation.hasAttemptedExecution() && !operation.isRecipeCurrent(level.getRecipeManager())) {
                 chamber.clearOperationState();
                 chamber.notifyUpdate();
@@ -213,7 +217,7 @@ public final class GasInjectionChamberBeltProcessor {
         return switch (plan.type()) {
             case CANISTER -> executeCanisterPlan(plan, transported, handler);
             case ITEM_RECIPE, FAN_PROCESSING -> executeItemPlan(chamber, filter, plan, transported, handler);
-            case BASIN_RECIPE, NONE -> false;
+            case BASIN_RECIPE, BLOCK_INJECTION, NONE -> false;
         };
     }
 

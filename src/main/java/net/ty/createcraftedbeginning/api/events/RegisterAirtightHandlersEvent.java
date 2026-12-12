@@ -9,6 +9,8 @@ import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandler;
 import net.ty.createcraftedbeginning.api.armhandlers.AirtightArmHandlers;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
+import net.ty.createcraftedbeginning.api.blockgasinjectionhandlers.BlockGasInjectionHandler;
+import net.ty.createcraftedbeginning.api.blockgasinjectionhandlers.BlockGasInjectionHandlers;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandler;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonHandlers;
 import net.ty.createcraftedbeginning.api.drillhandlers.AirtightDrillHandler;
@@ -20,6 +22,7 @@ import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandlers;
 import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandler;
 import net.ty.createcraftedbeginning.api.thermoregulatorhandlers.AirtightThermoregulatorHandlers;
 import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
+import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -42,6 +45,14 @@ public final class RegisterAirtightHandlersEvent extends Event implements IModBu
 
     public void registerArmors(ResourceLocation gas, GameplayPressureProfile profile, AirtightArmorsHandler handler) {
         AirtightArmorsHandlers.register(gas, profile, handler);
+    }
+
+    public void registerBlockGasInjection(Block block, GasRecipeRequirement gas, Block result) {
+        BlockGasInjectionHandlers.register(block, gas, result);
+    }
+
+    public void registerBlockGasInjection(Block block, GasRecipeRequirement gas, BlockGasInjectionHandler handler) {
+        BlockGasInjectionHandlers.register(block, gas, handler);
     }
 
     public void registerCannon(ResourceLocation gas, GameplayPressureProfile profile, AirtightCannonHandler handler) {

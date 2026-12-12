@@ -18,6 +18,8 @@ The Gas Injection Chamber processes items on a Belt or Depot. Recipes involving 
 - Produces one item or fluid result.
 - Supports [gas tags and pressure conditions](./gas-inputs-and-outputs.md) and [chance-based item outputs](./item-outputs.md#chance).
 
+To inject gas directly into a placed block, see [Block Gas Injection](./block-gas-injection.md).
+
 ## Examples {#recipe}
 
 ```js

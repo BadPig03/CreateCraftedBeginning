@@ -90,6 +90,10 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
                 link: `${prefix}/developers/kubejs/pressure-profiles`
               },
               {
+                text: english ? 'Block Gas Injection' : '方块注气',
+                link: `${prefix}/developers/kubejs/block-gas-injection`
+              },
+              {
                 text: english ? 'Airtight Engine' : '气密引擎',
                 link: `${prefix}/developers/kubejs/airtight-engine`
               },

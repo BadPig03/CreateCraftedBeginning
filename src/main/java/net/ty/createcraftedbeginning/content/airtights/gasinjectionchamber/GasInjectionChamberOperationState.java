@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockProcessor.BlockPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
@@ -30,6 +31,7 @@ public final class GasInjectionChamberOperationState {
     private boolean executionAttempted;
     private @Nullable GasInjectionRecipe recipe;
     private @Nullable Generation recipeGeneration;
+    private @Nullable BlockPlan blockPlan;
     private ItemStack assemblyInput = ItemStack.EMPTY;
 
     private static float sanitizePressureSpeedMultiplier(float multiplier) {
@@ -47,10 +49,21 @@ public final class GasInjectionChamberOperationState {
         this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
         this.recipe = recipe;
         assemblyInput = ItemStack.EMPTY;
+        blockPlan = null;
         recipeGeneration = recipe == null ? null : CCBRecipeReloads.getGeneration(recipeManager);
         processingTicks = GasInjectionChamberBlockEntity.PROCESSING_TIME + GasInjectionChamberBlockEntity.NOZZLE_IDLE_TIME;
         previousProcessingTicks = processingTicks;
         executionAttempted = false;
+    }
+
+    void startBlockProcessing(BlockPlan plan, float speed, RecipeManager recipeManager) {
+        startProcessing(OperationType.BLOCK_INJECTION, speed, null, recipeManager);
+        blockPlan = plan;
+        recipeGeneration = CCBRecipeReloads.getGeneration(recipeManager);
+    }
+
+    @Nullable BlockPlan getBlockPlan() {
+        return blockPlan;
     }
 
     void startBeltProcessing(BeltPlan plan, RecipeManager recipeManager) {
@@ -92,7 +105,7 @@ public final class GasInjectionChamberOperationState {
     }
 
     boolean isRecipeCurrent(RecipeManager recipeManager) {
-        return recipe == null || recipeGeneration == CCBRecipeReloads.getGeneration(recipeManager);
+        return recipeGeneration == null || recipeGeneration == CCBRecipeReloads.getGeneration(recipeManager);
     }
 
     void loadProcessingState(float syncedTicks, float syncedSpeedMultiplier, int syncedCycle, boolean clientPacket) {
@@ -135,6 +148,7 @@ public final class GasInjectionChamberOperationState {
         executionAttempted = false;
         recipe = null;
         recipeGeneration = null;
+        blockPlan = null;
         assemblyInput = ItemStack.EMPTY;
     }
 
@@ -143,7 +157,12 @@ public final class GasInjectionChamberOperationState {
         NONE,
         ITEM_RECIPE,
         BASIN_RECIPE,
+        BLOCK_INJECTION,
         CANISTER,
-        FAN_PROCESSING
+        FAN_PROCESSING;
+
+        boolean usesWorldTarget() {
+            return this == BASIN_RECIPE || this == BLOCK_INJECTION;
+        }
     }
 }

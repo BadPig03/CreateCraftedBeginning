@@ -20,6 +20,7 @@ import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightTurbineHandler
 import net.ty.createcraftedbeginning.compat.kubejs.events.AirtightUpgradeMaterialsEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AmethystCaptureCageEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.AtmosphereProviderEvent;
+import net.ty.createcraftedbeginning.compat.kubejs.events.BlockGasInjectionHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.GasReleaseHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.events.WeatherFlareHandlerEvent;
 import net.ty.createcraftedbeginning.compat.kubejs.recipe.CCBRecipeComponents;
@@ -41,6 +42,7 @@ public class CCBKubeJSPlugin implements KubeJSPlugin {
         }
 
         AmethystCaptureCageEvent.reload();
+        BlockGasInjectionHandlerEvent.reload();
     }
 
     @Override
