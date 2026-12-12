@@ -46,7 +46,7 @@ import java.util.Set;
 public final class StraightLaserRuntime {
     private static final Map<ServerLevel, StraightLaserRuntime> LEVELS = new IdentityHashMap<>();
 
-    private final ShutterMotion shutters = new ShutterMotion();
+    private @Nullable ShutterMotion shutters;
     private @Nullable List<Target> publishingTargets;
     private final Set<LaserBeamTracker> supplied = new HashSet<>();
     final CageLaserInputs cages = new CageLaserInputs();
@@ -67,7 +67,12 @@ public final class StraightLaserRuntime {
             return;
         }
 
-        runtime.shutters.blockChanged(level, pos, runtime::shutterChanged);
+        ShutterMotion shutters = runtime.shutters;
+        if (shutters == null) {
+            return;
+        }
+
+        shutters.blockChanged(level, pos, runtime::shutterChanged);
     }
 
     public static Light lightAt(ServerLevel level, BlockPos pos) {
@@ -180,7 +185,6 @@ public final class StraightLaserRuntime {
             return;
         }
 
-        runtime.publishingTargets = runtime.shutters.update(level, runtime::shutterChanged);
         try {
             runtime.flush(level);
         }
@@ -298,17 +302,27 @@ public final class StraightLaserRuntime {
 
     private void flush(ServerLevel level) {
         long time = level.getGameTime();
+        ShutterMotion active = null;
         for (LaserBeamTracker beam : supplied) {
-            if (beam.needsRefresh()) {
+            double flux = beam.fluxLm();
+            if (active == null && flux > 0) {
+                active = shutters == null ? new ShutterMotion() : shutters;
+                publishingTargets = active.update(level, this::shutterChanged);
+            }
+            if (beam.needsRefresh(flux)) {
                 pending.add(beam);
                 continue;
             }
 
-            if (!beam.samplesAt(time) || pending.contains(beam)) {
+            if (flux <= 0 || !beam.samplesAt(time) || pending.contains(beam)) {
                 continue;
             }
 
             entitySamples.add(beam);
+        }
+        shutters = active;
+        if (active == null && pending.isEmpty()) {
+            return;
         }
 
         Set<LaserBeamTracker> batch = pending;

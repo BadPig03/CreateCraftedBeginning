@@ -96,7 +96,7 @@ public final class LaserBeamTracker {
     }
 
     public @Nullable StraightLaserBeam current() {
-        if (published == null || owner.isRemoved() || !(owner.getLevel() instanceof ServerLevel level) || !level.isLoaded(owner.getBlockPos()) || allocatedFlux.getAsDouble() <= 0) {
+        if (published == null || owner.isRemoved() || !(owner.getLevel() instanceof ServerLevel level) || !level.isLoaded(owner.getBlockPos()) || fluxLm() <= 0) {
             return null;
         }
 
@@ -118,7 +118,7 @@ public final class LaserBeamTracker {
             return null;
         }
 
-        double flux = allocatedFlux.getAsDouble();
+        double flux = fluxLm();
         if (flux <= 0) {
             withdraw();
             return null;
@@ -138,8 +138,11 @@ public final class LaserBeamTracker {
         return blockage.stop();
     }
 
-    boolean needsRefresh() {
-        double flux = allocatedFlux.getAsDouble();
+    double fluxLm() {
+        return allocatedFlux.getAsDouble();
+    }
+
+    boolean needsRefresh(double flux) {
         if (flux <= 0) {
             return published != null || cache != null;
         }
@@ -165,7 +168,7 @@ public final class LaserBeamTracker {
     }
 
     void refresh(ServerLevel level) {
-        double flux = allocatedFlux.getAsDouble();
+        double flux = fluxLm();
         if (flux <= 0 || owner.isRemoved()) {
             withdraw();
             return;
@@ -237,7 +240,7 @@ public final class LaserBeamTracker {
 
     void sampleEntities(ServerLevel level, boolean damage) {
         EntityBeamPath path = entityPath;
-        if (path == null || owner.isRemoved() || allocatedFlux.getAsDouble() <= 0) {
+        if (path == null || owner.isRemoved() || fluxLm() <= 0) {
             return;
         }
 
