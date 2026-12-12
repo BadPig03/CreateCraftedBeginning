@@ -1620,6 +1620,7 @@
   "jade.gas.detailed": "%s %s / %s",
   "jade.gas.empty": "空 %s",
   "jade.gas.empty_creative": "空",
+  "jade.gas.empty_multiple": "空 ×%s（共 %s）",
   "jade.gas.empty_unmeasured": "空",
   "jade.gas.flow_rate": "流速：%s",
   "jade.gas.hidden_tanks": "另有 %s 个非空气槽未显示",

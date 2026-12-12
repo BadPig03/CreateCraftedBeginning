@@ -1726,6 +1726,7 @@
   "jade.gas.detailed": "%s %s / %s",
   "jade.gas.empty": "Empty %s",
   "jade.gas.empty_creative": "Empty",
+  "jade.gas.empty_multiple": "Empty ×%s (%s total)",
   "jade.gas.empty_unmeasured": "Empty",
   "jade.gas.flow_rate": "Flow rate: %s",
   "jade.gas.hidden_tanks": "%s more non-empty gas tanks not shown",

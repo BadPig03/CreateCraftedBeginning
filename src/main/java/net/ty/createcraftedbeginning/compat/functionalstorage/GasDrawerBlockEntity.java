@@ -37,12 +37,14 @@ import net.ty.createcraftedbeginning.compat.functionalstorage.registry.CCBFuncti
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackContainerContents;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTankLimits;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawerBlockEntity> {
+public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawerBlockEntity> implements GasStorageReadoutSource {
     private static final int STORAGE_UPGRADE_SLOTS = 4;
     private static final long BASE_TOTAL_GAS_VOLUME = 64 * GasUnits.LITERS_PER_KILOLITER;
     private static final double BASE_STORAGE_MULTIPLIER = DrawerType.X_1.getSlotAmount();
@@ -209,6 +211,11 @@ public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawer
         }
 
         super.syncObject(object);
+    }
+
+    @Override
+    public GasStorageReadout getGasStorageReadout() {
+        return GasStorageReadout.PRESSURE_ONLY;
     }
 
     public DrawerType getDrawerType() {

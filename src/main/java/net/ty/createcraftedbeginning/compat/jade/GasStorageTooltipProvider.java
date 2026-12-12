@@ -12,8 +12,8 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.jade.gas.GasStorageDataProvider;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
-import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
 import net.ty.createcraftedbeginning.gas.storage.GasStorageOwner;
+import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
@@ -89,7 +89,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
         }
 
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
-        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), readout.capacity(), readout.pressure());
+        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), readout.pressure());
         appendOverpressureTooltip(tooltip, serverData);
     }
 
@@ -114,7 +114,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
 
         boolean isCreative = blockEntity instanceof CreativeGasContainer container && container.isCreative(level, level.getBlockState(pos), pos);
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
-        GasStorageDataProvider.readData(compoundTag, gasHandlers, JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP, isCreative, readout.capacity(), readout.pressure());
+        GasStorageDataProvider.readData(compoundTag, gasHandlers, JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP, isCreative, readout.pressure());
         appendOverpressureServerData(compoundTag, storageOwner);
     }
 

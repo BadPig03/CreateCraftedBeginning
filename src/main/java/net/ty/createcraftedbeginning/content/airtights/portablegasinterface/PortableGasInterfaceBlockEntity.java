@@ -21,6 +21,8 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageAccess;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -29,7 +31,7 @@ import java.util.UUID;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlockEntity implements ThresholdSwitchObservable {
+public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlockEntity implements ThresholdSwitchObservable, GasStorageReadoutSource {
     private static final String COMPOUND_KEY_DOCKED_CARRIER = "DockedCarrier";
     private static final String COMPOUND_KEY_DOCKED_ACTOR = "DockedActor";
 
@@ -124,6 +126,15 @@ public class PortableGasInterfaceBlockEntity extends PortableStorageInterfaceBlo
     @Override
     public MutableComponent format(int value) {
         return display.format(value);
+    }
+
+    @Override
+    public GasStorageReadout getGasStorageReadout() {
+        if (level instanceof ServerLevel && (connectedEntity == null || !connectedEntity.isAlive())) {
+            return GasStorageReadout.AMOUNT_ONLY;
+        }
+
+        return GasStorageReadout.PRESSURE_ONLY;
     }
 
     public @Nullable GasPressureCompartment getDockedCompartment(int slot) {

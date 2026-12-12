@@ -11,9 +11,8 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
-import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.Unmodifiable;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.theme.IThemeHelper;
 import snownee.jade.api.ui.BoxStyle;
@@ -28,56 +27,35 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasStorageDataProvider {
+public final class GasStorageDataProvider {
     public static final String COMPOUND_KEY_STORAGE = "JadeGasStorage";
     public static final String COMPOUND_KEY_STORAGE_UID = "JadeGasStorageUid";
 
     private static final String COMPOUND_KEY_HIDDEN_TANK_COUNT = "+";
+    private static final int MAX_ROWS = 5;
     private static final ResourceLocation ICON = CCBAPI.asResource("icon");
 
-    public static @Unmodifiable List<ViewGroup<CompoundTag>> fromGasHandler(GasHandler gasHandler, boolean creative, boolean includeCapacity, boolean includePressure) {
-        StorageCollection storageCollection = collectStorage(gasHandler, includeCapacity, includePressure);
-        if (storageCollection.tankCount == 0) {
-            return List.of();
-        }
-
-        int maxDisplayedEntries = storageCollection.emptyTankCount == 0 ? 5 : 4;
-        List<StorageEntryData> displayedEntries = new ArrayList<>(storageCollection.entries.limit(maxDisplayedEntries).toList());
-        int hiddenTankCount = storageCollection.tankCount - storageCollection.emptyTankCount - displayedEntries.size();
-        if (storageCollection.emptyTankCount > 0) {
-            displayedEntries.add(new StorageEntryData(GasStorageEntry.empty(), storageCollection.emptyMaxAmount, storageCollection.emptyPressurePa));
-        }
-
-        List<CompoundTag> serializedViews = displayedEntries.stream().map(entry -> GasStorageView.writeObserved(entry.entry(), entry.maxAmount(), creative, entry.pressurePa(), includeCapacity, includePressure)).toList();
-        ViewGroup<CompoundTag> group = new ViewGroup<>(serializedViews);
-        if (hiddenTankCount <= 0) {
-            return List.of(group);
-        }
-
-        group.getExtraData().putInt(COMPOUND_KEY_HIDDEN_TANK_COUNT, hiddenTankCount);
-        return List.of(group);
+    private GasStorageDataProvider() {
     }
 
-    public static void readData(CompoundTag data, Set<GasHandler> gasHandlers, ResourceLocation location, boolean creative) {
-        readData(data, gasHandlers, location, creative, false, false);
-    }
-
-    public static void readData(CompoundTag data, Set<GasHandler> gasHandlers, ResourceLocation location, boolean creative, boolean includeCapacity, boolean includePressure) {
+    public static void readData(CompoundTag data, Set<GasHandler> gasHandlers, ResourceLocation location, boolean creative, boolean includePressure) {
         List<ViewGroup<CompoundTag>> groups = new ArrayList<>();
         for (GasHandler gasHandler : gasHandlers) {
-            groups.addAll(fromGasHandler(gasHandler, creative, includeCapacity, includePressure));
+            int tanks = gasHandler.getTanks();
+            if (tanks <= 0) {
+                continue;
+            }
+
+            groups.add(fromGasHandler(gasHandler, tanks, creative, includePressure));
         }
         ViewGroup.saveList(data, COMPOUND_KEY_STORAGE, groups, Function.identity());
         data.putString(COMPOUND_KEY_STORAGE_UID, location.toString());
     }
 
-    public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includeCapacity, boolean includePressure) {
+    public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includePressure) {
         List<ViewGroup<CompoundTag>> groups;
         try {
             groups = ViewGroup.readList(data, COMPOUND_KEY_STORAGE, Function.identity());
@@ -93,7 +71,7 @@ public class GasStorageDataProvider {
 
         List<ClientViewGroup<GasStorageView>> clientGroups = new ArrayList<>();
         for (ViewGroup<CompoundTag> group : groups) {
-            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, includeCapacity, includePressure)).filter(Objects::nonNull).collect(Collectors.toList());
+            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, includePressure)).filter(Objects::nonNull).toList();
             if (views.isEmpty()) {
                 continue;
             }
@@ -113,7 +91,7 @@ public class GasStorageDataProvider {
                 group.renderHeader(groupTooltip);
             }
             for (GasStorageView view : group.views) {
-                appendView(groupTooltip, view, showDetails, includePressure, elementHelper);
+                appendView(groupTooltip, view, showDetails, elementHelper);
             }
             int hiddenTankCount = 0;
             CompoundTag extraData = group.extraData;
@@ -131,58 +109,54 @@ public class GasStorageDataProvider {
     public static void appendCargo(ITooltip tooltip, List<GasStack> cargo, boolean showDetails) {
         IElementHelper elements = IElementHelper.get();
         for (GasStack gas : cargo) {
-            appendView(tooltip, GasStorageView.cargo(gas), showDetails, false, elements);
+            appendView(tooltip, GasStorageView.cargo(gas), showDetails, elements);
         }
     }
 
-    @Contract(pure = true)
-    private static StorageCollection collectStorage(GasHandler gasHandler, boolean includeCapacity, boolean includePressure) {
-        StorageCollection storageCollection = new StorageCollection();
-        for (int tankIndex = 0; tankIndex < gasHandler.getTanks(); tankIndex++) {
-            long maxAmount = includeCapacity ? getDisplayMaxAmount(gasHandler, tankIndex) : 0;
-            if (includeCapacity && maxAmount <= 0) {
+    private static ViewGroup<CompoundTag> fromGasHandler(GasHandler handler, int tanks, boolean creative, boolean includePressure) {
+        GasStorageHandler storage = handler instanceof GasStorageHandler gasStorage ? gasStorage : null;
+        List<CompoundTag> rows = new ArrayList<>(MAX_ROWS);
+        EmptyTanks finite = new EmptyTanks();
+        EmptyTanks unmeasured = new EmptyTanks();
+        int occupied = 0;
+        for (int tank = 0; tank < tanks; tank++) {
+            GasStack gas = handler.getGasInTank(tank);
+            boolean empty = gas.isEmpty();
+            if (!empty) {
+                occupied++;
+                if (occupied > MAX_ROWS) {
+                    continue;
+                }
+            }
+
+            boolean infinite = creative || storage != null && storage.getTankPressureModel(tank) == PressureModel.FIXED;
+            long maxAmount = storage != null && !infinite ? storage.getTankMaxAmount(tank) : 0;
+            long pressurePa = includePressure && storage != null ? Math.max(GasPressure.VACUUM_PA, storage.getTankPressurePa(tank)) : GasStorageView.NO_PRESSURE_READING;
+            if (empty) {
+                EmptyTanks summary = maxAmount > 0 ? finite : unmeasured;
+                summary.add(maxAmount, pressurePa, infinite);
                 continue;
             }
 
-            storageCollection.tankCount++;
-            if (!gasHandler.getGasInTank(tankIndex).isEmpty()) {
-                continue;
-            }
-
-            storageCollection.emptyTankCount++;
-            if (includeCapacity) {
-                storageCollection.emptyMaxAmount = BoundedMath.saturatedAdd(storageCollection.emptyMaxAmount, maxAmount);
-            }
-            if (!includePressure) {
-                continue;
-            }
-
-            storageCollection.includeEmptyPressure(getDisplayPressure(gasHandler, tankIndex));
+            GasStorageEntry entry = GasStorageEntry.of(gas.getGasType(), gas.getAmount(), gas.getComponentsPatch());
+            rows.add(GasStorageView.writeObserved(entry, maxAmount, infinite, pressurePa, 0));
         }
 
-        if (storageCollection.tankCount == 0) {
-            storageCollection.entries = Stream.empty();
-            return storageCollection;
+        int reserved = (finite.count > 0 ? 1 : 0) + (unmeasured.count > 0 ? 1 : 0);
+        while (rows.size() + reserved > MAX_ROWS) {
+            rows.removeLast();
         }
-
-        storageCollection.entries = IntStream.range(0, gasHandler.getTanks()).mapToObj(tankIndex -> {
-            long maxAmount = includeCapacity ? getDisplayMaxAmount(gasHandler, tankIndex) : 0;
-            if (includeCapacity && maxAmount <= 0) {
-                return null;
-            }
-
-            GasStack gasStack = gasHandler.getGasInTank(tankIndex);
-            if (gasStack.isEmpty()) {
-                return null;
-            }
-
-            long pressurePa = includePressure ? getDisplayPressure(gasHandler, tankIndex) : GasStorageView.NO_PRESSURE_READING;
-            return new StorageEntryData(GasStorageEntry.of(gasStack.getGasType(), gasStack.getAmount(), gasStack.getComponentsPatch()), maxAmount, pressurePa);
-        }).filter(Objects::nonNull);
-        return storageCollection;
+        int visible = rows.size();
+        finite.appendTo(rows);
+        unmeasured.appendTo(rows);
+        ViewGroup<CompoundTag> group = new ViewGroup<>(rows);
+        if (occupied > visible) {
+            group.getExtraData().putInt(COMPOUND_KEY_HIDDEN_TANK_COUNT, occupied - visible);
+        }
+        return group;
     }
 
-    private static void appendView(ITooltip tooltip, GasStorageView view, boolean showDetails, boolean includePressure, IElementHelper elementHelper) {
+    private static void appendView(ITooltip tooltip, GasStorageView view, boolean showDetails, IElementHelper elementHelper) {
         Component progressText = getText(view, showDetails);
         tooltip.add(elementHelper.sprite(ICON, 16, 16));
         ProgressStyle progressStyle = elementHelper.progressStyle().overlay(view.overlay);
@@ -192,7 +166,7 @@ public class GasStorageDataProvider {
                 tooltip.add(line);
             }
         }
-        if (!includePressure || view.pressurePa < GasPressure.VACUUM_PA) {
+        if (view.pressurePa < GasPressure.VACUUM_PA) {
             return;
         }
 
@@ -222,48 +196,30 @@ public class GasStorageDataProvider {
         return Component.translatable("jade.gas", gasName, currentAmount);
     }
 
-    private static long getDisplayMaxAmount(GasHandler gasHandler, int tankIndex) {
-        if (gasHandler instanceof GasStorageHandler storage) {
-            return storage.getTankMaxAmount(tankIndex);
+    private static final class EmptyTanks {
+        private int count;
+        private long totalCapacity;
+        private long pressurePa = GasStorageView.NO_PRESSURE_READING;
+        private boolean creative;
+
+        private void add(long capacity, long pressure, boolean infinite) {
+            if (count == 0) {
+                pressurePa = pressure;
+                creative = infinite;
+            }
+            else if (pressurePa != pressure) {
+                pressurePa = GasStorageView.NO_PRESSURE_READING;
+            }
+            count++;
+            totalCapacity = BoundedMath.saturatedAdd(totalCapacity, Math.max(0, capacity));
         }
 
-        return Math.max(0, gasHandler.getGasInTank(tankIndex).getAmount());
-    }
-
-    private static long getDisplayPressure(GasHandler gasHandler, int tankIndex) {
-        if (!(gasHandler instanceof GasStorageHandler storage)) {
-            return GasStorageView.NO_PRESSURE_READING;
-        }
-
-        return Math.max(GasPressure.VACUUM_PA, storage.getTankPressurePa(tankIndex));
-    }
-
-    private record StorageEntryData(GasStorageEntry entry, long maxAmount, long pressurePa) {}
-
-    private static class StorageCollection {
-        private Stream<StorageEntryData> entries;
-        private int tankCount;
-        private long emptyMaxAmount;
-        private int emptyTankCount;
-        private long emptyPressurePa = GasStorageView.NO_PRESSURE_READING;
-        private boolean emptyPressureMismatch;
-
-        private void includeEmptyPressure(long pressurePa) {
-            if (pressurePa < GasPressure.VACUUM_PA || emptyPressureMismatch) {
+        private void appendTo(List<CompoundTag> rows) {
+            if (count == 0) {
                 return;
             }
 
-            if (emptyPressurePa < GasPressure.VACUUM_PA) {
-                emptyPressurePa = pressurePa;
-                return;
-            }
-
-            if (emptyPressurePa == pressurePa) {
-                return;
-            }
-
-            emptyPressurePa = GasStorageView.NO_PRESSURE_READING;
-            emptyPressureMismatch = true;
+            rows.add(GasStorageView.writeObserved(GasStorageEntry.empty(), totalCapacity, creative, pressurePa, count));
         }
     }
 }

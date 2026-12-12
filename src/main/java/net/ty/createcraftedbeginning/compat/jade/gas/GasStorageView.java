@@ -23,10 +23,11 @@ import java.util.NoSuchElementException;
 @MethodsReturnNonnullByDefault
 final class GasStorageView {
     static final long NO_PRESSURE_READING = -1;
+    static final String COMPOUND_KEY_STORAGE_CREATIVE = "creative";
     static final String COMPOUND_KEY_STORAGE_GAS = "gas";
+    private static final String COMPOUND_KEY_EMPTY_COUNT = "empty_count";
     private static final String COMPOUND_KEY_STORAGE_MAX_AMOUNT = "max_amount";
     private static final String COMPOUND_KEY_STORAGE_PRESSURE = "pressure_pa";
-    static final String COMPOUND_KEY_STORAGE_CREATIVE = "creative";
 
     final IElement overlay;
     final String currentAmountText;
@@ -68,8 +69,9 @@ final class GasStorageView {
     }
 
     @Nullable
-    static GasStorageView readDefault(CompoundTag compoundTag, boolean includeCapacity, boolean includePressure) {
-        boolean hasCapacity = includeCapacity && compoundTag.contains(COMPOUND_KEY_STORAGE_MAX_AMOUNT);
+    static GasStorageView readDefault(CompoundTag compoundTag, boolean includePressure) {
+        boolean creative = compoundTag.getBoolean(COMPOUND_KEY_STORAGE_CREATIVE);
+        boolean hasCapacity = !creative && compoundTag.contains(COMPOUND_KEY_STORAGE_MAX_AMOUNT);
         long maxAmount = hasCapacity ? compoundTag.getLong(COMPOUND_KEY_STORAGE_MAX_AMOUNT) : 0;
         if (hasCapacity && maxAmount <= 0) {
             return null;
@@ -80,12 +82,11 @@ final class GasStorageView {
             return null;
         }
 
-        boolean creative = compoundTag.getBoolean(COMPOUND_KEY_STORAGE_CREATIVE);
         boolean empty = gas.isEmpty();
         String maxAmountText = hasCapacity ? GasUnitFormat.formatPrecise(maxAmount) : "";
         float ratio = empty ? 0 : 1;
-        if (hasCapacity && !creative) {
-            ratio = (float) gas.amount() / maxAmount;
+        if (hasCapacity) {
+            ratio = Math.clamp((float) gas.amount() / maxAmount, 0, 1);
         }
         long pressurePa = includePressure ? Math.max(NO_PRESSURE_READING, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_STORAGE_PRESSURE, NO_PRESSURE_READING)) : NO_PRESSURE_READING;
         GasStack stack = new GasStack(gas.gasType(), gas.amount(), gas.components());
@@ -98,7 +99,9 @@ final class GasStorageView {
             overrideText = Component.translatable("jade.gas.empty_creative");
         }
         else if (hasCapacity) {
-            overrideText = Component.translatable("jade.gas.empty", Component.literal(maxAmountText).withStyle(ChatFormatting.GRAY));
+            Component capacity = Component.literal(maxAmountText).withStyle(ChatFormatting.GRAY);
+            int count = compoundTag.getInt(COMPOUND_KEY_EMPTY_COUNT);
+            overrideText = count > 1 ? Component.translatable("jade.gas.empty_multiple", count, capacity) : Component.translatable("jade.gas.empty", capacity);
         }
         else {
             overrideText = Component.translatable("jade.gas.empty_unmeasured");
@@ -106,12 +109,15 @@ final class GasStorageView {
         return new GasStorageView(stack, maxAmountText, hasCapacity, ratio, pressurePa, overrideText, creative);
     }
 
-    static CompoundTag writeObserved(GasStorageEntry storageEntry, long maxAmount, boolean creative, long pressurePa, boolean includeCapacity, boolean includePressure) {
+    static CompoundTag writeObserved(GasStorageEntry storageEntry, long maxAmount, boolean creative, long pressurePa, int emptyCount) {
         CompoundTag viewData = writeAmountOnly(storageEntry, creative);
-        if (includeCapacity && maxAmount > 0) {
+        if (maxAmount > 0) {
             viewData.putLong(COMPOUND_KEY_STORAGE_MAX_AMOUNT, maxAmount);
+            if (emptyCount > 1) {
+                viewData.putInt(COMPOUND_KEY_EMPTY_COUNT, emptyCount);
+            }
         }
-        if (includePressure && pressurePa >= GasPressure.VACUUM_PA) {
+        if (pressurePa >= GasPressure.VACUUM_PA) {
             viewData.putLong(COMPOUND_KEY_STORAGE_PRESSURE, pressurePa);
         }
         return viewData;

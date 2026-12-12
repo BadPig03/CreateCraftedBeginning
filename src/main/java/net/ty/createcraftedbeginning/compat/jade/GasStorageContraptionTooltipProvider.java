@@ -13,8 +13,7 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
-import java.util.List;
+import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -32,7 +31,7 @@ public enum GasStorageContraptionTooltipProvider implements IServerDataProvider<
             return;
         }
 
-        GasStorageDataProvider.readData(compoundTag, new HashSet<>(List.of(gasStorage.ccb$getGasStorage())), JadePlugin.GAS_STORAGE_CONTRAPTION_TOOLTIP, false);
+        GasStorageDataProvider.readData(compoundTag, Set.of(gasStorage.ccb$getGasStorage()), JadePlugin.GAS_STORAGE_CONTRAPTION_TOOLTIP, false, true);
     }
 
     @Override
@@ -42,6 +41,6 @@ public enum GasStorageContraptionTooltipProvider implements IServerDataProvider<
             return;
         }
 
-        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), false, false);
+        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), true);
     }
 }
