@@ -262,7 +262,7 @@ final class BeamCoverage {
         }
         Minecraft minecraft = Minecraft.getInstance();
         boolean captureParticles = destination == minecraft.getMainRenderTarget() && (minecraft.options.particles().get() != ParticleStatus.MINIMAL || ((ParticleEngineAccess) minecraft.particleEngine).ccb$hasRenderableParticles());
-        RenderTarget particleDepth = coverageTarget.begin(destination, groups.size() > 1, captureParticles);
+        RenderTarget particleDepth = coverageTarget.begin(destination, groups.size() > 1, captureParticles, bounds);
         RenderSystem.depthMask(false);
         RenderSystem.clearColor(0, 0, 0, 0);
         drawTile(destination, coverageTarget, shader, bounds, groups);

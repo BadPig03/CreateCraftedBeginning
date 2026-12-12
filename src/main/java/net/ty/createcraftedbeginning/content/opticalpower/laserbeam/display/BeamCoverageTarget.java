@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -27,18 +28,22 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 final class BeamCoverageTarget implements AutoCloseable {
     private static final int ATLAS_SIDE_BUDGET = 2048;
+    private static final int LOCAL_DEPTH_AREA_DIVISOR = 2;
     private static final float[] CLEAR_DEPTHS = {0, 0, 0, 0};
     private final RenderTarget[] layers = new RenderTarget[3];
     private final VertexBuffer screen = new VertexBuffer(Usage.STATIC);
     private final int firstOutput;
+    private final long localDepthLimit;
     private int outputCount;
     private @Nullable RenderTarget depthAtlas;
     private @Nullable RenderTarget nearDepth;
+    private @Nullable BeamScissor particleWrites;
 
     BeamCoverageTarget(RenderTarget scene, ShaderInstance shader) {
         firstOutput = GL30.glGetFragDataLocation(shader.getId(), "coverage[0]");
         int width = scene.width;
         int height = scene.height;
+        localDepthLimit = (long) width * height / LOCAL_DEPTH_AREA_DIVISOR;
         for (int i = 0; i < layers.length; i++) {
             layers[i] = new TextureTarget(width, height, i == 0, Minecraft.ON_OSX);
         }
@@ -86,7 +91,7 @@ final class BeamCoverageTarget implements AutoCloseable {
         return first.width == scene.width && first.height == scene.height && first.isStencilEnabled() == scene.isStencilEnabled();
     }
 
-    @Nullable RenderTarget begin(RenderTarget scene, boolean overlapping, boolean captureParticles) {
+    @Nullable RenderTarget begin(RenderTarget scene, boolean overlapping, boolean captureParticles, BeamScissor bounds) {
         RenderTarget framebuffer = layers[0];
         RenderTarget depth = nearDepth;
         if ((overlapping || captureParticles) && depth == null) {
@@ -109,13 +114,36 @@ final class BeamCoverageTarget implements AutoCloseable {
             framebuffer.checkStatus();
             outputCount = count;
         }
-        framebuffer.copyDepthFrom(scene);
+
+        if (bounds.area() > localDepthLimit) {
+            framebuffer.copyDepthFrom(scene);
+        }
+        else {
+            int left = bounds.left();
+            int bottom = bounds.bottom();
+            int right = bounds.right();
+            int top = bounds.top();
+            GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, scene.frameBufferId);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer.frameBufferId);
+            GlStateManager._glBlitFrameBuffer(left, bottom, right, top, left, bottom, right, top, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
+            GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0);
+        }
+
+        BeamScissor dirty = particleWrites;
         if (!captureParticles) {
+            if (dirty != null && !dirty.contains(bounds)) {
+                particleWrites = dirty.union(bounds);
+            }
             return null;
         }
 
         bind();
+        if (dirty != null && dirty.area() <= localDepthLimit) {
+            RenderSystem.enableScissor(dirty.left(), dirty.bottom(), dirty.width(), dirty.height());
+        }
         GL30.glClearBufferfv(GL11.GL_COLOR, firstOutput + layers.length, CLEAR_DEPTHS);
+        RenderSystem.disableScissor();
+        particleWrites = bounds;
         return depth;
     }
 
