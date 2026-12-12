@@ -217,7 +217,9 @@ final class FoldedLaserMesh extends DrawUnit {
 
     void collect(BeamCoverage coverage, BlockPos owner, FoldedLaserBatch batch, int first) {
         for (DepthPart part : depthParts) {
-            coverage.slices(owner, part.skin, part.bounds, batch, first, part.ranges, part.tileBounds);
+            int end = first + part.indexCount;
+            coverage.slice(owner, part.skin, part.bounds, part.tileBounds, batch, first, end);
+            first = end;
         }
     }
 
@@ -242,9 +244,13 @@ final class FoldedLaserMesh extends DrawUnit {
         double x = origin.x - anchor.x;
         double y = origin.y - anchor.y;
         double z = origin.z - anchor.z;
-        for (int vertex = 0; vertex < samples.length; vertex++) {
-            int i = vertex * 3;
-            BeamInk.write(vertices.addVertex((float) (x + positions[i]), (float) (y + positions[i + 1]), (float) (z + positions[i + 2])), samples[vertex], brightness, shell(vertex), hitsBlock);
+        for (DepthPart part : depthParts) {
+            for (VertexRange range : part.ranges) {
+                for (int vertex = range.first; vertex < range.end; vertex++) {
+                    int i = vertex * 3;
+                    BeamInk.write(vertices.addVertex((float) (x + positions[i]), (float) (y + positions[i + 1]), (float) (z + positions[i + 2])), samples[vertex], brightness, shell(vertex), hitsBlock);
+                }
+            }
         }
     }
 
@@ -311,10 +317,10 @@ final class FoldedLaserMesh extends DrawUnit {
         return BeamShell.OUTER;
     }
 
-    record Range(int first, int end) {
+    record VertexRange(int first, int end) {
     }
 
-    private record DepthPart(@Nullable BeamSkin skin, AABB bounds, List<Range> ranges, List<AABB> tileBounds) {
+    private record DepthPart(@Nullable BeamSkin skin, AABB bounds, List<VertexRange> ranges, int indexCount, List<AABB> tileBounds) {
     }
 
     private static final class LayerWriter {
@@ -342,7 +348,8 @@ final class FoldedLaserMesh extends DrawUnit {
         }
 
         private void finishPart(Vec3 origin, @Nullable BeamSkin skin, int[] from, List<DepthPart> parts) {
-            List<Range> ranges = new ArrayList<>();
+            List<VertexRange> ranges = new ArrayList<>();
+            int vertexCount = 0;
             AABB extent = null;
             for (int i = 0; i < from.length; i++) {
                 int start = from[i];
@@ -353,17 +360,17 @@ final class FoldedLaserMesh extends DrawUnit {
 
                 AABB section = bounds(origin, start, end);
                 extent = extent == null ? section : extent.minmax(section);
-                int firstIndex = Mode.QUADS.indexCount(start);
-                if (!ranges.isEmpty() && ranges.getLast().end == firstIndex) {
-                    firstIndex = ranges.removeLast().first;
+                vertexCount += end - start;
+                if (!ranges.isEmpty() && ranges.getLast().end == start) {
+                    start = ranges.removeLast().first;
                 }
-                ranges.add(new Range(firstIndex, Mode.QUADS.indexCount(end)));
+                ranges.add(new VertexRange(start, end));
             }
             if (extent == null) {
                 return;
             }
 
-            parts.add(new DepthPart(skin, extent, List.copyOf(ranges), BeamTileBounds.mesh(extent, origin, positions, ranges)));
+            parts.add(new DepthPart(skin, extent, List.copyOf(ranges), Mode.QUADS.indexCount(vertexCount), BeamTileBounds.mesh(extent, origin, positions, ranges)));
         }
 
         private void face(List<Vec3> face, @Nullable BeamSkin skin, List<Cut> cuts, boolean cap, Material material) {

@@ -5,7 +5,7 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserMesh.Range;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserMesh.VertexRange;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -18,7 +18,6 @@ import java.util.List;
 final class BeamTileBounds {
     private static final int SLABS = 8;
     private static final double WORLD_MARGIN = 0.001;
-    private static final int INDICES_PER_QUAD = 6;
     private static final int COORDINATES_PER_QUAD = 12;
 
     private final Axis axis;
@@ -69,11 +68,11 @@ final class BeamTileBounds {
         return builder.boxes();
     }
 
-    static @Unmodifiable List<AABB> mesh(AABB bounds, Vec3 origin, float[] positions, List<Range> ranges) {
+    static @Unmodifiable List<AABB> mesh(AABB bounds, Vec3 origin, float[] positions, List<VertexRange> ranges) {
         BeamTileBounds builder = new BeamTileBounds(bounds);
-        for (Range range : ranges) {
-            int end = range.end() / INDICES_PER_QUAD * COORDINATES_PER_QUAD;
-            for (int i = range.first() / INDICES_PER_QUAD * COORDINATES_PER_QUAD; i < end; i += COORDINATES_PER_QUAD) {
+        for (VertexRange range : ranges) {
+            int end = range.end() * 3;
+            for (int i = range.first() * 3; i < end; i += COORDINATES_PER_QUAD) {
                 builder.quad(vertex(origin, positions, i), vertex(origin, positions, i + 3), vertex(origin, positions, i + 6), vertex(origin, positions, i + 9));
             }
         }

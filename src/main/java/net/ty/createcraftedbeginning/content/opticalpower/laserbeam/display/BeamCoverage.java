@@ -26,7 +26,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserMesh.Range;
 import net.ty.createcraftedbeginning.platform.access.client.ParticleEngineAccess;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -151,16 +150,15 @@ final class BeamCoverage {
             return;
         }
 
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(brush.skin(), bounds, brush.tileBounds(), brush, List.of()));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(brush.skin(), bounds, brush.tileBounds(), brush, null));
     }
 
-    void slices(BlockPos owner, @Nullable BeamSkin skin, AABB bounds, FoldedLaserBatch batch, int base, List<Range> ranges, List<AABB> tileBounds) {
-        if (ranges.isEmpty() || !visible(bounds)) {
+    void slice(BlockPos owner, @Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, FoldedLaserBatch batch, int first, int end) {
+        if (!visible(bounds)) {
             return;
         }
 
-        List<Slice> slices = ranges.stream().map(range -> new Slice(batch, base + range.first(), base + range.end())).toList();
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(skin, bounds, tileBounds, null, slices));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(skin, bounds, tileBounds, null, new Slice(batch, first, end)));
     }
 
     void draw(RenderTarget destination, int cloudDepth) {
@@ -367,9 +365,12 @@ final class BeamCoverage {
         RenderSystem.enableBlend();
         RenderSystem.blendEquation(GL14.GL_MAX);
         for (Placement part : group.parts) {
-            for (Slice slice : part.piece.slices) {
-                slice.draw(eye, view, projection, shader);
+            Slice slice = part.piece.slice;
+            if (slice == null) {
+                continue;
             }
+
+            slice.draw(eye, view, projection, shader);
         }
         BufferBuilder builder = null;
         for (Placement part : group.parts) {
@@ -516,7 +517,7 @@ final class BeamCoverage {
         }
     }
 
-    private record Piece(@Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, List<Slice> slices) {
+    private record Piece(@Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, @Nullable Slice slice) {
         private static final double RAY_TOLERANCE_SQUARED = 1.0E-10;
 
         private static int compareTravel(Piece first, Piece second) {
