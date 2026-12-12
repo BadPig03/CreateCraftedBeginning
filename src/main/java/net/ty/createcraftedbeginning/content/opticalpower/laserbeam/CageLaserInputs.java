@@ -21,8 +21,9 @@ import java.util.Set;
 final class CageLaserInputs {
     private static final List<AABB> RECEIVING_SHAPE = List.of(new AABB(0, 0, 0, 1, 1, 1));
 
-    private final Map<BlockPos, Map<BlockPos, Double>> sources = new HashMap<>();
+    private final Map<BlockPos, Receiver> receivers = new HashMap<>();
     private final Set<BlockPos> hits = new HashSet<>();
+    private Receiver @Nullable [] snapshot;
 
     static double fraction(BlockPos pos, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range) {
         List<Double> fractions = VisibleBeamFaces.measure(start.subtract(Vec3.atLowerCornerOf(pos)), frame, profile, range, RECEIVING_SHAPE, 0, null, (side, patch, share) -> share);
@@ -33,7 +34,9 @@ final class CageLaserInputs {
         if (previous != null) {
             StraightLaserHit end = previous.hit().terminal();
             if (end.cageFraction() >= 0) {
-                sources.get(end.obstacle()).remove(previous.emitter());
+                Receiver receiver = receivers.get(end.obstacle());
+                receiver.sources.remove(previous.emitter());
+                receiver.dirty = true;
             }
         }
         if (next == null) {
@@ -41,11 +44,15 @@ final class CageLaserInputs {
         }
 
         StraightLaserHit end = next.hit().terminal();
-        if (end.cageFraction() < 0 || end.obstacle() == null) {
+        BlockPos target = end.obstacle();
+        double fraction = end.cageFraction();
+        if (target == null || fraction < 0) {
             return;
         }
 
-        sources.computeIfAbsent(end.obstacle(), ignored -> new HashMap<>()).put(next.emitter(), next.fluxLm() * end.cageFraction());
+        Receiver receiver = receivers.computeIfAbsent(target, Receiver::new);
+        receiver.sources.put(next.emitter(), next.fluxLm() * fraction);
+        receiver.dirty = true;
     }
 
     void hit(BlockPos pos) {
@@ -53,27 +60,31 @@ final class CageLaserInputs {
     }
 
     void settle(ServerLevel level) {
-        for (BlockPos pos : List.copyOf(sources.keySet())) {
-            Map<BlockPos, Double> contributions = sources.get(pos);
-            if (contributions == null) {
-                continue;
-            }
+        Receiver[] active = snapshot;
+        if (active == null || active.length != receivers.size()) {
+            active = receivers.values().toArray(Receiver[]::new);
+            snapshot = active;
+        }
 
-            boolean noSources = contributions.isEmpty();
+        for (Receiver receiver : active) {
+            BlockPos pos = receiver.pos;
+            boolean noSources = receiver.sources.isEmpty();
             if (noSources) {
-                sources.remove(pos);
+                receivers.remove(pos);
+                snapshot = null;
             }
 
             if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof AmethystCaptureCageBlockEntity cage)) {
                 continue;
             }
 
-            double fluxLm = contributions.values().stream().mapToDouble(Double::doubleValue).sum();
-            cage.updateReceivedFluxLm(fluxLm);
             if (noSources) {
+                cage.updateReceivedFluxLm(0);
                 continue;
             }
 
+            double fluxLm = receiver.fluxLm();
+            cage.updateReceivedFluxLm(fluxLm);
             if (!cage.components().has(CCBDataComponents.CAGED_ITEM)) {
                 if (!hits.contains(pos)) {
                     continue;
@@ -90,5 +101,26 @@ final class CageLaserInputs {
             cage.onLaserHit(level, fluxLm);
         }
         hits.clear();
+    }
+
+    private static final class Receiver {
+        private final BlockPos pos;
+        private final Map<BlockPos, Double> sources = new HashMap<>();
+        private double fluxLm;
+        private boolean dirty;
+
+        private Receiver(BlockPos pos) {
+            this.pos = pos;
+        }
+
+        private double fluxLm() {
+            if (!dirty) {
+                return fluxLm;
+            }
+
+            fluxLm = sources.values().stream().mapToDouble(Double::doubleValue).sum();
+            dirty = false;
+            return fluxLm;
+        }
     }
 }
