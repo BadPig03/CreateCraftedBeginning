@@ -10,9 +10,47 @@ uniform int SurfaceCount;
 
 out vec4 fragColor;
 
+struct Beam {
+    vec4 shells;
+    float core;
+    vec4 cap;
+    float depth;
+    float width;
+};
+
+const Beam emptyBeam = Beam(vec4(0), 0.0, vec4(0), 0.0, 0.0);
+const float coreRadius = 0.5;
+const float haloRadius = 2.0;
+
 vec3 unpackBytes(float value) {
     uint bits = uint(value);
     return vec3(bits & 255u, (bits >> 8u) & 255u, bits >> 16u) / 255.0;
+}
+
+float overlap(Beam beam, float nextDepth, float nextWidth) {
+    float width = min(beam.width, nextWidth);
+    if (width <= 0.0) {
+        return 0.0;
+    }
+    return 1.0 - smoothstep(coreRadius * width, haloRadius * width, nextDepth - beam.depth);
+}
+
+void compose(Beam beam, float contact, inout vec4 sharedGlow, inout vec4 result) {
+    vec4 layer = beamStack(beam.shells, beam.core, beam.cap);
+    float transmission = 1.0 - result.a;
+    result += transmission * layer;
+    if (beam.cap.a > 0.0 || (contact == 0.0 && sharedGlow == vec4(0))) {
+        sharedGlow = vec4(0);
+        return;
+    }
+
+    float inner = beam.core;
+    for (int i = 3; i >= 0; --i) {
+        float lifted = sharedGlow[i] * inner;
+        result.rgb += lifted * (shellTint[i + 1] - shellTint[i]);
+        sharedGlow[i] = contact * (sharedGlow[i] - lifted + transmission * (layer.a - inner));
+        inner += (1.0 - inner) * beam.shells[i];
+    }
 }
 
 void main() {
@@ -21,9 +59,8 @@ void main() {
     float previous = 0.0;
     int previousRank = -1;
     int family = -1;
-    vec4 shells = vec4(0);
-    float core = 0.0;
-    vec4 cap = vec4(0);
+    Beam beam = emptyBeam;
+    vec4 sharedGlow = vec4(0);
     vec4 result = vec4(0);
     for (int pass = 0; pass < SurfaceCount; ++pass) {
         vec4 nearest = vec4(0);
@@ -48,22 +85,30 @@ void main() {
             break;
         }
         if (family != nextFamily) {
-            result += (1.0 - result.a) * beamStack(shells, core, cap);
-            if (result.a >= 1.0) {
-                fragColor = result;
-                return;
+            float depth = 1.0 / nearest.x;
+            float width = max(-nearest.w, 0.0);
+            if (family >= 0) {
+                compose(beam, overlap(beam, depth, width), sharedGlow, result);
+                if (result.a >= 1.0 && sharedGlow == vec4(0)) {
+                    fragColor = result;
+                    return;
+                }
             }
             family = nextFamily;
-            shells = vec4(0);
-            core = 0.0;
-            cap = vec4(0);
+            beam = emptyBeam;
+            beam.depth = depth;
+            beam.width = width;
         }
         vec3 inner = unpackBytes(nearest.z);
-        shells = max(shells, vec4(unpackBytes(nearest.y), inner.x));
-        core = max(core, inner.y);
-        cap = max(cap, vec4(unpackBytes(nearest.w), inner.z));
+        beam.shells = max(beam.shells, vec4(unpackBytes(nearest.y), inner.x));
+        beam.core = max(beam.core, inner.y);
+        if (inner.z > 0.0) {
+            beam.cap = max(beam.cap, vec4(unpackBytes(nearest.w), inner.z));
+            beam.width = 0.0;
+        }
         previous = nearest.x;
         previousRank = rank;
     }
-    fragColor = result + (1.0 - result.a) * beamStack(shells, core, cap);
+    compose(beam, 0.0, sharedGlow, result);
+    fragColor = result;
 }

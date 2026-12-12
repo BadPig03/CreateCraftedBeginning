@@ -21,6 +21,7 @@ void main() {
         coverage[0][shell] = color.a;
     }
     if (color.a >= visibleAlpha) {
+        coverage[1].g = beamWidth / (1.0 + beamWidth);
         coverage[3].r = gl_FragCoord.w;
     }
     if (CloudForeground == 0 && color.a >= opaqueAlpha) {
