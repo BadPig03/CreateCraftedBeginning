@@ -86,10 +86,10 @@ final class BeamCoverageTarget implements AutoCloseable {
         return first.width == scene.width && first.height == scene.height && first.isStencilEnabled() == scene.isStencilEnabled();
     }
 
-    @Nullable RenderTarget begin(RenderTarget scene, boolean overlapping, boolean captureMotes) {
+    @Nullable RenderTarget begin(RenderTarget scene, boolean overlapping, boolean captureParticles) {
         RenderTarget framebuffer = layers[0];
         RenderTarget depth = nearDepth;
-        if ((overlapping || captureMotes) && depth == null) {
+        if ((overlapping || captureParticles) && depth == null) {
             depth = new TextureTarget(scene.width, scene.height, false, Minecraft.ON_OSX);
             int texture = depth.getColorTextureId();
             RenderSystem.bindTexture(texture);
@@ -110,7 +110,7 @@ final class BeamCoverageTarget implements AutoCloseable {
             outputCount = count;
         }
         framebuffer.copyDepthFrom(scene);
-        if (!captureMotes) {
+        if (!captureParticles) {
             return null;
         }
 

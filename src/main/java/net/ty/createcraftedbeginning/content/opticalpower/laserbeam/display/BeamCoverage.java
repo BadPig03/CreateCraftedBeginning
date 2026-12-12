@@ -27,6 +27,7 @@ import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserMesh.Range;
+import net.ty.createcraftedbeginning.platform.access.client.ParticleEngineAccess;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
@@ -76,7 +77,7 @@ final class BeamCoverage {
         }
 
         target = null;
-        BeamInk.setMoteDepth(null);
+        BeamInk.setParticleDepth(null);
         previous.close();
     }
 
@@ -89,7 +90,7 @@ final class BeamCoverage {
 
         BeamClouds.foreground(null);
         if (target != null) {
-            BeamInk.setMoteDepth(null);
+            BeamInk.setParticleDepth(null);
         }
         if (stage == Stage.AFTER_LEVEL) {
             return;
@@ -262,16 +263,16 @@ final class BeamCoverage {
             target = coverageTarget;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        boolean captureMotes = destination == minecraft.getMainRenderTarget() && minecraft.options.particles().get() != ParticleStatus.MINIMAL;
-        RenderTarget moteDepth = coverageTarget.begin(destination, groups.size() > 1, captureMotes);
+        boolean captureParticles = destination == minecraft.getMainRenderTarget() && (minecraft.options.particles().get() != ParticleStatus.MINIMAL || ((ParticleEngineAccess) minecraft.particleEngine).ccb$hasRenderableParticles());
+        RenderTarget particleDepth = coverageTarget.begin(destination, groups.size() > 1, captureParticles);
         RenderSystem.depthMask(false);
         RenderSystem.clearColor(0, 0, 0, 0);
         drawTile(destination, coverageTarget, shader, bounds, groups);
-        if (moteDepth == null) {
+        if (particleDepth == null) {
             return;
         }
 
-        BeamInk.setMoteDepth(moteDepth);
+        BeamInk.setParticleDepth(particleDepth);
     }
 
     private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {

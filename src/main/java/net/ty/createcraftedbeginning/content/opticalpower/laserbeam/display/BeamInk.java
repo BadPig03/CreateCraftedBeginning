@@ -1,12 +1,16 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.server.packs.resources.ResourceProvider;
@@ -16,15 +20,17 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.io.IOException;
 
+@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
-final class BeamInk extends RenderType {
+public final class BeamInk extends RenderType {
     static final double CAP_LIFT = 0.002;
 
     private static ShaderInstance bodyShader;
@@ -34,7 +40,9 @@ final class BeamInk extends RenderType {
     private static ShaderInstance depthResolveShader;
     private static ShaderInstance cloudShader;
     private static ShaderInstance moteShader;
+    private static ShaderInstance particleShader;
     private static ShaderInstance wallShader;
+    private static boolean hasParticleDepth;
     static final VertexFormat WALL_FORMAT = VertexFormat.builder().add("Position", VertexFormatElement.POSITION).add("Color", VertexFormatElement.COLOR).add("UV0", VertexFormatElement.UV0).add("UV1", VertexFormatElement.UV1).add("UV2", VertexFormatElement.UV2).add("Normal", VertexFormatElement.NORMAL).padding(1).build();
     static final RenderType WALL = create("ccb_wall_spot", WALL_FORMAT, Mode.QUADS, 1536, false, false, CompositeState.builder().setShaderState(new ShaderStateShard(() -> wallShader(-1))).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
     static final RenderType BODY = create("ccb_beam_body", DefaultVertexFormat.POSITION_COLOR_LIGHTMAP, Mode.QUADS, 1536, false, false, CompositeState.builder().setShaderState(new ShaderStateShard(() -> bodyShader)).setTransparencyState(TRANSLUCENT_TRANSPARENCY).setWriteMaskState(COLOR_WRITE).createCompositeState(false));
@@ -44,14 +52,31 @@ final class BeamInk extends RenderType {
         super(name, format, mode, size, crumbling, sort, setup, clear);
     }
 
+    public static void drawParticles(Camera camera, Runnable draw) {
+        if (!hasParticleDepth || camera != Minecraft.getInstance().gameRenderer.getMainCamera() || RenderSystem.getShader() != GameRenderer.getParticleShader()) {
+            draw.run();
+            return;
+        }
+
+        RenderSystem.setShader(() -> particleShader);
+        try {
+            draw.run();
+        }
+        finally {
+            RenderSystem.setShader(GameRenderer::getParticleShader);
+        }
+    }
+
     static ShaderInstance coverageShader(int cloudDepth) {
         return cloudDepth(coverageShader, cloudDepth);
     }
 
-    static void setMoteDepth(@Nullable RenderTarget depth) {
-        ShaderInstance shader = moteShader;
-        shader.safeGetUniform("UseBeamDepth").set(depth == null ? 0 : 1);
-        shader.setSampler("BeamDepth", depth == null ? -1 : depth);
+    static void setParticleDepth(@Nullable RenderTarget depth) {
+        hasParticleDepth = depth != null;
+        Object sampler = depth == null ? -1 : depth;
+        moteShader.safeGetUniform("UseBeamDepth").set(hasParticleDepth ? 1 : 0);
+        moteShader.setSampler("BeamDepth", sampler);
+        particleShader.setSampler("BeamDepth", sampler);
     }
 
     static ShaderInstance wallShader(int cloudDepth) {
@@ -115,6 +140,7 @@ final class BeamInk extends RenderType {
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("wall_spot"), WALL_FORMAT), loaded -> wallShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_body"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> bodyShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_mote"), DefaultVertexFormat.POSITION_TEX_COLOR), loaded -> moteShader = loaded);
+        event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_particle"), DefaultVertexFormat.PARTICLE), loaded -> particleShader = loaded);
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_coverage"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> {
             coverageShader = loaded;
             try (CloudDrawState ignored = new CloudDrawState()) {

@@ -125,7 +125,8 @@
     "client.minecraft.FireworkRocketEntityMixin",
     "client.minecraft.GameRendererMixin",
     "client.minecraft.LevelRendererMixin",
-    "client.minecraft.MouseHandlerMixin"
+    "client.minecraft.MouseHandlerMixin",
+    "client.minecraft.ParticleEngineMixin"
   ],
   "minVersion": "0.8"
 }
