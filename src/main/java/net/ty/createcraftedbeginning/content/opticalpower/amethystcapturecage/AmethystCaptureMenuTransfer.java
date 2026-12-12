@@ -61,6 +61,7 @@ final class AmethystCaptureMenuTransfer {
         }
 
         setContents(cage, taken.copyWithCount(stored.getCount() + taken.getCount()));
+        AmethystCaptureCageItem.awardCapture(player, null);
         player.playSound(SoundEvents.BUNDLE_INSERT);
         return true;
     }
@@ -73,7 +74,8 @@ final class AmethystCaptureMenuTransfer {
         ItemStack stored = AmethystCaptureCageInventory.visible(cage.getComponents());
         ItemStack updated = cage.copy();
         ItemStack nextCursor;
-        if (carried.isEmpty()) {
+        boolean taking = carried.isEmpty();
+        if (taking) {
             if (stored.isEmpty()) {
                 return false;
             }
@@ -100,7 +102,13 @@ final class AmethystCaptureMenuTransfer {
         }
 
         slot.setByPlayer(updated, cage);
-        player.playSound(carried.isEmpty() ? SoundEvents.BUNDLE_REMOVE_ONE : SoundEvents.BUNDLE_INSERT);
+        if (taking) {
+            player.playSound(SoundEvents.BUNDLE_REMOVE_ONE);
+            return true;
+        }
+
+        AmethystCaptureCageItem.awardCapture(player, null);
+        player.playSound(SoundEvents.BUNDLE_INSERT);
         return true;
     }
 

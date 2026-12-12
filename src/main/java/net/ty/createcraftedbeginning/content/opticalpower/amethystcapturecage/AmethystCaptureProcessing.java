@@ -11,10 +11,12 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
 import net.ty.createcraftedbeginning.recipe.LaserProcessingRecipe;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -127,6 +129,7 @@ final class AmethystCaptureProcessing {
         }
         cage.setComponents(DataComponentMap.builder().addAll(cage.components()).set(CCBDataComponents.CAGED_ITEM, nextInput).set(CCBDataComponents.CAGED_OUTPUT, AmethystCaptureOutput.fromStacks(outputs)).build());
         cage.notifyUpdate();
+        cage.getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.METEOR_BEAM);
         BlockPos pos = cage.getBlockPos();
         level.sendParticles(ParticleTypes.WAX_OFF, pos.getX() + 0.5, pos.getY() + 0.6, pos.getZ() + 0.5, 8, 0.18, 0.14, 0.18, 0.65);
     }

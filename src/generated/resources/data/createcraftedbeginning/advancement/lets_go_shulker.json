@@ -1,0 +1,29 @@
+{
+  "parent": "createcraftedbeginning:master_ball",
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "color": "#DBA213",
+      "translate": "advancement.createcraftedbeginning.lets_go_shulker.desc"
+    },
+    "frame": "goal",
+    "hidden": true,
+    "icon": {
+      "count": 1,
+      "id": "minecraft:shulker_shell"
+    },
+    "title": {
+      "translate": "advancement.createcraftedbeginning.lets_go_shulker"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

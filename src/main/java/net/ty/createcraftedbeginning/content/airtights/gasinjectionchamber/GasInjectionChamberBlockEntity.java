@@ -18,7 +18,6 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,7 +44,6 @@ import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips.Snapshot;
-import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -215,11 +213,6 @@ public class GasInjectionChamberBlockEntity extends SmartBlockEntity implements 
         }
 
         return new MultiFace(worldPosition, Set.of(Direction.UP));
-    }
-
-    @Override
-    public void onFilterInstalledBy(Player player) {
-        CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
     }
 
     @Override

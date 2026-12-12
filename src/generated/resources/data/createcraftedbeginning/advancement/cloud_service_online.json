@@ -1,5 +1,5 @@
 {
-  "parent": "createcraftedbeginning:crystal_union",
+  "parent": "createcraftedbeginning:solar_cooker",
   "criteria": {
     "0": {
       "trigger": "minecraft:impossible"

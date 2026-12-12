@@ -1,0 +1,28 @@
+{
+  "parent": "createcraftedbeginning:master_ball",
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "color": "#DBA213",
+      "translate": "advancement.createcraftedbeginning.meteor_beam.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "createcraftedbeginning:laser_emitter"
+    },
+    "title": {
+      "translate": "advancement.createcraftedbeginning.meteor_beam"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

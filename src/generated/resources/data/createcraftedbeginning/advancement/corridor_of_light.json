@@ -8,7 +8,7 @@
   "display": {
     "description": {
       "color": "#DBA213",
-      "translate": "advancement.createcraftedbeginning.recursive_glow.desc"
+      "translate": "advancement.createcraftedbeginning.corridor_of_light.desc"
     },
     "frame": "goal",
     "hidden": true,
@@ -17,7 +17,7 @@
       "id": "createcraftedbeginning:amethyst_mirror"
     },
     "title": {
-      "translate": "advancement.createcraftedbeginning.recursive_glow"
+      "translate": "advancement.createcraftedbeginning.corridor_of_light"
     }
   },
   "requirements": [

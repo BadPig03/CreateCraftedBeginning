@@ -19,7 +19,7 @@ final class LaserEmitterAdvancements extends CCBAdvancementBehaviour {
     private boolean pendingReflection;
 
     LaserEmitterAdvancements(LaserEmitterBlockEntity emitter) {
-        super(emitter, CCBAdvancements.LIGHT_ON_THE_MOTION_OF_PHOTONS, CCBAdvancements.RECURSIVE_GLOW);
+        super(emitter, CCBAdvancements.LIGHT_ON_THE_MOTION_OF_PHOTONS, CCBAdvancements.CORRIDOR_OF_LIGHT);
     }
 
     @Override
@@ -72,7 +72,7 @@ final class LaserEmitterAdvancements extends CCBAdvancementBehaviour {
 
         awardPlayer(CCBAdvancements.LIGHT_ON_THE_MOTION_OF_PHOTONS);
         if (pendingReflection) {
-            awardPlayer(CCBAdvancements.RECURSIVE_GLOW);
+            awardPlayer(CCBAdvancements.CORRIDOR_OF_LIGHT);
         }
         pendingEmission = false;
         pendingReflection = false;

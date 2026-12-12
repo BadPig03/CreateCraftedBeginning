@@ -9,8 +9,10 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -26,10 +28,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.EntityInteract;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -44,6 +49,19 @@ public final class AmethystCaptureCageItem extends UncontainableBlockItem {
 
     static boolean isFilled(DataComponentMap components) {
         return components.has(CCBDataComponents.CAGED_MOB) || components.has(CCBDataComponents.CAGED_ITEM) || components.has(CCBDataComponents.CAGED_OUTPUT);
+    }
+
+    static void awardCapture(Player player, @Nullable Mob mob) {
+        if (!(player instanceof ServerPlayer) || player instanceof FakePlayer) {
+            return;
+        }
+
+        CCBAdvancements.MASTER_BALL.awardTo(player);
+        if (mob == null || mob.getType() != EntityType.SHULKER) {
+            return;
+        }
+
+        CCBAdvancements.LETS_GO_SHULKER.awardTo(player);
     }
 
     @SubscribeEvent
@@ -91,6 +109,7 @@ public final class AmethystCaptureCageItem extends UncontainableBlockItem {
             player.getInventory().placeItemBackInInventory(emptyCages);
         }
 
+        awardCapture(player, mob);
         CCBSoundEvents.AMETHYST_CAPTURE_CAGE_CAPTURE.playOnServer(level, mob.blockPosition());
         return InteractionResult.CONSUME;
     }

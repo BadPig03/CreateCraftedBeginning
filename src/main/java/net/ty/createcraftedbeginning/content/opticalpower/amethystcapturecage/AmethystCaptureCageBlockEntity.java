@@ -22,6 +22,8 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -58,6 +60,7 @@ public final class AmethystCaptureCageBlockEntity extends SmartBlockEntity imple
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         conveyor = new AmethystCaptureConveyor(this);
         behaviours.add(conveyor);
+        behaviours.add(new CCBAdvancementBehaviour(this, CCBAdvancements.METEOR_BEAM));
     }
 
     @Override

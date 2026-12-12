@@ -1,0 +1,28 @@
+{
+  "parent": "createcraftedbeginning:renewable_blaze",
+  "criteria": {
+    "0": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "announce_to_chat": false,
+    "description": {
+      "color": "#DBA213",
+      "translate": "advancement.createcraftedbeginning.master_ball.desc"
+    },
+    "icon": {
+      "count": 1,
+      "id": "createcraftedbeginning:amethyst_capture_cage"
+    },
+    "title": {
+      "translate": "advancement.createcraftedbeginning.master_ball"
+    }
+  },
+  "requirements": [
+    [
+      "0"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

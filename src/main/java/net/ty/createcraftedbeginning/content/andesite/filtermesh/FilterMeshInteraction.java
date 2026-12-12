@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -38,7 +39,7 @@ public final class FilterMeshInteraction {
             }
 
             stack.consume(1, player);
-            mount.onFilterInstalledBy(player);
+            CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
             level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
             return ItemInteractionResult.SUCCESS;
         }

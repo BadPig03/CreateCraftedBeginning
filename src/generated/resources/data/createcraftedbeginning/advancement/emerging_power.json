@@ -1,5 +1,5 @@
 {
-  "parent": "createcraftedbeginning:reassignment_protocol",
+  "parent": "createcraftedbeginning:byproduct_recovery",
   "criteria": {
     "0": {
       "trigger": "minecraft:impossible"

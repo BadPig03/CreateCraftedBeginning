@@ -15,8 +15,9 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock.WindLevel;
-import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationLookup.PrecipitationBatch;
 import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationLookup;
+import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationLookup.PrecipitationBatch;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -169,6 +170,7 @@ final class AirflowPrecipitationBehaviour extends BlockEntityBehaviour {
         }
 
         clearBatch();
+        chamber.getAdvancementBehaviour().awardPlayer(CCBAdvancements.BYPRODUCT_RECOVERY);
     }
 
     @Override

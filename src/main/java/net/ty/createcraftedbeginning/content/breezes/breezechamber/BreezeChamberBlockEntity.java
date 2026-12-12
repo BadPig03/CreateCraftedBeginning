@@ -99,7 +99,7 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
-        advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.GOLDEN_DELIGHT, CCBAdvancements.BAD_APPLE, CCBAdvancements.IS_THIS_EVEN_SCIENTIFIC);
+        advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.GOLDEN_DELIGHT, CCBAdvancements.BAD_APPLE, CCBAdvancements.IS_THIS_EVEN_SCIENTIFIC, CCBAdvancements.BYPRODUCT_RECOVERY);
         behaviours.add(advancementBehaviour);
         behaviours.add(new AirflowPrecipitationBehaviour(this));
 
