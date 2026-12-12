@@ -9,6 +9,12 @@
   ],
   "uniforms": [
     {
+      "name": "MirrorLinks",
+      "type": "float",
+      "count": 4,
+      "values": [-1, 2, 0, 0]
+    },
+    {
       "name": "CloudForeground",
       "type": "int",
       "count": 1,

@@ -26,6 +26,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorGeometry;
 import net.ty.createcraftedbeginning.platform.access.client.ParticleEngineAccess;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -150,7 +151,7 @@ final class BeamCoverage {
             return;
         }
 
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(brush.skin(), bounds, brush.tileBounds(), brush, null));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(owner, brush.skin(), bounds, brush.tileBounds(), brush, null));
     }
 
     void slice(BlockPos owner, @Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, FoldedLaserBatch batch, int first, int end) {
@@ -158,7 +159,7 @@ final class BeamCoverage {
             return;
         }
 
-        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(skin, bounds, tileBounds, null, new Slice(batch, first, end)));
+        sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(owner, skin, bounds, tileBounds, null, new Slice(batch, first, end)));
     }
 
     void draw(RenderTarget destination, int cloudDepth) {
@@ -211,7 +212,17 @@ final class BeamCoverage {
         int height = destination.height;
         List<Group> families = new ArrayList<>();
         BeamScissor bounds = null;
-        for (List<Piece> run : straightRuns()) {
+        List<List<Piece>> runs = straightRuns();
+        BeamSkin entry = null;
+        int linkedRuns = 0;
+        for (int i = 0, count = runs.size(); i < count; i++) {
+            List<Piece> run = runs.get(i);
+            BeamSkin exit = i + 1 < count ? run.getLast().mirrorTo(runs.get(i + 1).getFirst()) : null;
+            MirrorLinks links = MirrorLinks.NONE;
+            if ((entry != null || exit != null) && linkedRuns < 16384) {
+                links = new MirrorLinks(entry, exit, linkedRuns++);
+            }
+            entry = exit;
             List<Placement> parts = new ArrayList<>();
             BeamScissor region = null;
             for (Piece piece : run) {
@@ -220,7 +231,7 @@ final class BeamCoverage {
                     continue;
                 }
 
-                parts.add(new Placement(piece, area, List.of()));
+                parts.add(new Placement(piece, area, List.of(), links));
                 region = region == null ? area : region.union(area);
             }
             if (region == null) {
@@ -364,14 +375,27 @@ final class BeamCoverage {
         RenderSystem.enableCull();
         RenderSystem.enableBlend();
         RenderSystem.blendEquation(GL14.GL_MAX);
-        for (Placement part : group.parts) {
-            Slice slice = part.piece.slice;
-            if (slice == null) {
-                continue;
-            }
+        MirrorLinks active = MirrorLinks.NONE;
+        try {
+            for (Placement part : group.parts) {
+                Slice slice = part.piece.slice;
+                if (slice == null) {
+                    continue;
+                }
 
-            slice.draw(eye, view, projection, shader);
+                if (active != part.links) {
+                    active = part.links;
+                    active.apply(shader);
+                }
+                slice.draw(eye, view, projection, shader);
+            }
         }
+        finally {
+            if (active != MirrorLinks.NONE) {
+                MirrorLinks.NONE.apply(shader);
+            }
+        }
+
         BufferBuilder builder = null;
         for (Placement part : group.parts) {
             BeamBrush brush = part.piece.brush;
@@ -517,7 +541,7 @@ final class BeamCoverage {
         }
     }
 
-    private record Piece(@Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, @Nullable Slice slice) {
+    private record Piece(BlockPos owner, @Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, @Nullable Slice slice) {
         private static final double RAY_TOLERANCE_SQUARED = 1.0E-10;
 
         private static int compareTravel(Piece first, Piece second) {
@@ -538,27 +562,48 @@ final class BeamCoverage {
             return Double.compare(left.travel(), right.travel());
         }
 
+        private static boolean reaches(BeamSkin from, BeamSkin to) {
+            Vec3 expected = from.start().add(from.direction().scale(to.travel() - from.travel()));
+            return expected.distanceToSqr(to.start()) <= RAY_TOLERANCE_SQUARED;
+        }
+
         private boolean sameRay(Piece other) {
             BeamSkin next = other.skin;
-            if (skin == next) {
-                return true;
+            return skin == next || skin != null && next != null && !(skin.direction().distanceToSqr(next.direction()) > RAY_TOLERANCE_SQUARED) && reaches(skin, next);
+        }
+
+        private @Nullable BeamSkin mirrorTo(Piece other) {
+            BeamSkin next = other.skin;
+            if (slice == null || other.slice == null || !owner.equals(other.owner) || skin == null || next == null || skin.reflected() == next.reflected()) {
+                return null;
             }
 
-            if (skin == null || next == null) {
-                return false;
+            if (next.travel() <= skin.travel() || !reaches(skin, next)) {
+                return null;
             }
 
-            Vec3 direction = skin.direction();
-            if (direction.distanceToSqr(next.direction()) > RAY_TOLERANCE_SQUARED) {
-                return false;
-            }
-
-            Vec3 expected = skin.start().add(direction.scale(next.travel() - skin.travel()));
-            return expected.distanceToSqr(next.start()) <= RAY_TOLERANCE_SQUARED;
+            return next;
         }
     }
 
-    private record Placement(Piece piece, BeamScissor region, List<BeamScissor> footprint) {
+    private record MirrorLinks(float entryEnd, float exitStart, int run) {
+        private static final double REACH = 2 * AmethystMirrorGeometry.MIRROR_HALF_SIZE;
+        private static final MirrorLinks NONE = new MirrorLinks(-1, 2, 0);
+
+        private MirrorLinks(@Nullable BeamSkin entry, @Nullable BeamSkin exit, int run) {
+            this(entry == null ? NONE.entryEnd : limit(entry, REACH), exit == null ? NONE.exitStart : limit(exit, -REACH), run);
+        }
+
+        private static float limit(BeamSkin mirror, double offset) {
+            return (float) ((mirror.travel() + offset) / mirror.boundary().path().range());
+        }
+
+        private void apply(ShaderInstance shader) {
+            shader.safeGetUniform("MirrorLinks").set(entryEnd, exitStart, run & 127, run >> 7);
+        }
+    }
+
+    private record Placement(Piece piece, BeamScissor region, List<BeamScissor> footprint, MirrorLinks links) {
         private Placement projectFootprint(Vec3 eye, Matrix4f clip, int width, int height) {
             List<BeamScissor> projected = new ArrayList<>(piece.tileBounds.size());
             for (AABB slab : piece.tileBounds) {
@@ -569,7 +614,7 @@ final class BeamCoverage {
 
                 projected.add(area.intersect(region));
             }
-            return new Placement(piece, region, projected);
+            return new Placement(piece, region, projected, links);
         }
 
         private @Nullable Placement clipTo(BeamScissor tile) {
@@ -591,7 +636,7 @@ final class BeamCoverage {
                 return null;
             }
 
-            return new Placement(piece, occupied, footprint);
+            return new Placement(piece, occupied, footprint, links);
         }
     }
 

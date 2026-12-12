@@ -5,6 +5,8 @@
 const float visibleAlpha = 0.5 / 255.0;
 const float opaqueAlpha = 254.5 / 255.0;
 
+uniform vec4 MirrorLinks;
+
 out vec4 coverage[4];
 
 void main() {
@@ -22,6 +24,8 @@ void main() {
     }
     if (color.a >= visibleAlpha) {
         coverage[1].g = beamWidth / (1.0 + beamWidth);
+        vec2 nearMirror = vec2(step(pathFraction, MirrorLinks.x), step(MirrorLinks.y, pathFraction));
+        coverage[1].ba = (2.0 * MirrorLinks.zw + nearMirror) / 255.0;
         coverage[3].r = gl_FragCoord.w;
     }
     if (CloudForeground == 0 && color.a >= opaqueAlpha) {

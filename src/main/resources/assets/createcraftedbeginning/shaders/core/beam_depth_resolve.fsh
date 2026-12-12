@@ -19,6 +19,7 @@ struct Beam {
 };
 
 const Beam emptyBeam = Beam(vec4(0), 0.0, vec4(0), 0.0, 0.0);
+const ivec2 noMirror = ivec2(-1, -2);
 const float coreRadius = 0.5;
 const float haloRadius = 2.0;
 
@@ -33,6 +34,13 @@ float overlap(Beam beam, float nextDepth, float nextWidth) {
         return 0.0;
     }
     return 1.0 - smoothstep(coreRadius * width, haloRadius * width, nextDepth - beam.depth);
+}
+
+ivec2 mirrorLinks(uint detail) {
+    uint entry = (detail >> 8u) & 255u;
+    uint exitSide = detail >> 16u;
+    int run = int((entry >> 1u) | ((exitSide >> 1u) << 7u));
+    return ivec2((entry & 1u) != 0u ? run : noMirror.x, (exitSide & 1u) != 0u ? run + 1 : noMirror.y);
 }
 
 void compose(Beam beam, float contact, inout vec4 sharedGlow, inout vec4 result) {
@@ -59,6 +67,7 @@ void main() {
     float previous = 0.0;
     int previousRank = -1;
     int family = -1;
+    ivec2 links = noMirror;
     Beam beam = emptyBeam;
     vec4 sharedGlow = vec4(0);
     vec4 result = vec4(0);
@@ -84,9 +93,12 @@ void main() {
         if (nextFamily < 0) {
             break;
         }
-        if (family != nextFamily) {
+        uint detail = uint(max(-nearest.w, 0.0));
+        ivec2 nextLinks = mirrorLinks(detail);
+        if (family != nextFamily && links.x != nextLinks.y && links.y != nextLinks.x) {
             float depth = 1.0 / nearest.x;
-            float width = max(-nearest.w, 0.0);
+            float fraction = float(detail & 255u) / 255.0;
+            float width = fraction / max(1.0 - fraction, 1.0 / 255.0);
             if (family >= 0) {
                 compose(beam, overlap(beam, depth, width), sharedGlow, result);
                 if (result.a >= 1.0 && sharedGlow == vec4(0)) {
@@ -94,11 +106,12 @@ void main() {
                     return;
                 }
             }
-            family = nextFamily;
             beam = emptyBeam;
             beam.depth = depth;
             beam.width = width;
         }
+        family = nextFamily;
+        links = nextLinks;
         vec3 inner = unpackBytes(nearest.z);
         beam.shells = max(beam.shells, vec4(unpackBytes(nearest.y), inner.x));
         beam.core = max(beam.core, inner.y);
