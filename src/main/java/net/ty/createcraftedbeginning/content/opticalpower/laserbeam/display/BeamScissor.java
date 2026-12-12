@@ -9,6 +9,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -71,12 +72,42 @@ record BeamScissor(int left, int bottom, int right, int top) {
         return left < other.right && right > other.left && bottom < other.top && top > other.bottom;
     }
 
+    boolean contains(BeamScissor other) {
+        return left <= other.left && right >= other.right && bottom <= other.bottom && top >= other.top;
+    }
+
+    void addOutside(@Nullable BeamScissor inner, List<BeamScissor> regions) {
+        if (inner == null) {
+            regions.add(this);
+            return;
+        }
+
+        if (left < inner.left) {
+            regions.add(new BeamScissor(left, bottom, inner.left, top));
+        }
+        if (right > inner.right) {
+            regions.add(new BeamScissor(inner.right, bottom, right, top));
+        }
+        if (bottom < inner.bottom) {
+            regions.add(new BeamScissor(inner.left, bottom, inner.right, inner.bottom));
+        }
+        if (top <= inner.top) {
+            return;
+        }
+
+        regions.add(new BeamScissor(inner.left, inner.top, inner.right, top));
+    }
+
     int width() {
         return right - left;
     }
 
     int height() {
         return top - bottom;
+    }
+
+    long area() {
+        return (long) width() * height();
     }
 
     BeamScissor intersect(BeamScissor other) {

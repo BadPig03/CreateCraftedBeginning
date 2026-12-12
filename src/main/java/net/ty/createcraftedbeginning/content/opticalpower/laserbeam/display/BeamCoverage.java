@@ -36,7 +36,6 @@ import org.lwjgl.opengl.GL30;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -193,8 +192,9 @@ final class BeamCoverage {
                 continue;
             }
 
-            pieces.sort(Piece.BY_TRAVEL);
-            for (int start = 0; start < count; ) {
+            pieces.sort(Piece::compareTravel);
+            int start = 0;
+            while (start < count) {
                 Piece first = pieces.get(start);
                 int end = start + 1;
                 while (end < count && first.sameRay(pieces.get(end))) {
@@ -238,19 +238,20 @@ final class BeamCoverage {
         }
 
         List<Group> groups = families;
-        if (families.size() > 1) {
+        int familyCount = families.size();
+        if (familyCount > 1) {
             groups = new ArrayList<>();
-            for (int i = 0; i < families.size(); i++) {
+            for (int i = 0; i < familyCount; i++) {
                 List<Group> layers = new ArrayList<>();
                 for (Placement part : families.get(i).parts) {
                     Group layer = Group.available(layers, part.region, i);
                     layer.parts.add(part.projectFootprint(eye, clip, width, height));
                     layer.regions.add(part.region);
                 }
-                groups.addAll(layers);
-            }
-            for (int i = 0; i < groups.size(); i++) {
-                groups.get(i).rank = i;
+                for (Group layer : layers) {
+                    layer.rank = groups.size();
+                    groups.add(layer);
+                }
             }
         }
         ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
@@ -274,43 +275,56 @@ final class BeamCoverage {
     }
 
     private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {
-        if (groups.size() > 1) {
-            groups = Group.clip(groups, tile);
-        }
-        if (groups.isEmpty()) {
-            return;
-        }
-
-        if (groups.size() == 1) {
-            Group group = groups.getFirst();
-            drawGroup(coverageTarget, shader, group);
-            destination.bindWrite(true);
-            RenderSystem.enableBlend();
-            coverageTarget.composite(group.regions);
-            return;
-        }
-
         int count = groups.size();
+        if (count > 1) {
+            groups = Group.clip(groups, tile);
+            count = groups.size();
+        }
+        if (count == 0) {
+            return;
+        }
+
+        if (count == 1) {
+            drawDirect(destination, coverageTarget, shader, groups.getFirst());
+            return;
+        }
+
         tile = groups.getFirst().bounds();
         for (int i = 1; i < count; i++) {
             tile = tile.union(groups.get(i).bounds());
         }
+        BeamScissor depth = Group.depthBounds(groups, tile);
+        if (!tile.equals(depth)) {
+            drawDirect(destination, coverageTarget, shader, Group.outside(groups, tile, depth));
+            if (depth == null) {
+                return;
+            }
+
+            drawTile(destination, coverageTarget, shader, depth, groups);
+            return;
+        }
+
         RenderTarget atlas = coverageTarget.depthAtlas(tile, count);
+        int left = tile.left();
+        int bottom = tile.bottom();
         int width = tile.width();
-        int height = tile.height() + 1;
+        int height = tile.height();
+        int rowStride = height + 1;
         int columns = Math.min(count, atlas.width / width);
-        if (columns * (atlas.height / height) < count) {
+        if (columns * (atlas.height / rowStride) < count) {
             BeamScissor first;
             BeamScissor second;
-            if (width >= tile.height()) {
-                int middle = tile.left() + width / 2;
-                first = new BeamScissor(tile.left(), tile.bottom(), middle, tile.top());
-                second = new BeamScissor(middle, tile.bottom(), tile.right(), tile.top());
+            int right = tile.right();
+            int top = tile.top();
+            if (width >= height) {
+                int middle = left + width / 2;
+                first = new BeamScissor(left, bottom, middle, top);
+                second = new BeamScissor(middle, bottom, right, top);
             }
             else {
-                int middle = tile.bottom() + tile.height() / 2;
-                first = new BeamScissor(tile.left(), tile.bottom(), tile.right(), middle);
-                second = new BeamScissor(tile.left(), middle, tile.right(), tile.top());
+                int middle = bottom + height / 2;
+                first = new BeamScissor(left, bottom, right, middle);
+                second = new BeamScissor(left, middle, right, top);
             }
             drawTile(destination, coverageTarget, shader, first, groups);
             drawTile(destination, coverageTarget, shader, second, groups);
@@ -319,21 +333,28 @@ final class BeamCoverage {
 
         atlas.bindWrite(true);
         RenderSystem.clearColor(0, 0, 0, 0);
-        RenderSystem.enableScissor(0, 0, columns * width, Math.ceilDiv(count, columns) * height);
+        RenderSystem.enableScissor(0, 0, columns * width, Math.ceilDiv(count, columns) * rowStride);
         RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
         for (int i = 0; i < count; i++) {
             Group group = groups.get(i);
             BeamScissor area = drawGroup(coverageTarget, shader, group);
             RenderSystem.disableBlend();
             int cellX = i % columns * width;
-            int cellY = i / columns * height;
-            coverageTarget.store(atlas, area, tile.left() - cellX, tile.bottom() - cellY);
-            RenderSystem.enableScissor(cellX, cellY + tile.height(), 1, 1);
+            int cellY = i / columns * rowStride;
+            coverageTarget.store(atlas, area, left - cellX, bottom - cellY);
+            RenderSystem.enableScissor(cellX, cellY + height, 1, 1);
             GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[]{group.family, group.rank, 0, 0});
         }
         destination.bindWrite(true);
         RenderSystem.enableBlend();
         coverageTarget.resolve(atlas, tile, columns, count);
+    }
+
+    private void drawDirect(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, Group group) {
+        drawGroup(coverageTarget, shader, group);
+        destination.bindWrite(true);
+        RenderSystem.enableBlend();
+        coverageTarget.composite(group.regions);
     }
 
     private BeamScissor drawGroup(BeamCoverageTarget coverageTarget, ShaderInstance shader, Group group) {
@@ -440,6 +461,51 @@ final class BeamCoverage {
             return clipped;
         }
 
+        private static @Nullable BeamScissor depthBounds(List<Group> groups, BeamScissor tile) {
+            long limit = tile.area() / 4;
+            int previousFamily = -1;
+            BeamScissor occupied = null;
+            BeamScissor earlierFamilies = null;
+            BeamScissor depth = null;
+            for (Group group : groups) {
+                int family = group.family;
+                if (family != previousFamily) {
+                    earlierFamilies = occupied;
+                    previousFamily = family;
+                }
+                for (BeamScissor region : group.regions) {
+                    occupied = occupied == null ? region : occupied.union(region);
+                    if (earlierFamilies == null || !earlierFamilies.overlaps(region)) {
+                        continue;
+                    }
+
+                    BeamScissor shared = earlierFamilies.intersect(region);
+                    depth = depth == null ? shared : depth.union(shared);
+                    if (depth.area() <= limit) {
+                        continue;
+                    }
+
+                    return tile;
+                }
+            }
+            return depth;
+        }
+
+        private static Group outside(List<Group> groups, BeamScissor tile, @Nullable BeamScissor depth) {
+            Group direct = new Group(-1);
+            tile.addOutside(depth, direct.regions);
+            for (Group group : groups) {
+                for (Placement part : group.parts) {
+                    if (depth != null && depth.contains(part.region)) {
+                        continue;
+                    }
+
+                    direct.parts.add(part);
+                }
+            }
+            return direct;
+        }
+
         private BeamScissor bounds() {
             BeamScissor bounds = regions.getFirst();
             for (int i = 1; i < regions.size(); i++) {
@@ -450,8 +516,25 @@ final class BeamCoverage {
     }
 
     private record Piece(@Nullable BeamSkin skin, AABB bounds, List<AABB> tileBounds, @Nullable BeamBrush brush, List<Slice> slices) {
-        private static final Comparator<Piece> BY_TRAVEL = Comparator.comparing(Piece::skin, Comparator.nullsFirst(Comparator.comparingDouble(BeamSkin::travel)));
         private static final double RAY_TOLERANCE_SQUARED = 1.0E-10;
+
+        private static int compareTravel(Piece first, Piece second) {
+            BeamSkin left = first.skin;
+            BeamSkin right = second.skin;
+            if (left == right) {
+                return 0;
+            }
+
+            if (left == null) {
+                return -1;
+            }
+
+            if (right == null) {
+                return 1;
+            }
+
+            return Double.compare(left.travel(), right.travel());
+        }
 
         private boolean sameRay(Piece other) {
             BeamSkin next = other.skin;
