@@ -36,6 +36,7 @@ final class StraightLaserQuery implements DoubleLineConsumer {
     static final int OWNER_PADDING = 1;
     static final int PIXELS_PER_BLOCK = 16;
     static final double HALF_WIDTH = 0.5 / PIXELS_PER_BLOCK;
+    private static final double FIBER_PORT_REACH = Math.ceil(CCBShapes.OPTICAL_FIBER_DEVICE_PORT.get(Direction.UP).max(Axis.Y) * PIXELS_PER_BLOCK) / PIXELS_PER_BLOCK;
     private final BlockPos emitter;
     private final Axis axis;
     private final boolean positive;
@@ -144,7 +145,7 @@ final class StraightLaserQuery implements DoubleLineConsumer {
                         state.getCollisionShape(blocks, owner).forAllBoxes(query);
                     }
                     if (reusable && !chamber && state.getBlock().hasDynamicShape()) {
-                        boolean outsideBeam = slice < 0 || a != 0 || b != 0;
+                        boolean outsideBeam = offAxis || slice < 0 || slice - FIBER_PORT_REACH > query.distance;
                         reusable = outsideBeam && state.is(CCBBlocks.OPTICAL_FIBER_BLOCK.get());
                     }
                     if (a != 0 || b != 0 || !chamber) {
