@@ -1,8 +1,10 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam;
 
+import it.unimi.dsi.fastutil.HashCommon;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.QuartPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.DirectionalBlock;
@@ -32,6 +34,7 @@ public final class LaserBeamTracker {
     private static final double BEAM_HALF_DIAGONAL = 1.4142135623730951 * StraightLaserQuery.HALF_WIDTH;
 
     private final BlockEntity owner;
+    private final int entitySamplePhase;
     private final IntSupplier rangeSetting;
     private final DoubleSupplier allocatedFlux;
     private final Consumer<@Nullable StraightLaserHit> onPublication;
@@ -48,6 +51,9 @@ public final class LaserBeamTracker {
 
     public LaserBeamTracker(BlockEntity owner, IntSupplier rangeSetting, DoubleSupplier allocatedFlux, Consumer<@Nullable StraightLaserHit> onPublication) {
         this.owner = owner;
+        BlockPos pos = owner.getBlockPos();
+        long cell = BlockPos.asLong(QuartPos.fromBlock(pos.getX()), QuartPos.fromBlock(pos.getY()), QuartPos.fromBlock(pos.getZ()));
+        entitySamplePhase = Math.floorMod(HashCommon.murmurHash3(cell) - pos.hashCode(), ENTITY_SAMPLE_TICKS);
         this.rangeSetting = rangeSetting;
         this.allocatedFlux = allocatedFlux;
         this.onPublication = onPublication;
@@ -235,7 +241,7 @@ public final class LaserBeamTracker {
     }
 
     boolean samplesAt(long time) {
-        return Math.floorMod(time + owner.getBlockPos().hashCode(), ENTITY_SAMPLE_TICKS) == 0;
+        return Math.floorMod(time, ENTITY_SAMPLE_TICKS) == entitySamplePhase;
     }
 
     void sampleEntities(ServerLevel level, boolean damage) {
