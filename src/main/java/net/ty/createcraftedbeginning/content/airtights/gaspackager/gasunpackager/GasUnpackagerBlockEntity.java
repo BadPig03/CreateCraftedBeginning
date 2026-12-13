@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackage
 import com.simibubi.create.compat.computercraft.FallbackComputerBehaviour;
 import com.simibubi.create.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import com.simibubi.create.content.logistics.BigItemStack;
+import com.simibubi.create.content.logistics.box.PackageItem;
 import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagingRequest;
@@ -16,21 +17,21 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.Clearable;
-import net.minecraft.world.Containers;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.neoforged.neoforge.capabilities.Capabilities.FluidHandler;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
-import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerPendingGas.InsertionResult;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerInput.InsertionResult;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasManipulationBehaviour;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
@@ -44,12 +45,11 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Clearable {
-    private final GasUnpackagerPendingGas pendingGas;
+    private final GasUnpackagerPendingDelivery pending = new GasUnpackagerPendingDelivery();
     private GasManipulationBehaviour gasInventory;
 
     public GasUnpackagerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
-        pendingGas = new GasUnpackagerPendingGas();
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -88,13 +88,14 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
     @Override
     public void tick() {
-        boolean deliveryReady = animationInward && animationTicks == 1 && !pendingGas.isEmpty();
+        boolean deliveryReady = animationInward && animationTicks == 1 && !pending.isEmpty();
         super.tick();
         if (!deliveryReady || level == null || level.isClientSide()) {
             return;
         }
 
-        InsertionResult result = deliverPendingPackage(level);
+        InsertionResult result = pending.deliver(findInput(level), previouslyUnwrapped);
+        pending.clear();
         ItemStack remainder = result.returnedPackage();
         if (!remainder.isEmpty()) {
             queuedExitingPackages.addFirst(new BigItemStack(remainder, 1));
@@ -103,7 +104,6 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
             getBehaviour(CCBAdvancementBehaviour.TYPE).awardPlayer(CCBAdvancements.A_GUIDE_TO_OTHERWORLDLY_LOGISTICS);
         }
 
-        pendingGas.clear();
         notifyUpdate();
     }
 
@@ -133,20 +133,21 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
     @Override
     public boolean unwrapBox(ItemStack box, boolean simulate) {
-        if (animationTicks > 0 || !GasPackageCargo.containsGas(box) || level == null) {
+        if (level == null || animationTicks > 0 || !heldBox.isEmpty() || !queuedExitingPackages.isEmpty() || !PackageItem.isPackage(box)) {
             return false;
         }
 
-        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
-        BlockPos port = worldPosition.relative(facing.getOpposite());
-        KettlePackageInput kettle = GasPackageCargo.hasOtherCargo(box) ? KettlePackageInput.find(level, port, facing) : null;
-        GasHandler gasHandler = kettle == null ? gasHandler() : kettle.gas();
-        if (gasHandler == null) {
+        GasUnpackagerInput input = findInput(level);
+        if (input == null) {
+            return false;
+        }
+
+        BalloonContents contents = GasPackageCargo.read(box);
+        if (!contents.isEmpty() && input.isItemInventoryOnly()) {
             return splitCarton(box, simulate);
         }
 
-        long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(level, worldPosition);
-        if (!pendingGas.canStage(box, gasHandler, ambientPressurePa) && (kettle == null || !kettle.canAcceptCargo(box))) {
+        if (!input.canAccept(box, contents)) {
             return false;
         }
 
@@ -154,7 +155,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
             return true;
         }
 
-        pendingGas.stage(box, kettle == null ? null : port);
+        pending.stage(contents, input);
         beginUnpacking(box);
         return true;
     }
@@ -167,27 +168,39 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
         redstonePowered = false;
-        pendingGas.read(compoundTag, provider, clientPacket);
+        pending.read(compoundTag, provider, clientPacket);
     }
 
     @Override
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
-        pendingGas.write(compoundTag, provider, clientPacket);
+        pending.write(compoundTag, provider, clientPacket);
     }
 
     @Override
     public void clearContent() {
         super.clearContent();
-        pendingGas.clear();
+        pending.clear();
     }
 
     @Override
     public void destroy() {
-        if (level != null && !level.isClientSide() && !pendingGas.isEmpty() && !previouslyUnwrapped.isEmpty()) {
-            Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), previouslyUnwrapped.copy());
+        if (level != null && !level.isClientSide()) {
+            if (!pending.isEmpty()) {
+                dropPackage(level, previouslyUnwrapped);
+            }
+
+            dropPackage(level, heldBox);
+            heldBox = ItemStack.EMPTY;
+            while (!queuedExitingPackages.isEmpty()) {
+                BigItemStack queued = queuedExitingPackages.removeFirst();
+                for (int i = 0; i < queued.count; i++) {
+                    dropPackage(level, queued.stack);
+                }
+            }
         }
-        pendingGas.clear();
+
+        pending.clear();
         super.destroy();
     }
 
@@ -202,8 +215,16 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         targetInventory.onNeighborChanged(neighborPos);
     }
 
+    private void dropPackage(Level world, ItemStack box) {
+        if (box.isEmpty()) {
+            return;
+        }
+
+        world.addFreshEntity(new ItemEntity(world, worldPosition.getX() + 0.5, worldPosition.getY(), worldPosition.getZ() + 0.5, box.copy()));
+    }
+
     private boolean splitCarton(ItemStack box, boolean simulate) {
-        if (!GasPackageCargo.hasOtherCargo(box) || !heldBox.isEmpty() || !queuedExitingPackages.isEmpty() || targetInventory.getInventory() == null) {
+        if (!GasPackageCargo.hasOtherCargo(box)) {
             return false;
         }
 
@@ -230,28 +251,22 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         notifyUpdate();
     }
 
-    private InsertionResult deliverPendingPackage(Level world) {
-        long ambientPressurePa = BalloonPressureSemantics.ambientPressurePa(world, worldPosition);
-        BlockPos port = pendingGas.kettlePort();
-        if (port == null) {
-            return pendingGas.insertInto(gasHandler(), previouslyUnwrapped, ambientPressurePa);
-        }
-
-        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
-        KettlePackageInput kettle = port.equals(worldPosition.relative(facing.getOpposite())) ? KettlePackageInput.find(world, port, facing) : null;
-        if (kettle == null) {
-            return new InsertionResult(previouslyUnwrapped.copyWithCount(1), BalloonContents.EMPTY);
-        }
-
-        return kettle.deliver(pendingGas, previouslyUnwrapped, ambientPressurePa);
-    }
-
     @Nullable
-    private GasHandler gasHandler() {
-        if (gasInventory == null) {
+    private GasUnpackagerInput findInput(Level world) {
+        Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
+        BlockPos port = worldPosition.relative(facing.getOpposite());
+        if (!world.isLoaded(port)) {
             return null;
         }
 
-        return gasInventory.getInventory();
+        BlockEntity target = world.getBlockEntity(port);
+        if (target instanceof PortableStorageInterfaceBlockEntity || target instanceof PackagerBlockEntity) {
+            return null;
+        }
+
+        BlockState state = world.getBlockState(port);
+        targetInventory.findNewCapability();
+        gasInventory.findNewCapability();
+        return new GasUnpackagerInput(world, port, state, facing, targetInventory.getInventory(), gasInventory.getInventory(), world.getCapability(FluidHandler.BLOCK, port, state, target, facing));
     }
 }

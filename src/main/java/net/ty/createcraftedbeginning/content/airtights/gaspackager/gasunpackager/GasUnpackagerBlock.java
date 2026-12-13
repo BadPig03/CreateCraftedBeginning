@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager;
 
-import net.ty.createcraftedbeginning.registry.CCBItems;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.AllSoundEvents;
@@ -21,10 +20,10 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -92,16 +91,14 @@ public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IB
                 return ItemInteractionResult.SUCCESS;
             }
 
-            if (!GasPackageCargo.containsGas(stack)) {
+            if (level.isClientSide() || !blockEntity.unwrapBox(stack, false)) {
                 return ItemInteractionResult.SUCCESS;
             }
 
-            if (!level.isClientSide() && blockEntity.unwrapBox(stack.copyWithCount(1), false)) {
-                stack.shrink(1);
-                AllSoundEvents.DEPOT_PLOP.playOnServer(level, pos);
-                if (stack.isEmpty()) {
-                    player.setItemInHand(hand, ItemStack.EMPTY);
-                }
+            stack.shrink(1);
+            AllSoundEvents.DEPOT_PLOP.playOnServer(level, pos);
+            if (stack.isEmpty()) {
+                player.setItemInHand(hand, ItemStack.EMPTY);
             }
             return ItemInteractionResult.SUCCESS;
         });
