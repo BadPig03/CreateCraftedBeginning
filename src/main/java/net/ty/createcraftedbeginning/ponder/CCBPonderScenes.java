@@ -1,5 +1,7 @@
 package net.ty.createcraftedbeginning.ponder;
 
+import com.simibubi.create.AllBlocks;
+import com.simibubi.create.Create;
 import com.simibubi.create.infrastructure.ponder.AllCreatePonderTags;
 import com.tterrag.registrate.util.entry.RegistryEntry;
 import net.createmod.ponder.api.registration.PonderSceneRegistrationHelper;
@@ -28,6 +30,7 @@ import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasFactoryGau
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasPackagerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.GasRepackagerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.PortableGasInterfaceScenes;
+import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.TankSteamEngineScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.TeslaTurbineScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gaspipes.AirtightCheckValveScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gaspipes.AirtightMeterScenes;
@@ -90,6 +93,7 @@ public class CCBPonderScenes {
 
         entryHelper.forComponents(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).addStoryBoard("airtight_engine_setting_up_story_board", AirtightEngineScenes::settingUp, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES).addStoryBoard("airtight_engine_generating_story_board", AirtightEngineScenes::generating, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES);
         entryHelper.forComponents(CCBBlocks.BOILER_STEAM_OUTLET_BLOCK).addStoryBoard("boiler_steam_outlet_story_board", BoilerSteamOutletScenes::scene, CCBPonderTags.GAS_MANIPULATORS_TAG_ID);
+        entryHelper.forComponents(AllBlocks.STEAM_ENGINE, CCBBlocks.AIRTIGHT_TANK_BLOCK, CCBBlocks.HORIZONTAL_AIRTIGHT_TANK_BLOCK, CCBBlocks.BOILER_STEAM_OUTLET_BLOCK).addStoryBoard("tank_steam_engine_story_board", TankSteamEngineScenes::scene, entry -> entry.orderAfter(Create.ID, "steam_engine").orderAfter("airtight_tank_size").orderAfter("boiler_steam_outlet").highlightTags(CCBPonderTags.GAS_CONTAINERS_TAG_ID, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES));
 
         entryHelper.forComponents(CCBBlocks.TESLA_TURBINE_BLOCK, CCBItems.TESLA_TURBINE_ROTOR, CCBBlocks.TESLA_TURBINE_NOZZLE_BLOCK).addStoryBoard("tesla_turbine_setting_up_story_board", TeslaTurbineScenes::settingUp, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES).addStoryBoard("tesla_turbine_generating_story_board", TeslaTurbineScenes::generating, CCBPonderTags.GAS_MANIPULATORS_TAG_ID, AllCreatePonderTags.KINETIC_SOURCES);
 
