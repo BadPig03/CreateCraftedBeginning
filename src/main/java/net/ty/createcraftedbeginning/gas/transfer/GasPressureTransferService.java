@@ -88,22 +88,33 @@ public final class GasPressureTransferService {
     }
 
     @Internal
-    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long nearPressure, long farPressure, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
+    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long nearPressure, long farPressure, long pressureRisePa, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
         if (!connected.getAsBoolean() || source.getPressureModel() != PressureModel.VARIABLE || target.getPressureModel() != PressureModel.VARIABLE || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
             return 0;
         }
 
-        GasPressureTransferEndpoint near = flow == GasBoundaryFlow.FILL ? source : target;
-        GasPressureTransferEndpoint far = flow == GasBoundaryFlow.FILL ? target : source;
+        boolean filling = flow == GasBoundaryFlow.FILL;
+        GasPressureTransferEndpoint near = filling ? source : target;
+        GasPressureTransferEndpoint far = filling ? target : source;
         long nearVolume = near.getVolume();
         long farVolume = far.getVolume();
-        if (nearPressure < 0 || farPressure < 0 || nearVolume <= 0 || farVolume <= 0 || !flow.canRelay(near.getStoredAmount(), nearVolume, nearPressure) || !flow.hasTail(far.getStoredAmount(), farVolume, nearVolume, farPressure)) {
+        if (nearPressure < 0 || farPressure < 0 || nearVolume <= 0 || farVolume <= 0) {
             return 0;
         }
 
-        long volume = target.getVolume();
-        long amount = source.getStoredAmount();
-        if (amount <= 0 || target.getStoredAmount() >= target.getMaxAmount() || source.simulateDrainAmount(gas, 1) != 1) {
+        long nearAmount = near.getStoredAmount();
+        if (!flow.canRelay(nearAmount, nearVolume, nearPressure)) {
+            return 0;
+        }
+
+        long farAmount = far.getStoredAmount();
+        if (!flow.hasTail(farAmount, farVolume, nearAmount, nearVolume, farPressure, pressureRisePa)) {
+            return 0;
+        }
+
+        long sourceAmount = filling ? nearAmount : farAmount;
+        long targetAmount = filling ? farAmount : nearAmount;
+        if (sourceAmount <= 0 || targetAmount >= target.getMaxAmount() || source.simulateDrainAmount(gas, 1) != 1) {
             return 0;
         }
 
@@ -112,7 +123,7 @@ public final class GasPressureTransferService {
             pressure = GasPressure.floor(source.getDrainPressurePa(gas));
         }
         else {
-            pressure = flow == GasBoundaryFlow.FILL ? farPressure : nearPressure;
+            pressure = filling ? farPressure : nearPressure;
         }
 
         if (target.simulateFillAmount(gas, 1, pressure) != 1) {
@@ -120,6 +131,7 @@ public final class GasPressureTransferService {
         }
 
         long before = target.getStoredAmount();
+        long volume = filling ? farVolume : nearVolume;
         PassiveGasTransferPlan unit = new PassiveGasTransferPlan(gas, 1, pressure, GasPressure.pressureExact(before + 1, volume));
         return commit(source, target, unit, NO_DRIVE_PRESSURE, () -> connected.getAsBoolean() && target.getStoredAmount() == before, retain, receipt);
     }

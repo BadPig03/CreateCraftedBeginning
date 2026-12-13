@@ -193,8 +193,9 @@ public final class GasDevicePath {
             }
 
             quotes.add(quote);
-            rise = GasPressureLimits.clampToHardLimit(rise + quote.pressureRisePa());
-            ceiling = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(ceiling + quote.pressureRisePa()));
+            long stageRisePa = quote.pressureRisePa();
+            rise = GasPressureLimits.clampToHardLimit(rise + stageRisePa);
+            ceiling = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(ceiling + stageRisePa));
         }
 
         return new TailDrive(quotes, flow, rise, ceiling);
@@ -342,6 +343,10 @@ public final class GasDevicePath {
 
         public long supplyPressure(long inletPa) {
             return Math.min(ceiling, inletPa + rise);
+        }
+
+        public long pressureRisePa() {
+            return rise;
         }
 
         public long drainFloor(long outletPa) {

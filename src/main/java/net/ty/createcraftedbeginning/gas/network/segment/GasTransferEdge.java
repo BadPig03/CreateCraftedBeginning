@@ -471,7 +471,8 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 GasPressureTransferService.settleConfirmedDelivery(amount, confirmed -> quote.recordDelivery(now, confirmed), confirmed -> recordDelivery(now, target, sent, confirmed));
             };
             Consumer<TransferCustody> retain = custody -> custody.settleAndRetain(amount -> receipt.accept(custody.gas(), amount), entry -> retainTransfer.retain(source, target, entry));
-            return GasPressureTransferService.relayBoundaryUnitAtomically(source.access(), target.access(), gas, direction, nearPressure, farPressure, connected, retain, receipt) == 1;
+            long pressureRisePa = quote == null ? 0 : quote.pressureRisePa();
+            return GasPressureTransferService.relayBoundaryUnitAtomically(source.access(), target.access(), gas, direction, nearPressure, farPressure, pressureRisePa, connected, retain, receipt) == 1;
         }
         catch (RuntimeException | Error failure) {
             exchangeFailure = failure;
