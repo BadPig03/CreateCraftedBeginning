@@ -29,12 +29,12 @@ import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.Air
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleStructuralBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleStructuralCogBlock;
 import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletBlock;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlock;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlock;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineBlockItem;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzleBlock;
-import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock;
+import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBSharedProperties;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBTags.CCBBlockTags;
@@ -193,11 +193,11 @@ public final class AirtightMachineRegistration {
     }
 
     @Contract(pure = true)
-    public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> gasInjectionChamber() {
+    public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> gasExchangeChamber() {
         return builder -> builder.blockstate((context, provider) -> provider.getVariantBuilder(context.getEntry()).forAllStatesExcept(state -> {
-            Direction facing = state.getValue(GasInjectionChamberBlock.FACING);
+            Direction facing = state.getValue(GasExchangeChamberBlock.FACING);
             int rotationY = BlockModelRotation.horizontal(facing);
-            return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc("block/gas_injection_chamber/block"))).rotationY(rotationY).build();
+            return ConfiguredModel.builder().modelFile(provider.models().getExistingFile(provider.modLoc("block/gas_exchange_chamber/block"))).rotationY(rotationY).build();
         })).item(AssemblyOperatorBlockItem::new).properties(Properties::fireResistant).tag(CCBItemTags.AIRTIGHT_COMPONENTS.tag).transform(itemBuilder -> itemBuilder.model(AssetLookup::customItemModel)).build();
     }
 

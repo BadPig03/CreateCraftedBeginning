@@ -28,7 +28,7 @@ import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerS
 import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
@@ -83,7 +83,7 @@ public class CCBBlockEntities {
 
     public static final BlockEntityEntry<AirtightHatchBlockEntity> AIRTIGHT_HATCH = CCB_REGISTRATE.blockEntity("airtight_hatch", AirtightHatchBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_HATCH_BLOCK).register();
     public static final BlockEntityEntry<AirtightBasinBlockEntity> AIRTIGHT_BASIN = CCB_REGISTRATE.blockEntity("airtight_basin", AirtightBasinBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_BASIN_BLOCK).register();
-    public static final BlockEntityEntry<GasInjectionChamberBlockEntity> GAS_INJECTION_CHAMBER = CCB_REGISTRATE.blockEntity("gas_injection_chamber", GasInjectionChamberBlockEntity::new).validBlock(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK).register();
+    public static final BlockEntityEntry<GasExchangeChamberBlockEntity> GAS_EXCHANGE_CHAMBER = CCB_REGISTRATE.blockEntity("gas_exchange_chamber", GasExchangeChamberBlockEntity::new).validBlock(CCBBlocks.GAS_EXCHANGE_CHAMBER_BLOCK).register();
     public static final BlockEntityEntry<PortableGasInterfaceBlockEntity> PORTABLE_GAS_INTERFACE = CCB_REGISTRATE.blockEntity("portable_gas_interface", PortableGasInterfaceBlockEntity::new).validBlock(CCBBlocks.PORTABLE_GAS_INTERFACE_BLOCK).register();
 
     public static final BlockEntityEntry<BreezeCoolerBlockEntity> BREEZE_COOLER = CCB_REGISTRATE.blockEntity("breeze_cooler", BreezeCoolerBlockEntity::new).validBlock(CCBBlocks.BREEZE_COOLER_BLOCK).register();

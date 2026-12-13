@@ -40,8 +40,8 @@ import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterBl
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterItem;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackItem;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackOverrides.GasCanisterPackType;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasThresholdCondition;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
@@ -82,7 +82,7 @@ public class CCBCommonEvents {
         CreativeGasCanisterBlockEntity.registerCapabilities(event);
         GasCanisterBlockEntity.registerCapabilities(event);
         AirtightBasinBlockEntity.registerCapabilities(event);
-        GasInjectionChamberBlockEntity.registerCapabilities(event);
+        GasExchangeChamberBlockEntity.registerCapabilities(event);
         GasPackagerBlockEntity.registerCapabilities(event);
         GasUnpackagerBlockEntity.registerCapabilities(event);
         GasRepackagerBlockEntity.registerCapabilities(event);

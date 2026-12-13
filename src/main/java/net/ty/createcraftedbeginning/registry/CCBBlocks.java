@@ -46,7 +46,7 @@ import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerS
 import net.ty.createcraftedbeginning.content.airtights.creativeairtighttank.CreativeAirtightTankBlock;
 import net.ty.createcraftedbeginning.content.airtights.creativegascanister.CreativeGasCanisterBlock;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterBlock;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlock;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlock;
@@ -198,7 +198,7 @@ public class CCBBlocks {
     public static final BlockEntry<Block> EXPOSED_SMOOTH_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_smooth_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
 
     public static final BlockEntry<GasCanisterBlock> GAS_CANISTER_BLOCK = CCB_REGISTRATE.block("gas_canister", GasCanisterBlock::new).transform(GasStorageRegistration.gasCanister()).transform(AirtightBlockProperties.airtightMetal()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
-    public static final BlockEntry<GasInjectionChamberBlock> GAS_INJECTION_CHAMBER_BLOCK = CCB_REGISTRATE.block("gas_injection_chamber", GasInjectionChamberBlock::new).transform(AirtightMachineRegistration.gasInjectionChamber()).transform(AirtightBlockProperties.airtightComponent()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
+    public static final BlockEntry<GasExchangeChamberBlock> GAS_EXCHANGE_CHAMBER_BLOCK = CCB_REGISTRATE.block("gas_exchange_chamber", GasExchangeChamberBlock::new).transform(AirtightMachineRegistration.gasExchangeChamber()).transform(AirtightBlockProperties.airtightComponent()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<GasPackagerBlock> GAS_PACKAGER_BLOCK = CCB_REGISTRATE.block("gas_packager", GasPackagerBlock::new).transform(GasLogisticsRegistration.gasPackager()).transform(GasLogisticsRegistration.airtightRedstoneComponentProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<GasRepackagerBlock> GAS_REPACKAGER_BLOCK = CCB_REGISTRATE.block("gas_repackager", GasRepackagerBlock::new).transform(GasLogisticsRegistration.gasRepackager()).transform(GasLogisticsRegistration.airtightRedstoneComponentProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<GasUnpackagerBlock> GAS_UNPACKAGER_BLOCK = CCB_REGISTRATE.block("gas_unpackager", GasUnpackagerBlock::new).transform(GasLogisticsRegistration.gasUnpackager()).transform(GasLogisticsRegistration.airtightRedstoneComponentProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();

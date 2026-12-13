@@ -48,7 +48,7 @@ public class CCBShapes {
     public static final VoxelShape COOLER_BLOCK_SPECIAL_COLLISION_SHAPE = shape(0, 0, 0, 16, 4, 16).build();
     public static final VoxelShape CRATE_SHAPE = shape(1, 0, 1, 15, 14, 15).build();
     public static final VoxelShape GAS_CANISTER_SHAPE = shape(4, 0, 4, 12, 12, 12).add(6, 12, 6, 10, 13, 10).build();
-    public static final VoxelShape GAS_INJECTION_CHAMBER_SHAPE = shape(1, 1, 1, 15, 15, 15).add(2, 15, 2, 14, 16, 14).build();
+    public static final VoxelShape GAS_EXCHANGE_CHAMBER_SHAPE = shape(1, 1, 1, 15, 15, 15).add(2, 15, 2, 14, 16, 14).build();
     public static final VoxelShape AMETHYST_SOUND_SUPPRESSOR_SHAPE = shape(0, 0, 0, 16, 9, 16).add(1, 9, 1, 15, 15, 15).build();
     public static final VoxelShape AMETHYST_SOUND_SUPPRESSOR_COLLISION_SHAPE = shape(0, 0, 0, 16, 9, 16).build();
     public static final VoxelShape AIRTIGHT_REACTOR_KETTLE_TOP_CENTER_SHAPE = shape(0, 2, 0, 16, 16, 16).build();

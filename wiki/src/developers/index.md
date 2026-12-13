@@ -21,7 +21,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 
 在`kubejs/server_scripts/`中使用`ServerEvents.recipes(...)`设置机器配方。修改脚本后可用`/reload`重新加载配方。
 
-- [注气室](./kubejs/gas-injection.md)——物品、流体与概率产物的配方示例。
+- [气体交换室](./kubejs/gas-injection.md)——物品、流体与概率产物的配方示例。
 - [气密锻造机](./kubejs/forging-press.md)——使用必需的基底与可选附加原料，搭配独立设置的压头。
 - [气密反应釜](./kubejs/reactor-kettle.md)——混合物品、流体和气体，设置加工时间与温度条件。
 - [气密分离塔](./kubejs/fractionation-tower.md)——混合原料，按层输出分馏或冷凝产物。
@@ -38,7 +38,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 除方块注气和紫晶捕捉笼外，以下设备行为均在`kubejs/startup_scripts/`中注册，修改后需重启游戏或服务端。
 
 - [压力档位](./kubejs/pressure-profiles.md)——气体释放和加农炮气球共用的选档与回退规则。
-- [方块注气](./kubejs/block-gas-injection.md)——在`kubejs/server_scripts/`中设置注气室对方块的注气效果，执行`/reload`生效。
+- [方块注气](./kubejs/block-gas-injection.md)——在`kubejs/server_scripts/`中设置气体交换室对方块的注气效果，执行`/reload`生效。
 - [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。
 - [特斯拉涡轮机](./kubejs/tesla-turbine.md)——设置气体随喷嘴气室压力变化的等级上限。
 - [温控器](./kubejs/thermoregulator.md)——设置方块提供的加热或冷却值。

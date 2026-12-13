@@ -21,7 +21,7 @@ Customize recipes, gases and machine behavior with KubeJS.
 
 Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine recipes. Run `/reload` after editing the script.
 
-- [Gas Injection Chamber](./kubejs/gas-injection.md)—recipe examples for items, fluids and chance-based outputs.
+- [Gas Exchange Chamber](./kubejs/gas-injection.md)—recipe examples for items, fluids and chance-based outputs.
 - [Airtight Forging Press](./kubejs/forging-press.md)—use a required base and an optional additional ingredient, with a separately configured press head.
 - [Airtight Reactor Kettle](./kubejs/reactor-kettle.md)—mix items, fluids and gases and set processing time and temperature conditions.
 - [Airtight Fractionation Tower](./kubejs/fractionation-tower.md)—mix inputs and route fractionation or condensation products by layer.
@@ -38,7 +38,7 @@ Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine re
 Except for Block Gas Injection and the Amethyst Capture Cage, register these handlers in `kubejs/startup_scripts/` and restart the game or server after editing them.
 
 - [Pressure Profiles](./kubejs/pressure-profiles.md)—profile selection and fallback rules shared by gas release effects and Airtight Cannon balloons.
-- [Block Gas Injection](./kubejs/block-gas-injection.md)—set how the Gas Injection Chamber changes placed blocks in `kubejs/server_scripts/`. Run `/reload` to apply changes.
+- [Block Gas Injection](./kubejs/block-gas-injection.md)—set how the Gas Exchange Chamber changes placed blocks in `kubejs/server_scripts/`. Run `/reload` to apply changes.
 - [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.
 - [Tesla Turbine](./kubejs/tesla-turbine.md)—set how a gas's level limit changes with nozzle chamber pressure.
 - [Thermoregulator](./kubejs/thermoregulator.md)—set how much heat or cold a block contributes.

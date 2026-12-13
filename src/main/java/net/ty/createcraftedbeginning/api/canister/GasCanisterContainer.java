@@ -47,7 +47,7 @@ public interface GasCanisterContainer {
     /** Returns item representations of the stored gas for filters and logistics requests, not items to extract. */
     List<ItemStack> createVirtualItems();
 
-    /** Controls whether the gas injection chamber may fill this container. Other fill operations use their own rules. */
+    /** Controls whether the gas exchange chamber may fill this container. Other fill operations use their own rules. */
     default InjectionMode getInjectionMode() {
         return InjectionMode.ALLOW;
     }

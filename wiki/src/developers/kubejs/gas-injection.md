@@ -1,15 +1,15 @@
 ---
-title: 注气室
-description: 注气室KubeJS配方：物品、流体与概率产物示例。
+title: 气体交换室
+description: 气体交换室KubeJS配方：物品、流体与概率产物示例。
 editLink: false
 ---
 
-# 注气室 {#gas-injection}
+# 气体交换室 {#gas-injection}
 
 **语法：** `gas_injection(output, inputs[])`
 
 ::: info 用途
-注气室使用传送带或置物台加工物品；涉及流体的配方需要使用工作盆。
+气体交换室使用传送带或置物台加工物品；涉及流体的配方需要使用工作盆。
 :::
 
 **功能：**
@@ -19,6 +19,8 @@ editLink: false
 - 支持[气体标签和压力条件](./gas-inputs-and-outputs.md)和[概率物品产物](./item-outputs.md#chance)。
 
 要直接给已放置的方块注气，见[方块注气](./block-gas-injection.md)。
+
+从v0.2.0起，脚本中引用设备方块或物品时使用`createcraftedbeginning:gas_exchange_chamber`。注气配方仍使用`gas_injection()`。
 
 ## 示例 {#recipe}
 

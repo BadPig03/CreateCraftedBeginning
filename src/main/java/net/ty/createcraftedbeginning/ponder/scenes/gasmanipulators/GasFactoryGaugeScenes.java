@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators;
 
-import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeSlots;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
@@ -47,10 +46,11 @@ import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTank
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeSlots;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberOperationState;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerBlock;
@@ -603,10 +603,10 @@ public class GasFactoryGaugeScenes {
 
         scene.idle(45);
         scene.world().stallBeltItem(blazePower, true);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasInjectionChamberBlockEntity.class, tag -> tag.putInt(GasInjectionChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, tag -> tag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
 
         scene.idle(35);
-        scene.world().modifyBlockEntity(chamberPos, GasInjectionChamberBlockEntity.class, chamber -> {
+        scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             ItemStack input = blazePowder.copy();
             Level level = chamber.getLevel();
             if (level == null || input.isEmpty()) {
@@ -639,7 +639,7 @@ public class GasFactoryGaugeScenes {
         scene.idle(3);
         chamberArea = chamberArea.inflate(0.5);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, chamberObject, chamberArea, 60);
-        scene.overlay().showText(60).text("The Gas Injection Chamber consumes both inputs and produces the configured output").colored(PonderPalette.GREEN).pointAt(processingBeltVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The Gas Exchange Chamber consumes both inputs and produces the configured output").colored(PonderPalette.GREEN).pointAt(processingBeltVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(30);
         scene.world().setKineticSpeed(beltSelection, 0);

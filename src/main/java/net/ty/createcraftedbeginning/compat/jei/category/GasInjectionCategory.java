@@ -11,7 +11,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedGasInjectionChamber;
+import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedGasExchangeChamber;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 
@@ -24,8 +24,8 @@ import static com.simibubi.create.compat.jei.category.CreateRecipeCategory.addFl
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasInjectionCategory extends CCBRecipeCategory<GasInjectionRecipe> {
-    private final AnimatedGasInjectionChamber depotChamber = new AnimatedGasInjectionChamber(false);
-    private final AnimatedGasInjectionChamber basinChamber = new AnimatedGasInjectionChamber(true);
+    private final AnimatedGasExchangeChamber depotChamber = new AnimatedGasExchangeChamber(false);
+    private final AnimatedGasExchangeChamber basinChamber = new AnimatedGasExchangeChamber(true);
 
     public GasInjectionCategory(Info<GasInjectionRecipe> info) {
         super(info);

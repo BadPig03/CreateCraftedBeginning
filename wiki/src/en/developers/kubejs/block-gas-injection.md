@@ -1,6 +1,6 @@
 ---
 title: Block Gas Injection
-description: "Gas Injection Chamber KubeJS settings: replace a block or change its state based on the block and gas used."
+description: "Gas Exchange Chamber KubeJS settings: replace a block or change its state based on the block and gas used."
 editLink: false
 ---
 
@@ -9,7 +9,7 @@ editLink: false
 **Syntax:** `event.add(selector, gas, result)` in `CCBEvents.blockGasInjectionHandler(...)`.
 
 ::: info Usage
-Place the Gas Injection Chamber two blocks above the target block, leaving one empty space between them.
+Place the Gas Exchange Chamber two blocks above the target block, leaving one empty space between them.
 :::
 
 **Features:**
@@ -19,7 +19,7 @@ Place the Gas Injection Chamber two blocks above the target block, leaving one e
 - `gas` supports [gas tags and pressure conditions](./gas-inputs-and-outputs.md).
 - Block gas injection requires no recipe and does not appear in JEI.
 
-To set up recipes for items or fluids, see [Gas Injection Chamber](./gas-injection.md).
+To set up recipes for items or fluids, see [Gas Exchange Chamber](./gas-injection.md).
 
 ## Parameters {#block-injection-settings}
 

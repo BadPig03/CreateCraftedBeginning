@@ -19,11 +19,11 @@ import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsE
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 import net.ty.createcraftedbeginning.client.render.DualHalfShaftVisual;
-import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.AirtightBootsScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightchestplate.AirtightChestplateScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.AirtightHelmetScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.AirtightLeggingsScreen;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightcannon.windcharge.AirtightCannonWindChargeProjectileEntityRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.AirtightEngineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightengine.AirtightEngineVisual;
@@ -50,10 +50,10 @@ import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightVal
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentVisual;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackScreen;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberRenderer;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberVisual;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeSetGasScreen;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreen;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberRenderer;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberVisual;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerRenderer;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerVisual;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerRenderer;
@@ -170,7 +170,7 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_REGULATOR_PUMP.get(), AirtightRegulatorPumpRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_VALVE.get(), AirtightValveRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_BASIN.get(), AirtightBasinRenderer::new);
-        event.registerBlockEntityRenderer(CCBBlockEntities.GAS_INJECTION_CHAMBER.get(), GasInjectionChamberRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.GAS_EXCHANGE_CHAMBER.get(), GasExchangeChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.PORTABLE_GAS_INTERFACE.get(), PortableGasInterfaceRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_COOLER.get(), BreezeCoolerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_CHAMBER.get(), BreezeChamberRenderer::new);
@@ -218,7 +218,7 @@ public final class CCBClientRegistrations {
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL_COG.get()).factory(AirtightReactorKettleStructuralCogVisual::new).skipVanillaRender(cog -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BREEZE_CHAMBER.get()).factory(BreezeChamberVisual::new).skipVanillaRender(chamber -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BREEZE_COOLER.get()).factory(BreezeCoolerVisual::new).skipVanillaRender(cooler -> true).apply();
-        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_INJECTION_CHAMBER.get()).factory(GasInjectionChamberVisual::new).neverSkipVanillaRender().apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_EXCHANGE_CHAMBER.get()).factory(GasExchangeChamberVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_PACKAGER.get()).factory(GasPackagerVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_UNPACKAGER.get()).factory(GasUnpackagerVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_REPACKAGER.get()).factory(GasRepackagerVisual::new).neverSkipVanillaRender().apply();

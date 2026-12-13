@@ -107,7 +107,7 @@ public class GasInjectionRecipe extends StandardGasProcessingRecipe<SingleRecipe
 
     @Override
     public void addRequiredMachines(Set<ItemLike> list) {
-        list.add(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK.get());
+        list.add(CCBBlocks.GAS_EXCHANGE_CHAMBER_BLOCK.get());
     }
 
     @Override

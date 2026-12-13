@@ -10,7 +10,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
-import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedGasInjectionChamber;
+import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedGasExchangeChamber;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 
@@ -21,11 +21,11 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasInjectionSequencedAssemblySubCategory extends SequencedAssemblySubCategory {
-    private final AnimatedGasInjectionChamber chamber;
+    private final AnimatedGasExchangeChamber chamber;
 
     public GasInjectionSequencedAssemblySubCategory() {
         super(25);
-        chamber = new AnimatedGasInjectionChamber(false);
+        chamber = new AnimatedGasExchangeChamber(false);
     }
 
     @Override

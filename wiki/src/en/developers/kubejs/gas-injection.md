@@ -1,15 +1,15 @@
 ---
-title: Gas Injection Chamber
-description: Gas Injection Chamber KubeJS recipe examples for items, fluids and chance-based outputs.
+title: Gas Exchange Chamber
+description: Gas Exchange Chamber KubeJS recipe examples for items, fluids and chance-based outputs.
 editLink: false
 ---
 
-# Gas Injection Chamber {#gas-injection}
+# Gas Exchange Chamber {#gas-injection}
 
 **Syntax:** `gas_injection(output, inputs[])`
 
 ::: info Usage
-The Gas Injection Chamber processes items on a Belt or Depot. Recipes involving fluids use a Basin.
+The Gas Exchange Chamber processes items on a Belt or Depot. Recipes involving fluids use a Basin.
 :::
 
 **Features:**
@@ -19,6 +19,8 @@ The Gas Injection Chamber processes items on a Belt or Depot. Recipes involving 
 - Supports [gas tags and pressure conditions](./gas-inputs-and-outputs.md) and [chance-based item outputs](./item-outputs.md#chance).
 
 To inject gas directly into a placed block, see [Block Gas Injection](./block-gas-injection.md).
+
+As of v0.2.0, use `createcraftedbeginning:gas_exchange_chamber` for the block or item in scripts. Keep using `gas_injection()` for recipes.
 
 ## Examples {#recipe}
 

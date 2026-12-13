@@ -18,7 +18,7 @@ public final class CCBMachines extends ConfigBase {
     public final AirtightTank airtightTank = nested(0, AirtightTank::new, "Airtight Tank");
     public final BreezeChamber breezeChamber = nested(0, BreezeChamber::new, "Breeze Chamber");
     public final BreezeCooler breezeCooler = nested(0, BreezeCooler::new, "Breeze Cooler");
-    public final GasInjectionChamber gasInjectionChamber = nested(0, GasInjectionChamber::new, "Gas Injection Chamber");
+    public final GasExchangeChamber gasExchangeChamber = nested(0, GasExchangeChamber::new, "Gas Exchange Chamber");
     public final GasPackager gasPackager = nested(0, GasPackager::new, "Gas Packager");
     public final TeslaTurbine teslaTurbine = nested(0, TeslaTurbine::new, "Tesla Turbine");
 
@@ -142,13 +142,13 @@ public final class CCBMachines extends ConfigBase {
         }
     }
 
-    public static final class GasInjectionChamber extends ConfigBase {
-        public final ConfigInt fanProcessingGasPerItem = i(500, 0, 10000, "fan_processing_gas_per_item", "[Unit: GU per item]", "Base gas consumption per item processed by the Gas Injection Chamber fan. Set to 0 to disable this consumption.");
-        public final ConfigInt gasVolume = i(10, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Gas Injection Chamber tank. Gas amount at a given pressure scales with this volume.");
+    public static final class GasExchangeChamber extends ConfigBase {
+        public final ConfigInt fanProcessingGasPerItem = i(500, 0, 10000, "fan_processing_gas_per_item", "[Unit: GU per item]", "Base gas consumption per item processed by the Gas Exchange Chamber fan. Set to 0 to disable this consumption.");
+        public final ConfigInt gasVolume = i(10, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Gas Exchange Chamber tank. Gas amount at a given pressure scales with this volume.");
 
         @Override
         public String getName() {
-            return "gas_injection_chamber";
+            return "gas_exchange_chamber";
         }
     }
 

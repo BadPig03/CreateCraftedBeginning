@@ -45,7 +45,7 @@ public final class CCBItemModelTransformer {
 
     @Contract(pure = true)
     public static <T extends Item, P> @NotNull NonNullFunction<ItemBuilder<T, P>, ItemBuilder<T, P>> filterMesh() {
-        return builder -> builder.model((context, provider) -> provider.withExistingParent(context.getName(), provider.modLoc("block/gas_injection_chamber/filter_item")));
+        return builder -> builder.model((context, provider) -> provider.withExistingParent(context.getName(), provider.modLoc("block/gas_exchange_chamber/filter_item")));
     }
 
     @Contract(pure = true)

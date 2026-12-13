@@ -7,7 +7,7 @@ import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasinjectionchamber.GasInjectionChamberBasinIntegration;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
@@ -43,7 +43,7 @@ public abstract class BasinBlockEntityMixin {
             return operator;
         }
 
-        GasInjectionChamberBasinIntegration.onBasinContentsChanged((BasinBlockEntity) (Object) this);
+        GasExchangeChamberBasinIntegration.onBasinContentsChanged((BasinBlockEntity) (Object) this);
         return operator;
     }
 }

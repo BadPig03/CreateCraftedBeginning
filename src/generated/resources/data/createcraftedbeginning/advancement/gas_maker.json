@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "createcraftedbeginning:gas_injection_chamber"
+            "items": "createcraftedbeginning:gas_exchange_chamber"
           }
         ]
       },
@@ -20,7 +20,7 @@
     },
     "icon": {
       "count": 1,
-      "id": "createcraftedbeginning:gas_injection_chamber"
+      "id": "createcraftedbeginning:gas_exchange_chamber"
     },
     "title": {
       "translate": "advancement.createcraftedbeginning.gas_maker"

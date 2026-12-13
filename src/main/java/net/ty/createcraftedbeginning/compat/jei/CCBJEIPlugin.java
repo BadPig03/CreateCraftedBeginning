@@ -41,6 +41,7 @@ import net.ty.createcraftedbeginning.api.gas.GasRegistries;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.compat.CCBCompatMods;
+import net.ty.createcraftedbeginning.compat.jei.category.AirflowPrecipitationCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.CCBRecipeCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.CCBRecipeCategory.Builder;
 import net.ty.createcraftedbeginning.compat.jei.category.CCBRecipeCategory.Factory;
@@ -54,7 +55,6 @@ import net.ty.createcraftedbeginning.compat.jei.category.FractionationTowerCateg
 import net.ty.createcraftedbeginning.compat.jei.category.GasInjectionCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.LaserProcessingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.ReactorKettleCategory;
-import net.ty.createcraftedbeginning.compat.jei.category.AirflowPrecipitationCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.WindChargingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackHelper;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackRenderer;
@@ -74,6 +74,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeSetGasScreen;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreen;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerScreen;
+import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationRecipe;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.ChillingRecipe;
 import net.ty.createcraftedbeginning.recipe.CoolingRecipe;
@@ -86,7 +87,6 @@ import net.ty.createcraftedbeginning.recipe.LaserProcessingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleBrewingRecipes;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleMixingRecipe;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleRecipe;
-import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationRecipe;
 import net.ty.createcraftedbeginning.recipe.WindChargingFoodValue;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipe;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipeLookup.WindChargingData;
@@ -242,7 +242,7 @@ public class CCBJEIPlugin implements IModPlugin {
         builder(ChillingRecipe.class).addTypedRecipes(CCBRecipeTypes.CHILLING).catalystStack(ChillingCategory.getCatalystStack()).doubleItemIcon(AllItems.PROPELLER.get(), CCBBlocks.BREEZE_COOLER_BLOCK).emptyBackground(178, 72).build("chilling", ChillingCategory::new);
         builder(LaserProcessingRecipe.class).addTypedRecipes(CCBRecipeTypes.LASER_PROCESSING).catalyst(CCBBlocks.LASER_EMITTER_BLOCK::get).catalyst(CCBItems.AMETHYST_CAPTURE_CAGE::get).doubleItemIcon(CCBBlocks.LASER_EMITTER_BLOCK, CCBItems.AMETHYST_CAPTURE_CAGE).emptyBackground(177, 70).build("laser_processing", LaserProcessingCategory::new);
         builder(LaserProcessingRecipe.class).addRecipeListConsumer(LaserProcessingCategory::addPolishingRecipes).catalyst(CCBBlocks.LASER_EMITTER_BLOCK::get).catalyst(CCBItems.AMETHYST_CAPTURE_CAGE::get).doubleItemIcon(CCBBlocks.LASER_EMITTER_BLOCK, AllItems.SAND_PAPER).emptyBackground(177, 70).build("laser_sandpaper_polishing", LaserProcessingCategory::new);
-        builder(GasInjectionRecipe.class).addTypedRecipes(CCBRecipeTypes.GAS_INJECTION).catalyst(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK::get).doubleItemIcon(CCBBlocks.GAS_INJECTION_CHAMBER_BLOCK, CCBItems.GAS_CANISTER).emptyBackground(177, 70).build("gas_injection", GasInjectionCategory::new);
+        builder(GasInjectionRecipe.class).addTypedRecipes(CCBRecipeTypes.GAS_INJECTION).catalyst(CCBBlocks.GAS_EXCHANGE_CHAMBER_BLOCK::get).doubleItemIcon(CCBBlocks.GAS_EXCHANGE_CHAMBER_BLOCK, CCBItems.GAS_CANISTER).emptyBackground(177, 70).build("gas_injection", GasInjectionCategory::new);
         builder(FractionationTowerRecipe.class).addTypedRecipes(CCBRecipeTypes.FRACTIONATION_TOWER).addRecipeListConsumer(recipes -> recipes.removeIf(holder -> holder.value().isCondensation())).catalyst(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL::get).catalyst(CCBBlocks.AIRTIGHT_TANK_BLOCK::get).doubleItemIcon(CCBItems.AIRTIGHT_FRACTIONATION_TOWER_INSTRUMENT_PANEL, AllBlocks.BLAZE_BURNER).emptyBackground(177, 103).build("fractionation_tower_fractionation", FractionationTowerCategory::new);
         builder(FractionationTowerRecipe.class).addRecipeListConsumer(recipes -> {
             ClientLevel level = Minecraft.getInstance().level;

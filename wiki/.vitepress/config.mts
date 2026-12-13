@@ -37,7 +37,7 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
             text: english ? 'Machine Recipes' : '机器配方',
             items: [
               {
-                text: english ? 'Gas Injection Chamber' : '注气室',
+                text: english ? 'Gas Exchange Chamber' : '气体交换室',
                 link: `${prefix}/developers/kubejs/gas-injection`
               },
               {

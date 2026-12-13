@@ -1,6 +1,6 @@
 ---
 title: 方块注气
-description: 注气室KubeJS配置：按气体种类替换方块或修改方块状态。
+description: 气体交换室KubeJS配置：按气体种类替换方块或修改方块状态。
 editLink: false
 ---
 
@@ -9,7 +9,7 @@ editLink: false
 **语法：** `CCBEvents.blockGasInjectionHandler(...)`中调用`event.add(selector, gas, result)`
 
 ::: info 用途
-注气室向正下方第二格的方块注气，中间留1格空位。
+气体交换室向正下方第二格的方块注气，中间留1格空位。
 :::
 
 **功能：**
@@ -19,7 +19,7 @@ editLink: false
 - `gas`支持[气体标签和压力条件](./gas-inputs-and-outputs.md)。
 - 方块注气无需配方，不在JEI中显示。
 
-要设置物品或流体的注气配方，见[注气室](./gas-injection.md)。
+要设置物品或流体的注气配方，见[气体交换室](./gas-injection.md)。
 
 ## 参数 {#block-injection-settings}
 
@@ -49,7 +49,7 @@ editLink: false
 
 - 只填写方块ID时，使用默认状态。例如，`minecraft:farmland`的默认湿度为0。要将湿度设为7，填写`minecraft:farmland[moisture=7]`。
 - `result`回调接收当前方块状态`state`，返回方块ID、带状态属性的方块ID或新的方块状态。
-- 返回`null`或原状态时，注气室不启动，也不消耗气体或尝试其他规则。
+- 返回`null`或原状态时，气体交换室不启动，也不消耗气体或尝试其他规则。
 
 | 方法                        | 作用               |
 |---------------------------|------------------|
