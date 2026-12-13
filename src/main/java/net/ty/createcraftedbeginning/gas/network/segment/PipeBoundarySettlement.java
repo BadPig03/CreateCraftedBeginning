@@ -413,17 +413,12 @@ final class PipeBoundarySettlement {
                 return null;
             }
 
-            if (direction == GasBoundaryFlow.FILL) {
-                long targetPa = reference(direction, far.contents(), drive.supplyPressure(localPressure));
-                return new RelayPressure(targetPa, drive.pressureRisePa());
-            }
-
-            long floor = drive.drainFloor(localPressure);
-            if (floor < 0) {
+            long targetPa = direction == GasBoundaryFlow.FILL ? reference(direction, far.contents(), drive.supplyPressure(localPressure)) : drive.drainFloor(localPressure);
+            if (targetPa < 0) {
                 return null;
             }
 
-            return new RelayPressure(floor, 0);
+            return new RelayPressure(targetPa, drive.pressureRisePa());
         }
 
         private void inspectContact(long now, ScheduledEdge scheduled, LocalGasNode downstream, Hop path) {

@@ -31,12 +31,11 @@ public enum GasBoundaryFlow {
 
     public boolean hasTail(long stored, long volume, long adjacentStored, long adjacentVolume, long pressure, long pressureRisePa) {
         long expected = amount(volume, pressure);
+        long adjacent = pressureRisePa > 0 ? adjacentStored : amount(adjacentVolume, pressure);
         if (this == FILL) {
-            long available = pressureRisePa > 0 ? adjacentStored : amount(adjacentVolume, pressure);
-            return stored < expected && available > 0 && GasPressure.pressureExact(available - 1, adjacentVolume) + pressureRisePa < GasPressure.pressureExact(stored + 1, volume);
+            return stored < expected && adjacent > 0 && GasPressure.pressureExact(adjacent - 1, adjacentVolume) + pressureRisePa < GasPressure.pressureExact(stored + 1, volume);
         }
 
-        long adjacent = amount(adjacentVolume, pressure);
-        return stored > expected && adjacent < Long.MAX_VALUE && GasPressure.pressureExact(stored - 1, volume) < GasPressure.pressureExact(adjacent + 1, adjacentVolume);
+        return stored > expected && adjacent < Long.MAX_VALUE && GasPressure.pressureExact(stored - 1, volume) + pressureRisePa < GasPressure.pressureExact(adjacent + 1, adjacentVolume);
     }
 }
