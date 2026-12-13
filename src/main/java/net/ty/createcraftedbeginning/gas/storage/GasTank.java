@@ -5,6 +5,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
@@ -12,6 +13,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureFillService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -185,27 +187,7 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
             return 0;
         }
 
-        if (action.simulate()) {
-            return getFillableAmount(resource);
-        }
-
-        if (gas.isEmpty()) {
-            return fillEmptyTank(resource);
-        }
-
-        if (!GasStack.isSameGasSameComponents(gas, resource)) {
-            return 0;
-        }
-
-        long remainingSpace = getRemainingAmount();
-        long amountToTransfer = Math.min(remainingSpace, resource.getAmount());
-        gas.grow(amountToTransfer);
-        if (amountToTransfer <= 0) {
-            return amountToTransfer;
-        }
-
-        onStateChanged();
-        return amountToTransfer;
+        return fillValidated(resource, resource.getAmount(), action);
     }
 
     @Override
@@ -344,24 +326,53 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         return contents.isEmpty() || isGasValid(contents);
     }
 
-    private long getFillableAmount(GasStack resource) {
+    private long fillValidated(GasStack resource, long requestedAmount, GasAction action) {
         boolean empty = gas.isEmpty();
         if (!empty && !GasStack.isSameGasSameComponents(gas, resource)) {
             return 0;
         }
 
         long space = empty ? getMaxAmount() : getRemainingAmount();
-        return Math.min(space, resource.getAmount());
-    }
-
-    private long fillEmptyTank(GasStack resource) {
-        long amount = Math.min(getMaxAmount(), resource.getAmount());
-        if (amount <= 0) {
-            return 0;
+        long amount = Math.min(space, requestedAmount);
+        if (action.simulate() || amount <= 0) {
+            return amount;
         }
 
-        gas = resource.copyWithAmount(amount);
+        if (empty) {
+            gas = resource.copyWithAmount(amount);
+        }
+        else {
+            gas.grow(amount);
+        }
+
         onStateChanged();
         return amount;
+    }
+
+    @Internal
+    public static final class PipeTank extends GasTank {
+        private final Runnable markDirty;
+
+        public PipeTank(long volume, Runnable markDirty) {
+            super(volume, GasPressureLimits.SAFE_PRESSURE_PA);
+            this.markDirty = markDirty;
+        }
+
+        @Override
+        protected void onStateChanged() {
+            markDirty.run();
+        }
+
+        public boolean matchesGas(GasStack resource) {
+            return !resource.isEmpty() && GasStack.isSameGasSameComponents(resource, super.gas);
+        }
+
+        public long fillAmount(GasStack resource, long amount, GasAction action) {
+            if (resource.isEmpty() || amount <= 0) {
+                return 0;
+            }
+
+            return super.fillValidated(resource, amount, action);
+        }
     }
 }

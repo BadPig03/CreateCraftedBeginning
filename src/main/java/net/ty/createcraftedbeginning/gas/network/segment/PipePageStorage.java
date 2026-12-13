@@ -6,11 +6,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
-import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.SegmentGasLedger.LedgerPage;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
+import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -250,7 +250,13 @@ final class PipePageStorage implements LedgerPage {
         }
     }
 
-    void markLedgerDirty() {
+    GasTank createTank(int cellCount, GasStack contents) {
+        GasTank tank = new PipeTank((long) cellCount * LocalGasExchange.LITERS_PER_PIPE, this::markLedgerDirty);
+        tank.tryReplaceContents(contents).requireAccepted();
+        return tank;
+    }
+
+    private void markLedgerDirty() {
         Runnable markDirty = onLedgerDirty;
         if (markDirty == null) {
             return;
@@ -260,13 +266,7 @@ final class PipePageStorage implements LedgerPage {
     }
 
     private Run replace(int first, int last, GasStack gas) {
-        GasTank tank = new GasTank((last - first + 1) * LocalGasExchange.LITERS_PER_PIPE, GasPressureLimits.SAFE_PRESSURE_PA) {
-            @Override
-            protected void onStateChanged() {
-                markLedgerDirty();
-            }
-        };
-        tank.tryReplaceContents(gas).requireAccepted();
+        GasTank tank = createTank(last - first + 1, gas);
         Run run = new Run(first, last, tank);
         Arrays.fill(cells, first, last + 1, run);
         markLedgerDirty();

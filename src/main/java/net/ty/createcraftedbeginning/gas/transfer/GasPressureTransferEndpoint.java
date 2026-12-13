@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -133,6 +134,15 @@ public final class GasPressureTransferEndpoint {
             return 0;
         }
 
+        PipeTank pipe = findPipeTank();
+        if (pipe != null) {
+            if (!pipe.matchesGas(gas)) {
+                return 0;
+            }
+
+            return Math.min(requestedAmount, pipe.getStoredAmount());
+        }
+
         GasStack drained = access.drain(gas, requestedAmount, GasAction.SIMULATE);
         if (drained.isEmpty() || !GasStack.isSameGasSameComponents(drained, gas)) {
             return 0;
@@ -176,6 +186,38 @@ public final class GasPressureTransferEndpoint {
         return Mth.clamp(restored, 0, gas.getAmount());
     }
 
+    GasStack copyGasUnit() {
+        GasStack stored = getGasStack();
+        if (stored.isEmpty()) {
+            return GasStack.EMPTY;
+        }
+
+        if (findPipeTank() == null) {
+            return stored.copyWithAmount(1);
+        }
+
+        stored.setAmount(1);
+        return stored;
+    }
+
+    GasStack getConflictingGas(GasStack incoming) {
+        PipeTank pipe = findPipeTank();
+        if (pipe != null) {
+            if (pipe.isEmpty() || pipe.matchesGas(incoming)) {
+                return GasStack.EMPTY;
+            }
+
+            return pipe.getGasStack();
+        }
+
+        GasStack stored = getGasStack();
+        if (stored.isEmpty() || GasStack.isSameGasSameComponents(stored, incoming)) {
+            return GasStack.EMPTY;
+        }
+
+        return stored;
+    }
+
     boolean lacksExactDrainRecovery() {
         return access.lacksExactDrainRecovery();
     }
@@ -195,7 +237,7 @@ public final class GasPressureTransferEndpoint {
     }
 
     long executeAtomicFill(GasStack gas, long amount, long sourcePressurePa) {
-        long filled = access.fill(gas.copyWithAmount(amount), GasPressureLimits.clampToHardLimit(sourcePressurePa), GasAction.EXECUTE);
+        long filled = fill(gas, amount, sourcePressurePa, GasAction.EXECUTE);
         if (filled < 0 || filled > amount) {
             throw new IllegalStateException("The gas destination reported " + filled + " GU after being offered " + amount + " GU.");
         }
@@ -220,12 +262,20 @@ public final class GasPressureTransferEndpoint {
             throw new IllegalStateException("A collision requires a physical pipe inlet.");
         }
 
-        GasStack stored = getGasStack();
-        if (stored.isEmpty() || GasStack.isSameGasSameComponents(stored, incoming)) {
+        GasStack stored = getConflictingGas(incoming);
+        if (stored.isEmpty()) {
             return;
         }
 
         collision.accept(stored, incoming.copyWithAmount(amount));
+    }
+
+    private @Nullable PipeTank findPipeTank() {
+        if (access instanceof CompartmentAccess(GasPressureCompartment compartment) && compartment instanceof PipeTank pipe) {
+            return pipe;
+        }
+
+        return null;
     }
 
     private long fillWithinLimit(GasStack gas, long maxAmount, long sourcePressurePa, GasAction action) {
@@ -233,8 +283,17 @@ public final class GasPressureTransferEndpoint {
             return 0;
         }
 
-        long filled = access.fill(gas.copyWithAmount(maxAmount), GasPressureLimits.clampToHardLimit(sourcePressurePa), action);
+        long filled = fill(gas, maxAmount, sourcePressurePa, action);
         return Mth.clamp(filled, 0, maxAmount);
+    }
+
+    private long fill(GasStack gas, long amount, long sourcePressurePa, GasAction action) {
+        PipeTank pipe = findPipeTank();
+        if (pipe != null) {
+            return pipe.fillAmount(gas, amount, action);
+        }
+
+        return access.fill(gas.copyWithAmount(amount), GasPressureLimits.clampToHardLimit(sourcePressurePa), action);
     }
 
     private interface Access {
@@ -333,6 +392,14 @@ public final class GasPressureTransferEndpoint {
 
         @Override
         public GasStack drain(GasStack gas, long maxAmount, GasAction action) {
+            if (compartment instanceof PipeTank pipe) {
+                if (!pipe.matchesGas(gas)) {
+                    return GasStack.EMPTY;
+                }
+
+                return pipe.drain(maxAmount, action);
+            }
+
             return compartment.drain(gas.copyWithAmount(maxAmount), action);
         }
 

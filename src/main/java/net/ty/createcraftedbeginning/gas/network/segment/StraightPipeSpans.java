@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction.Axis;
-import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
@@ -33,14 +32,7 @@ final class StraightPipeSpans {
     private static Span createSpan(Line line, LocalGasNode first, LocalGasNode last, int firstStart, GasStack gas) {
         int lastNodeStart = line.coordinate(last);
         int cells = lastNodeStart - firstStart + last.cells();
-        PipePageStorage storage = requirePageStorage(first);
-        GasTank tank = new GasTank((long) cells * LocalGasExchange.LITERS_PER_PIPE, GasPressureLimits.SAFE_PRESSURE_PA) {
-            @Override
-            protected void onStateChanged() {
-                storage.markLedgerDirty();
-            }
-        };
-        tank.tryReplaceContents(gas).requireAccepted();
+        GasTank tank = requirePageStorage(first).createTank(cells, gas);
         return new Span(first, last, cells, lastNodeStart, tank, GasPressureTransferEndpoint.compartment(tank));
     }
 

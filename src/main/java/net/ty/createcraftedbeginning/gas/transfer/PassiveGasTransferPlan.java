@@ -23,18 +23,17 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
             return EMPTY;
         }
 
-        GasStack sourceGas = source.getGasStack();
-        if (sourceGas.isEmpty()) {
+        GasStack gas = source.copyGasUnit();
+        if (gas.isEmpty()) {
             return EMPTY;
         }
 
-        GasStack gas = sourceGas.copyWithAmount(1);
         PressureModel targetModel = target.getPressureModel();
         GasStack fillGas = gas;
         boolean collision = false;
         if (!useBoundaryAcceptance || targetModel == PressureModel.VARIABLE) {
-            GasStack targetGas = target.getGasStack();
-            if (!targetGas.isEmpty() && !GasStack.isSameGasSameComponents(targetGas, gas)) {
+            GasStack targetGas = target.getConflictingGas(gas);
+            if (!targetGas.isEmpty()) {
                 if (!useBoundaryAcceptance || !target.isPipeContact()) {
                     return EMPTY;
                 }
@@ -122,8 +121,8 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
         GasStack fillGas = gas;
         boolean collision = false;
         if (target.isPipeContact() && target.getStoredAmount() > 0) {
-            GasStack stored = target.getGasStack();
-            if (!stored.isEmpty() && !GasStack.isSameGasSameComponents(stored, gas)) {
+            GasStack stored = target.getConflictingGas(gas);
+            if (!stored.isEmpty()) {
                 fillGas = stored;
                 collision = true;
             }
