@@ -21,7 +21,6 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.SoundType;
-import net.minecraft.world.level.block.state.BlockBehaviour.Properties;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.ApplyBonusCount;
@@ -62,7 +61,7 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> opticalFiber() {
-        return builder -> builder.properties(Properties::dynamicShape).blockstate((context, provider) -> {
+        return builder -> builder.properties(properties -> properties.dynamicShape().forceSolidOn()).blockstate((context, provider) -> {
             BlockModelProvider models = provider.models();
             MultiPartBlockStateBuilder multipart = provider.getMultipartBuilder(context.getEntry());
             PartBuilder junction = multipart.part().modelFile(models.getExistingFile(provider.modLoc("block/optical_fiber/junction"))).addModel().useOr();
@@ -115,7 +114,7 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystCollectorPanel() {
-        return builder -> builder.tag(CCBBlockTags.AMETHYST_COLLECTOR_SKY_OCCLUDERS.tag).properties(Properties::dynamicShape).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).item(AmethystCollectorPanelBlockItem::new).transform(ModelGen.customItemModel("amethyst_collector_panel", "item"));
+        return builder -> builder.tag(CCBBlockTags.AMETHYST_COLLECTOR_SKY_OCCLUDERS.tag).properties(properties -> properties.dynamicShape().forceSolidOn()).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).item(AmethystCollectorPanelBlockItem::new).transform(ModelGen.customItemModel("amethyst_collector_panel", "item"));
     }
 
     @Contract(pure = true)
@@ -125,12 +124,12 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystMirror() {
-        return builder -> builder.properties(Properties::dynamicShape).blockstate((context, provider) -> provider.directionalBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/amethyst_mirror/block")))).item(AmethystMirrorBlockItem::new).transform(ModelGen.customItemModel("amethyst_mirror", "item"));
+        return builder -> builder.properties(properties -> properties.dynamicShape().forceSolidOn()).blockstate((context, provider) -> provider.directionalBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/amethyst_mirror/block")))).item(AmethystMirrorBlockItem::new).transform(ModelGen.customItemModel("amethyst_mirror", "item"));
     }
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystLens() {
-        return builder -> builder.properties(Properties::dynamicShape).blockstate((context, provider) -> {
+        return builder -> builder.properties(properties -> properties.dynamicShape().forceSolidOn()).blockstate((context, provider) -> {
             ModelFile model = provider.models().getExistingFile(provider.modLoc("block/" + context.getName() + "/block"));
             provider.getVariantBuilder(context.getEntry()).forAllStates(state -> {
                 Direction facing = state.getValue(DirectionalBlock.FACING);
@@ -203,7 +202,7 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> photothermalChamber() {
-        return builder -> builder.properties(Properties::dynamicShape).blockstate((context, provider) -> provider.horizontalBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/photothermal_chamber/block")))).item().transform(ModelGen.customItemModel("photothermal_chamber", "item"));
+        return builder -> builder.properties(properties -> properties.dynamicShape().forceSolidOn()).blockstate((context, provider) -> provider.horizontalBlock(context.getEntry(), provider.models().getExistingFile(provider.modLoc("block/photothermal_chamber/block")))).item().transform(ModelGen.customItemModel("photothermal_chamber", "item"));
     }
 
     @Contract(pure = true)
