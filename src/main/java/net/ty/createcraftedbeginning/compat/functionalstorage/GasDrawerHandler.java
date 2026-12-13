@@ -341,7 +341,7 @@ public final class GasDrawerHandler implements NetworkStorageSlots {
         return true;
     }
 
-    private final class RoutedPressureCompartment extends GasPressureCompartmentView {
+    private final class RoutedPressureCompartment extends GasPressureCompartmentView implements RoutedCompartment {
         private final int tankIndex;
 
         private RoutedPressureCompartment(int tankIndex) {
@@ -442,7 +442,7 @@ public final class GasDrawerHandler implements NetworkStorageSlots {
 
         @Override
         public GasStack drain(GasStack resource, GasAction action) {
-            if (!canPressureDrainTank(tankIndex, resource)) {
+            if (!isFirstMatchingSlot(resource)) {
                 return GasStack.EMPTY;
             }
 
@@ -452,7 +452,7 @@ public final class GasDrawerHandler implements NetworkStorageSlots {
         @Override
         public GasStack drain(long maxDrain, GasAction action) {
             GasStack storedGas = getGasStack();
-            if (!canPressureDrainTank(tankIndex, storedGas)) {
+            if (!isFirstMatchingSlot(storedGas)) {
                 return GasStack.EMPTY;
             }
 
@@ -461,7 +461,7 @@ public final class GasDrawerHandler implements NetworkStorageSlots {
 
         @Override
         public long fill(GasStack resource, GasAction action) {
-            if (!canPressureFillTank(tankIndex, resource)) {
+            if (!isGasValid(resource)) {
                 return 0;
             }
 
@@ -470,58 +470,61 @@ public final class GasDrawerHandler implements NetworkStorageSlots {
 
         @Override
         public boolean isGasValid(GasStack stack) {
-            return canPressureFillTank(tankIndex, stack);
+            if (stack.isEmpty()) {
+                return false;
+            }
+
+            GasDrawerTank target = tanks[tankIndex];
+            if (!target.isEmpty()) {
+                return isFirstMatchingSlot(stack) && target.fill(stack.copyWithAmount(1), GasAction.SIMULATE) > 0;
+            }
+
+            if (target.fill(stack.copyWithAmount(1), GasAction.SIMULATE) <= 0) {
+                return false;
+            }
+
+            for (int index = 0; index < tanks.length; index++) {
+                if (index == tankIndex) {
+                    continue;
+                }
+
+                GasDrawerTank sibling = tanks[index];
+                GasStack stored = sibling.getStoredStack();
+                boolean empty = stored.isEmpty();
+                if (!empty && GasStack.isSameGasSameComponents(stored, stack)) {
+                    return false;
+                }
+
+                if (index < tankIndex && empty && sibling.fill(stack.copyWithAmount(1), GasAction.SIMULATE) > 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public boolean isFirstMatchingSlot(GasStack resource) {
+            if (resource.isEmpty()) {
+                return false;
+            }
+
+            for (int index = 0; index <= tankIndex; index++) {
+                GasStack storedGas = tanks[index].getStoredStack();
+                if (storedGas.isEmpty() || !GasStack.isSameGasSameComponents(storedGas, resource)) {
+                    continue;
+                }
+
+                return index == tankIndex;
+            }
+            return false;
         }
 
         private @Nullable PredictedTransferLimits blockedProjection(GasStack gas, long amount) {
-            if (amount == 0 && canPressureDrainTank(tankIndex, gas)) {
+            if (amount == 0 && isFirstMatchingSlot(gas)) {
                 return null;
             }
 
             return new PredictedTransferLimits(0, 0);
-        }
-
-        private boolean canPressureDrainTank(int sourceTank, GasStack resource) {
-            if (!isValidTank(sourceTank) || resource.isEmpty()) {
-                return false;
-            }
-
-            for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
-                GasDrawerTank candidate = tanks[tankIndex];
-                GasStack storedGas = candidate.getStoredStack();
-                if (storedGas.isEmpty() || !GasStack.isSameGasSameComponents(storedGas, resource)) {
-                    continue;
-                }
-
-                return tankIndex == sourceTank;
-            }
-            return false;
-        }
-
-        private boolean canPressureFillTank(int targetTank, GasStack resource) {
-            if (!isValidTank(targetTank) || resource.isEmpty()) {
-                return false;
-            }
-
-            for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
-                GasDrawerTank candidate = tanks[tankIndex];
-                GasStack storedGas = candidate.getStoredStack();
-                if (storedGas.isEmpty() || !GasStack.isSameGasSameComponents(storedGas, resource)) {
-                    continue;
-                }
-
-                return tankIndex == targetTank && candidate.fill(resource.copyWithAmount(1), GasAction.SIMULATE) > 0;
-            }
-
-            for (int tankIndex = 0; tankIndex < tanks.length; tankIndex++) {
-                GasDrawerTank candidate = tanks[tankIndex];
-                if (!candidate.getStoredStack().isEmpty() || candidate.fill(resource.copyWithAmount(1), GasAction.SIMULATE) <= 0) {
-                    continue;
-                }
-
-                return tankIndex == targetTank;
-            }
-            return false;
         }
     }
 

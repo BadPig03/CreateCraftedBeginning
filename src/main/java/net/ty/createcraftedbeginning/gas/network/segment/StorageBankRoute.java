@@ -8,10 +8,16 @@ import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
 import net.ty.createcraftedbeginning.gas.network.segment.GasRouteConnections.Endpoint;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
+import net.ty.createcraftedbeginning.gas.storage.NetworkStorageSlots.RoutedCompartment;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.ObjLongConsumer;
@@ -26,6 +32,7 @@ final class StorageBankRoute extends ScheduledEdge {
     private final GasDevicePath path;
     private final List<Endpoint> left;
     private final List<Endpoint> right;
+    private final boolean routedBanks;
     private int leftStart;
     private int rightStart;
 
@@ -36,6 +43,11 @@ final class StorageBankRoute extends ScheduledEdge {
         this.path = path;
         this.left = left;
         this.right = right;
+        routedBanks = allSlotsRouted(left) && allSlotsRouted(right);
+    }
+
+    private static boolean allSlotsRouted(List<Endpoint> endpoints) {
+        return endpoints.stream().allMatch(endpoint -> endpoint.routedSlots() && endpoint.node().inventory instanceof RoutedCompartment);
     }
 
     @Override
@@ -74,6 +86,7 @@ final class StorageBankRoute extends ScheduledEdge {
     private int exchange(long now, List<Endpoint> sources, List<Endpoint> targets, Direction flow, int start) {
         int next = start;
         long version = version();
+        TargetSlots slots = null;
         for (int offset = 0; offset < sources.size(); offset++) {
             if (!current(version) || !isRouteLive()) {
                 break;
@@ -81,12 +94,42 @@ final class StorageBankRoute extends ScheduledEdge {
 
             int index = (start + offset) % sources.size();
             Endpoint source = sources.get(index);
-            GasStack gas = source.node().contents().getGasStack();
-            if (gas.isEmpty() || !source.available().getAsBoolean() || !path.accepts(path.devices(), flow, gas)) {
+            LocalGasNode sender = source.node();
+            GasStack gas = sender.contents().getGasStack();
+            if (gas.isEmpty()) {
                 continue;
             }
 
-            if (deliver(now, source, targets, flow, gas, version, false) || deliver(now, source, targets, flow, gas, version, true)) {
+            if (!source.available().getAsBoolean() || !path.accepts(path.devices(), flow, gas)) {
+                slots = null;
+                continue;
+            }
+
+            int matchingStart = 0;
+            int emptyStart = 0;
+            if (routedBanks) {
+                RoutedCompartment routed = (RoutedCompartment) sender.inventory;
+                if (!routed.isFirstMatchingSlot(gas)) {
+                    continue;
+                }
+
+                if (slots == null) {
+                    slots = new TargetSlots(targets);
+                }
+
+                GasStack kind = gas.copyWithAmount(1);
+                matchingStart = slots.firstMatching(kind);
+                if (matchingStart == targets.size()) {
+                    emptyStart = slots.firstEmpty(kind);
+                    if (emptyStart == targets.size()) {
+                        continue;
+                    }
+                }
+
+                slots = null;
+            }
+
+            if (deliver(now, source, targets, flow, gas, version, false, matchingStart) || deliver(now, source, targets, flow, gas, version, true, emptyStart)) {
                 next = (index + 1) % sources.size();
             }
         }
@@ -94,11 +137,16 @@ final class StorageBankRoute extends ScheduledEdge {
         return next;
     }
 
-    private boolean deliver(long now, Endpoint source, List<Endpoint> targets, Direction flow, GasStack gas, long version, boolean empty) {
-        for (Endpoint target : targets) {
+    private boolean deliver(long now, Endpoint source, List<Endpoint> targets, Direction flow, GasStack gas, long version, boolean empty, int start) {
+        for (int index = start; index < targets.size(); index++) {
+            Endpoint target = targets.get(index);
             LocalGasNode receiver = target.node();
             GasStack stored = receiver.contents().getGasStack();
             if (stored.isEmpty() != empty || !empty && !GasStack.isSameGasSameComponents(stored, gas) || source.node().endpoint.identifiesSameCompartment(receiver.endpoint)) {
+                continue;
+            }
+
+            if (routedBanks && !receiver.inventory.isGasValid(gas)) {
                 continue;
             }
 
@@ -122,5 +170,55 @@ final class StorageBankRoute extends ScheduledEdge {
         Runnable receipts = () -> runBoth(source.commit(), target.commit());
         Runnable flow = () -> path.recordConfirmedFlow(path.devices(), now, gas, amount);
         runBoth(receipts, () -> runBoth(flow, () -> workQueue().offer(this, false)));
+    }
+
+    private static final class TargetSlots {
+        private final List<Endpoint> targets;
+        private final Map<GasStack, Integer> occupied = new HashMap<>();
+        private final List<Integer> empty = new ArrayList<>();
+        private final Set<GasStack> rejected = new HashSet<>();
+        private int scanned;
+
+        private TargetSlots(List<Endpoint> targets) {
+            this.targets = targets;
+        }
+
+        private int firstMatching(GasStack kind) {
+            Integer known = occupied.get(kind);
+            if (known != null) {
+                return known;
+            }
+
+            while (scanned < targets.size()) {
+                int index = scanned++;
+                GasStack stored = targets.get(index).node().inventory.getGasStack();
+                if (stored.isEmpty()) {
+                    empty.add(index);
+                    continue;
+                }
+
+                if (GasStack.isSameGasSameComponents(stored, kind)) {
+                    return index;
+                }
+
+                occupied.putIfAbsent(stored.copyWithAmount(1), index);
+            }
+            return targets.size();
+        }
+
+        private int firstEmpty(GasStack kind) {
+            if (empty.isEmpty() || rejected.contains(kind)) {
+                return targets.size();
+            }
+
+            for (int index : empty) {
+                if (targets.get(index).node().inventory.isGasValid(kind)) {
+                    return index;
+                }
+            }
+
+            rejected.add(kind);
+            return targets.size();
+        }
     }
 }
