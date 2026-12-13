@@ -10,7 +10,6 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
-import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Drive;
@@ -181,7 +180,6 @@ final class GasRouteConnections implements EndpointAssembly {
             LocalGasNode node = exchange.bindRoutePort(inventory, port.access());
             BlockPos storagePos = port.storageOwner().getBlockPos();
             node.storagePosition = storagePos;
-            node.ordinaryTank = port.storageOwner() instanceof AirtightTankBlockEntity;
             BooleanSupplier available = () -> port.matchesBinding(LocalStoragePorts.findPort(level, pos, contact, tank));
             Endpoint endpoint = new Endpoint(node, pos, storagePos, null, available, () -> LocalStoragePorts.recordTransfer(port, portReceipts), port.handler() instanceof NetworkStorageSlots);
             endpoints.add(endpoint);

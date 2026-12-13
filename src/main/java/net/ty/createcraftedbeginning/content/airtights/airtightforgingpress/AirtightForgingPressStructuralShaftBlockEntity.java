@@ -168,11 +168,11 @@ public class AirtightForgingPressStructuralShaftBlockEntity extends KineticBlock
     }
 
     private @Nullable GasHandler getGasCapability() {
-        AirtightForgingPressBlockEntity press = getMasterBlockEntity();
-        if (press == null || !isUpperStore(getBlockState())) {
+        AirtightForgingPressBlockEntity press = getGasStorageOwner();
+        if (press == null) {
             return null;
         }
 
-        return press.getGasInputPort();
+        return press.findGasPortHandler();
     }
 }

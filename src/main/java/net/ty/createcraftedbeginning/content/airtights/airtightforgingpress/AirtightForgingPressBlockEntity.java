@@ -47,6 +47,7 @@ import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
+import net.ty.createcraftedbeginning.gas.storage.GasStoragePortProvider;
 import net.ty.createcraftedbeginning.gas.storage.handler.InputOnlyGasPort;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
@@ -70,7 +71,7 @@ import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ForgingPressRecipeContext, GasStorageReadoutSource, OverpressureReadoutSource, GasStorageObservationSource, GoggleItemStorageSource {
+public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ForgingPressRecipeContext, GasStoragePortProvider, GasStorageReadoutSource, OverpressureReadoutSource, GasStorageObservationSource, GoggleItemStorageSource {
     private static final int MAX_INPUT_SLOT = 1;
     private static final int MAX_OUTPUT_SLOT = 8;
     private static final int LAZY_TICK_RATE = 4;
@@ -269,6 +270,11 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
     }
 
     @Override
+    public GasStorageHandler findGasPortHandler() {
+        return gasInputPort;
+    }
+
+    @Override
     public boolean testRecipeFilter(ItemStack stack) {
         return recipeFilter.isEmpty() || level != null && FilterItemStack.of(recipeFilter).test(level, stack);
     }
@@ -349,10 +355,6 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
 
     AirtightForgingPressCore getCore() {
         return core;
-    }
-
-    GasStorageHandler getGasInputPort() {
-        return gasInputPort;
     }
 
     SmartFluidTankBehaviour getFluidTankBehaviour() {

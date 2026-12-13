@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
@@ -325,7 +326,11 @@ final class PipeBoundarySettlement {
             }
 
             LocalGasNode upstream = edge.other(downstream);
-            if (upstream == null || upstream.owner == null && !upstream.ordinaryTank || !edge.admitsRelay(direction == GasBoundaryFlow.FILL ? downstream : upstream, gas)) {
+            if (upstream == null || upstream.owner == null && upstream.storagePosition == null) {
+                return;
+            }
+
+            if (upstream.inventory.getPressureModel() != PressureModel.VARIABLE || !edge.admitsRelay(direction == GasBoundaryFlow.FILL ? downstream : upstream, gas)) {
                 return;
             }
 
