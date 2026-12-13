@@ -205,7 +205,7 @@ final class GasRouteConnections implements EndpointAssembly {
         List<GasRouteDevice> devices = path.devices();
         GasTransferEdge edge = exchange.connectRoute(left.node, right.node, available, () -> runBoth(left.commit, right.commit), drive, (source, gas) -> path.accepts(devices, source == left.node ? flow : reverseFlow, gas), retain, routeLive);
         if (drive != null) {
-            edge.bindDriveOutputPressure((now, gas) -> path.refillPressure(now, flow, left.node.access(), gas));
+            edge.bindDrivePath(path);
         }
 
         if (devices.size() == 1 && devices.getFirst().entity() instanceof AirtightPumpBlockEntity pump) {
@@ -304,6 +304,13 @@ final class GasRouteConnections implements EndpointAssembly {
             for (Endpoint port : endpoints) {
                 OutletPressureRelief relief = new OutletPressureRelief(level, regulator, out);
                 GasBoundaryEdge edge = exchange.connectBoundary(port.node, ignored -> relief.sampleChanged(), (now, access, current, quota) -> relief.relieve(now, access, port.pos, Long.MAX_VALUE, gas -> path.accepts(outlet, side.getOpposite(), gas) && current.getAsBoolean(), (gas, confirmedGu) -> runBoth(() -> quota.record(FlowDirection.OUT, gas, confirmedGu), () -> runBoth(port.commit, () -> path.recordConfirmedFlow(outlet, now, gas, confirmedGu))), quota::retryNextTick), () -> availableAtBind && routeLive.getAsBoolean() && port.available.getAsBoolean() && routeLive.getAsBoolean(), true);
+                edge.bindDrainFloor((now, gas) -> {
+                    if (!path.areContactsAvailable(outlet) || gas != null && !path.accepts(outlet, side.getOpposite(), gas)) {
+                        return -1;
+                    }
+
+                    return relief.drainFloor(now);
+                });
                 edge.observePipeEnd(port.pipeEnd);
                 bound.track(edge, null);
             }

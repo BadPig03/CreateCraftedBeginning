@@ -46,6 +46,14 @@ public final class OutletPressureRelief {
         return changed;
     }
 
+    public long drainFloor(long now) {
+        if (regulator.getFlowRateLimit() <= 0 || regulator.remainingFlow(now) <= 0) {
+            return UNAVAILABLE_RELIEF_FLOOR_PA;
+        }
+
+        return readReliefFloorPa();
+    }
+
     public void relieve(long now, GasPressureTransferEndpoint inventory, BlockPos inventoryPos, long boundaryLimitGu, Predicate<GasStack> availableForGas, ObjLongConsumer<GasStack> receipt, Runnable retryNextTick) {
         long ratedFlowGuPerTick = regulator.getFlowRateLimit();
         if (boundaryLimitGu <= 0 || ratedFlowGuPerTick <= 0) {

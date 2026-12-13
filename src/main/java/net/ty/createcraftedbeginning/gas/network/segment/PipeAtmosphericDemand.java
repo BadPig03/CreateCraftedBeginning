@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Schedu
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
+import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
@@ -387,13 +388,18 @@ final class PipeAtmosphericDemand {
             ScheduledEdge edge = visit.end.edges.get(visit.index++);
             if (edge instanceof GasTransferEdge contact) {
                 LocalGasNode peer = contact.atmospherePeer(visit.end, gas);
+                boolean driven = contact.hasDrive();
                 if (peer == null) {
                     canResume = false;
                 }
-                else if (!contact.hasDrive() && peer.owner != null) {
+                else if (!driven && peer.owner != null) {
                     advanceBranch(now, visit, contact, peer);
                 }
-                else if (!settling && (contact.hasDrive() || peer.storagePosition != null)) {
+                else if (!settling && (driven || peer.storagePosition != null)) {
+                    if (driven) {
+                        mouth.workQueue().settlement.offer(mouth, mouth.pipe(), GasBoundaryFlow.FILL, atmosphere.pressurePa());
+                    }
+
                     testDemand(contact, visit, peer, now);
                 }
             }

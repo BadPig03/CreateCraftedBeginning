@@ -31,6 +31,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericP
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
+import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.TailDrive;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
@@ -101,6 +102,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             if (path.driveOutput() == face) {
                 AtmosphericPumpExhaust exhaust = new AtmosphericPumpExhaust(level, pump, face);
                 GasBoundaryEdge edge = exchange.connectBoundary(node, ignored -> exhaust.sampleChanged(), (now, access, current, quota) -> exhaust.exchange(now, access, inventoryPos, Long.MAX_VALUE, gas -> path.accepts(path.devices(), face, gas) && current.getAsBoolean(), (gas, amount) -> settleRouteDelivery(now, inventoryPos, gas, true, amount, confirmed -> quota.record(FlowDirection.OUT, gas, confirmed), storageReceipt)), connected, true);
+                edge.bindDrainFloor(this::exhaustFloor);
                 edge.admitAtmosphericOutlet(this::drawsAtmosphere);
                 return edge;
             }
@@ -132,6 +134,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             edge.admitAtmosphericMouth(this);
         }
         else if (output == face) {
+            edge.bindDrainFloor(this::exhaustFloor);
             edge.admitAtmosphericOutlet(this::drawsAtmosphere);
         }
         else {
@@ -148,6 +151,19 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         }
 
         return path.refillPressure(now, face.getOpposite(), AtmosphericSource.at(state, state.pressurePa()), gas);
+    }
+
+    private long exhaustFloor(long now, @Nullable GasStack gas) {
+        if (isMouthUnavailable()) {
+            return -1;
+        }
+
+        TailDrive drive = path.tailDrive(now, gas);
+        if (drive == null) {
+            return -1;
+        }
+
+        return drive.drainFloor(AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
     }
 
     private boolean drawsAtmosphere(long now, AtmosphereState inlet, GasStack gas) {

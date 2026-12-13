@@ -35,6 +35,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
     private @Nullable PipeEnd pipeEnd;
     private @Nullable PressureSinkConnection pressureSink;
     private @Nullable DriveOutputPressure driveOutputPressure;
+    private @Nullable DriveOutputPressure drainFloor;
     private @Nullable AtmosphericPipeMouth atmosphericMouth;
     private @Nullable AtmosphericOutletDemand atmosphericOutlet;
 
@@ -80,7 +81,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
     @Override
     void controlChanged(boolean open) {
         super.controlChanged(open);
-        if (pressureSink == null && atmosphericMouth == null && atmosphericOutlet == null && driveOutputPressure == null) {
+        if (pressureSink == null && atmosphericMouth == null && atmosphericOutlet == null && driveOutputPressure == null && drainFloor == null) {
             return;
         }
 
@@ -126,6 +127,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         Throwable exchangeFailure = null;
         try {
             attempt.holdPages(target, null);
+            if (drainFloor != null && target.owner != null) {
+                queue.settlement.offer(this, target, GasBoundaryFlow.DRAIN, drainFloor.quote(now, null));
+            }
+
             transfer.exchange(now, target.inletAt(pipeEnd), () -> current(version) && available.getAsBoolean() && current(version), new BoundaryQuota() {
                 private @Nullable Service service;
                 private @Nullable Object receiver;
@@ -222,23 +227,29 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     @Override
     long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
-        if (!current(version()) || !available.getAsBoolean()) {
+        if (pipe != target || !current(version()) || !available.getAsBoolean()) {
             return -1;
         }
 
-        if (direction == GasBoundaryFlow.FILL) {
-            if (driveOutputPressure == null) {
-                return -1;
-            }
-
-            return driveOutputPressure.quote(now, gas);
+        DriveOutputPressure quote = direction == GasBoundaryFlow.FILL ? driveOutputPressure : drainFloor;
+        if (quote != null) {
+            return quote.quote(now, gas);
         }
 
         if (atmosphericMouth == null) {
             return -1;
         }
 
-        return atmosphericMouth.exhaustPressure(gas);
+        if (direction == GasBoundaryFlow.DRAIN) {
+            return atmosphericMouth.exhaustPressure(gas);
+        }
+
+        AtmosphereState sample = sampleIntake();
+        if (sample == null || gas == null || !GasStack.isSameGasSameComponents(gas, new GasStack(sample.gas(), 1))) {
+            return -1;
+        }
+
+        return sample.pressurePa();
     }
 
     LocalGasNode pipe() {
@@ -279,6 +290,14 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     void bindDriveOutputPressure(DriveOutputPressure pressure) {
         driveOutputPressure = pressure;
+    }
+
+    void bindDrainFloor(DriveOutputPressure floor) {
+        drainFloor = floor;
+    }
+
+    boolean isPassiveMouth() {
+        return atmosphericMouth != null;
     }
 
     void admitAtmosphericOutlet(AtmosphericOutletDemand outlet) {

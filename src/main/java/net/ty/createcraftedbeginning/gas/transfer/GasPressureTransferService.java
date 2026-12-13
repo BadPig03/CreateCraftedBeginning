@@ -88,7 +88,7 @@ public final class GasPressureTransferService {
     }
 
     @Internal
-    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long referencePressure, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
+    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long nearPressure, long farPressure, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
         if (!connected.getAsBoolean() || source.getPressureModel() != PressureModel.VARIABLE || target.getPressureModel() != PressureModel.VARIABLE || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
             return 0;
         }
@@ -97,7 +97,7 @@ public final class GasPressureTransferService {
         GasPressureTransferEndpoint far = flow == GasBoundaryFlow.FILL ? target : source;
         long nearVolume = near.getVolume();
         long farVolume = far.getVolume();
-        if (referencePressure < 0 || nearVolume <= 0 || farVolume <= 0 || !flow.canRelay(near.getStoredAmount(), nearVolume, referencePressure) || !flow.hasTail(far.getStoredAmount(), farVolume, nearVolume, referencePressure)) {
+        if (nearPressure < 0 || farPressure < 0 || nearVolume <= 0 || farVolume <= 0 || !flow.canRelay(near.getStoredAmount(), nearVolume, nearPressure) || !flow.hasTail(far.getStoredAmount(), farVolume, nearVolume, farPressure)) {
             return 0;
         }
 
@@ -107,7 +107,14 @@ public final class GasPressureTransferService {
             return 0;
         }
 
-        long pressure = GasPressure.floor(source.getDrainPressurePa(gas));
+        long pressure;
+        if (nearPressure == farPressure) {
+            pressure = GasPressure.floor(source.getDrainPressurePa(gas));
+        }
+        else {
+            pressure = flow == GasBoundaryFlow.FILL ? farPressure : nearPressure;
+        }
+
         if (target.simulateFillAmount(gas, 1, pressure) != 1) {
             return 0;
         }
