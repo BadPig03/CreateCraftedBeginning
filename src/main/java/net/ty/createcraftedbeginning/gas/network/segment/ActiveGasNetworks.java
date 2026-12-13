@@ -1,5 +1,8 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap.Entry;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.gas.network.segment.DimensionGasWorkQueue.ServiceUsage;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
@@ -13,7 +16,6 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.function.IntSupplier;
 
 @ParametersAreNonnullByDefault
@@ -21,11 +23,18 @@ import java.util.function.IntSupplier;
 final class ActiveGasNetworks {
     private static final int TOPOLOGY_STEPS = 64;
     private static final int OWNERSHIP_RETRIES = 64;
+    private static final int MIN_RETAINED_BATCHES = 16;
+    private static final int MAX_IDLE_BATCHES = 128;
     private final PipeTopologyForest topology = new PipeTopologyForest(true);
     private final Map<Object, Vertex> vertices = new IdentityHashMap<>();
-    private Map<TopologyNode, ReadyBatch> staged = new LinkedHashMap<>();
+    private Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> staged = new Reference2ObjectLinkedOpenHashMap<>();
+    private @Nullable Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> spareNetworks;
     private final LinkedHashMap<TopologyNode, ReadyBatch> unresolved = new LinkedHashMap<>();
     private long sequence;
+
+    private static int retentionTarget(int current, int pending) {
+        return Math.max(Math.clamp(current, MIN_RETAINED_BATCHES, MAX_IDLE_BATCHES), pending * 2);
+    }
 
     void attach(ScheduledEdge edge, LocalGasNode first, @Nullable LocalGasNode second) {
         Vertex from = retain(first);
@@ -111,8 +120,17 @@ final class ActiveGasNetworks {
         }
 
         TopologyNode anchor = batch.anchor;
-        staged.remove(anchor, batch);
-        unresolved.remove(anchor, batch);
+        if (!staged.remove(anchor, batch)) {
+            unresolved.remove(anchor, batch);
+            return;
+        }
+
+        Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> networks = spareNetworks;
+        if (networks == null || !staged.isEmpty()) {
+            return;
+        }
+
+        networks.trim(MAX_IDLE_BATCHES);
     }
 
     boolean hasWork() {
@@ -127,19 +145,24 @@ final class ActiveGasNetworks {
             return new ServiceUsage(0, checks);
         }
 
-        Map<TopologyNode, ReadyBatch> incoming = staged;
-        staged = new LinkedHashMap<>();
-        Map<TopologyNode, ReadyBatch> networks = new LinkedHashMap<>();
+        Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> networks = spareNetworks;
+        spareNetworks = null;
+        if (networks == null) {
+            networks = new Reference2ObjectLinkedOpenHashMap<>();
+        }
+
         int retries = Math.min(unresolved.size(), OWNERSHIP_RETRIES);
         for (int i = 0; i < retries; i++) {
             ReadyBatch batch = unresolved.pollFirstEntry().getValue();
             classify(batch, networks);
         }
 
-        for (ReadyBatch batch : incoming.values()) {
+        for (ReadyBatch batch : staged.values()) {
             classify(batch, networks);
         }
 
+        int incoming = staged.size();
+        staged.clear();
         try {
             return dispatch(now, fence, checks, networks);
         }
@@ -147,12 +170,20 @@ final class ActiveGasNetworks {
             restoreReady(networks);
             throw failure;
         }
+        finally {
+            int pending = staged.size();
+            int groups = networks.size();
+            networks.clear();
+            networks.trim(retentionTarget(groups, Math.min(pending, groups)));
+            staged.trim(retentionTarget(incoming, pending));
+            spareNetworks = networks;
+        }
     }
 
-    private ServiceUsage dispatch(long now, long fence, int checks, Map<TopologyNode, ReadyBatch> networks) {
+    private ServiceUsage dispatch(long now, long fence, int checks, Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> networks) {
         int attempts = 0;
         long revision = topology.revision();
-        for (Entry<TopologyNode, ReadyBatch> network : networks.entrySet()) {
+        for (Entry<TopologyNode, ReadyBatch> network : Reference2ObjectMaps.fastIterable(networks)) {
             TopologyNode component = network.getKey();
             ReadyBatch first = network.getValue();
             for (ReadyBatch batch = first; batch != null; batch = batch.detachNext()) {
@@ -166,6 +197,7 @@ final class ActiveGasNetworks {
                     long currentRevision = topology.revision();
                     if (currentRevision != verifiedRevision) {
                         if (topology.resolvedComponent(anchor) != component) {
+                            batch.append(staged.remove(anchor));
                             defer(batch);
                             break;
                         }
@@ -211,7 +243,7 @@ final class ActiveGasNetworks {
     }
 
     private void restoreReady(Map<TopologyNode, ReadyBatch> networks) {
-        Map<TopologyNode, ReadyBatch> restored = new LinkedHashMap<>();
+        Reference2ObjectLinkedOpenHashMap<TopologyNode, ReadyBatch> restored = new Reference2ObjectLinkedOpenHashMap<>();
         for (ReadyBatch first : networks.values()) {
             for (ReadyBatch batch = first; batch != null; batch = batch.detachNext()) {
                 TopologyNode anchor = batch.anchor;
@@ -261,10 +293,7 @@ final class ActiveGasNetworks {
     }
 
     private void defer(ReadyBatch batch) {
-        TopologyNode anchor = batch.anchor;
-        ReadyBatch fresh = staged.remove(anchor);
-        batch.append(fresh);
-        ReadyBatch previous = unresolved.put(anchor, batch);
+        ReadyBatch previous = unresolved.put(batch.anchor, batch);
         if (previous != null) {
             throw new IllegalStateException("Two unresolved gas scheduling batches have the same anchor.");
         }
