@@ -17,14 +17,11 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Consumer;
 
@@ -35,7 +32,7 @@ final class PipeAtmosphericDemand {
     private static final int REMAINDER_CHECKS_PER_TICK = 32;
     private final Map<GasBoundaryEdge, Search> mouths = new IdentityHashMap<>();
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
-    private final LinkedHashSet<Search> searches = new LinkedHashSet<>();
+    private final ArrayDeque<Search> searches = new ArrayDeque<>();
     private final LinkedHashSet<Contact> remainders = new LinkedHashSet<>();
     private final Set<GasPressureCompartment> filledThisTick = Collections.newSetFromMap(new IdentityHashMap<>());
     private final Consumer<ScheduledEdge> wake;
@@ -63,7 +60,7 @@ final class PipeAtmosphericDemand {
             retire(mouth);
             search = new Search(mouth, atmosphere);
             mouths.put(mouth, search);
-            searches.add(search);
+            search.enqueue();
             return false;
         }
 
@@ -79,9 +76,11 @@ final class PipeAtmosphericDemand {
         int checks;
         for (checks = 0; checks < SEARCH_CHECKS_PER_TICK && !searches.isEmpty(); checks++) {
             Search search = searches.removeFirst();
-            if (search.advance(now)) {
-                searches.add(search);
+            if (!search.advance(now)) {
+                continue;
             }
+
+            search.enqueue();
         }
 
         int remainderChecks;
@@ -197,6 +196,7 @@ final class PipeAtmosphericDemand {
         private boolean blockedRemainder;
         private boolean settling;
         private boolean dirty = true;
+        private boolean queued;
 
         private Search(GasBoundaryEdge mouth, AtmosphereState atmosphere) {
             this.mouth = mouth;
@@ -242,17 +242,27 @@ final class PipeAtmosphericDemand {
         private void invalidate() {
             dirty = true;
             demand = null;
-            searches.add(this);
+            enqueue();
+        }
+
+        private void enqueue() {
+            if (queued) {
+                return;
+            }
+
+            searches.addLast(this);
+            queued = true;
         }
 
         private boolean advance(long now) {
+            queued = false;
             if (dirty) {
-                Entry<LocalGasNode, Watch> old = watched.pollFirstEntry();
-                if (old != null) {
-                    Set<Search> watching = observers.get(old.getKey());
+                if (!watched.isEmpty()) {
+                    LocalGasNode old = watched.sequencedKeySet().removeFirst();
+                    Set<Search> watching = observers.get(old);
                     watching.remove(this);
                     if (watching.isEmpty()) {
-                        observers.remove(old.getKey());
+                        observers.remove(old);
                     }
 
                     return true;
@@ -330,21 +340,15 @@ final class PipeAtmosphericDemand {
                 LocalGasNode peer = contact.atmospherePeer(visit.end, gas);
                 if (peer != null) {
                     if (!contact.hasDrive() && peer.owner != null) {
-                        Contact branch = new Contact(contact, visit.end, peer);
-                        if (settling) {
-                            advanceBranch(now, visit, branch);
-                        }
-                        else {
-                            add(peer, visit, branch);
-                        }
+                        advanceBranch(now, visit, contact, peer);
                     }
                     else if (!settling && (contact.hasDrive() || peer.storagePosition != null)) {
-                        testDemand(new Demand(contact, visit), peer, now);
+                        testDemand(contact, visit, peer, now);
                     }
                 }
             }
             else if (!settling && edge instanceof GasBoundaryEdge receiver && receiver.acceptsAtmosphericDemand()) {
-                testDemand(new Demand(receiver, visit), visit.end, now);
+                testDemand(receiver, visit, visit.end, now);
             }
 
             return dirty || pathToWake != null || demand == null && !visits.isEmpty();
@@ -357,6 +361,10 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
+            registerVisit(first, span, parent, incoming);
+        }
+
+        private void registerVisit(LocalGasNode first, @Nullable Span span, @Nullable Visit parent, @Nullable Contact incoming) {
             LocalGasNode last = span == null ? first : span.last();
             GasPressureCompartment stock = first.contents();
             boolean compatible = accepts(stock);
@@ -383,10 +391,12 @@ final class PipeAtmosphericDemand {
             });
         }
 
-        private void testDemand(Demand candidate, LocalGasNode receiver, long now) {
-            watch(receiver).receivers.add(candidate);
-            if (settledReceiver == null && candidate.edge instanceof GasTransferEdge contact && !contact.hasDrive() && isSettledStorage(receiver)) {
-                settledReceiver = new Visit(receiver, receiver, candidate.route, new Contact(contact, candidate.from, receiver));
+        private void testDemand(ScheduledEdge edge, Visit route, LocalGasNode receiver, long now) {
+            Watch target = watch(receiver);
+            Demand candidate = new Demand(edge, route, target);
+            target.addReceiver(candidate);
+            if (settledReceiver == null && edge instanceof GasTransferEdge contact && !contact.hasDrive() && isSettledStorage(receiver)) {
+                settledReceiver = new Visit(receiver, receiver, route, new Contact(contact, candidate.from, receiver));
             }
 
             if (!candidate.draws(now) || dirty) {
@@ -394,10 +404,10 @@ final class PipeAtmosphericDemand {
             }
 
             demand = candidate;
-            pathToWake = candidate.route;
+            pathToWake = route;
             wake.accept(mouth);
-            wake.accept(candidate.edge);
-            if (candidate.edge instanceof GasTransferEdge outlet && !outlet.hasDrive()) {
+            wake.accept(edge);
+            if (edge instanceof GasTransferEdge outlet && !outlet.hasDrive()) {
                 demandPath.put(outlet, new Contact(outlet, candidate.from, receiver));
             }
         }
@@ -419,7 +429,7 @@ final class PipeAtmosphericDemand {
             watch.amount = amount;
             Demand current = demand;
             if (current != null) {
-                if (watch.receivers.contains(current) && !current.draws(now)) {
+                if (current.receiverWatch == watch && !current.draws(now)) {
                     invalidate();
                     return;
                 }
@@ -430,7 +440,7 @@ final class PipeAtmosphericDemand {
                         blockedRemainder = false;
                         wake.accept(current.edge);
                         pathToWake = current.route;
-                        searches.add(this);
+                        enqueue();
                     }
                 }
 
@@ -445,11 +455,13 @@ final class PipeAtmosphericDemand {
                 }
             }
 
-            for (Demand candidate : watch.receivers) {
-                if (candidate.draws(now) || candidate.settlementChanged(node)) {
-                    invalidate();
-                    return;
+            for (Demand candidate = watch.firstReceiver; candidate != null; candidate = candidate.nextReceiver) {
+                if (!candidate.draws(now) && !candidate.settlementChanged(node)) {
+                    continue;
                 }
+
+                invalidate();
+                return;
             }
         }
 
@@ -471,9 +483,16 @@ final class PipeAtmosphericDemand {
             return matchesGas(stock) && !cannotRefillRemainder(contact.from.contents(), stock);
         }
 
-        private void advanceBranch(long now, Visit from, Contact contact) {
-            LocalGasNode target = contact.to;
-            if (visited.containsKey(PipeFairnessFrontier.representative(target))) {
+        private void advanceBranch(long now, Visit from, GasTransferEdge edge, LocalGasNode target) {
+            Span span = target.span();
+            LocalGasNode first = span == null ? target : span.first();
+            if (visited.containsKey(first)) {
+                return;
+            }
+
+            Contact contact = new Contact(edge, from.end, target);
+            if (!settling) {
+                registerVisit(first, span, from, contact);
                 return;
             }
 
@@ -534,7 +553,7 @@ final class PipeAtmosphericDemand {
 
                 if (!dirty && !cannotRelayAtmosphericGas(stock)) {
                     add(contact.to, from, contact);
-                    searches.add(this);
+                    enqueue();
                 }
 
                 return true;
@@ -595,14 +614,35 @@ final class PipeAtmosphericDemand {
             return !(Math.abs(ideal) < 1);
         }
 
+        private static final class Watch {
+            private @Nullable Boolean compatible;
+            private long amount;
+            private @Nullable Demand firstReceiver;
+            private @Nullable Demand lastReceiver;
+
+            private void addReceiver(Demand candidate) {
+                if (lastReceiver == null) {
+                    firstReceiver = candidate;
+                }
+                else {
+                    lastReceiver.nextReceiver = candidate;
+                }
+
+                lastReceiver = candidate;
+            }
+        }
+
         private final class Demand {
             private final ScheduledEdge edge;
             private final Visit route;
             private final LocalGasNode from;
+            private final Watch receiverWatch;
+            private @Nullable Demand nextReceiver;
 
-            private Demand(ScheduledEdge edge, Visit route) {
+            private Demand(ScheduledEdge edge, Visit route, Watch receiverWatch) {
                 this.edge = edge;
                 this.route = route;
+                this.receiverWatch = receiverWatch;
                 from = route.end;
             }
 
@@ -623,12 +663,6 @@ final class PipeAtmosphericDemand {
                 return current.incoming != null && current.incoming.edge == edge && (!current.incoming.isOpen(gas) || !isSettledStorage(receiver));
             }
         }
-    }
-
-    private static final class Watch {
-        private @Nullable Boolean compatible;
-        private long amount;
-        private final List<Search.Demand> receivers = new ArrayList<>();
     }
 
     private record Contact(GasTransferEdge edge, LocalGasNode from, LocalGasNode to) {
