@@ -1,5 +1,8 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
+import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -10,10 +13,6 @@ import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
@@ -39,6 +38,12 @@ final class StraightPipeInflow {
 
     private static int coordinate(Axis axis, BlockPos pos) {
         return axis.choose(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    private static long lineKey(Axis axis, BlockPos pos) {
+        int transverse = axis == Axis.X ? pos.getY() : pos.getX();
+        int normal = axis == Axis.Z ? pos.getY() : pos.getZ();
+        return BlockPos.asLong(transverse, axis.ordinal(), normal);
     }
 
     private static boolean isOnDifferentLine(Axis axis, BlockPos first, BlockPos other) {
@@ -91,12 +96,15 @@ final class StraightPipeInflow {
 
         Span span = node.span();
         Reading reading = frame.inventories.get(span == null ? node : span);
-        return reading != null && reading.hasInflow(cell, filter);
+        return reading != null && reading.tick == tick && reading.hasInflow(cell, filter);
     }
 
     void discard(BlockPos origin, Axis axis, int cells) {
-        latest.discard(origin, axis, cells);
-        previous.discard(origin, axis, cells);
+        long line = lineKey(axis, origin);
+        int first = coordinate(axis, origin);
+        int limit = first + cells;
+        latest.discard(line, first, limit);
+        previous.discard(line, first, limit);
     }
 
     private void recordEnd(Object inventory, BlockPos origin, Axis axis, int cells, long now, boolean low, GasStack gas, long signedGu) {
@@ -105,15 +113,20 @@ final class StraightPipeInflow {
         }
 
         if (latest.tick != now) {
+            latest.retireIdleReadings();
             TickReadings reusable = previous;
             previous = latest;
             latest = reusable;
             latest.tick = now;
-            latest.inventories.clear();
         }
 
-        Reading reading = latest.inventories.computeIfAbsent(inventory, ignored -> new Reading(origin, axis, cells));
-        reading.deliveries.add(new EndDelivery(gas.copyWithAmount(1), low, signedGu));
+        NetFlow flow = latest.flowFor(inventory, origin, axis, cells, gas);
+        if (low) {
+            flow.low += signedGu;
+            return;
+        }
+
+        flow.high += signedGu;
     }
 
     record PipeEnd(BlockPos cell, Direction face) {
@@ -121,47 +134,126 @@ final class StraightPipeInflow {
 
     private static final class TickReadings {
         private long tick = Long.MIN_VALUE;
-        private final Map<Object, Reading> inventories = new IdentityHashMap<>();
+        private final Reference2ObjectLinkedOpenHashMap<Object, Reading> inventories = new Reference2ObjectLinkedOpenHashMap<>();
+        private final Long2ObjectMap<Reading> lines = new Long2ObjectOpenHashMap<>();
 
-        private void discard(BlockPos origin, Axis axis, int cells) {
-            if (inventories.isEmpty()) {
+        private void retireIdleReadings() {
+            while (!inventories.isEmpty()) {
+                Reading oldest = inventories.get(inventories.firstKey());
+                if (oldest.tick == tick) {
+                    return;
+                }
+
+                inventories.removeFirst();
+                unlink(oldest);
+            }
+        }
+
+        private NetFlow flowFor(Object inventory, BlockPos origin, Axis axis, int cells, GasStack gas) {
+            Reading reading = inventories.getAndMoveToLast(inventory);
+            if (reading != null) {
+                if (reading.tick == tick) {
+                    return reading.flowFor(gas);
+                }
+
+                if (reading.axis == axis && reading.cells == cells && reading.origin.equals(origin)) {
+                    return reading.reset(tick, gas);
+                }
+
+                unlink(reading);
+            }
+
+            Reading created = new Reading(inventory, origin, axis, cells, tick, gas);
+            Reading head = lines.put(lineKey(axis, origin), created);
+            if (head != null) {
+                head.previousOnLine = created;
+                created.nextOnLine = head;
+            }
+
+            inventories.put(inventory, created);
+            return created.firstFlow;
+        }
+
+        private void discard(long line, int first, int limit) {
+            for (Reading reading = lines.get(line); reading != null; reading = reading.nextOnLine) {
+                int start = coordinate(reading.axis, reading.origin);
+                if (start >= limit || start + reading.cells <= first) {
+                    continue;
+                }
+
+                inventories.remove(reading.inventory);
+                unlink(reading);
+            }
+        }
+
+        private void unlink(Reading reading) {
+            Reading previous = reading.previousOnLine;
+            Reading next = reading.nextOnLine;
+            if (next != null) {
+                next.previousOnLine = previous;
+            }
+
+            if (previous != null) {
+                previous.nextOnLine = next;
                 return;
             }
 
-            int first = coordinate(axis, origin);
-            inventories.values().removeIf(reading -> reading.overlaps(origin, axis, first, cells));
+            long line = lineKey(reading.axis, reading.origin);
+            if (next == null) {
+                lines.remove(line);
+                return;
+            }
+
+            lines.put(line, next);
         }
     }
 
     private static final class Reading {
+        private final Object inventory;
         private final BlockPos origin;
         private final Axis axis;
         private final int cells;
-        private final List<EndDelivery> deliveries = new ArrayList<>();
+        private long tick;
+        private NetFlow firstFlow;
+        private @Nullable Reading previousOnLine;
+        private @Nullable Reading nextOnLine;
 
-        private Reading(BlockPos origin, Axis axis, int cells) {
-            this.origin = origin;
+        private Reading(Object inventory, BlockPos origin, Axis axis, int cells, long tick, GasStack gas) {
+            this.inventory = inventory;
+            this.origin = origin.immutable();
             this.axis = axis;
             this.cells = cells;
+            this.tick = tick;
+            firstFlow = new NetFlow(gas);
         }
 
-        private static @Nullable NetFlow findFlow(List<NetFlow> flows, GasStack gas) {
-            for (NetFlow flow : flows) {
-                if (GasStack.isSameGasSameComponents(flow.gas, gas)) {
-                    return flow;
+        private NetFlow reset(long now, GasStack gas) {
+            tick = now;
+            if (!GasStack.isSameGasSameComponents(firstFlow.gas, gas)) {
+                firstFlow = new NetFlow(gas);
+                return firstFlow;
+            }
+
+            firstFlow.low = 0;
+            firstFlow.high = 0;
+            firstFlow.next = null;
+            return firstFlow;
+        }
+
+        private NetFlow flowFor(GasStack gas) {
+            NetFlow flow = firstFlow;
+            while (!GasStack.isSameGasSameComponents(flow.gas, gas)) {
+                NetFlow next = flow.next;
+                if (next == null) {
+                    NetFlow created = new NetFlow(gas);
+                    flow.next = created;
+                    return created;
                 }
+
+                flow = next;
             }
 
-            return null;
-        }
-
-        private boolean overlaps(BlockPos otherOrigin, Axis otherAxis, int otherFirst, int otherCells) {
-            if (axis != otherAxis || isOnDifferentLine(axis, origin, otherOrigin)) {
-                return false;
-            }
-
-            int first = coordinate(axis, origin);
-            return first < otherFirst + otherCells && otherFirst < first + cells;
+            return flow;
         }
 
         private boolean hasInflow(BlockPos cell, Predicate<GasStack> filter) {
@@ -170,24 +262,8 @@ final class StraightPipeInflow {
                 return false;
             }
 
-            List<NetFlow> flows = new ArrayList<>();
-            for (EndDelivery delivery : deliveries) {
-                NetFlow flow = findFlow(flows, delivery.gas);
-                if (flow == null) {
-                    flow = new NetFlow(delivery.gas);
-                    flows.add(flow);
-                }
-
-                if (delivery.low) {
-                    flow.low += delivery.signedGu;
-                }
-                else {
-                    flow.high += delivery.signedGu;
-                }
-            }
-
             int next = offset + 1;
-            for (NetFlow flow : flows) {
+            for (NetFlow flow = firstFlow; flow != null; flow = flow.next) {
                 long left = (cells - offset) * flow.low + offset * flow.high;
                 long right = (cells - next) * flow.low + next * flow.high;
                 if ((offset > 0 && left > 0 || next < cells && right < 0) && filter.test(flow.gas.copy())) {
@@ -199,16 +275,14 @@ final class StraightPipeInflow {
         }
     }
 
-    private record EndDelivery(GasStack gas, boolean low, long signedGu) {
-    }
-
     private static final class NetFlow {
         private final GasStack gas;
         private long low;
         private long high;
+        private @Nullable NetFlow next;
 
         private NetFlow(GasStack gas) {
-            this.gas = gas;
+            this.gas = gas.copyWithAmount(1);
         }
     }
 }
