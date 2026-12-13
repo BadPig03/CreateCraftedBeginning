@@ -269,6 +269,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return atmosphericMouth instanceof OpenPipeAtmosphere;
     }
 
+    long pipeSupplyPressure(AtmosphereState sample) {
+        return Math.min(sample.pressurePa(), target.contents().getMaxPressurePa());
+    }
+
     long refillForTank(long now, GasStack deliveredGas, long delivered, BooleanSupplier tankConnected) {
         if (!(atmosphericMouth instanceof OpenPipeAtmosphere mouth) || pipeEnd == null) {
             return 0;
@@ -280,12 +284,13 @@ final class GasBoundaryEdge extends ScheduledEdge {
             return 0;
         }
 
-        long remaining = GasPressure.amount(LocalGasExchange.LITERS_PER_PIPE, sample.pressurePa()) - delivered;
+        long supplyPressurePa = pipeSupplyPressure(sample);
+        long remaining = GasPressure.amount(LocalGasExchange.LITERS_PER_PIPE, supplyPressurePa) - delivered;
         if (remaining <= 0 || !workQueue().allowsAtmosphericIntake(this, sample, now)) {
             return 0;
         }
 
-        return mouth.refill(now, target.inletAt(pipeEnd), pipeEnd.cell(), sample, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> recordDelivery(now, FlowDirection.IN, gas, amount));
+        return mouth.refill(now, target.inletAt(pipeEnd), pipeEnd.cell(), sample, supplyPressurePa, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> recordDelivery(now, FlowDirection.IN, gas, amount));
     }
 
     void bindDriveOutputPressure(DriveOutputPressure pressure) {
@@ -344,7 +349,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
         Throwable exchangeFailure = null;
         try {
             attempt.holdPages(target, recipient);
-            return mouth.refillRemainder(now, recipient.access(), destination, sample, () -> current(version) && available.getAsBoolean() && current(version) && pathCurrent.getAsBoolean(), (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> recordDelivery(now, FlowDirection.IN, gas, filled), filled -> receipt.accept(gas, filled)));
+            return mouth.refillRemainder(now, recipient.access(), destination, sample, pipeSupplyPressure(sample), () -> current(version) && available.getAsBoolean() && current(version) && pathCurrent.getAsBoolean(), (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> recordDelivery(now, FlowDirection.IN, gas, filled), filled -> receipt.accept(gas, filled)));
         }
         catch (RuntimeException | Error failure) {
             exchangeFailure = failure;

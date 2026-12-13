@@ -18,5 +18,5 @@ interface AtmosphericPipeMouth {
 
     long exhaustPressure(@Nullable GasStack gas);
 
-    long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt);
+    long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, long supplyPressurePa, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt);
 }

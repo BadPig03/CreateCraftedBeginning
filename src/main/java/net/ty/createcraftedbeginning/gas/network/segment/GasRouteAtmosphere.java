@@ -86,10 +86,10 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
     }
 
     @Override
-    public long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt) {
+    public long refillRemainder(long now, GasPressureTransferEndpoint inventory, BlockPos destination, AtmosphereState atmosphere, long supplyPressurePa, BooleanSupplier connected, ObjLongConsumer<GasStack> receipt) {
         long pressurePa = atmosphere.pressurePa();
         ObjLongConsumer<GasStack> settle = (gas, confirmed) -> GasPressureTransferService.settleConfirmedDelivery(confirmed, amount -> settleRouteDelivery(now, destination, gas, false, amount, delivered -> receipt.accept(gas, delivered), () -> {}), amount -> applyAtmosphereEffects(gas.copyWithAmount(amount), pressurePa, false));
-        return path.transfer(now, AtmosphericSource.at(atmosphere, pressurePa), inventory, 1, face.getOpposite(), () -> atmosphere.equals(sampleIntake()) && connected.getAsBoolean(), custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
+        return path.transfer(now, AtmosphericSource.at(atmosphere, supplyPressurePa), inventory, 1, face.getOpposite(), () -> atmosphere.equals(sampleIntake()) && connected.getAsBoolean(), custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
     }
 
     boolean isMouthUnavailable() {

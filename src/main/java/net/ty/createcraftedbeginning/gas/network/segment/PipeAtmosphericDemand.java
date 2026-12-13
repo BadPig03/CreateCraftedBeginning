@@ -190,6 +190,7 @@ final class PipeAtmosphericDemand {
     private final class Search {
         private final GasBoundaryEdge mouth;
         private final AtmosphereState atmosphere;
+        private final AtmosphereState supply;
         private final GasStack gas;
         private final GasPressureTransferEndpoint source;
         private final LinkedHashMap<LocalGasNode, Watch> watched = new LinkedHashMap<>();
@@ -212,7 +213,9 @@ final class PipeAtmosphericDemand {
             this.mouth = mouth;
             this.atmosphere = atmosphere;
             gas = new GasStack(atmosphere.gas(), 1);
-            source = AtmosphericSource.at(atmosphere, atmosphere.pressurePa());
+            long supplyPressurePa = mouth.pipeSupplyPressure(atmosphere);
+            supply = supplyPressurePa == atmosphere.pressurePa() ? atmosphere : new AtmosphereState(atmosphere.gas(), supplyPressurePa);
+            source = AtmosphericSource.at(supply, supplyPressurePa);
         }
 
         private boolean accepts(GasStack held) {
@@ -397,7 +400,7 @@ final class PipeAtmosphericDemand {
                 }
                 else if (!settling && (driven || peer.storagePosition != null)) {
                     if (driven) {
-                        mouth.workQueue().settlement.offer(mouth, mouth.pipe(), GasBoundaryFlow.FILL, atmosphere.pressurePa());
+                        mouth.workQueue().settlement.offer(mouth, mouth.pipe(), GasBoundaryFlow.FILL, supply.pressurePa());
                     }
 
                     testDemand(contact, visit, peer, now);
@@ -482,7 +485,7 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            if (canResume && firstWatch.amount != GasPressure.amount(stock.getVolume(), atmosphere.pressurePa())) {
+            if (canResume && firstWatch.amount != GasPressure.amount(stock.getVolume(), supply.pressurePa())) {
                 canResume = false;
             }
 
@@ -578,8 +581,8 @@ final class PipeAtmosphericDemand {
             }
 
             if (settling && pipeChanged && stock != filling) {
-                long ambient = GasPressure.amount(stock.getVolume(), atmosphere.pressurePa());
-                if (previous == ambient || amount == ambient || stock == mouth.pipe().contents() && isLastInletUnit(stock)) {
+                long targetAmount = GasPressure.amount(stock.getVolume(), supply.pressurePa());
+                if (previous == targetAmount || amount == targetAmount || stock == mouth.pipe().contents() && isLastInletUnit(stock)) {
                     invalidate();
                     return;
                 }
@@ -606,11 +609,11 @@ final class PipeAtmosphericDemand {
 
         private boolean isSettledStorage(LocalGasNode node) {
             GasPressureCompartment stock = node.contents();
-            return node.storagePosition != null && stock.getPressureModel() == PressureModel.VARIABLE && !cannotRelayAtmosphericGas(stock) && node.access().simulateFillAmount(gas, 1, atmosphere.pressurePa()) == 1;
+            return node.storagePosition != null && stock.getPressureModel() == PressureModel.VARIABLE && !cannotRelayAtmosphericGas(stock) && node.access().simulateFillAmount(gas, 1, supply.pressurePa()) == 1;
         }
 
         private boolean isLastInletUnit(GasPressureCompartment stock) {
-            return matchesGas(stock) && GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) - stock.getStoredAmount() == 1;
+            return matchesGas(stock) && GasPressure.amount(stock.getVolume(), supply.pressurePa()) - stock.getStoredAmount() == 1;
         }
 
         private boolean canRefillBranch(Contact contact) {
@@ -734,7 +737,7 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean cannotRelayAtmosphericGas(GasPressureCompartment stock) {
-            return stock.getStoredAmount() != GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) || !matchesGas(stock);
+            return stock.getStoredAmount() != GasPressure.amount(stock.getVolume(), supply.pressurePa()) || !matchesGas(stock);
         }
 
         private boolean cannotRefillRemainder(GasPressureCompartment from, GasPressureCompartment to) {
@@ -744,7 +747,7 @@ final class PipeAtmosphericDemand {
 
             long targetVolume = to.getVolume();
             long targetAmount = to.getStoredAmount();
-            if (targetAmount >= GasPressure.amount(targetVolume, atmosphere.pressurePa()) || !accepts(to)) {
+            if (targetAmount >= GasPressure.amount(targetVolume, supply.pressurePa()) || !accepts(to)) {
                 return true;
             }
 
@@ -786,7 +789,7 @@ final class PipeAtmosphericDemand {
             }
 
             private boolean draws(long now) {
-                return edge.drawsAtmosphere(now, from, atmosphere, gas, source);
+                return edge.drawsAtmosphere(now, from, supply, gas, source);
             }
 
             private boolean settlementChanged(LocalGasNode receiver) {
