@@ -46,7 +46,6 @@ public class AirtightExtendArmItem extends Item {
     public void appendHoverText(ItemStack arm, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
         GasStack displayedGas = CanisterContainerClients.getDisplayedEquipmentGasState().content();
         if (displayedGas.isEmpty()) {
-            tooltip.add(CCBLang.translate("gui.gas_tools.requires_equipment_fuel").style(ChatFormatting.GRAY).component());
             return;
         }
 

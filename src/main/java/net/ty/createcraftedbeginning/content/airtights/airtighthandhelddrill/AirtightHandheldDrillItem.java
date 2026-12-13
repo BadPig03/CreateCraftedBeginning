@@ -177,7 +177,6 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
     public void appendHoverText(ItemStack drill, TooltipContext context, List<Component> tooltip, TooltipFlag tooltipFlag) {
         GasStack gasContent = CanisterContainerClients.getDisplayedEquipmentGasState().content();
         if (gasContent.isEmpty()) {
-            tooltip.add(CCBLang.translate("gui.gas_tools.requires_equipment_fuel").style(ChatFormatting.GRAY).component());
             return;
         }
 

@@ -36,26 +36,23 @@ public final class AirtightArmorTooltip {
             tooltip.addAll(TooltipHelper.cutTextComponent(CCBLang.translateDirect("gui.airtight_armors.fire_immune_behaviour"), Palette.STANDARD_CREATE));
         }
 
-        GasStack gas = CanisterContainerClients.getDisplayedEquipmentGasState().content();
-        if (gas.isEmpty()) {
-            tooltip.add(CCBLang.translate("gui.gas_tools.requires_equipment_fuel").style(ChatFormatting.GRAY).component());
+        if (slot != EquipmentSlot.CHEST) {
             return;
         }
 
-        if (slot != EquipmentSlot.CHEST) {
+        GasStack gas = CanisterContainerClients.getDisplayedEquipmentGasState().content();
+        if (gas.isEmpty()) {
+            return;
+        }
+
+        AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(gas.getGasType());
+        int flightDuration = handler.getElytraRocketDuration();
+        if (flightDuration == 0) {
             return;
         }
 
         tooltip.add(CommonComponents.EMPTY);
         tooltip.add(CCBLang.gasName(gas).add(CCBLang.translate("gui.gas_tools.content")).style(ChatFormatting.GRAY).component());
-
-        AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(gas.getGasType());
-        int flightDuration = handler.getElytraRocketDuration();
-        if (flightDuration == 0) {
-            tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_boost_disabled").style(ChatFormatting.GRAY).component());
-            return;
-        }
-
         tooltip.add(CCBLang.translate("gui.airtight_armors.elytra_rocket_duration", flightDuration).style(ChatFormatting.DARK_GREEN).component());
     }
 }
