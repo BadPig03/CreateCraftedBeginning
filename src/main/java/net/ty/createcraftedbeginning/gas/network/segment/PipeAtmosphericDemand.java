@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.Pre
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
+import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
@@ -208,6 +209,22 @@ final class PipeAtmosphericDemand {
             return held.isEmpty() || GasStack.isSameGasSameComponents(held, gas);
         }
 
+        private boolean accepts(GasPressureCompartment stock) {
+            if (stock instanceof PipeTank pipe) {
+                return pipe.isEmpty() || pipe.matchesGas(gas);
+            }
+
+            return accepts(stock.getGasStack());
+        }
+
+        private boolean matchesGas(GasPressureCompartment stock) {
+            if (stock instanceof PipeTank pipe) {
+                return pipe.matchesGas(gas);
+            }
+
+            return GasStack.isSameGasSameComponents(stock.getGasStack(), gas);
+        }
+
         private boolean hasDemand(long now) {
             Demand current = demand;
             if (dirty || current == null) {
@@ -342,7 +359,7 @@ final class PipeAtmosphericDemand {
 
             LocalGasNode last = span == null ? first : span.last();
             GasPressureCompartment stock = first.contents();
-            boolean compatible = accepts(stock.getGasStack());
+            boolean compatible = accepts(stock);
             Watch firstWatch = watch(first);
             firstWatch.compatible = compatible;
             firstWatch.amount = stock.getStoredAmount();
@@ -442,7 +459,7 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean isLastInletUnit(GasPressureCompartment stock) {
-            return GasStack.isSameGasSameComponents(stock.getGasStack(), gas) && GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) - stock.getStoredAmount() == 1;
+            return matchesGas(stock) && GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) - stock.getStoredAmount() == 1;
         }
 
         private boolean canRefillBranch(Contact contact) {
@@ -451,7 +468,7 @@ final class PipeAtmosphericDemand {
             }
 
             GasPressureCompartment stock = contact.to.contents();
-            return GasStack.isSameGasSameComponents(stock.getGasStack(), gas) && !cannotRefillRemainder(contact.from.contents(), stock);
+            return matchesGas(stock) && !cannotRefillRemainder(contact.from.contents(), stock);
         }
 
         private void advanceBranch(long now, Visit from, Contact contact) {
@@ -492,7 +509,7 @@ final class PipeAtmosphericDemand {
                         return !dirty && isLastInletUnit(stock);
                     }
 
-                    return contact.isOpen(gas) && pathAllows(parent, true) && GasStack.isSameGasSameComponents(stock.getGasStack(), gas) && !cannotRefillRemainder(contact.from.contents(), stock) && !dirty;
+                    return contact.isOpen(gas) && pathAllows(parent, true) && matchesGas(stock) && !cannotRefillRemainder(contact.from.contents(), stock) && !dirty;
                 }, (transferred, amount) -> branch.recordDelivery(now, transferred, amount)) > 0;
             }
             finally {
@@ -550,7 +567,7 @@ final class PipeAtmosphericDemand {
                 }
 
                 GasPressureCompartment stock = link.first.contents();
-                if (!accepts(stock.getGasStack()) || requireAmbient && cannotRelayAtmosphericGas(stock)) {
+                if (!accepts(stock) || requireAmbient && cannotRelayAtmosphericGas(stock)) {
                     return false;
                 }
             }
@@ -559,7 +576,7 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean cannotRelayAtmosphericGas(GasPressureCompartment stock) {
-            return stock.getStoredAmount() != GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) || !GasStack.isSameGasSameComponents(stock.getGasStack(), gas);
+            return stock.getStoredAmount() != GasPressure.amount(stock.getVolume(), atmosphere.pressurePa()) || !matchesGas(stock);
         }
 
         private boolean cannotRefillRemainder(GasPressureCompartment from, GasPressureCompartment to) {
@@ -569,7 +586,7 @@ final class PipeAtmosphericDemand {
 
             long targetVolume = to.getVolume();
             long targetAmount = to.getStoredAmount();
-            if (targetAmount >= GasPressure.amount(targetVolume, atmosphere.pressurePa()) || !accepts(to.getGasStack())) {
+            if (targetAmount >= GasPressure.amount(targetVolume, atmosphere.pressurePa()) || !accepts(to)) {
                 return true;
             }
 
