@@ -9,11 +9,9 @@ import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopology
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.function.IntSupplier;
@@ -131,7 +129,7 @@ final class ActiveGasNetworks {
 
         Map<TopologyNode, ReadyBatch> incoming = staged;
         staged = new LinkedHashMap<>();
-        Map<TopologyNode, List<ReadyBatch>> networks = new LinkedHashMap<>();
+        Map<TopologyNode, ReadyBatch> networks = new LinkedHashMap<>();
         int retries = Math.min(unresolved.size(), OWNERSHIP_RETRIES);
         for (int i = 0; i < retries; i++) {
             ReadyBatch batch = unresolved.pollFirstEntry().getValue();
@@ -151,12 +149,17 @@ final class ActiveGasNetworks {
         }
     }
 
-    private ServiceUsage dispatch(long now, long fence, int checks, Map<TopologyNode, List<ReadyBatch>> networks) {
+    private ServiceUsage dispatch(long now, long fence, int checks, Map<TopologyNode, ReadyBatch> networks) {
         int attempts = 0;
         long revision = topology.revision();
-        for (Entry<TopologyNode, List<ReadyBatch>> network : networks.entrySet()) {
+        for (Entry<TopologyNode, ReadyBatch> network : networks.entrySet()) {
             TopologyNode component = network.getKey();
-            for (ReadyBatch batch : network.getValue()) {
+            ReadyBatch first = network.getValue();
+            for (ReadyBatch batch = first; batch != null; batch = batch.detachNext()) {
+                if (batch != first) {
+                    network.setValue(batch);
+                }
+
                 TopologyNode anchor = batch.anchor;
                 long verifiedRevision = revision;
                 for (ScheduledEdge edge = batch.first; edge != null; edge = batch.first) {
@@ -207,10 +210,10 @@ final class ActiveGasNetworks {
         return new ServiceUsage(attempts, checks);
     }
 
-    private void restoreReady(Map<TopologyNode, List<ReadyBatch>> networks) {
+    private void restoreReady(Map<TopologyNode, ReadyBatch> networks) {
         Map<TopologyNode, ReadyBatch> restored = new LinkedHashMap<>();
-        for (List<ReadyBatch> network : networks.values()) {
-            for (ReadyBatch batch : network) {
+        for (ReadyBatch first : networks.values()) {
+            for (ReadyBatch batch = first; batch != null; batch = batch.detachNext()) {
                 TopologyNode anchor = batch.anchor;
                 if (batch.first == null || unresolved.get(anchor) == batch) {
                     continue;
@@ -241,14 +244,20 @@ final class ActiveGasNetworks {
         vertices.remove(vertex.identity, vertex);
     }
 
-    private void classify(ReadyBatch batch, Map<TopologyNode, List<ReadyBatch>> networks) {
+    private void classify(ReadyBatch batch, Map<TopologyNode, ReadyBatch> networks) {
         TopologyNode component = topology.resolvedComponent(batch.anchor);
         if (component == null) {
             defer(batch);
             return;
         }
 
-        networks.computeIfAbsent(component, ignored -> new ArrayList<>()).add(batch);
+        ReadyBatch first = networks.putIfAbsent(component, batch);
+        if (first == null) {
+            return;
+        }
+
+        first.lastInNetwork.nextInNetwork = batch;
+        first.lastInNetwork = batch;
     }
 
     private void defer(ReadyBatch batch) {
@@ -280,9 +289,22 @@ final class ActiveGasNetworks {
         private final TopologyNode anchor;
         private @Nullable ScheduledEdge first;
         private @Nullable LinkedHashSet<ScheduledEdge> tail;
+        private @Nullable ReadyBatch nextInNetwork;
+        private ReadyBatch lastInNetwork = this;
 
         private ReadyBatch(TopologyNode anchor) {
             this.anchor = anchor;
+        }
+
+        private @Nullable ReadyBatch detachNext() {
+            ReadyBatch next = nextInNetwork;
+            if (next == null) {
+                return null;
+            }
+
+            nextInNetwork = null;
+            lastInNetwork = this;
+            return next;
         }
 
         private void add(ScheduledEdge edge) {
