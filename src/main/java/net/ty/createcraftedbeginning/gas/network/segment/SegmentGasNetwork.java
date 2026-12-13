@@ -285,9 +285,9 @@ final class SegmentGasNetwork {
             changed(pendingBoundaryChanges.removeFirst());
         }
 
-        int discoveries = Math.min(seeds.size(), DISCOVERIES_PER_TICK);
-        for (int i = 0; i < discoveries && !seeds.isEmpty(); i++) {
-            discover(seeds.removeFirst());
+        int remaining = Math.min(seeds.size(), DISCOVERIES_PER_TICK);
+        while (remaining > 0 && !seeds.isEmpty()) {
+            remaining -= discover(seeds.removeFirst(), remaining);
         }
 
         int rebuilds = Math.min(rebuilding.size(), REBUILDS_PER_TICK);
@@ -520,14 +520,14 @@ final class SegmentGasNetwork {
         }
     }
 
-    private void discover(BlockPos pos) {
+    private int discover(BlockPos pos, int budget) {
         if (!GasNetworkChunks.isLoaded(level, pos)) {
-            return;
+            return 1;
         }
 
         if (requestPageRestorationAt(pos) != null) {
             seeds.add(pos.immutable());
-            return;
+            return 1;
         }
 
         PipePageRuntime center = index.findPageAt(pos);
@@ -537,7 +537,7 @@ final class SegmentGasNetwork {
                 split(center, pos);
             }
 
-            return;
+            return 1;
         }
 
         Direction direction = findStraightDirection(state);
@@ -551,7 +551,7 @@ final class SegmentGasNetwork {
                 break;
             }
 
-            return;
+            return 1;
         }
 
         int count = 1;
@@ -562,15 +562,17 @@ final class SegmentGasNetwork {
                 PipePageStorage cell = separateCell(center, pos, direction);
                 add(cell);
                 seeds.add(pos.immutable());
-                return;
+                return 1;
             }
 
             first = storage.origin;
             count = storage.length;
         }
 
-        PipePageRuntime left = findMergeNeighbor(first.relative(direction.getOpposite()), direction);
-        PipePageRuntime right = findMergeNeighbor(first.relative(direction, count), direction);
+        BlockPos before = first.relative(direction.getOpposite());
+        BlockPos after = first.relative(direction, count);
+        PipePageRuntime left = findMergeNeighbor(before, direction);
+        PipePageRuntime right = findMergeNeighbor(after, direction);
         int leftLength = left == null ? 0 : left.storage.length;
         if (count + leftLength > PipePageStorage.MAX_CELLS) {
             left = null;
@@ -584,7 +586,21 @@ final class SegmentGasNetwork {
         }
 
         if (center != null && left == null && right == null) {
-            return;
+            return 1;
+        }
+
+        int consumed = 1;
+        if (center == null && budget > 1 && !seeds.isEmpty()) {
+            BlockPos next = seeds.getFirst();
+            if (right == null && next.equals(after)) {
+                consumed = countConsecutiveSeeds(pos, direction, left, budget);
+            }
+            else if (left == null && next.equals(before)) {
+                consumed = countConsecutiveSeeds(pos, direction.getOpposite(), right, budget);
+                first = pos.relative(direction, 1 - consumed);
+            }
+
+            count = consumed;
         }
 
         if (left != null) {
@@ -598,7 +614,68 @@ final class SegmentGasNetwork {
         remove(left);
         remove(center);
         remove(right);
+        for (int i = 1; i < consumed; i++) {
+            changed(pos);
+            pos = seeds.removeFirst();
+        }
+
         add(joined);
+        return consumed;
+    }
+
+    private int countConsecutiveSeeds(BlockPos pos, Direction step, @Nullable PipePageRuntime neighbor, int budget) {
+        if (ledger.findPageAt(seeds.getFirst()) != null || !isReadyStraightPipe(pos, step)) {
+            return 1;
+        }
+
+        if (neighbor != null) {
+            PipePageStorage storage = neighbor.storage;
+            budget = Math.min(budget, PipePageStorage.MAX_CELLS - storage.length);
+            if (budget < 2 || storage.released() != 0 || !neighbor.accessible()) {
+                return 1;
+            }
+
+            for (int i = 0; i < storage.length; i++) {
+                if (storage.run(i) != null) {
+                    return 1;
+                }
+            }
+
+            if (!PipePageConnections.isPipeFaceReady(level, pos.relative(step.getOpposite()), step)) {
+                return 1;
+            }
+        }
+
+        int count = 1;
+        BlockPos expected = pos.relative(step);
+        for (BlockPos next : seeds) {
+            if (!next.equals(expected) || !isReadyStraightPipe(next, step)) {
+                break;
+            }
+
+            expected = next.relative(step);
+            if (ledger.findPageAt(expected) != null) {
+                break;
+            }
+
+            Set<PipePageRuntime> watchers = index.getWatchingPages(pos);
+            if (!watchers.isEmpty() && (watchers.size() != 1 || !watchers.contains(neighbor))) {
+                break;
+            }
+
+            count++;
+            if (count == budget) {
+                break;
+            }
+
+            pos = next;
+        }
+
+        return count;
+    }
+
+    private boolean isReadyStraightPipe(BlockPos pos, Direction step) {
+        return PipePageConnections.isPipeFaceReady(level, pos, step) && AirtightPipeConnections.straightAxis(level.getBlockState(pos)) == step.getAxis();
     }
 
     private @Nullable PipePageRuntime findMergeNeighbor(BlockPos pos, Direction direction) {
