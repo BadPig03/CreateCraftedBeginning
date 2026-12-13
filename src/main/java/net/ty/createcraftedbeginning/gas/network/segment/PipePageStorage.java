@@ -204,6 +204,7 @@ final class PipePageStorage implements LedgerPage {
     }
 
     void reconcile(boolean[] present, boolean[] joined) {
+        boolean hasExistingRun = false;
         for (int i = 0; i < length; i++) {
             if (!present[i]) {
                 remove(i);
@@ -212,10 +213,16 @@ final class PipePageStorage implements LedgerPage {
 
             Run run = cells[i];
             if (run == null) {
-                createEmptyRun(i, i);
+                int first = i;
+                while (i + 1 < length && joined[i + 1] && present[i + 1] && cells[i + 1] == null) {
+                    i++;
+                }
+
+                createEmptyRun(first, i);
                 continue;
             }
 
+            hasExistingRun = true;
             if (i == run.first || joined[i]) {
                 continue;
             }
@@ -225,6 +232,11 @@ final class PipePageStorage implements LedgerPage {
             long left = proportionalShare(amount, i - run.first, run.last - run.first + 1);
             replace(run.first, i - 1, gas.copyWithAmount(left));
             replace(i, run.last, gas.copyWithAmount(amount - left));
+        }
+
+        Run firstRun = cells[0];
+        if (!hasExistingRun || firstRun != null && firstRun.last == length - 1) {
+            return;
         }
 
         for (int i = 1; i < length; i++) {
