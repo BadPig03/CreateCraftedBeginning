@@ -107,9 +107,8 @@ final class ActiveGasNetworks {
             return;
         }
 
-        edge.readyBatch = null;
-        batch.edges.remove(edge);
-        if (!batch.edges.isEmpty()) {
+        batch.remove(edge);
+        if (batch.first != null) {
             return;
         }
 
@@ -159,9 +158,8 @@ final class ActiveGasNetworks {
             TopologyNode component = network.getKey();
             for (ReadyBatch batch : network.getValue()) {
                 TopologyNode anchor = batch.anchor;
-                LinkedHashSet<ScheduledEdge> ready = batch.edges;
                 long verifiedRevision = revision;
-                while (!ready.isEmpty()) {
+                for (ScheduledEdge edge = batch.first; edge != null; edge = batch.first) {
                     long currentRevision = topology.revision();
                     if (currentRevision != verifiedRevision) {
                         if (topology.resolvedComponent(anchor) != component) {
@@ -172,9 +170,8 @@ final class ActiveGasNetworks {
                         verifiedRevision = currentRevision;
                     }
 
-                    ScheduledEdge edge = ready.getFirst();
                     if (edge.queueSequence > fence) {
-                        ready.removeFirst();
+                        batch.remove(edge);
                         staged.computeIfAbsent(anchor, ReadyBatch::new).add(edge);
                         continue;
                     }
@@ -191,8 +188,7 @@ final class ActiveGasNetworks {
                         continue;
                     }
 
-                    ready.removeFirst();
-                    edge.readyBatch = null;
+                    batch.remove(edge);
                     if (!valid) {
                         continue;
                     }
@@ -216,7 +212,7 @@ final class ActiveGasNetworks {
         for (List<ReadyBatch> network : networks.values()) {
             for (ReadyBatch batch : network) {
                 TopologyNode anchor = batch.anchor;
-                if (batch.edges.isEmpty() || unresolved.get(anchor) == batch) {
+                if (batch.first == null || unresolved.get(anchor) == batch) {
                     continue;
                 }
 
@@ -282,15 +278,38 @@ final class ActiveGasNetworks {
 
     static final class ReadyBatch {
         private final TopologyNode anchor;
-        private final LinkedHashSet<ScheduledEdge> edges = new LinkedHashSet<>();
+        private @Nullable ScheduledEdge first;
+        private @Nullable LinkedHashSet<ScheduledEdge> tail;
 
         private ReadyBatch(TopologyNode anchor) {
             this.anchor = anchor;
         }
 
         private void add(ScheduledEdge edge) {
-            edges.add(edge);
+            if (first == null) {
+                first = edge;
+            }
+            else {
+                if (tail == null) {
+                    tail = new LinkedHashSet<>();
+                }
+
+                tail.add(edge);
+            }
+
             edge.readyBatch = this;
+        }
+
+        private void remove(ScheduledEdge edge) {
+            LinkedHashSet<ScheduledEdge> remaining = tail;
+            if (first == edge) {
+                first = remaining == null || remaining.isEmpty() ? null : remaining.removeFirst();
+            }
+            else if (remaining != null) {
+                remaining.remove(edge);
+            }
+
+            edge.readyBatch = null;
         }
 
         private void append(@Nullable ReadyBatch later) {
@@ -298,7 +317,8 @@ final class ActiveGasNetworks {
                 return;
             }
 
-            for (ScheduledEdge edge : later.edges) {
+            for (ScheduledEdge edge = later.first; edge != null; edge = later.first) {
+                later.remove(edge);
                 add(edge);
             }
         }
