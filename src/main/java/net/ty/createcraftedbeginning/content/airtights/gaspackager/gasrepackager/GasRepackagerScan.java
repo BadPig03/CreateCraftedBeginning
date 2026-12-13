@@ -43,7 +43,7 @@ public final class GasRepackagerScan {
 
     static ScanResult scanPackages(IItemHandler targetInv) {
         List<GasGroupCandidates> simpleGroups = new ArrayList<>();
-        Map<Integer, List<Candidate>> orderedPackagesByOrder = new LinkedHashMap<>();
+        LinkedHashMap<Integer, List<Candidate>> orderedPackagesByOrder = new LinkedHashMap<>();
         List<Candidate> passThroughPackages = new ArrayList<>();
         for (int slot = 0; slot < targetInv.getSlots(); slot++) {
             ItemStack simulatedExtraction = targetInv.extractItem(slot, 1, true);
@@ -51,10 +51,18 @@ public final class GasRepackagerScan {
                 continue;
             }
 
-            ItemStack packageStack = simulatedExtraction.copyWithCount(1);
-            Candidate candidate = new Candidate(slot, packageStack, GasPackageCargo.read(packageStack));
-            if (PackageItem.isPackage(packageStack) && PackageItem.hasOrderData(packageStack)) {
-                orderedPackagesByOrder.computeIfAbsent(PackageItem.getOrderId(packageStack), ignored -> new ArrayList<>()).add(candidate);
+            Candidate candidate = new Candidate(slot, simulatedExtraction, GasPackageCargo.read(simulatedExtraction));
+            ItemStack packageStack = candidate.box();
+            boolean isPackage = PackageItem.isPackage(packageStack);
+            if (isPackage && PackageItem.hasOrderData(packageStack)) {
+                int orderId = PackageItem.getOrderId(packageStack);
+                List<Candidate> order = orderedPackagesByOrder.get(orderId);
+                if (order == null) {
+                    order = new ArrayList<>();
+                }
+
+                order.add(candidate);
+                orderedPackagesByOrder.putLast(orderId, order);
                 if (candidate.isGasPackage() && isStandaloneFinalOrderPackage(packageStack)) {
                     passThroughPackages.add(candidate);
                 }
@@ -62,7 +70,7 @@ public final class GasRepackagerScan {
             }
 
             if (!candidate.isGasPackage()) {
-                if (PackageItem.isPackage(packageStack)) {
+                if (isPackage) {
                     passThroughPackages.add(candidate);
                 }
                 continue;

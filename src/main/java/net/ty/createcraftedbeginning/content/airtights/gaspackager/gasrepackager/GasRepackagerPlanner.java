@@ -6,7 +6,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
-import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.Candidate;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.GasGroupCandidates;
 
@@ -99,10 +98,5 @@ final class GasRepackagerPlanner {
         }
 
         return false;
-    }
-
-    static boolean needsLocalGasRepack(List<Candidate> candidates, long ambientPressurePa) {
-        long localPackingLimit = BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa);
-        return localPackingLimit > 0 && candidates.stream().filter(Candidate::isGasPackage).anyMatch(candidate -> candidate.contents().amount() > localPackingLimit);
     }
 }

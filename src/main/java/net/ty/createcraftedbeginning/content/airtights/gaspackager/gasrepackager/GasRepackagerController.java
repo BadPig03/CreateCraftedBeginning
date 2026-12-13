@@ -3,8 +3,10 @@ package net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackage
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerOutputs.OutputResult;
@@ -13,149 +15,150 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasrepackager.GasRepackagerScan.ScanResult;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.HashSet;
+import java.util.BitSet;
 import java.util.List;
 import java.util.Map.Entry;
-import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class GasRepackagerController {
     private final GasRepackagerBlockEntity blockEntity;
+    private final IItemHandler inventory;
+    private final long ambientPressurePa;
+    private final long packingLimit;
+    private final BitSet skippedSlots = new BitSet();
+    private boolean outputLimitExceeded;
 
-    GasRepackagerController(GasRepackagerBlockEntity blockEntity) {
+    GasRepackagerController(GasRepackagerBlockEntity blockEntity, IItemHandler inventory) {
         this.blockEntity = blockEntity;
+        this.inventory = inventory;
+        ambientPressurePa = blockEntity.ambientPressurePa();
+        packingLimit = BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa);
     }
 
-    void attemptToRepackage(IItemHandler targetInv) {
-        ScanResult scanResult = GasRepackagerScan.scanPackages(targetInv);
-        long ambientPressurePa = blockEntity.ambientPressurePa();
-        Set<Integer> blockedSlots = new HashSet<>();
-        boolean handled = tryHandleCompletedOrder(targetInv, scanResult, ambientPressurePa, blockedSlots) || tryRepackageSimpleGasGroup(targetInv, scanResult, ambientPressurePa, blockedSlots);
-        if (!handled) {
-            passThroughFirstReadyPackage(targetInv, scanResult, blockedSlots, BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa));
+    void attemptToRepackage() {
+        ScanResult scan = GasRepackagerScan.scanPackages(inventory);
+        if (!tryHandleCompletedOrder(scan) && !tryRepackageSimpleGasGroup(scan)) {
+            passThroughFirstReadyPackage(scan);
         }
-        blockEntity.setOutputLimitExceeded(!blockedSlots.isEmpty());
+
+        blockEntity.setOutputLimitExceeded(outputLimitExceeded);
     }
 
-    private boolean tryHandleCompletedOrder(IItemHandler targetInv, ScanResult scan, long ambientPressurePa, Set<Integer> blockedSlots) {
+    private boolean tryHandleCompletedOrder(ScanResult scan) {
+        Level level = blockEntity.getLevel();
         for (Entry<Integer, List<Candidate>> orderEntry : scan.orderedPackagesByOrder().entrySet()) {
             int orderId = orderEntry.getKey();
             List<Candidate> candidates = orderEntry.getValue();
-            if (!GasRepackagerPlanner.isOrderComplete(candidates)) {
+            if (orderId == -1 || !GasRepackagerPlanner.isOrderComplete(candidates)) {
+                skipPassThrough(candidates);
                 continue;
             }
 
-            boolean hasGasPackage = candidates.stream().anyMatch(Candidate::isGasPackage);
-            if (!hasGasPackage) {
-                blockEntity.attemptVanillaItemRepackage(targetInv);
-                return true;
-            }
-
-            if (BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa) <= 0) {
-                if (candidates.size() > GasRepackagerOutputBudget.MAX_OUTPUT_PACKAGES) {
-                    candidates.forEach(candidate -> blockedSlots.add(candidate.slot()));
-                    continue;
-                }
-
-                if (!extractCandidatesTransactionally(targetInv, candidates)) {
-                    return false;
-                }
-
-                GasRepackagerPlanner.sortByOrderPosition(candidates).forEach(candidate -> blockEntity.acceptPassThroughPackage(candidate.box()));
-                return true;
-            }
-
-            boolean hasNonStandalonePackage = candidates.stream().anyMatch(candidate -> !GasRepackagerScan.isStandaloneFinalOrderPackage(candidate.box()));
-            boolean needsLocalGasRepack = GasRepackagerPlanner.needsLocalGasRepack(candidates, ambientPressurePa);
-            if (!hasNonStandalonePackage && !needsLocalGasRepack) {
+            boolean hasGas = candidates.stream().anyMatch(Candidate::isGasPackage);
+            if (hasGas && candidates.size() == 1 && candidates.getFirst().contents().amount() <= packingLimit) {
                 continue;
             }
 
-            Level level = blockEntity.getLevel();
-            if (level == null) {
+            OutputResult output;
+            if (hasGas && packingLimit <= 0) {
+                output = GasRepackagerOutputs.createUnchangedOrderOutput(candidates);
+            }
+            else if (level == null) {
+                continue;
+            }
+            else if (hasGas) {
+                output = GasRepackagerOutputs.createMixedOrderOutput(orderId, candidates, ambientPressurePa, level.getRandom());
+            }
+            else {
+                output = GasRepackagerOutputs.createNonGasOrderOutput(orderId, candidates, level.getRandom());
+            }
+
+            if (!tryEnqueue(candidates, output)) {
                 continue;
             }
 
-            OutputResult output = GasRepackagerOutputs.createMixedOrderOutput(orderId, candidates, ambientPressurePa, level.getRandom());
-            if (output.limitExceeded()) {
-                candidates.forEach(candidate -> blockedSlots.add(candidate.slot()));
-                continue;
-            }
-
-            List<BigItemStack> outputPackages = output.packages();
-            if (outputPackages.isEmpty()) {
-                continue;
-            }
-
-            if (!extractCandidatesTransactionally(targetInv, candidates)) {
-                return false;
-            }
-
-            blockEntity.enqueueRepackagedBoxes(outputPackages);
             return true;
         }
 
         return false;
     }
 
-    private boolean tryRepackageSimpleGasGroup(IItemHandler targetInv, ScanResult scan, long ambientPressurePa, Set<Integer> blockedSlots) {
+    private boolean tryRepackageSimpleGasGroup(ScanResult scan) {
+        if (packingLimit <= 0) {
+            return false;
+        }
+
         for (GasGroupCandidates group : scan.simpleGroups()) {
             String address = blockEntity.resolveGasOutputAddress(group.address());
             OutputResult output = GasRepackagerOutputs.createBalloons(group.gas(), address, ambientPressurePa);
-            if (output.limitExceeded()) {
-                group.candidates().forEach(candidate -> blockedSlots.add(candidate.slot()));
+            List<BigItemStack> packages = output.packages();
+            if (!packages.isEmpty() && !GasRepackagerPlanner.isRepackUseful(group, packages)) {
                 continue;
             }
 
-            List<BigItemStack> outputPackages = output.packages();
-            if (!GasRepackagerPlanner.isRepackUseful(group, outputPackages)) {
+            if (!tryEnqueue(group.candidates(), output)) {
                 continue;
             }
 
-            if (!extractCandidatesTransactionally(targetInv, group.candidates())) {
-                return false;
-            }
-
-            blockEntity.enqueueRepackagedBoxes(outputPackages);
             return true;
         }
 
         return false;
     }
 
-    private void passThroughFirstReadyPackage(IItemHandler targetInv, ScanResult scan, Set<Integer> blockedSlots, long packingLimit) {
+    private void passThroughFirstReadyPackage(ScanResult scan) {
         for (Candidate candidate : scan.passThroughPackages()) {
-            if (blockedSlots.contains(candidate.slot())) {
+            if (skippedSlots.get(candidate.slot())) {
                 continue;
             }
 
-            if (packingLimit > 0 && !PackageItem.hasOrderData(candidate.box()) && candidate.contents().amount() > packingLimit && (candidate.contents().isMixed() || GasPackageCargo.hasOtherCargo(candidate.box()))) {
-                String address = blockEntity.resolveGasOutputAddress(PackageItem.getAddress(candidate.box()));
+            ItemStack box = candidate.box();
+            BalloonContents contents = candidate.contents();
+            List<Candidate> single = List.of(candidate);
+            if (packingLimit > 0 && !PackageItem.hasOrderData(box) && contents.amount() > packingLimit && (contents.isMixed() || GasPackageCargo.hasOtherCargo(box))) {
+                String address = blockEntity.resolveGasOutputAddress(PackageItem.getAddress(box));
                 OutputResult output = GasRepackagerOutputs.resizeGasPackage(candidate, address, packingLimit);
-                if (output.limitExceeded()) {
-                    blockedSlots.add(candidate.slot());
-                    continue;
-                }
-
-                if (output.packages().isEmpty() || !extractCandidatesTransactionally(targetInv, List.of(candidate))) {
+                if (tryEnqueue(single, output)) {
                     return;
                 }
 
-                blockEntity.enqueueRepackagedBoxes(output.packages());
-                return;
+                continue;
             }
 
-            if (!extractCandidatesTransactionally(targetInv, List.of(candidate))) {
-                return;
+            if (!tryProduceOutput(single, () -> blockEntity.acceptPassThroughPackage(box))) {
+                continue;
             }
 
-            blockEntity.acceptPassThroughPackage(candidate.box());
             return;
         }
     }
 
-    private boolean extractCandidatesTransactionally(IItemHandler targetInv, List<Candidate> candidates) {
-        return GasRepackagerExtraction.extractCandidates(targetInv, candidates, blockEntity::restoreRollbackRemainders);
+    private boolean tryEnqueue(List<Candidate> candidates, OutputResult output) {
+        boolean exceeded = output.limitExceeded();
+        List<BigItemStack> packages = output.packages();
+        if (exceeded || packages.isEmpty()) {
+            outputLimitExceeded |= exceeded;
+            skipPassThrough(candidates);
+            return false;
+        }
+
+        return tryProduceOutput(candidates, () -> blockEntity.enqueueRepackagedBoxes(packages));
+    }
+
+    private boolean tryProduceOutput(List<Candidate> candidates, Runnable publish) {
+        if (!GasRepackagerExtraction.extractCandidates(inventory, candidates, blockEntity::restoreRollbackRemainders)) {
+            skipPassThrough(candidates);
+            return !blockEntity.queuedExitingPackages.isEmpty();
+        }
+
+        publish.run();
+        return true;
+    }
+
+    private void skipPassThrough(List<Candidate> candidates) {
+        for (Candidate candidate : candidates) {
+            skippedSlots.set(candidate.slot());
+        }
     }
 }

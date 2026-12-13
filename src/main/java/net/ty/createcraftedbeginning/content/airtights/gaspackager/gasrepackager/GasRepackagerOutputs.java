@@ -123,6 +123,33 @@ public final class GasRepackagerOutputs {
         return new OutputResult(outputPackages, false);
     }
 
+    static OutputResult createUnchangedOrderOutput(List<Candidate> candidates) {
+        if (candidates.size() > GasRepackagerOutputBudget.MAX_OUTPUT_PACKAGES) {
+            return OutputResult.LIMIT_EXCEEDED;
+        }
+
+        List<BigItemStack> packages = new ArrayList<>(candidates.size());
+        for (Candidate candidate : GasRepackagerPlanner.sortByOrderPosition(candidates)) {
+            packages.add(new BigItemStack(candidate.box().copy(), 1));
+        }
+
+        return new OutputResult(packages, false);
+    }
+
+    static OutputResult createNonGasOrderOutput(int orderId, List<Candidate> candidates, RandomSource random) {
+        PackageRepackageHelper helper = new PackageRepackageHelper();
+        int completedOrder = -1;
+        for (Candidate candidate : candidates) {
+            completedOrder = helper.addPackageFragment(candidate.box().copy());
+        }
+
+        if (completedOrder != orderId) {
+            return OutputResult.EMPTY;
+        }
+
+        return new OutputResult(helper.repack(orderId, random), false);
+    }
+
     static OutputResult createBalloons(GasStack inputGas, String address, long ambientPressurePa) {
         long localPackingLimit = BalloonPackingLimits.getLocalPackingLimit(ambientPressurePa);
         if (inputGas.isEmpty() || localPackingLimit <= 0) {

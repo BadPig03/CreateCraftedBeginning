@@ -21,7 +21,6 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPressureSemantics;
-import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
@@ -33,12 +32,10 @@ import java.util.List;
 public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements IHaveGoggleInformation {
     private static final String COMPOUND_KEY_OUTPUT_LIMIT_EXCEEDED = "OutputLimitExceeded";
 
-    private final GasRepackagerController controller;
     private boolean outputLimitExceeded;
 
     public GasRepackagerBlockEntity(BlockEntityType<?> typeIn, BlockPos pos, BlockState state) {
         super(typeIn, pos, state);
-        controller = new GasRepackagerController(this);
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -60,7 +57,7 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
     @Override
     protected void attemptToRepackage(IItemHandler targetInv) {
-        controller.attemptToRepackage(targetInv);
+        new GasRepackagerController(this, targetInv).attemptToRepackage();
     }
 
     @Override
@@ -103,10 +100,6 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
         outputLimitExceeded = exceeded;
         notifyUpdate();
-    }
-
-    void attemptVanillaItemRepackage(IItemHandler targetInv) {
-        super.attemptToRepackage(new NonGasPackageItemHandler(targetInv));
     }
 
     long ambientPressurePa() {
@@ -173,51 +166,5 @@ public class GasRepackagerBlockEntity extends RepackagerBlockEntity implements I
 
         queuedExitingPackages.addAll(boxes);
         notifyUpdate();
-    }
-
-    private record NonGasPackageItemHandler(IItemHandler delegate) implements IItemHandler {
-        @Override
-        public int getSlots() {
-            return delegate.getSlots();
-        }
-
-        @Override
-        public ItemStack getStackInSlot(int slot) {
-            ItemStack stack = delegate.getStackInSlot(slot);
-            if (GasPackageCargo.containsGas(stack)) {
-                return ItemStack.EMPTY;
-            }
-
-            return stack;
-        }
-
-        @Override
-        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
-            if (GasPackageCargo.containsGas(stack)) {
-                return stack;
-            }
-
-            return delegate.insertItem(slot, stack, simulate);
-        }
-
-        @Override
-        public ItemStack extractItem(int slot, int amount, boolean simulate) {
-            ItemStack simulated = delegate.extractItem(slot, amount, true);
-            if (GasPackageCargo.containsGas(simulated)) {
-                return ItemStack.EMPTY;
-            }
-
-            return delegate.extractItem(slot, amount, simulate);
-        }
-
-        @Override
-        public int getSlotLimit(int slot) {
-            return delegate.getSlotLimit(slot);
-        }
-
-        @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return !GasPackageCargo.containsGas(stack) && delegate.isItemValid(slot, stack);
-        }
     }
 }
