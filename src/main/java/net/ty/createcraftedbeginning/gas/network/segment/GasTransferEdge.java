@@ -374,8 +374,25 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return devicePath;
     }
 
-    boolean isPlainPipeLink() {
-        return drive == null && gate == null && devicePath == null && seamSpans == null && isFairConnectionAvailable();
+    Relay relayMode(LocalGasNode from, LocalGasNode to, GasStack gas) {
+        if (gas.isEmpty() && (gate != null || devicePath != null)) {
+            return Relay.SEPARATE;
+        }
+
+        if (!admitsRelay(from, gate == null ? gas : gas.copyWithAmount(1), version())) {
+            return Relay.BLOCKED;
+        }
+
+        if (transparent) {
+            return Relay.SHARED;
+        }
+
+        Region region = PipeFairnessFrontier.representative(from).fairnessRegion;
+        if (region != null && region.valid() && !region.includes(to) && region.fairness != null && region.fairness.hasLead(to.inventory.getCompartmentIdentity(), gas)) {
+            return Relay.SEPARATE;
+        }
+
+        return Relay.SHARED;
     }
 
     boolean permitsRoute(LocalGasNode from) {
@@ -498,6 +515,12 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         setEnabled(false);
         StraightPipeInflow.discardAt(left);
         StraightPipeInflow.discardAt(right);
+    }
+
+    enum Relay {
+        BLOCKED,
+        SEPARATE,
+        SHARED
     }
 
     private final class OutletAdmission implements PassiveAdmission {

@@ -47,6 +47,7 @@ final class PipeTransferPath {
     private GasStack gas = GasStack.EMPTY;
     private boolean relay;
     private boolean waitingForBudget;
+    private boolean limitedByShare;
 
     PipeTransferPath(List<Link> links, long now, BooleanSupplier connected) {
         this.links = links;
@@ -81,6 +82,10 @@ final class PipeTransferPath {
 
     boolean canRelay() {
         return relay;
+    }
+
+    boolean limitedByShare() {
+        return limitedByShare;
     }
 
     boolean needsTurn() {
@@ -221,6 +226,7 @@ final class PipeTransferPath {
         }
 
         long admitted = admit(amount, quote.reserve());
+        limitedByShare = admitted < amount;
         if (admitted <= 0) {
             return true;
         }

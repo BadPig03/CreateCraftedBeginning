@@ -5,6 +5,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.gas.network.segment.GasTransferEdge.Relay;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.Stock;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeTransferPath.Link;
@@ -389,7 +390,10 @@ final class PipeBoundarySettlement {
                             }
 
                             turnUsed = true;
-                            if (route == shortcut) {
+                            if (path.limitedByShare()) {
+                                rescan = true;
+                            }
+                            else if (route == shortcut) {
                                 requested = route;
                             }
                         }
@@ -450,19 +454,32 @@ final class PipeBoundarySettlement {
                 }
 
                 boolean driven = link.hasDrive();
-                if (reverse && driven || !link.permitsRoute(reverse ? peer : contact) || route.contains(peer)) {
+                LocalGasNode from = reverse ? peer : contact;
+                if (reverse && driven || !link.permitsRoute(from) || route.contains(peer)) {
                     return;
                 }
 
                 boolean passive = route.passive && !driven;
-                if (peer.owner == null || !link.isPlainPipeLink()) {
+                if (peer.owner == null || driven) {
                     frontier.addFirst(branch(link, contact, peer, passive));
                     return;
                 }
 
                 GasPressureCompartment here = contact.contents();
                 GasPressureCompartment there = peer.contents();
-                if (here.getVolume() != there.getVolume() || here.getMaxPressurePa() != there.getMaxPressurePa() || !GasStack.isSameGasSameComponents(here.getGasStack(), there.getGasStack())) {
+                GasStack gas = here.getGasStack();
+                if (here.getVolume() != there.getVolume() || here.getMaxPressurePa() != there.getMaxPressurePa() || !GasStack.isSameGasSameComponents(gas, there.getGasStack())) {
+                    frontier.addFirst(branch(link, contact, peer, passive));
+                    return;
+                }
+
+                Relay relay = link.relayMode(from, reverse ? contact : peer, gas);
+                if (relay == Relay.BLOCKED) {
+                    watch(peer);
+                    return;
+                }
+
+                if (relay == Relay.SEPARATE) {
                     frontier.addFirst(branch(link, contact, peer, passive));
                     return;
                 }

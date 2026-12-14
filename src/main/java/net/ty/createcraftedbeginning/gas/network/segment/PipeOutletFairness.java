@@ -63,15 +63,26 @@ final class PipeOutletFairness {
             return;
         }
 
-        GasStack sample = recentGas;
-        Service service = recentService;
-        if (sample == null || service == null || !GasStack.isSameGasSameComponents(sample, gas)) {
-            service = services.get(gas.copyWithAmount(1));
+        Service service = findService(gas);
+        if (service == null) {
+            return;
         }
 
-        if (service != null) {
-            service.withdraw(identity);
+        service.withdraw(identity);
+    }
+
+    boolean hasLead(Object identity, GasStack gas) {
+        Service service = findService(gas);
+        return service != null && service.hasLead(identity);
+    }
+
+    private @Nullable Service findService(GasStack gas) {
+        GasStack sample = recentGas;
+        if (sample != null && GasStack.isSameGasSameComponents(sample, gas)) {
+            return recentService;
         }
+
+        return services.get(gas.copyWithAmount(1));
     }
 
     static final class Seeds {
@@ -151,9 +162,16 @@ final class PipeOutletFairness {
             receiver.confirmed = Math.addExact(receiver.confirmed, amount);
             receiver.lastReceipt = now;
             active.add(receiver);
-            if (receiverSatisfied) {
-                withdraw(identity);
+            if (!receiverSatisfied) {
+                return;
             }
+
+            withdraw(identity);
+        }
+
+        private boolean hasLead(Object identity) {
+            Receiver receiver = byIdentity.get(identity);
+            return receiver != null && receiver.confirmed > watermark();
         }
 
         private long watermark() {
