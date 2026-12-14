@@ -22,7 +22,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @WailaPlugin
 public class JadePlugin implements IWailaPlugin {
-    public static final ResourceLocation GAS = CCBAPI.asResource("gas");
     public static final ResourceLocation GAS_STORAGE_BLOCK_TOOLTIP = CCBAPI.asResource("gas_storage_block_tooltip");
     public static final ResourceLocation GAS_STORAGE_CONTRAPTION_TOOLTIP = CCBAPI.asResource("gas_storage_contraption_tooltip");
     public static final ResourceLocation GAS_PIPE_TELEMETRY_TOOLTIP = CCBAPI.asResource("gas_pipe_telemetry_tooltip");
@@ -39,7 +38,6 @@ public class JadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
-        registration.addConfig(GAS, true);
         registration.addTooltipCollectedCallback(JadeGoggleTooltip::onTooltipCollected);
 
         registration.registerEntityComponent(GasPackageTooltipProvider.INSTANCE, PackageEntity.class);

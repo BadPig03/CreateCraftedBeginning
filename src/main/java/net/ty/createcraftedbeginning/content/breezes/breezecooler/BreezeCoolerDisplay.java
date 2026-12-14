@@ -33,9 +33,14 @@ final class BreezeCoolerDisplay {
         }
 
         FrostLevel frostLevel = cooler.getFrostLevel();
-        CCBLang.translate("gui.breeze_cooler").forGoggles(tooltip);
-        CCBLang.translate("gui.breeze_cooler.current_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.translate(frostLevel.getTranslatable()).style(frostLevel.getChatFormatting()).forGoggles(tooltip, 1);
+        if (GoggleTooltip.isVisible(tooltip, Section.BLOCK_NAME)) {
+            CCBLang.translate("gui.breeze_cooler").forGoggles(tooltip);
+            CCBLang.translate("gui.breeze_cooler.current_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
+            CCBLang.translate(frostLevel.getTranslatable()).style(frostLevel.getChatFormatting()).forGoggles(tooltip, 1);
+        }
+        else {
+            CCBLang.translate("gui.breeze.current_state_inline", CCBLang.translate(frostLevel.getTranslatable()).style(frostLevel.getChatFormatting())).style(ChatFormatting.GRAY).forGoggles(tooltip);
+        }
         int remainingCoolingTime = cooler.getCoolRemainingTime();
         if (remainingCoolingTime > 0 && GoggleTooltip.isVisible(tooltip, Section.BREEZE_TIME)) {
             CCBLang.translate("gui.breeze_cooler.remaining_time").style(ChatFormatting.GRAY).forGoggles(tooltip);
@@ -57,11 +62,11 @@ final class BreezeCoolerDisplay {
         LangBuilder millibuckets = CCBLang.translate("gui.unit.milli_buckets");
         CCBLang.translate("gui.fluid_container.capacity").style(ChatFormatting.GRAY).forGoggles(tooltip);
         if (storedFluid.isEmpty()) {
-            CCBLang.number(fluidTank.getTankCapacity(0)).add(millibuckets).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+            CCBLang.number(fluidTank.getTankCapacity(0)).space().add(millibuckets).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         }
         else {
             CCBLang.fluidName(storedFluid).style(ChatFormatting.WHITE).forGoggles(tooltip, 1);
-            CCBLang.number(storedFluid.getAmount()).add(millibuckets).style(ChatFormatting.GOLD).text(ChatFormatting.GRAY, " / ").add(CCBLang.number(fluidTank.getTankCapacity(0)).add(millibuckets).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, 1);
+            CCBLang.number(storedFluid.getAmount()).space().add(millibuckets).style(ChatFormatting.GOLD).text(ChatFormatting.GRAY, " / ").add(CCBLang.number(fluidTank.getTankCapacity(0)).space().add(millibuckets).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, 1);
         }
         return true;
     }

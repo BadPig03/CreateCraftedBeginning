@@ -8,6 +8,7 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,7 +21,7 @@ final class AirtightEngineTooltip {
     }
 
     static void addGoggleInformation(List<Component> tooltip, boolean clockwise, float generatedSpeed) {
-        CCBLang.translate("gui.airtight_engine").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.airtight_engine");
         CCBLang.translate("gui.airtight_engine.rotation_direction").style(ChatFormatting.GRAY).forGoggles(tooltip);
         String rotationDirectionKey = clockwise ? "gui.airtight_engine.rotation_direction.clockwise" : "gui.airtight_engine.rotation_direction.counter_clockwise";
         CCBLang.translate(rotationDirectionKey).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);

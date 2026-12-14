@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
 import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
 import net.ty.createcraftedbeginning.platform.client.GoggleStorageContents;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 
@@ -29,7 +30,7 @@ class AirtightReactorKettleTooltipBuilder {
     }
 
     void addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        CCBLang.translate("gui.airtight_reactor_kettle").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.airtight_reactor_kettle");
         boolean hasStoredInfo = GoggleStorageContents.append(tooltip, "gui.airtight_reactor_kettle", kettle.getAvailableItems(), kettle.getAvailableFluids(), kettle.getAvailableGases(), kettle.getGasStorageReadout());
         boolean hasOverpressureInfo = OverpressureTooltips.addStatus(tooltip, kettle.getOverpressureBehaviour(), kettle.getAvailableGases());
         if (hasStoredInfo || hasOverpressureInfo) {

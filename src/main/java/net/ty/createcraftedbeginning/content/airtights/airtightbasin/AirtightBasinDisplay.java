@@ -14,32 +14,24 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBasinCooling;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleStorageContents;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
+@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class AirtightBasinDisplay {
+public final class AirtightBasinDisplay {
     private static final String KEY = "gui.airtight_basin";
 
     private AirtightBasinDisplay() {
     }
 
-    static void append(List<Component> tooltip, AirtightBasinBlockEntity basin, @Nullable IItemHandler items, @Nullable IFluidHandler fluids) {
-        CCBLang.translate(KEY).forGoggles(tooltip);
-        if (GoggleStorageContents.append(tooltip, KEY, items, fluids, basin.findGasPortHandler(), basin.getGasStorageReadout())) {
-            tooltip.add(CommonComponents.EMPTY);
-        }
-
-        TemperatureCondition temperature = getTemperature(basin);
-        CCBLang.translate(KEY + ".temperature_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.translate(temperature.getTranslationKey()).color(temperature.getColor()).forGoggles(tooltip, 1);
-    }
-
-    private static TemperatureCondition getTemperature(AirtightBasinBlockEntity basin) {
+    public static TemperatureCondition getTemperature(AirtightBasinBlockEntity basin) {
         if (BreezeCoolerBasinCooling.hasChilledSource(basin)) {
             return TemperatureCondition.CHILLED;
         }
@@ -64,5 +56,16 @@ final class AirtightBasinDisplay {
         }
 
         return TemperatureCondition.NONE;
+    }
+
+    static void append(List<Component> tooltip, AirtightBasinBlockEntity basin, @Nullable IItemHandler items, @Nullable IFluidHandler fluids) {
+        GoggleTooltip.addBlockHeader(tooltip, KEY);
+        if (GoggleStorageContents.append(tooltip, KEY, items, fluids, basin.findGasPortHandler(), basin.getGasStorageReadout())) {
+            tooltip.add(CommonComponents.EMPTY);
+        }
+
+        TemperatureCondition temperature = getTemperature(basin);
+        CCBLang.translate(KEY + ".temperature_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        CCBLang.translate(temperature.getTranslationKey()).color(temperature.getColor()).forGoggles(tooltip, 1);
     }
 }

@@ -4,6 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -38,7 +39,7 @@ final class AmethystMirrorDisplay {
     }
 
     static void appendGoggleTooltip(List<Component> tooltip, Quaternionf rotation) {
-        CCBLang.translate("gui.amethyst_mirror.title").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.amethyst_mirror.title");
         Vector3f angles = rotation.getEulerAnglesYXZ(new Vector3f());
         CCBLang.translate("gui.amethyst_mirror.yaw").style(ChatFormatting.GRAY).forGoggles(tooltip);
         CCBLang.text(String.format(Locale.ROOT, "%.1f°", Math.round(Math.toDegrees(angles.y) * 10) / 10.0)).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);

@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -27,8 +28,8 @@ final class TeslaTurbineNozzleTooltip {
     }
 
     void appendGoggleTooltip(List<Component> tooltip) {
-        CCBLang.translate("gui.tesla_turbine_nozzle.header").forGoggles(tooltip);
-        CCBLang.translate("gui.tesla_turbine_nozzle.flow_direction").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.tesla_turbine_nozzle.header");
+        CCBLang.translate("gui.tesla_turbine_nozzle.flow_direction").style(ChatFormatting.GRAY).forGoggles(tooltip);
 
         BlockState state = nozzle.getBlockState();
         Level level = nozzle.getLevel();
@@ -36,7 +37,7 @@ final class TeslaTurbineNozzleTooltip {
         NozzlePort port = level == null ? null : TeslaTurbineNozzleBlock.findPort(level, state.getValue(TeslaTurbineNozzleBlock.FACING).getOpposite(), pos);
         boolean isClockwise = port == null ? state.getValue(TeslaTurbineNozzleBlock.CLOCKWISE) : port.clockwise();
         String directionKey = isClockwise ? "gui.tesla_turbine_nozzle.flow_direction.clockwise" : "gui.tesla_turbine_nozzle.flow_direction.counter_clockwise";
-        CCBLang.translate(directionKey).style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+        CCBLang.translate(directionKey).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
         if (level != null && level.isClientSide) {
             long now = level.getGameTime();
             if (now >= nextPressureRequest) {
@@ -45,6 +46,6 @@ final class TeslaTurbineNozzleTooltip {
             }
         }
 
-        GasUnitsTooltips.addStackedPressure(tooltip, nozzle.getDisplayedPressurePa(), 1);
+        GasUnitsTooltips.addStackedPressure(tooltip, nozzle.getDisplayedPressurePa(), 0);
     }
 }

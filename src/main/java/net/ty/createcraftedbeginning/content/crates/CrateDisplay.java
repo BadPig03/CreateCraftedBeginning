@@ -34,7 +34,7 @@ final class CrateDisplay {
     }
 
     void addToGoggleTooltip(List<Component> tooltip) {
-        CCBLang.translate("gui.crates.header").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.crates.header");
         ItemStack storedItem = storage.storedItem();
         int storedCount = storage.storedCount();
         int capacity = maxValue();

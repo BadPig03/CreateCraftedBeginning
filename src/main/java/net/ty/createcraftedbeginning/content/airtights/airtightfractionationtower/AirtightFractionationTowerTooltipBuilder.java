@@ -74,7 +74,11 @@ final class AirtightFractionationTowerTooltipBuilder {
         }
 
         int layer = tower.getBlockPos().getY() - origin.getY() + 1;
-        CCBLang.translate("gui.airtight_fractionation_tower").add(CCBLang.translate("gui.airtight_fractionation_tower.layer", layer).style(ChatFormatting.GRAY)).forGoggles(tooltip);
+        LangBuilder heading = CCBLang.builder();
+        if (GoggleTooltip.isVisible(tooltip, Section.BLOCK_NAME)) {
+            heading.translate("gui.airtight_fractionation_tower");
+        }
+        heading.add(CCBLang.translate("gui.airtight_fractionation_tower.layer", layer).style(ChatFormatting.GRAY)).forGoggles(tooltip);
         if (addStoredInfo(tooltip)) {
             tooltip.add(CommonComponents.EMPTY);
         }

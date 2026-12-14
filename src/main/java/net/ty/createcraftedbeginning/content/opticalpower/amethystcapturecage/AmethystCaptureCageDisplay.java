@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
 
@@ -47,9 +48,9 @@ record AmethystCaptureCageDisplay(boolean item, Component name) {
     }
 
     static void addToGoggleTooltip(List<Component> tooltip, DataComponentMap contents, double receivedFluxLm) {
-        CCBLang.translate("gui.amethyst_capture_cage.header").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.amethyst_capture_cage.header");
         CCBLang.translate("gui.amethyst_capture_cage.input").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.number(receivedFluxLm).translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
+        CCBLang.number(receivedFluxLm).space().translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
 
         AmethystCaptureCageDisplay display = read(contents);
         if (display == null) {

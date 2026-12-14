@@ -15,7 +15,6 @@ import net.minecraft.world.phys.HitResult;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageGoggles;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput;
-import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorControls;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -56,7 +55,6 @@ public abstract class GoggleOverlayRendererMixin {
             return original.call(information, tooltip, sneaking);
         }
 
-        AmethystCollectorPanelOutput output = collectorOutput.get();
-        return (output == null || output.limitation() != Limitation.UNAVAILABLE) && panel.addToTooltip(tooltip, output);
+        return panel.addToTooltip(tooltip, collectorOutput.get());
     }
 }

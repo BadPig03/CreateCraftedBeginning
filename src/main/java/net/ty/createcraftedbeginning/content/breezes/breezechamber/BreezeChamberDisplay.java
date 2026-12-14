@@ -32,9 +32,15 @@ final class BreezeChamberDisplay {
         }
 
         WindLevel windLevel = chamber.getWindLevel();
-        CCBLang.translate("gui.breeze_chamber").forGoggles(tooltip);
-        CCBLang.translate("gui.breeze_chamber.current_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.translate(windLevel.getTranslatable()).style(windLevel.getChatFormatting()).forGoggles(tooltip, 1);
+        boolean compact = !GoggleTooltip.isVisible(tooltip, Section.BLOCK_NAME);
+        if (compact) {
+            CCBLang.translate("gui.breeze.current_state_inline", CCBLang.translate(windLevel.getTranslatable()).style(windLevel.getChatFormatting())).style(ChatFormatting.GRAY).forGoggles(tooltip);
+        }
+        else {
+            CCBLang.translate("gui.breeze_chamber").forGoggles(tooltip);
+            CCBLang.translate("gui.breeze_chamber.current_state").style(ChatFormatting.GRAY).forGoggles(tooltip);
+            CCBLang.translate(windLevel.getTranslatable()).style(windLevel.getChatFormatting()).forGoggles(tooltip, 1);
+        }
 
         BreezeChamberGasProcessor gasProcessor = chamber.getGasProcessorInternal();
         boolean isControllerActive = gasProcessor.isControllerActive();
@@ -50,7 +56,10 @@ final class BreezeChamberDisplay {
                     CCBLang.seconds(remainingTime, level.tickRateManager().tickrate()).style(timeColor).forGoggles(tooltip, 1);
                 }
             }
-            if (isControllerActive) {
+            if (isControllerActive && compact) {
+                CCBLang.translate("gui.breeze_chamber.energization_level_inline", CCBLang.number(chamber.getWindRemainingLevel()).style(ChatFormatting.BLUE)).style(ChatFormatting.GRAY).forGoggles(tooltip);
+            }
+            else if (isControllerActive) {
                 CCBLang.translate("gui.breeze_chamber.energization_level").style(ChatFormatting.GRAY).forGoggles(tooltip);
                 CCBLang.translate("gui.breeze_chamber.current_level", CCBLang.number(chamber.getWindRemainingLevel())).style(ChatFormatting.BLUE).forGoggles(tooltip, 1);
             }

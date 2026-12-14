@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -19,14 +20,14 @@ final class AmethystSoundSuppressorTooltip {
     }
 
     static void addToGoggleTooltip(List<Component> tooltip, AmethystSoundSuppressorController controller, boolean unavailable) {
-        CCBLang.translate("gui.amethyst_sound_suppressor.header").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.amethyst_sound_suppressor.header");
         if (unavailable) {
             CCBLang.translate("gui.optical_power.state_unavailable").style(ChatFormatting.GRAY).forGoggles(tooltip);
             return;
         }
 
         CCBLang.translate("gui.amethyst_sound_suppressor.power").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.number(controller.getReceivedFluxLm()).translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
+        CCBLang.number(controller.getReceivedFluxLm()).space().translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
         CCBLang.translate("gui.amethyst_sound_suppressor.storage").style(ChatFormatting.GRAY).forGoggles(tooltip);
         double quantity = controller.getQuantityLumenSeconds();
         int completedSegments = Mth.floor(quantity / AmethystSoundSuppressorController.CAPACITY_LUMEN_SECONDS * STORAGE_BAR_SEGMENTS);

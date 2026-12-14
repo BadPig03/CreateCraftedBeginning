@@ -6,6 +6,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -19,7 +20,7 @@ final class BoilerSteamOutletDisplay {
     }
 
     static void appendGoggleTooltip(List<Component> tooltip, double generationRatio) {
-        CCBLang.translate("gui.boiler_steam_outlet.header").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.boiler_steam_outlet.header");
         int filledSegments = Mth.ceil(generationRatio * GENERATION_BAR_SEGMENTS);
         MutableComponent bar = Component.empty();
         for (int segment = 1; segment <= GENERATION_BAR_SEGMENTS; segment++) {

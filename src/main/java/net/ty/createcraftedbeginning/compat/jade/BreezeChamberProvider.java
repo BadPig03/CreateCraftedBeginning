@@ -43,10 +43,16 @@ public enum BreezeChamberProvider implements IBlockComponentProvider, IServerDat
             return;
         }
 
+        int ordinal = serverData.getInt(COMPOUND_KEY_WIND_LEVEL);
+        WindLevel[] levels = WindLevel.values();
+        if (ordinal < 0 || ordinal >= levels.length) {
+            return;
+        }
+
+        WindLevel windLevel = levels[ordinal];
         IElementHelper elementHelper = IElementHelper.get();
         float tickRate = accessor.tickRate();
         int remainingTicks = Mth.abs(serverData.getInt(COMPOUND_KEY_WIND_TIME_REMAINING));
-        WindLevel windLevel = WindLevel.values()[serverData.getInt(COMPOUND_KEY_WIND_LEVEL)];
         boolean isCreative = serverData.getBoolean(COMPOUND_KEY_IS_CREATIVE);
         if (windLevel == WindLevel.ILL) {
             tooltip.add(elementHelper.smallItem(ILL_ICON));

@@ -8,6 +8,8 @@ import net.minecraft.network.chat.Component;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -20,14 +22,19 @@ public final class GasPipeTooltips {
     }
 
     public static boolean addReadings(List<Component> tooltip, Consumer<List<Component>> appendReadings) {
-        addHeading(tooltip);
+        boolean showHeading = GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY);
+        if (showHeading) {
+            addHeading(tooltip);
+        }
         int firstReading = tooltip.size();
         appendReadings.accept(tooltip);
         if (tooltip.size() > firstReading) {
             return true;
         }
 
-        tooltip.removeLast();
+        if (showHeading) {
+            tooltip.removeLast();
+        }
         return false;
     }
 

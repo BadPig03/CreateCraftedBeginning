@@ -27,7 +27,6 @@ final class GasRepackagerController {
     private final long ambientPressurePa;
     private final long packingLimit;
     private final BitSet skippedSlots = new BitSet();
-    private boolean outputLimitExceeded;
 
     GasRepackagerController(GasRepackagerBlockEntity blockEntity, IItemHandler inventory) {
         this.blockEntity = blockEntity;
@@ -38,11 +37,11 @@ final class GasRepackagerController {
 
     void attemptToRepackage() {
         ScanResult scan = GasRepackagerScan.scanPackages(inventory);
-        if (!tryHandleCompletedOrder(scan) && !tryRepackageSimpleGasGroup(scan)) {
-            passThroughFirstReadyPackage(scan);
+        if (tryHandleCompletedOrder(scan) || tryRepackageSimpleGasGroup(scan)) {
+            return;
         }
 
-        blockEntity.setOutputLimitExceeded(outputLimitExceeded);
+        passThroughFirstReadyPackage(scan);
     }
 
     private boolean tryHandleCompletedOrder(ScanResult scan) {
@@ -135,10 +134,8 @@ final class GasRepackagerController {
     }
 
     private boolean tryEnqueue(List<Candidate> candidates, OutputResult output) {
-        boolean exceeded = output.limitExceeded();
         List<BigItemStack> packages = output.packages();
-        if (exceeded || packages.isEmpty()) {
-            outputLimitExceeded |= exceeded;
+        if (output.limitExceeded() || packages.isEmpty()) {
             skipPassThrough(candidates);
             return false;
         }

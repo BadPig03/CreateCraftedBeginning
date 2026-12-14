@@ -26,7 +26,6 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public final class AmethystCollectorPanelBlockEntity extends BlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation {
     private static final long TOOLTIP_RETRY_DELAY_NS = 1000000000L;
-    private static final AmethystCollectorPanelOutput TOOLTIP_UNAVAILABLE = new AmethystCollectorPanelOutput(0, Limitation.UNAVAILABLE);
     final PendingPlacementAdvancement placementAdvancement = new PendingPlacementAdvancement(this::awardPlacement);
     private @Nullable ShapeSnapshot shapeSnapshot;
     private long tooltipRetryAtNs = Long.MIN_VALUE;
@@ -69,7 +68,7 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
 
         long retryAtNs = tooltipRetryAtNs;
         if (retryAtNs != Long.MIN_VALUE && System.nanoTime() - retryAtNs < 0) {
-            return TOOLTIP_UNAVAILABLE;
+            return null;
         }
 
         try {
@@ -79,10 +78,10 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
         }
         catch (RuntimeException failure) {
             if (retryAtNs == Long.MIN_VALUE) {
-                CCBAPI.LOGGER.warn("Failed to sample the amethyst collector panel tooltip at {} in dimension '{}'; showing an unavailable status.", worldPosition, level.dimension().location(), failure);
+                CCBAPI.LOGGER.warn("Failed to sample the amethyst collector panel tooltip at {} in dimension '{}'; skipping the tooltip until the next retry.", worldPosition, level.dimension().location(), failure);
             }
             tooltipRetryAtNs = System.nanoTime() + TOOLTIP_RETRY_DELAY_NS;
-            return TOOLTIP_UNAVAILABLE;
+            return null;
         }
     }
 

@@ -129,11 +129,11 @@ public enum GasPipeTelemetryTooltipProvider implements IServerDataProvider<Block
                 }
             }
             case RegulatorConfiguration ignored -> {
+                addOutletSetPressure(tooltip, data);
                 if (data.contains(COMPOUND_KEY_MAX_PRESSURE_RISE)) {
                     long maxPressureRise = NbtValues.getLongOrDefault(data, COMPOUND_KEY_MAX_PRESSURE_RISE, GasPressure.VACUUM_PA);
                     tooltip.add(Component.translatable("jade.gas.max_pressure_rise", GasPressure.formatAtm(maxPressureRise)));
                 }
-                addOutletSetPressure(tooltip, data);
             }
             case OutletLimit ignored -> addOutletSetPressure(tooltip, data);
             case ValveState ignored -> {

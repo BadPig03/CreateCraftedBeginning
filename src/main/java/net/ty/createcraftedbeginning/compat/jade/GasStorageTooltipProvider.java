@@ -60,8 +60,8 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
         Component stressValue = Component.literal(String.valueOf(snapshot.stressPercent()) + '%').withStyle(snapshot.stressColor());
         Status status = snapshot.status();
         Component statusValue = Component.translatable("createcraftedbeginning." + status.translationKey()).withStyle(status.color());
-        tooltip.add(Component.empty().append(Component.translatable("createcraftedbeginning.gui.overpressure.structural_stress").withStyle(ChatFormatting.GRAY)).append(Component.literal(": ")).append(stressValue), OVERPRESSURE_TOOLTIP);
-        tooltip.add(Component.empty().append(Component.translatable("createcraftedbeginning.gui.overpressure.status").withStyle(ChatFormatting.GRAY)).append(Component.literal(": ")).append(statusValue), OVERPRESSURE_TOOLTIP);
+        tooltip.add(Component.translatable("jade.gas.structural_stress", stressValue).withStyle(ChatFormatting.GRAY), OVERPRESSURE_TOOLTIP);
+        tooltip.add(Component.translatable("createcraftedbeginning.gui.overpressure.status").withStyle(ChatFormatting.GRAY).append(statusValue), OVERPRESSURE_TOOLTIP);
     }
 
     private static void appendOverpressureServerData(CompoundTag compoundTag, BlockEntity blockEntity) {

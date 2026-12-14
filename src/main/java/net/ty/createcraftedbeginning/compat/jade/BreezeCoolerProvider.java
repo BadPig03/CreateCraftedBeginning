@@ -36,7 +36,17 @@ public enum BreezeCoolerProvider implements IBlockComponentProvider, IServerData
     @OnlyIn(Dist.CLIENT)
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
         CompoundTag serverData = accessor.getServerData();
-        FrostLevel frostLevel = FrostLevel.values()[serverData.getInt(COMPOUND_KEY_FROST_LEVEL)];
+        if (!serverData.contains(COMPOUND_KEY_FROST_LEVEL) || !serverData.contains(COMPOUND_KEY_COOL_TIME_REMAINING) || !serverData.contains(COMPOUND_KEY_IS_CREATIVE)) {
+            return;
+        }
+
+        int ordinal = serverData.getInt(COMPOUND_KEY_FROST_LEVEL);
+        FrostLevel[] levels = FrostLevel.values();
+        if (ordinal < 0 || ordinal >= levels.length) {
+            return;
+        }
+
+        FrostLevel frostLevel = levels[ordinal];
         int remainingTicks = serverData.getInt(COMPOUND_KEY_COOL_TIME_REMAINING);
         if (!frostLevel.isAtLeast(FrostLevel.CHILLED) || remainingTicks == 0) {
             return;

@@ -78,7 +78,8 @@ class AirtightForgingPressTooltipBuilder {
             return;
         }
 
-        if (tooltip.size() > 1) {
+        int headerLines = GoggleTooltip.isVisible(tooltip, Section.BLOCK_NAME) ? 1 : 0;
+        if (tooltip.size() > headerLines) {
             tooltip.add(CommonComponents.EMPTY);
         }
         tooltip.addAll(kineticTooltip);
@@ -155,17 +156,17 @@ class AirtightForgingPressTooltipBuilder {
     }
 
     private void addStoredInfo(List<Component> tooltip) {
-        CCBLang.translate("gui.airtight_forging_press").forGoggles(tooltip);
+        GoggleTooltip.addBlockHeader(tooltip, "gui.airtight_forging_press");
         ItemStack pressHeadStack = press.getPressHeadInventory().getStackInSlot(0);
         if (!pressHeadStack.isEmpty() && GoggleTooltip.isVisible(tooltip, Section.PRESS_HEAD)) {
             CCBLang.translate("gui.airtight_forging_press.press_head_tool").style(ChatFormatting.GRAY).forGoggles(tooltip);
-            CCBLang.text("").add(Component.translatable(pressHeadStack.getDescriptionId()).withStyle(ChatFormatting.GRAY)).forGoggles(tooltip, 1);
+            CCBLang.itemName(pressHeadStack).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
         }
 
         ItemStack processingStack = press.getAdditionInventory().getStackInSlot(0);
         if (!processingStack.isEmpty() && GoggleTooltip.isVisible(tooltip, Section.PROCESSING_MATERIAL)) {
             CCBLang.translate("gui.airtight_forging_press.processing_material").style(ChatFormatting.GRAY).forGoggles(tooltip);
-            CCBLang.text("").add(Component.translatable(processingStack.getDescriptionId()).withStyle(ChatFormatting.GRAY)).add(CCBLang.text(" x" + processingStack.getCount()).style(ChatFormatting.GREEN)).forGoggles(tooltip, 1);
+            CCBLang.itemName(processingStack).style(ChatFormatting.GRAY).add(CCBLang.text(" x" + processingStack.getCount()).style(ChatFormatting.GREEN)).forGoggles(tooltip, 1);
         }
 
         int contentsStartIndex = tooltip.size();

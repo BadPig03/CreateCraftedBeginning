@@ -5,6 +5,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -12,17 +13,10 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystCollectorPanelTooltip {
-    private static final String UNAVAILABLE = "gui.optical_power.state_unavailable";
-
     static void addToGoggleTooltip(List<Component> tooltip, AmethystCollectorPanelOutput output) {
-        CCBLang.translate("gui.amethyst_collector_panel.header").forGoggles(tooltip);
-        if (output.limitation() == Limitation.UNAVAILABLE) {
-            CCBLang.translate(UNAVAILABLE).style(ChatFormatting.GRAY).forGoggles(tooltip);
-            return;
-        }
-
+        GoggleTooltip.addBlockHeader(tooltip, "gui.amethyst_collector_panel.header");
         CCBLang.translate("gui.amethyst_collector_panel.power").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.number(output.fluxLm()).translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
+        CCBLang.number(output.fluxLm()).space().translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
     }
 
     static boolean addToTooltip(List<Component> tooltip, AmethystCollectorPanelOutput output) {
@@ -34,15 +28,9 @@ final class AmethystCollectorPanelTooltip {
             case NIGHT -> "gui.amethyst_collector_panel.night";
             case OBSTRUCTED -> "gui.amethyst_collector_panel.obstructed";
             case RAIN -> "gui.amethyst_collector_panel.rain";
-            case UNAVAILABLE -> UNAVAILABLE;
         };
         if (reason == null) {
             return false;
-        }
-
-        if (limitation == Limitation.UNAVAILABLE) {
-            CCBLang.translate(reason).style(ChatFormatting.GRAY).forGoggles(tooltip);
-            return true;
         }
 
         String title = output.fluxLm() > 0 || limitation == Limitation.RAIN ? "gui.amethyst_collector_panel.limited" : "gui.amethyst_collector_panel.failure";

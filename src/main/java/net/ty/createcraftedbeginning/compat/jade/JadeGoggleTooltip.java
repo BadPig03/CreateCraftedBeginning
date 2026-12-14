@@ -4,6 +4,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.content.equipment.goggles.GoggleOverlayRenderer;
 import com.simibubi.create.content.equipment.goggles.GogglesItem;
+import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -13,9 +14,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinDisplay;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleItemStorageSource;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
+import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import snownee.jade.api.Accessor;
 import snownee.jade.api.BlockAccessor;
@@ -50,12 +55,25 @@ public final class JadeGoggleTooltip {
         }
 
         ITooltip tooltip = box.getTooltip();
-        if (tooltip.get(GOGGLES).isEmpty()) {
+        IPluginConfig config = IWailaConfig.get().getPlugin();
+        if (!config.getKeys().contains(GOGGLES) || !config.get(GOGGLES)) {
             return;
         }
 
-        IPluginConfig config = IWailaConfig.get().getPlugin();
-        if (!config.get(GOGGLES) || config.get(DETAILED) && !accessor.showDetails()) {
+        boolean showDetails = accessor.showDetails();
+        if (config.get(DETAILED) && !showDetails) {
+            return;
+        }
+
+        if (tooltip.get(GOGGLES).isEmpty()) {
+            if (!(blockAccessor.getBlockEntity() instanceof AirtightBasinBlockEntity basin) || basin.isRemoved() || !canShowGoggles(config, accessor)) {
+                return;
+            }
+
+            TemperatureCondition temperature = AirtightBasinDisplay.getTemperature(basin);
+            Component value = CCBLang.translate(temperature.getTranslationKey()).color(temperature.getColor()).component();
+            int index = tooltip.get(JadeIds.CORE_OBJECT_NAME).isEmpty() ? 0 : 1;
+            tooltip.add(index, Component.translatable("jade.airtight_basin.temperature_state", value).withStyle(ChatFormatting.GRAY), GOGGLES);
             return;
         }
 
@@ -66,6 +84,9 @@ public final class JadeGoggleTooltip {
         }
 
         Set<Section> hiddenSections = EnumSet.noneOf(Section.class);
+        if (!tooltip.get(JadeIds.CORE_OBJECT_NAME).isEmpty()) {
+            hiddenSections.add(Section.BLOCK_NAME);
+        }
         if (!tooltip.get(JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP).isEmpty()) {
             hiddenSections.add(Section.GAS_STORAGE);
         }
@@ -92,12 +113,12 @@ public final class JadeGoggleTooltip {
         }
 
         List<Component> lines = new GoggleTooltip(hiddenSections);
-        if (source instanceof IHaveGoggleInformation goggles && (!config.get(REQUIRES_GOGGLES) || GogglesItem.isWearingGoggles(accessor.getPlayer()))) {
-            goggles.addToGoggleTooltip(lines, accessor.showDetails());
+        if (source instanceof IHaveGoggleInformation goggles && canShowGoggles(config, accessor)) {
+            goggles.addToGoggleTooltip(lines, showDetails);
         }
         if (source instanceof IHaveHoveringInformation hovering) {
             List<Component> warnings = new ArrayList<>();
-            if (hovering.addToTooltip(warnings, accessor.showDetails())) {
+            if (hovering.addToTooltip(warnings, showDetails)) {
                 if (!lines.isEmpty()) {
                     lines.add(Component.empty());
                 }
@@ -132,5 +153,9 @@ public final class JadeGoggleTooltip {
         }
 
         tooltip.replace(GOGGLES, ignored -> replacement);
+    }
+
+    private static boolean canShowGoggles(IPluginConfig config, Accessor<?> accessor) {
+        return !config.get(REQUIRES_GOGGLES) || GogglesItem.isWearingGoggles(accessor.getPlayer());
     }
 }

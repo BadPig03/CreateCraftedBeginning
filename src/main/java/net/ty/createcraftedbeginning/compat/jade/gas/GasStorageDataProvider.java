@@ -102,7 +102,8 @@ public final class GasStorageDataProvider {
                 return;
             }
 
-            groupTooltip.add(Component.translatable("jade.gas.hidden_tanks", hiddenTankCount).withStyle(ChatFormatting.GRAY));
+            String key = hiddenTankCount == 1 ? "jade.gas.hidden_tank" : "jade.gas.hidden_tanks";
+            groupTooltip.add(Component.translatable(key, hiddenTankCount).withStyle(ChatFormatting.GRAY));
         });
     }
 

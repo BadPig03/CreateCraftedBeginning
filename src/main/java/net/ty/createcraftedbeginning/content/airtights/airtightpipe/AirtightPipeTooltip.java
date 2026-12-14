@@ -31,7 +31,7 @@ final class AirtightPipeTooltip {
             return false;
         }
 
-        CCBLang.translate("gui.airtight_pipe").style(ChatFormatting.GOLD).forGoggles(tooltip);
+        CCBLang.translate("gui.warning").style(ChatFormatting.GOLD).forGoggles(tooltip);
         CCBLang.addToGoggles(tooltip, "gui.airtight_pipe.warning.closed_ports");
         for (Direction direction : invalidDirections) {
             CCBLang.translate("gui.airtight_handheld_drill.direction." + direction.getName()).style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
