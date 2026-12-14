@@ -111,16 +111,23 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
             return EMPTY;
         }
 
-        boolean sourceVariable = source.getPressureModel() == PressureModel.VARIABLE;
-        boolean targetVariable = target.getPressureModel() == PressureModel.VARIABLE;
         GasStack gas = source.getGasStack();
-        if (gas.isEmpty() || sourceVariable && source.getVolume() <= 0 || targetVariable && target.getVolume() <= 0) {
+        if (gas.isEmpty()) {
             return EMPTY;
         }
 
+        boolean sourceVariable = source.getPressureModel() == PressureModel.VARIABLE;
+        boolean targetVariable = target.getPressureModel() == PressureModel.VARIABLE;
+        long sourceVolume = sourceVariable ? source.getVolume() : 0;
+        long targetVolume = targetVariable ? target.getVolume() : 0;
+        if (sourceVariable && sourceVolume <= 0 || targetVariable && targetVolume <= 0) {
+            return EMPTY;
+        }
+
+        long targetAmount = target.getStoredAmount();
         GasStack fillGas = gas;
         boolean collision = false;
-        if (target.isPipeContact() && target.getStoredAmount() > 0) {
+        if (target.isPipeContact() && targetAmount > 0) {
             GasStack stored = target.getConflictingGas(gas);
             if (!stored.isEmpty()) {
                 fillGas = stored;
@@ -128,9 +135,9 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
             }
         }
 
-        double inlet = source.getDrainPressurePa(gas);
+        long sourceAmount = sourceVariable ? source.getStoredAmount() : 0;
+        double boosted = sourceVariable ? GasPressureTransferMath.pressureWithOffset(sourceAmount, sourceVolume, boost) : source.getDrainPressurePa(gas) + boost;
         double outlet = target.getFillPressurePa(fillGas);
-        double boosted = inlet + boost;
         double ceiling = Math.min(setpoint, GasPressureLimits.clampToHardLimit(boosted));
         boolean pumpExhaustAtLimit = !regulated && sourceVariable && !targetVariable && ceiling == GasPressureLimits.HARD_PRESSURE_PA;
         double drivingPressure = pumpExhaustAtLimit ? boosted : ceiling;
@@ -138,17 +145,15 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
             return EMPTY;
         }
 
-        long sourceAmount = source.getStoredAmount();
-        long targetAmount = target.getStoredAmount();
-        long fillLimit = targetVariable ? GasPressureTransferMath.maxFillAmount(targetAmount, target.getMaxAmount(), target.getVolume(), outlet, ceiling, target.getMaxPressurePa()) : limit;
+        long fillLimit = targetVariable ? GasPressureTransferMath.maxFillAmount(targetAmount, target.getMaxAmount(), targetVolume, outlet, ceiling, target.getMaxPressurePa()) : limit;
         long upper = Math.min(limit, fillLimit);
         upper = Math.min(upper, source.simulateDrainAmount(gas, upper));
         long lower = 0;
         while (lower < upper) {
             long quantity = lower + Math.ceilDiv(upper - lower, 2L);
-            double inletAfter = sourceVariable ? GasPressure.pressureExact(sourceAmount - quantity, source.getVolume()) : inlet;
-            double outletAfter = targetVariable ? GasPressure.pressureExact(targetAmount + quantity, target.getVolume()) : outlet;
-            if (outletAfter <= inletAfter + boost) {
+            double boostedAfter = sourceVariable ? GasPressureTransferMath.pressureWithOffset(sourceAmount - quantity, sourceVolume, boost) : boosted;
+            double outletAfter = targetVariable ? GasPressure.pressureExact(targetAmount + quantity, targetVolume) : outlet;
+            if (outletAfter <= boostedAfter) {
                 lower = quantity;
             }
             else {

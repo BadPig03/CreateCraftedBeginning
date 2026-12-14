@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPump
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.PumpDriveQuote.BudgetRecheck;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferMath;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -68,8 +69,10 @@ public final class GasDevicePath {
     }
 
     private static double refillCeiling(GasPressureTransferEndpoint source, long rise, long ceiling) {
-        double pressure = source.getPressureModel() == PressureModel.FIXED ? source.getDrainPressurePa(source.getGasStack()) : GasPressure.pressureExact(source.getStoredAmount() - 1, source.getVolume());
-        return Math.min(ceiling, GasPressureLimits.clampToHardLimit(pressure + rise));
+        double boosted = source.getPressureModel() == PressureModel.FIXED
+            ? source.getDrainPressurePa(source.getGasStack()) + rise
+            : GasPressureTransferMath.pressureWithOffset(source.getStoredAmount() - 1, source.getVolume(), rise);
+        return Math.min(ceiling, GasPressureLimits.clampToHardLimit(boosted));
     }
 
     private static <T> void settleInOrder(List<T> stages, Consumer<T> settle) {
@@ -198,12 +201,13 @@ public final class GasDevicePath {
             return -1;
         }
 
-        double outletAfter = GasPressure.pressureExact(stored + 1, receiver.getVolume());
-        if (gas != null && receiver.simulateFillAmount(gas, 1, GasPressure.floor(outletAfter)) != 1) {
+        long volume = receiver.getVolume();
+        double outletAfter = GasPressure.pressureExact(stored + 1, volume);
+        if (outletAfter > drive.ceiling || gas != null && receiver.simulateFillAmount(gas, 1, GasPressure.floor(outletAfter)) != 1) {
             return -1;
         }
 
-        return drive.drainFloor(outletAfter);
+        return GasPressureTransferMath.pressureWithOffset(stored + 1, volume, -drive.rise);
     }
 
     public @Nullable TailDrive tailDrive(long now, @Nullable GasStack gas) {

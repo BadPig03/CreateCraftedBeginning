@@ -42,9 +42,9 @@ public enum GasBoundaryFlow {
         long expected = amount(volume, pressure);
         long adjacent = pressureRisePa > 0 ? adjacentStored : amount(adjacentVolume, pressure);
         if (this == FILL) {
-            return stored < expected && adjacent > 0 && GasPressure.pressureExact(adjacent - 1, adjacentVolume) + pressureRisePa < GasPressure.pressureExact(stored + 1, volume);
+            return stored < expected && adjacent > 0 && GasPressureTransferMath.pressureWithOffset(adjacent - 1, adjacentVolume, pressureRisePa) < GasPressure.pressureExact(stored + 1, volume);
         }
 
-        return stored > expected && adjacent < Long.MAX_VALUE && GasPressure.pressureExact(stored - 1, volume) + pressureRisePa < GasPressure.pressureExact(adjacent + 1, adjacentVolume);
+        return stored > expected && adjacent < Long.MAX_VALUE && GasPressureTransferMath.pressureWithOffset(stored - 1, volume, pressureRisePa) < GasPressure.pressureExact(adjacent + 1, adjacentVolume);
     }
 }

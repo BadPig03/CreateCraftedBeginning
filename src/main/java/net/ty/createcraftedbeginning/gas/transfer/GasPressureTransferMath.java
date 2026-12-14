@@ -4,13 +4,28 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
+import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-final class GasPressureTransferMath {
+@Internal
+public final class GasPressureTransferMath {
     private GasPressureTransferMath() {
+    }
+
+    public static double pressureWithOffset(long amount, long volume, long offsetPa) {
+        if (amount <= 0) {
+            return Math.max(GasPressure.VACUUM_PA, offsetPa);
+        }
+
+        if (volume <= 0) {
+            return Double.POSITIVE_INFINITY;
+        }
+
+        double adjusted = (double) amount * GasPressure.REFERENCE_PRESSURE_PA + (double) volume * offsetPa;
+        return Math.max(GasPressure.VACUUM_PA, adjusted / volume);
     }
 
     static long maxDrainAmount(long currentAmount, long volume, double currentPressurePa, double manifoldPressurePa) {

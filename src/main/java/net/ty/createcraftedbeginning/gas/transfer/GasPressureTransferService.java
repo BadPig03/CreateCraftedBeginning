@@ -246,7 +246,10 @@ public final class GasPressureTransferService {
             if (connected.getAsBoolean()) {
                 double ceiling = plan.targetPressureCeilingPa();
                 if (boost != NO_DRIVE_PRESSURE) {
-                    ceiling = Math.min(ceiling, source.getDrainPressurePa(gas) + boost);
+                    double available = source.getPressureModel() == PressureModel.VARIABLE
+                        ? GasPressureTransferMath.pressureWithOffset(source.getStoredAmount(), source.getVolume(), boost)
+                        : source.getDrainPressurePa(gas) + boost;
+                    ceiling = Math.min(ceiling, available);
                 }
 
                 if (boost == NO_DRIVE_PRESSURE || target.getPressureModel() != PressureModel.FIXED || ceiling >= target.getFillPressurePa(gas)) {
