@@ -15,7 +15,9 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Schedu
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
+import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferMath;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,6 +51,14 @@ final class PipePumpStage {
         this.inletPos = inletPos;
         this.outletPos = outletPos;
         this.path = path;
+    }
+
+    private static double supplyPressure(GasPressureTransferEndpoint source, GasStack gas, long rise) {
+        if (source.getPressureModel() == PressureModel.FIXED) {
+            return source.getDrainPressurePa(gas) + rise;
+        }
+
+        return GasPressureTransferMath.pressureWithOffset(source.getStoredAmount(), source.getVolume(), rise);
     }
 
     private static double pressureStep(GasPressureTransferEndpoint port) {
@@ -165,7 +175,7 @@ final class PipePumpStage {
     private void balance(long now, PipePumpStage next, GasPressureTransferEndpoint source, GasPressureTransferEndpoint middle, GasPressureTransferEndpoint sink, GasStack gas, InventoryConnection first, InventoryConnection second) {
         long firstRise = pump.getPumpMaxPressureBoostPa();
         long secondRise = next.pump.getPumpMaxPressureBoostPa();
-        double high = source.getDrainPressurePa(gas) + firstRise;
+        double high = supplyPressure(source, gas, firstRise);
         double low = sink.getFillPressurePa(gas) - secondRise;
         if (high < low) {
             return;
@@ -176,7 +186,8 @@ final class PipePumpStage {
         double middleStep = pressureStep(middle);
         double share = inletStep + outletStep == 0 ? 0.5 : inletStep / (inletStep + outletStep);
         double workingPressure = high - share * (high - low);
-        double change = Math.min(middle.getMaxPressurePa(), workingPressure) - outlet.pressure();
+        long middleLimit = middle.getMaxPressurePa();
+        double change = Math.min(middleLimit, workingPressure) - outlet.pressure();
         if (change > 0) {
             trim(now, wholeUnits(change, middleStep + (1 - share) * inletStep), first);
         }
@@ -188,19 +199,44 @@ final class PipePumpStage {
             return;
         }
 
-        double pressure = outlet.pressure();
         long firstBudget = remaining(now);
         long secondBudget = next.remaining(now);
         long limit = Math.min(firstBudget, secondBudget);
-        limit = Math.min(limit, wholeUnits(source.getDrainPressurePa(gas) + firstRise - pressure, inletStep));
-        limit = Math.min(limit, wholeUnits(pressure + secondRise - sink.getFillPressurePa(gas), outletStep));
         if (limit <= 0) {
             return;
         }
 
-        BooleanSupplier connected = () -> first.getAsBoolean() && second.getAsBoolean() && path.devices().getFirst().pumpOutputFace() == flow && next.path.devices().getFirst().pumpOutputFace() == flow && pump.getPumpMaxPressureBoostPa() == firstRise && next.pump.getPumpMaxPressureBoostPa() == secondRise && remaining(now) == firstBudget && next.remaining(now) == secondBudget && outlet.pressure() == pressure && GasStack.isSameGasSameComponents(middle.getGasStack(), gas) && source.getDrainPressurePa(gas) + firstRise >= pressure;
+        long middleAmount = middle.getStoredAmount();
+        long middleVolume = middle.getVolume();
+        double pressure = GasPressure.pressureExact(middleAmount, middleVolume);
+        boolean replenished = false;
+        if (inlet.ordinaryTank && next.outlet.ordinaryTank) {
+            long sourceAmount = source.getStoredAmount();
+            long sourceVolume = source.getVolume();
+            double floor = GasPressureTransferMath.pressureWithOffset(middleAmount, middleVolume, -firstRise);
+            limit = Math.min(limit, sourceAmount - GasBoundaryFlow.DRAIN.amount(sourceVolume, floor));
+            double supply = GasPressureTransferMath.pressureWithOffset(sourceAmount - 1, sourceVolume, firstRise);
+            replenished = middleAmount == GasBoundaryFlow.FILL.amount(middleVolume, Math.min(middleLimit, supply));
+        }
+        else {
+            limit = Math.min(limit, wholeUnits(supplyPressure(source, gas, firstRise) - pressure, inletStep));
+        }
+
+        long ceiling;
+        if (replenished) {
+            ceiling = GasPressureLimits.clampToHardLimit(middleLimit + secondRise);
+        }
+        else {
+            limit = Math.min(limit, wholeUnits(pressure + secondRise - sink.getFillPressurePa(gas), outletStep));
+            ceiling = GasPressure.floor(GasPressureLimits.clampToHardLimit(pressure + secondRise));
+        }
+
+        if (limit <= 0) {
+            return;
+        }
+
+        BooleanSupplier connected = () -> first.getAsBoolean() && second.getAsBoolean() && path.devices().getFirst().pumpOutputFace() == flow && next.path.devices().getFirst().pumpOutputFace() == flow && pump.getPumpMaxPressureBoostPa() == firstRise && next.pump.getPumpMaxPressureBoostPa() == secondRise && remaining(now) == firstBudget && next.remaining(now) == secondBudget && outlet.pressure() == pressure && GasStack.isSameGasSameComponents(middle.getGasStack(), gas) && supplyPressure(source, gas, firstRise) >= pressure;
         ObjLongConsumer<GasStack> receipt = (moved, amount) -> runBoth(() -> confirm(now, moved, amount), () -> next.confirm(now, moved, amount));
-        long ceiling = GasPressure.floor(GasPressureLimits.clampToHardLimit(pressure + secondRise));
         GasPressureTransferService.transferDrivenWithLimitsAtomically(source, sink, 0, limit, firstRise + secondRise, ceiling, false, connected, candidate -> GasStack.isSameGasSameComponents(candidate, gas), custody -> custody.settleAndRetain(amount -> receipt.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, inletPos, next.outletPos, entry)), receipt);
     }
 
