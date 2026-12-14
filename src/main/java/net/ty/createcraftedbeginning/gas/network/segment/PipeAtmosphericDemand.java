@@ -32,6 +32,7 @@ import java.util.function.Consumer;
 final class PipeAtmosphericDemand {
     private static final int SEARCH_CHECKS_PER_TICK = 64;
     private static final int REMAINDER_CHECKS_PER_TICK = 32;
+    private static final long SINGLE_PIPE_UNIT_PA = Math.ceilDiv(GasPressure.REFERENCE_PRESSURE_PA, LocalGasExchange.LITERS_PER_PIPE);
     private final Map<GasBoundaryEdge, Search> mouths = new IdentityHashMap<>();
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
     private final ArrayDeque<Search> searches = new ArrayDeque<>();
@@ -346,7 +347,7 @@ final class PipeAtmosphericDemand {
                 pathToWake = link.parent;
                 Contact incoming = link.incoming;
                 if (incoming != null) {
-                    demandPath.put(incoming.edge, incoming);
+                    registerContact(incoming);
                     wake.accept(incoming.edge);
                 }
 
@@ -528,7 +529,22 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            demandPath.put(outlet, new Contact(outlet, candidate.from, receiver));
+            registerContact(new Contact(outlet, candidate.from, receiver));
+        }
+
+        private void registerContact(Contact contact) {
+            demandPath.put(contact.edge, contact);
+            long pressurePa = supply.pressurePa();
+            if (pressurePa >= SINGLE_PIPE_UNIT_PA) {
+                return;
+            }
+
+            GasPressureCompartment from = contact.from.contents();
+            if (from.getStoredAmount() != 0 || !isRelayAmount(0, from.getVolume()) || GasPressure.amount(contact.to.contents().getVolume(), pressurePa) == 0) {
+                return;
+            }
+
+            remainders.add(contact);
         }
 
         private void inventoryChanged(LocalGasNode node, GasStack held, long now) {
@@ -744,7 +760,8 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean cannotRelayAtmosphericGas(GasPressureCompartment stock) {
-            return !isRelayAmount(stock.getStoredAmount(), stock.getVolume()) || !matchesGas(stock);
+            long amount = stock.getStoredAmount();
+            return !isRelayAmount(amount, stock.getVolume()) || amount > 0 && !matchesGas(stock);
         }
 
         private boolean cannotRefillRemainder(GasPressureCompartment from, GasPressureCompartment to) {
