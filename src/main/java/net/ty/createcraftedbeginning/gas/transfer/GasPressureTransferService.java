@@ -145,7 +145,7 @@ public final class GasPressureTransferService {
         PassiveGasTransferPlan natural = allowPassive ? PassiveGasTransferPlan.simulate(source, target, passiveLimitGu, EquilibriumPolicy.STRICT, true) : PassiveGasTransferPlan.EMPTY;
         long naturalAmount = natural.transferableAmount();
         if (boost > 0 && naturalAmount < assistedLimitGu) {
-            PassiveGasTransferPlan assisted = PassiveGasTransferPlan.simulateAssisted(source, target, assistedLimitGu, boost, ceiling);
+            PassiveGasTransferPlan assisted = PassiveGasTransferPlan.simulateAssisted(source, target, assistedLimitGu, boost, ceiling, false);
             if (assisted.transferableAmount() > naturalAmount) {
                 return commit(source, target, assisted, boost, () -> connected.getAsBoolean() && accepted.test(assisted.gas()), retain, confirmDelivery);
             }
@@ -160,7 +160,7 @@ public final class GasPressureTransferService {
             return 0;
         }
 
-        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulateAssisted(source, target, limitGu, pressureRisePa, outletCeilingPa);
+        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulateAssisted(source, target, limitGu, pressureRisePa, outletCeilingPa, true);
         return commit(source, target, plan, pressureRisePa, () -> connected.getAsBoolean() && accepted.test(plan.gas()), retain, confirmDelivery);
     }
 

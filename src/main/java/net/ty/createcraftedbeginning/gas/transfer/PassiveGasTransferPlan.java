@@ -106,7 +106,7 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
         return new PassiveGasTransferPlan(gas, 1, sourcePressureForFill, sourcePressurePa);
     }
 
-    static PassiveGasTransferPlan simulateAssisted(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, long boost, long setpoint) {
+    static PassiveGasTransferPlan simulateAssisted(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, long boost, long setpoint, boolean regulated) {
         if (limit <= 0 || boost < 0 || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
             return EMPTY;
         }
@@ -130,8 +130,11 @@ record PassiveGasTransferPlan(GasStack gas, long transferableAmount, long source
 
         double inlet = source.getDrainPressurePa(gas);
         double outlet = target.getFillPressurePa(fillGas);
-        double ceiling = Math.min(setpoint, GasPressureLimits.clampToHardLimit(inlet + boost));
-        if (ceiling <= outlet) {
+        double boosted = inlet + boost;
+        double ceiling = Math.min(setpoint, GasPressureLimits.clampToHardLimit(boosted));
+        boolean pumpExhaustAtLimit = !regulated && sourceVariable && !targetVariable && ceiling == GasPressureLimits.HARD_PRESSURE_PA;
+        double drivingPressure = pumpExhaustAtLimit ? boosted : ceiling;
+        if (drivingPressure <= outlet) {
             return EMPTY;
         }
 
