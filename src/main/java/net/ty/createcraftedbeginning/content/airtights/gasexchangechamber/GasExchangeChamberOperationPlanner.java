@@ -161,7 +161,7 @@ public final class GasExchangeChamberOperationPlanner {
 
         float pressureSpeedMultiplier() {
             if (type == ITEM_RECIPE && recipeGasPlan != null) {
-                return GasRecipePressureSpeed.multiplier(recipeGasPlan);
+                return GasRecipePressureSpeed.multiplierAtStart(recipeGasPlan);
             }
 
             return 1;

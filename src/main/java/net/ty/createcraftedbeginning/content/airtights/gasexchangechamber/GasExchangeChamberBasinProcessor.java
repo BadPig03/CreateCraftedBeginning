@@ -125,7 +125,7 @@ public final class GasExchangeChamberBasinProcessor {
             return;
         }
 
-        operation.startProcessing(BASIN_RECIPE, GasRecipePressureSpeed.multiplier(plan.gasPlan()), plan.recipe(), level.getRecipeManager());
+        operation.startProcessing(BASIN_RECIPE, GasRecipePressureSpeed.multiplierAtStart(plan.gasPlan()), plan.recipe(), level.getRecipeManager());
         chamber.setChanged();
         chamber.notifyUpdate();
     }

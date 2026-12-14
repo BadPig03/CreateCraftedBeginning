@@ -59,18 +59,6 @@ public final class GasConsumptionPlan {
         return tankAmounts.clone();
     }
 
-    public double minimumPostConsumptionPressureHeadroomPa() {
-        if (drains.isEmpty()) {
-            return GasPressure.VACUUM_PA;
-        }
-
-        double minimumHeadroomPa = Double.POSITIVE_INFINITY;
-        for (TankDrain drain : drains) {
-            minimumHeadroomPa = Math.min(minimumHeadroomPa, drain.postConsumptionPressureHeadroomPa(tankAmounts[drain.tankIndex]));
-        }
-        return Math.max(GasPressure.VACUUM_PA, minimumHeadroomPa);
-    }
-
     public boolean canExecute() {
         for (TankDrain drain : drains) {
             if (!drain.canExecute()) {
@@ -99,6 +87,18 @@ public final class GasConsumptionPlan {
             return false;
         }
         return true;
+    }
+
+    double minimumPressureHeadroomPa() {
+        if (drains.isEmpty()) {
+            return GasPressure.VACUUM_PA;
+        }
+
+        double minimumHeadroomPa = Double.POSITIVE_INFINITY;
+        for (TankDrain drain : drains) {
+            minimumHeadroomPa = Math.min(minimumHeadroomPa, drain.pressureHeadroomPa());
+        }
+        return minimumHeadroomPa;
     }
 
     static final class TankDrain {
@@ -155,23 +155,21 @@ public final class GasConsumptionPlan {
             return simulatedDrain.getAmount() == cumulativeAmount && GasStack.isSameGasSameComponents(simulatedDrain, gas);
         }
 
-        private double postConsumptionPressureHeadroomPa(long totalDraw) {
+        private double pressureHeadroomPa() {
             long baselinePressurePa = Math.max(GasPressure.REFERENCE_PRESSURE_PA, minimumPressurePa);
-            double postConsumptionPressurePa;
+            double pressurePa;
             if (compartment.getPressureModel() == PressureModel.FIXED) {
-                postConsumptionPressurePa = Math.max(GasPressure.VACUUM_PA, compartment.getPressurePa());
+                pressurePa = compartment.getPressurePa();
             }
             else {
-                long storedAmount = compartment.getStoredAmount();
-                long remainingAmount = Math.max(0, storedAmount - totalDraw);
-                postConsumptionPressurePa = GasPressure.pressureExact(remainingAmount, compartment.getVolume());
+                pressurePa = GasPressure.pressureExact(compartment.getStoredAmount(), compartment.getVolume());
             }
 
-            if (Double.isNaN(postConsumptionPressurePa) || postConsumptionPressurePa <= baselinePressurePa) {
+            if (Double.isNaN(pressurePa) || pressurePa <= baselinePressurePa) {
                 return GasPressure.VACUUM_PA;
             }
 
-            return postConsumptionPressurePa - baselinePressurePa;
+            return pressurePa - baselinePressurePa;
         }
 
         private GasStack execute() {

@@ -31,7 +31,7 @@ public final class ReactorKettleCraftPlanner {
     }
 
     public float getPressureSpeedMultiplier() {
-        return GasConsumptionPlanner.plan(recipe.getGasRequirements(), kettle.getAvailableGases()).map(GasRecipePressureSpeed::multiplier).orElse(1.0F);
+        return GasConsumptionPlanner.plan(recipe.getGasRequirements(), kettle.getAvailableGases()).map(GasRecipePressureSpeed::multiplierAtStart).orElse(1.0F);
     }
 
     public Optional<Plan> plan() {

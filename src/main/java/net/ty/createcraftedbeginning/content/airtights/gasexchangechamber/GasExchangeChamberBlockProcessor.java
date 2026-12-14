@@ -59,7 +59,7 @@ final class GasExchangeChamberBlockProcessor {
         }
 
         BlockPlan plan = new BlockPlan(pos.immutable(), input, output, rule, gas.copyWithAmount(rule.gas().amount()));
-        operation.startBlockProcessing(plan, GasRecipePressureSpeed.multiplier(consumption.get()), level.getRecipeManager());
+        operation.startBlockProcessing(plan, GasRecipePressureSpeed.multiplierAtStart(consumption.get()), level.getRecipeManager());
         chamber.setChanged();
         chamber.notifyUpdate();
     }

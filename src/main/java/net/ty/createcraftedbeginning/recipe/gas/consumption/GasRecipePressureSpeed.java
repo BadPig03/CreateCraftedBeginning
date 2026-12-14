@@ -14,8 +14,8 @@ public final class GasRecipePressureSpeed {
     private GasRecipePressureSpeed() {
     }
 
-    public static float multiplier(GasConsumptionPlan plan) {
-        return multiplierForHeadroom(plan.minimumPostConsumptionPressureHeadroomPa());
+    public static float multiplierAtStart(GasConsumptionPlan plan) {
+        return multiplierForHeadroom(plan.minimumPressureHeadroomPa());
     }
 
     public static float multiplierForHeadroom(double pressureHeadroomPa) {

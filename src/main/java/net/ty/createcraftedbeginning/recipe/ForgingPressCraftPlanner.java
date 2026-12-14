@@ -126,7 +126,7 @@ public final class ForgingPressCraftPlanner {
             return 1;
         }
 
-        return GasRecipePressureSpeed.multiplier(operationPlan.craftPlan().gasPlan());
+        return GasRecipePressureSpeed.multiplierAtStart(operationPlan.craftPlan().gasPlan());
     }
 
     public boolean matches() {
