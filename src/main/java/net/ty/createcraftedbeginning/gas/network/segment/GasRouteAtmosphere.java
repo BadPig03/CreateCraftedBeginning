@@ -32,7 +32,6 @@ import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericP
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
-import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.TailDrive;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
@@ -103,7 +102,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             if (path.driveOutput() == face) {
                 AtmosphericPumpExhaust exhaust = new AtmosphericPumpExhaust(level, pump, face);
                 GasBoundaryEdge edge = exchange.connectBoundary(node, ignored -> exhaust.sampleChanged(), (now, access, current, quota) -> exhaust.exchange(now, access, inventoryPos, Long.MAX_VALUE, gas -> path.accepts(path.devices(), face, gas) && current.getAsBoolean(), (gas, amount) -> settleRouteDelivery(now, inventoryPos, gas, true, amount, confirmed -> quota.record(FlowDirection.OUT, gas, confirmed), storageReceipt)), connected, true);
-                edge.bindDrainFloor(this::exhaustFloor);
+                edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), false, path.devices().size());
                 edge.admitAtmosphericOutlet((now, inlet, gas) -> drawsAtmosphere(now, node, inlet, gas));
                 return edge;
             }
@@ -122,9 +121,9 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
 
                 GasStack gas = new GasStack(ambientGas, 1);
                 LongConsumer settle = amount -> settleRouteDelivery(now, inventoryPos, gas, false, amount, confirmed -> quota.record(FlowDirection.IN, gas, confirmed), storageReceipt);
-                intake.transferTo(now, state, access, Long.MAX_VALUE, () -> state.equals(resolveAtmosphere()) && path.accepts(path.devices(), face.getOpposite(), gas) && current.getAsBoolean(), inventoryPos, settle, quota::offerDrivePressure);
+                intake.transferTo(now, state, access, Long.MAX_VALUE, () -> state.equals(resolveAtmosphere()) && path.accepts(path.devices(), face.getOpposite(), gas) && current.getAsBoolean(), inventoryPos, settle);
             }, connected, routeLive);
-            edge.bindDriveOutputPressure(this::intakePressure);
+            edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), true, path.devices().size());
             return edge;
         }
 
@@ -133,38 +132,40 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         Direction output = path.driveOutput();
         if (output == null) {
             edge.admitAtmosphericMouth(this);
+            edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), false, path.devices().size());
         }
         else if (output == face) {
-            edge.bindDrainFloor(this::exhaustFloor);
+            edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), false, path.devices().size());
             edge.admitAtmosphericOutlet((now, inlet, gas) -> drawsAtmosphere(now, node, inlet, gas));
         }
         else {
-            edge.bindDriveOutputPressure(this::intakePressure);
+            edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), true, path.devices().size());
         }
 
         return edge;
     }
 
-    private double intakePressure(long now, @Nullable GasStack gas) {
+    private @Nullable PipeTerminal terminal(long now, BlockPos pos, @Nullable GasStack gas) {
         AtmosphereState state = resolveAtmosphere();
-        if (state == null || state.gas().isEmpty() || state.pressurePa() <= GasPressure.VACUUM_PA) {
-            return -1;
+        boolean exhaust = gas != null;
+        if (state == null || !exhaust && (state.pressurePa() <= 0 || state.gas().isEmpty())) {
+            return null;
         }
 
-        return path.refillPressure(now, face.getOpposite(), AtmosphericSource.at(state, state.pressurePa()), gas);
-    }
-
-    private double exhaustFloor(long now, @Nullable GasStack gas) {
-        if (isMouthUnavailable()) {
-            return -1;
+        Direction flow = exhaust ? face : face.getOpposite();
+        Direction drive = path.driveOutput();
+        GasStack moved = gas == null ? new GasStack(state.gas(), 1) : gas;
+        if (drive != null && drive != flow || !path.accepts(path.devices(), flow, moved)) {
+            return null;
         }
 
-        TailDrive drive = path.tailDrive(now, gas);
-        if (drive == null) {
-            return -1;
-        }
-
-        return drive.fixedOutletDrainFloor(AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
+        long pressure = state.pressurePa();
+        GasPressureTransferEndpoint port = exhaust ? AtmosphericSink.at(pressure) : AtmosphericSource.at(state, pressure);
+        BooleanSupplier valid = () -> state.equals(resolveAtmosphere()) && path.areContactsAvailable(path.devices()) && path.accepts(path.devices(), flow, moved);
+        return new PipeTerminal(port, path, valid, PipeTerminal.UNLIMITED, (sent, amount, delivery) -> GasPressureTransferService.settleConfirmedDelivery(amount,
+            filled -> publishConfirmedFlow(now, pos, sent, exhaust, filled),
+            filled -> applyAtmosphereEffects(sent.copyWithAmount(filled), exhaust ? delivery : pressure, exhaust)),
+            mouthPos, null);
     }
 
     private boolean drawsAtmosphere(long now, LocalGasNode node, AtmosphereState inlet, GasStack gas) {
@@ -201,7 +202,6 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         GasStack stored = inventory.getGasStack();
         Direction driveOutput = path.driveOutput();
         long ambientPressurePa = state.pressurePa();
-        quota.offerExhaustPressure(ambientPressurePa);
         double drainPressurePa = driveOutput == null && !stored.isEmpty() ? inventory.getDrainPressurePa(stored) : GasPressure.VACUUM_PA;
         boolean exhaust = driveOutput == null ? AtmosphericPipeMouth.canExhaustPassively(inventory, drainPressurePa, ambientPressurePa) : driveOutput == face;
         if (!exhaust && (ambientPressurePa == GasPressure.VACUUM_PA || state.gas().isEmpty())) {
@@ -224,7 +224,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             LongConsumer chargeBoundary = amount -> quota.record(direction, gas, amount);
             GasPressureTransferService.settleConfirmedDelivery(confirmedGu, amount -> settleRouteDelivery(now, inventoryPos, gas, exhaust, amount, chargeBoundary, storageReceipt), amount -> applyAtmosphereEffects(gas.copyWithAmount(amount), pressurePa, exhaust));
         };
-        path.transfer(now, exhaust ? inventory : boundary, exhaust ? boundary : inventory, Long.MAX_VALUE, flow, () -> state.equals(resolveAtmosphere()) && connected.getAsBoolean() && (exhaust || driveOutput != null || quota.allowsAtmosphericIntake(state)), custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, exhaust ? inventoryPos : mouthPos, exhaust ? mouthPos : inventoryPos, entry)), settle, !exhaust && driveOutput != null ? quota::offerDrivePressure : null);
+        path.transfer(now, exhaust ? inventory : boundary, exhaust ? boundary : inventory, Long.MAX_VALUE, flow, () -> state.equals(resolveAtmosphere()) && connected.getAsBoolean() && (exhaust || driveOutput != null || quota.allowsAtmosphericIntake(state)), custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, exhaust ? inventoryPos : mouthPos, exhaust ? mouthPos : inventoryPos, entry)), settle);
     }
 
     private void settleRouteDelivery(long now, BlockPos inventoryPos, GasStack gas, boolean exhaust, long confirmedGu, LongConsumer chargeBoundary, Runnable storageReceipt) {

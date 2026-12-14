@@ -8,13 +8,12 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryTransfer;
-import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.DriveOutputPressure;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeTerminal.Provider;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
-import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
@@ -34,8 +33,9 @@ final class GasBoundaryEdge extends ScheduledEdge {
     private final boolean auxiliary;
     private @Nullable PipeEnd pipeEnd;
     private @Nullable PressureSinkConnection pressureSink;
-    private @Nullable DriveOutputPressure driveOutputPressure;
-    private @Nullable DriveOutputPressure drainFloor;
+    private @Nullable Provider terminal;
+    private boolean intake;
+    private int deviceCount;
     private @Nullable AtmosphericPipeMouth atmosphericMouth;
     private @Nullable AtmosphericOutletDemand atmosphericOutlet;
 
@@ -81,7 +81,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
     @Override
     void controlChanged(boolean open) {
         super.controlChanged(open);
-        if (pressureSink == null && atmosphericMouth == null && atmosphericOutlet == null && driveOutputPressure == null && drainFloor == null) {
+        if (pressureSink == null && atmosphericMouth == null && atmosphericOutlet == null && terminal == null) {
             return;
         }
 
@@ -127,32 +127,14 @@ final class GasBoundaryEdge extends ScheduledEdge {
         Throwable exchangeFailure = null;
         try {
             attempt.holdPages(target, null);
-            if (drainFloor != null && target.owner != null) {
-                queue.settlement.offer(this, target, GasBoundaryFlow.DRAIN, drainFloor.quote(now, null));
+            if (target.owner != null && (atmosphericMouth != null || terminal != null)) {
+                queue.settlement.offer(this, target, intake);
             }
 
             transfer.exchange(now, target.inletAt(pipeEnd), () -> current(version) && available.getAsBoolean() && current(version), new BoundaryQuota() {
                 private @Nullable Service service;
                 private @Nullable Object receiver;
                 private long receiverCapacity;
-
-                @Override
-                public void offerDrivePressure(double pressurePa) {
-                    if (driveOutputPressure == null || target.owner == null) {
-                        return;
-                    }
-
-                    queue.settlement.offer(GasBoundaryEdge.this, target, GasBoundaryFlow.FILL, pressurePa);
-                }
-
-                @Override
-                public void offerExhaustPressure(long pressurePa) {
-                    if (atmosphericMouth == null || target.owner == null) {
-                        return;
-                    }
-
-                    queue.settlement.offer(GasBoundaryEdge.this, target, GasBoundaryFlow.DRAIN, pressurePa);
-                }
 
                 @Override
                 public boolean allowsAtmosphericIntake(AtmosphereState sample) {
@@ -225,31 +207,41 @@ final class GasBoundaryEdge extends ScheduledEdge {
         }
     }
 
-    @Override
-    double settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
-        if (pipe != target || !current(version()) || !available.getAsBoolean()) {
-            return -1;
-        }
-
-        DriveOutputPressure quote = direction == GasBoundaryFlow.FILL ? driveOutputPressure : drainFloor;
-        if (quote != null) {
-            return quote.quote(now, gas);
-        }
-
+    long passiveBackpressure() {
         if (atmosphericMouth == null) {
             return -1;
         }
 
-        if (direction == GasBoundaryFlow.DRAIN) {
-            return atmosphericMouth.exhaustPressure(gas);
+        return atmosphericMouth.exhaustPressure(null);
+    }
+
+    boolean permitsRoute(boolean supply) {
+        return (atmosphericMouth != null || terminal != null && intake == supply) && isSchedulable() && isRouteLive();
+    }
+
+    boolean currentRoute(long version) {
+        return current(version) && isRouteLive() && available.getAsBoolean() && current(version);
+    }
+
+    @Nullable PipeTerminal terminal(long now, @Nullable GasStack gas) {
+        if (terminal != null) {
+            return terminal.quote(now, gas);
         }
 
-        AtmosphereState sample = sampleIntake();
-        if (sample == null || gas == null || !GasStack.isSameGasSameComponents(gas, new GasStack(sample.gas(), 1))) {
-            return -1;
+        if (atmosphericMouth instanceof OpenPipeAtmosphere open) {
+            return open.terminal(now, gas);
         }
 
-        return sample.pressurePa();
+        return null;
+    }
+
+    void confirmRoute(long now, boolean incoming, GasStack gas, long amount, boolean stored) {
+        target.recordFlow(pipeEnd, now, incoming, gas, amount);
+        if (!stored) {
+            return;
+        }
+
+        owner().inventoryChanged(target);
     }
 
     LocalGasNode pipe() {
@@ -293,16 +285,14 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return mouth.refill(now, target.inletAt(pipeEnd), pipeEnd.cell(), sample, supplyPressurePa, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> recordDelivery(now, FlowDirection.IN, gas, amount));
     }
 
-    void bindDriveOutputPressure(DriveOutputPressure pressure) {
-        driveOutputPressure = pressure;
+    void bindTerminal(Provider provider, boolean supply, int devices) {
+        terminal = provider;
+        intake = supply;
+        deviceCount = devices;
     }
 
-    void bindDrainFloor(DriveOutputPressure floor) {
-        drainFloor = floor;
-    }
-
-    boolean isPassiveMouth() {
-        return atmosphericMouth != null;
+    int deviceCount() {
+        return deviceCount;
     }
 
     void admitAtmosphericOutlet(AtmosphericOutletDemand outlet) {
@@ -335,12 +325,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
             return 0;
         }
 
-        PipePageRuntime page = recipient.owner;
-        BlockPos destination = recipient.storagePosition;
-        if (page != null) {
-            destination = recipient.start == null ? page.storage.origin : recipient.start;
-        }
-
+        BlockPos destination = recipient.position();
         if (destination == null) {
             return 0;
         }
@@ -370,6 +355,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
             return;
         }
 
+        queue.settlement.changed(target, true);
         queue.offer(this, false);
     }
 

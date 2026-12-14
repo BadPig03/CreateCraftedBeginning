@@ -5,7 +5,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
-import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
@@ -15,17 +14,12 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Schedu
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
-import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferMath;
-import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.function.BooleanSupplier;
 import java.util.function.ObjLongConsumer;
-
-import static net.ty.createcraftedbeginning.gas.network.segment.BoundRoute.runBoth;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -125,9 +119,11 @@ final class PipePumpStage {
         }
 
         PipePumpStage previous = peer(inlet, this, false);
-        if (previous != null) {
-            previous.exchange(now, this);
+        if (previous == null) {
+            return;
         }
+
+        previous.exchange(now, this);
     }
 
     private long remaining(long now) {
@@ -194,50 +190,6 @@ final class PipePumpStage {
         else if (change < 0) {
             next.trim(now, wholeUnits(-change, middleStep + share * outletStep), second);
         }
-
-        if (!first.getAsBoolean() || !second.getAsBoolean() || !GasStack.isSameGasSameComponents(middle.getGasStack(), gas)) {
-            return;
-        }
-
-        long firstBudget = remaining(now);
-        long secondBudget = next.remaining(now);
-        long limit = Math.min(firstBudget, secondBudget);
-        if (limit <= 0) {
-            return;
-        }
-
-        long middleAmount = middle.getStoredAmount();
-        long middleVolume = middle.getVolume();
-        double pressure = GasPressure.pressureExact(middleAmount, middleVolume);
-        boolean replenished = false;
-        if (inlet.ordinaryTank && next.outlet.ordinaryTank) {
-            long sourceAmount = source.getStoredAmount();
-            long sourceVolume = source.getVolume();
-            double floor = GasPressureTransferMath.pressureWithOffset(middleAmount, middleVolume, -firstRise);
-            limit = Math.min(limit, sourceAmount - GasBoundaryFlow.DRAIN.amount(sourceVolume, floor));
-            double supply = GasPressureTransferMath.pressureWithOffset(sourceAmount - 1, sourceVolume, firstRise);
-            replenished = middleAmount == GasBoundaryFlow.FILL.amount(middleVolume, Math.min(middleLimit, supply));
-        }
-        else {
-            limit = Math.min(limit, wholeUnits(supplyPressure(source, gas, firstRise) - pressure, inletStep));
-        }
-
-        long ceiling;
-        if (replenished) {
-            ceiling = GasPressureLimits.clampToHardLimit(middleLimit + secondRise);
-        }
-        else {
-            limit = Math.min(limit, wholeUnits(pressure + secondRise - sink.getFillPressurePa(gas), outletStep));
-            ceiling = GasPressure.floor(GasPressureLimits.clampToHardLimit(pressure + secondRise));
-        }
-
-        if (limit <= 0) {
-            return;
-        }
-
-        BooleanSupplier connected = () -> first.getAsBoolean() && second.getAsBoolean() && path.devices().getFirst().pumpOutputFace() == flow && next.path.devices().getFirst().pumpOutputFace() == flow && pump.getPumpMaxPressureBoostPa() == firstRise && next.pump.getPumpMaxPressureBoostPa() == secondRise && remaining(now) == firstBudget && next.remaining(now) == secondBudget && outlet.pressure() == pressure && GasStack.isSameGasSameComponents(middle.getGasStack(), gas) && supplyPressure(source, gas, firstRise) >= pressure;
-        ObjLongConsumer<GasStack> receipt = (moved, amount) -> runBoth(() -> confirm(now, moved, amount), () -> next.confirm(now, moved, amount));
-        GasPressureTransferService.transferDrivenWithLimitsAtomically(source, sink, 0, limit, firstRise + secondRise, ceiling, false, connected, candidate -> GasStack.isSameGasSameComponents(candidate, gas), custody -> custody.settleAndRetain(amount -> receipt.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, inletPos, next.outletPos, entry)), receipt);
     }
 
     private void trim(long now, long limit, InventoryConnection connection) {
@@ -247,9 +199,5 @@ final class PipePumpStage {
 
         ObjLongConsumer<GasStack> receipt = (gas, amount) -> edge.recordDelivery(now, outlet, gas, amount);
         path.transferToInventory(now, inlet.access(), outlet.access(), limit, flow, connection, custody -> UnresolvedGasCustody.retainTransfer(level, inletPos, outletPos, custody), receipt);
-    }
-
-    private void confirm(long now, GasStack gas, long amount) {
-        runBoth(() -> pump.recordDelivery(now, amount), () -> edge.recordDelivery(now, outlet, gas, amount));
     }
 }

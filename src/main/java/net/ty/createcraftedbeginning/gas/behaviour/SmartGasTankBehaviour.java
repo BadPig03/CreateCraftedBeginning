@@ -87,22 +87,38 @@ public class SmartGasTankBehaviour extends AbstractSmartGasTankBehaviour {
     }
 
     public SmartGasTankBehaviour allowInsertion() {
-        insertionAllowed = true;
+        if (!insertionAllowed) {
+            insertionAllowed = true;
+            notifyPortStorageChanged();
+        }
+
         return this;
     }
 
     public SmartGasTankBehaviour allowExtraction() {
-        extractionAllowed = true;
+        if (!extractionAllowed) {
+            extractionAllowed = true;
+            notifyPortStorageChanged();
+        }
+
         return this;
     }
 
     public SmartGasTankBehaviour forbidInsertion() {
-        insertionAllowed = false;
+        if (insertionAllowed) {
+            insertionAllowed = false;
+            notifyPortStorageChanged();
+        }
+
         return this;
     }
 
     public SmartGasTankBehaviour forbidExtraction() {
-        extractionAllowed = false;
+        if (extractionAllowed) {
+            extractionAllowed = false;
+            notifyPortStorageChanged();
+        }
+
         return this;
     }
 

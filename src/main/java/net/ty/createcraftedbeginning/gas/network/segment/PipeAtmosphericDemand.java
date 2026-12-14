@@ -8,10 +8,10 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.Stock;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
-import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.Nullable;
@@ -111,17 +111,21 @@ final class PipeAtmosphericDemand {
     void topologyChanged(LocalGasNode node) {
         invalidateObservers(node);
         LocalGasNode first = PipeFairnessFrontier.representative(node);
-        if (node != first) {
-            invalidateObservers(first);
+        if (node == first) {
+            return;
         }
+
+        invalidateObservers(first);
     }
 
     void inventoryChanged(LocalGasNode node, long now) {
         updateObservers(node, now);
         LocalGasNode first = PipeFairnessFrontier.representative(node);
-        if (node != first) {
-            updateObservers(first, now);
+        if (node == first) {
+            return;
         }
+
+        updateObservers(first, now);
     }
 
     void offerRemainder(GasTransferEdge edge, LocalGasNode source, LocalGasNode target) {
@@ -400,10 +404,6 @@ final class PipeAtmosphericDemand {
                     advanceBranch(now, visit, contact, peer);
                 }
                 else if (!settling && (driven || peer.storagePosition != null)) {
-                    if (driven) {
-                        mouth.workQueue().settlement.offer(mouth, mouth.pipe(), GasBoundaryFlow.FILL, supply.pressurePa());
-                    }
-
                     testDemand(contact, visit, peer, now);
                 }
             }
@@ -755,8 +755,7 @@ final class PipeAtmosphericDemand {
 
         private boolean isRelayAmount(long amount, long volume) {
             long pressurePa = supply.pressurePa();
-            long target = GasPressure.amount(volume, pressurePa);
-            return amount == target || amount > target && amount == GasPressure.minimumAmountForPressure(volume, pressurePa);
+            return Stock.canRelay(amount, volume, pressurePa);
         }
 
         private boolean cannotRelayAtmosphericGas(GasPressureCompartment stock) {

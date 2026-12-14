@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.gas.transfer;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
-import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
@@ -88,55 +87,6 @@ public final class GasPressureTransferService {
     }
 
     @Internal
-    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, double nearPressure, double farPressure, long pressureRisePa, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
-        if (!connected.getAsBoolean() || source.getPressureModel() != PressureModel.VARIABLE || target.getPressureModel() != PressureModel.VARIABLE || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
-            return 0;
-        }
-
-        boolean filling = flow == GasBoundaryFlow.FILL;
-        GasPressureTransferEndpoint near = filling ? source : target;
-        GasPressureTransferEndpoint far = filling ? target : source;
-        long nearVolume = near.getVolume();
-        long farVolume = far.getVolume();
-        if (nearPressure < 0 || farPressure < 0 || nearVolume <= 0 || farVolume <= 0) {
-            return 0;
-        }
-
-        long nearAmount = near.getStoredAmount();
-        if (!flow.canRelay(nearAmount, nearVolume, nearPressure)) {
-            return 0;
-        }
-
-        long farAmount = far.getStoredAmount();
-        if (!flow.hasTail(farAmount, farVolume, nearAmount, nearVolume, farPressure, pressureRisePa)) {
-            return 0;
-        }
-
-        long sourceAmount = filling ? nearAmount : farAmount;
-        long targetAmount = filling ? farAmount : nearAmount;
-        if (sourceAmount <= 0 || targetAmount >= target.getMaxAmount() || source.simulateDrainAmount(gas, 1) != 1) {
-            return 0;
-        }
-
-        long pressure;
-        if (nearPressure == farPressure) {
-            pressure = GasPressure.floor(source.getDrainPressurePa(gas));
-        }
-        else {
-            pressure = GasPressure.floor(filling ? farPressure : nearPressure);
-        }
-
-        if (target.simulateFillAmount(gas, 1, pressure) != 1) {
-            return 0;
-        }
-
-        long before = target.getStoredAmount();
-        long volume = filling ? farVolume : nearVolume;
-        PassiveGasTransferPlan unit = new PassiveGasTransferPlan(gas, 1, pressure, GasPressure.pressureExact(before + 1, volume));
-        return commit(source, target, unit, NO_DRIVE_PRESSURE, () -> connected.getAsBoolean() && target.getStoredAmount() == before, retain, receipt);
-    }
-
-    @Internal
     public static long transferDrivenWithLimitsAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long passiveLimitGu, long assistedLimitGu, long boost, long ceiling, boolean allowPassive, BooleanSupplier connected, Predicate<GasStack> accepted, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
         if (!connected.getAsBoolean()) {
             return 0;
@@ -162,6 +112,36 @@ public final class GasPressureTransferService {
 
         PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulateAssisted(source, target, limitGu, pressureRisePa, outletCeilingPa, true);
         return commit(source, target, plan, pressureRisePa, () -> connected.getAsBoolean() && accepted.test(plan.gas()), retain, confirmDelivery);
+    }
+
+    @Internal
+    public static long transferPathAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, long amount, long pressurePa, @Nullable GasPressureTransferEndpoint reserve, long reservePressurePa, PathValidity current, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
+        if (amount <= 0 || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery() || !current.test(0, false)) {
+            return 0;
+        }
+
+        long debit = amount;
+        GasTransferSnapshot snapshot = null;
+        if (reserve != null) {
+            if (amount != 1 || reserve.findPipeTank() == null || reserve.identifiesSameCompartment(source) || reserve.identifiesSameCompartment(target) || reserve.simulateFillAmount(gas, 1, reservePressurePa) != 1) {
+                return 0;
+            }
+
+            snapshot = reserve.captureTransferSnapshot();
+            if (snapshot == null) {
+                return 0;
+            }
+
+            debit++;
+        }
+
+        if (source.simulateDrainAmount(gas, debit) != debit || target.simulateFillAmount(gas, amount, pressurePa) != amount) {
+            return 0;
+        }
+
+        PathPayment payment = new PathPayment(current, reserve, snapshot, reservePressurePa);
+        PassiveGasTransferPlan plan = new PassiveGasTransferPlan(gas, debit, pressurePa, pressurePa);
+        return commit(source, target, plan, NO_DRIVE_PRESSURE, () -> current.test(0, false), null, retain, receipt, payment);
     }
 
     @Internal
@@ -202,6 +182,10 @@ public final class GasPressureTransferService {
     }
 
     private static long commit(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long boost, BooleanSupplier connected, @Nullable PassiveConnection pipe, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
+        return commit(source, target, plan, boost, connected, pipe, retain, confirmDelivery, null);
+    }
+
+    private static long commit(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long boost, BooleanSupplier connected, @Nullable PassiveConnection pipe, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable PathPayment payment) {
         long transferableAmount = plan.transferableAmount();
         if (transferableAmount <= 0 || !isConnectedAfterRead(connected, pipe)) {
             return 0;
@@ -243,7 +227,10 @@ public final class GasPressureTransferService {
         long filled;
         try {
             long fillLimit = 0;
-            if (connected.getAsBoolean()) {
+            if (payment != null) {
+                fillLimit = payment.prepare(target, plan, drained);
+            }
+            else if (connected.getAsBoolean()) {
                 double ceiling = plan.targetPressureCeilingPa();
                 if (boost != NO_DRIVE_PRESSURE) {
                     double available = source.getPressureModel() == PressureModel.VARIABLE
@@ -257,7 +244,7 @@ public final class GasPressureTransferService {
                 }
             }
 
-            if (fillLimit > 0 && isConnectedAfterRead(connected, pipe)) {
+            if (fillLimit > 0 && (payment != null ? payment.current.test(drained, payment.staged) : isConnectedAfterRead(connected, pipe))) {
                 offered = fillLimit;
                 filled = target.executeAtomicFill(gas, offered, plan.sourcePressurePa());
             }
@@ -266,6 +253,10 @@ public final class GasPressureTransferService {
             }
         }
         catch (RuntimeException | Error failure) {
+            if (payment != null) {
+                payment.cancel();
+            }
+
             if (offered > 0 && !GasTransferRollback.restore(targetSnapshot, failure)) {
                 retainCustody(retain, failure, new TransferCustody(TransferStage.FILL, gas, drained, 0, offered, drained - offered));
             }
@@ -277,6 +268,15 @@ public final class GasPressureTransferService {
         }
 
         long remainder = drained - filled;
+        if (payment != null && payment.reserve != null) {
+            if (filled == 0) {
+                payment.cancel();
+            }
+            else {
+                remainder--;
+            }
+        }
+
         if (remainder > 0) {
             restoreAtomicRemainder(source, gas, remainder, drained, filled, sourceSnapshot, retain);
         }
@@ -375,6 +375,54 @@ public final class GasPressureTransferService {
         long allow(long possible, boolean receiverLimited);
 
         default void reject() {
+        }
+    }
+
+    @Internal
+    @FunctionalInterface
+    public interface PathValidity {
+        boolean test(long drained, boolean staged);
+    }
+
+    private static final class PathPayment {
+        private final PathValidity current;
+        private final @Nullable GasPressureTransferEndpoint reserve;
+        private final @Nullable GasTransferSnapshot snapshot;
+        private final long pressurePa;
+        private boolean staged;
+
+        private PathPayment(PathValidity current, @Nullable GasPressureTransferEndpoint reserve, @Nullable GasTransferSnapshot snapshot, long pressurePa) {
+            this.current = current;
+            this.reserve = reserve;
+            this.snapshot = snapshot;
+            this.pressurePa = pressurePa;
+        }
+
+        private long prepare(GasPressureTransferEndpoint target, PassiveGasTransferPlan plan, long drained) {
+            if (!current.test(drained, false) || reserve != null && drained != 2) {
+                return 0;
+            }
+
+            long requested = reserve == null ? drained : 1;
+            long accepted = target.simulateFillAmount(plan.gas(), requested, plan.sourcePressurePa());
+            if (reserve == null || accepted == 0) {
+                return accepted;
+            }
+
+            if (!current.test(drained, false)) {
+                return 0;
+            }
+
+            staged = true;
+            return reserve.executeAtomicFill(plan.gas(), 1, pressurePa);
+        }
+
+        private void cancel() {
+            if (!staged || snapshot == null) {
+                return;
+            }
+
+            snapshot.restore();
         }
     }
 

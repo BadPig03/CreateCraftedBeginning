@@ -31,6 +31,8 @@ interface PressureStageQuote {
 
     long remainingDriveGu();
 
+    long driveLimitGuPerTick();
+
     boolean isStationaryPump();
 
     boolean isStale(long now, Direction flow);
@@ -41,6 +43,11 @@ interface PressureStageQuote {
         @Override
         public long pressureRisePa() {
             return 0;
+        }
+
+        @Override
+        public long driveLimitGuPerTick() {
+            return valve.getFlowRateLimit();
         }
 
         @Override

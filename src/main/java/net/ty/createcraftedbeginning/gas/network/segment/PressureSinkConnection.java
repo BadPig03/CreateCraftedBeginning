@@ -42,6 +42,9 @@ final class PressureSinkConnection {
     private final @Nullable GasDevicePath path;
     private final SinkCapabilityWatch capabilityWatch;
     private @Nullable SinkSample previousSample;
+    private GasStack offeredGas = GasStack.EMPTY;
+    private long deliveryTick = Long.MIN_VALUE;
+    private long delivered;
 
     PressureSinkConnection(ServerLevel level, LocalGasNode source, BlockPos sourcePos, BlockPos sinkPos, Direction sinkFace, @Nullable GasDevicePath path, SinkCapabilityWatch capabilityWatch) {
         this.level = level;
@@ -74,11 +77,36 @@ final class PressureSinkConnection {
             return false;
         }
 
-        SinkSample current = readSinkSample(source.contents().getGasStack());
+        GasStack held = source.contents().getGasStack();
+        SinkSample current = readSinkSample(held.isEmpty() ? offeredGas : held);
         SinkSample previous = previousSample;
         boolean changed = previous == null ? current != null : !previous.matches(current);
         previousSample = current;
         return changed;
+    }
+
+    @Nullable PipeTerminal terminal(long now, @Nullable GasStack gas) {
+        if (gas == null || !capabilityWatch.isCurrent() || routeRejects(gas)) {
+            return null;
+        }
+
+        offeredGas = gas.copyWithAmount(1);
+        SinkSample sample = readSinkSample(gas);
+        if (sample == null) {
+            return null;
+        }
+
+        long charged = deliveryTick == now ? delivered : 0;
+        GasPressureTransferEndpoint port = GasPressureTransferEndpoint.pressureBoundary(sample.boundary);
+        BooleanSupplier current = () -> capabilityWatch.isCurrent() && matchesSinkSample(sample, gas) && !routeRejects(gas) && (deliveryTick == now ? delivered : 0) == charged;
+        return new PipeTerminal(port, path, current, pressure -> sample.limitAt(pressure, Long.MAX_VALUE, charged), (moved, amount, pressure) -> {
+            recordDelivery(now, amount);
+            if (path == null) {
+                return;
+            }
+
+            path.recordConfirmedFlow(path.devices(), now, moved, amount);
+        }, sinkPos, sample.boundary);
     }
 
     void transfer(long now, GasPressureTransferEndpoint inventory, BooleanSupplier connected, BoundaryQuota quota, @Nullable ObjLongConsumer<GasStack> afterDelivery) {
@@ -94,9 +122,10 @@ final class PressureSinkConnection {
             return;
         }
 
-        SinkQuote quote = new QuotedSink(sample, gas, inventory.getDrainPressurePa(gas), () -> matchesSinkSample(sample, gas));
+        SinkQuote quote = new QuotedSink(sample, gas, inventory.getDrainPressurePa(gas), deliveryTick == now ? delivered : 0, () -> matchesSinkSample(sample, gas));
         BooleanSupplier current = () -> capabilityWatch.isCurrent() && connected.getAsBoolean() && capabilityWatch.isCurrent();
         LongConsumer receipt = amount -> {
+            recordDelivery(now, amount);
             quota.record(FlowDirection.OUT, gas, amount);
             if (afterDelivery == null) {
                 return;
@@ -171,7 +200,16 @@ final class PressureSinkConnection {
             return path.drawsAtmosphere(now, sinkFace.getOpposite(), atmosphere, gas, receiver);
         }
 
-        return sample.limitAt(atmosphere.pressurePa(), 1) > 0 && PipeAtmosphericDemand.canFill(source, receiver);
+        return sample.limitAt(atmosphere.pressurePa(), 1, 0) > 0 && PipeAtmosphericDemand.canFill(source, receiver);
+    }
+
+    private void recordDelivery(long now, long amount) {
+        if (deliveryTick != now) {
+            deliveryTick = now;
+            delivered = 0;
+        }
+
+        delivered += amount;
     }
 
     private boolean routeRejects(GasStack gas) {
@@ -203,7 +241,7 @@ final class PressureSinkConnection {
         return true;
     }
 
-    private record QuotedSink(SinkSample sample, GasStack gas, double sourcePressurePa, BooleanSupplier matchesSample) implements SinkQuote {
+    private record QuotedSink(SinkSample sample, GasStack gas, double sourcePressurePa, long charged, BooleanSupplier matchesSample) implements SinkQuote {
         @Override
         public boolean matchesSink(GasStack candidate) {
             return GasStack.isSameGasSameComponents(gas, candidate) && matchesSample.getAsBoolean();
@@ -211,12 +249,12 @@ final class PressureSinkConnection {
 
         @Override
         public long passiveLimit(long availableGu) {
-            return sample.limitAt(sourcePressurePa, availableGu);
+            return sample.limitAt(sourcePressurePa, availableGu, charged);
         }
 
         @Override
         public long assistedLimit(long pressureRisePa, long outletCeilingPa, long availableGu) {
-            return sample.limitAt(Math.min(outletCeilingPa, sourcePressurePa + pressureRisePa), availableGu);
+            return sample.limitAt(Math.min(outletCeilingPa, sourcePressurePa + pressureRisePa), availableGu, charged);
         }
     }
 
@@ -263,14 +301,14 @@ final class PressureSinkConnection {
             return current != null && current == boundary && current.isGasValid(0, gas) && Math.max(GasPressure.VACUUM_PA, current.getFillPressurePa(0, gas)) == sinkPressurePa && current.getFillFlowResistanceFactor(0, gas) == resistance;
         }
 
-        long limitAt(double deliveryPressurePa, long availableGu) {
+        long limitAt(double deliveryPressurePa, long availableGu, long charged) {
             double pressureHeadPa = deliveryPressurePa - sinkPressurePa;
             if (pressureHeadPa <= 0) {
                 return 0;
             }
 
             long capacityGuPerTick = (long) (pressureHeadPa * REFERENCE_FLOW_GU_PER_TICK / (GasPressure.REFERENCE_PRESSURE_PA * (CONTACT_RESISTANCE + resistance)));
-            return Math.min(availableGu, capacityGuPerTick);
+            return Math.min(availableGu, Math.max(0, capacityGuPerTick - charged));
         }
     }
 }

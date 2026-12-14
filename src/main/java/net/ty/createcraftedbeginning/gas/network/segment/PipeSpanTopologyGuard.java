@@ -13,6 +13,7 @@ import java.util.Set;
 @MethodsReturnNonnullByDefault
 final class PipeSpanTopologyGuard {
     private final ArrayDeque<Runnable> deferredChanges = new ArrayDeque<>();
+    private @Nullable Set<PipePageRuntime> protectedPages;
     private @Nullable Span firstProtectedSpan;
     private @Nullable Span secondProtectedSpan;
     private @Nullable Span middleProtectedSpan;
@@ -33,8 +34,16 @@ final class PipeSpanTopologyGuard {
         middleProtectedSpan = middle == null ? null : middle.span();
     }
 
+    void protectRoute(Set<PipePageRuntime> pages) {
+        if (hasProtectedSpans()) {
+            throw new IllegalStateException("Cannot protect a gas route during another exchange.");
+        }
+
+        protectedPages = pages;
+    }
+
     boolean hasProtectedSpans() {
-        return firstProtectedSpan != null || secondProtectedSpan != null || middleProtectedSpan != null;
+        return protectedPages != null || firstProtectedSpan != null || secondProtectedSpan != null || middleProtectedSpan != null;
     }
 
     boolean hasNoDeferredChanges() {
@@ -44,7 +53,7 @@ final class PipeSpanTopologyGuard {
     boolean deferIfAffectsProtectedSpan(Set<PipePageRuntime> affectedPages, Runnable change) {
         for (PipePageRuntime page : affectedPages) {
             PipePageStorage storage = page.storage;
-            if (isOutsideProtectedSpans(storage.run(0)) && isOutsideProtectedSpans(storage.run(storage.length - 1))) {
+            if ((protectedPages == null || !protectedPages.contains(page)) && isOutsideProtectedSpans(storage.run(0)) && isOutsideProtectedSpans(storage.run(storage.length - 1))) {
                 continue;
             }
 
@@ -56,6 +65,7 @@ final class PipeSpanTopologyGuard {
     }
 
     @Nullable Throwable releaseSpansAndReplay(@Nullable Throwable exchangeFailure, @Nullable Throwable pageFailure) {
+        protectedPages = null;
         firstProtectedSpan = null;
         secondProtectedSpan = null;
         middleProtectedSpan = null;
@@ -87,6 +97,6 @@ final class PipeSpanTopologyGuard {
         }
 
         Span span = run.span();
-        return span == null || span != firstProtectedSpan && span != secondProtectedSpan && span != middleProtectedSpan;
+        return (span == null || protectedPages == null || !protectedPages.contains(span.first().owner)) && (span == null || span != firstProtectedSpan && span != secondProtectedSpan && span != middleProtectedSpan);
     }
 }

@@ -29,6 +29,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.ledger.PortReceipts;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
 import net.ty.createcraftedbeginning.gas.storage.GasStorageOwner;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -75,6 +76,10 @@ final class PipePageRuntime {
             BlockPos pos = storage.origin.relative(storage.direction, i);
             chunks.putIfAbsent(ChunkPos.asLong(pos), pos);
         }
+    }
+
+    void retainTransfer(BlockPos source, BlockPos target, TransferCustody custody) {
+        UnresolvedGasCustody.retainTransfer(level, source, target, custody);
     }
 
     GasPressureTransferEndpoint inletAt(BlockPos cell, GasPressureTransferEndpoint inventory) {
@@ -378,6 +383,7 @@ final class PipePageRuntime {
 
             PressureSinkConnection sink = new PressureSinkConnection(level, segment, cell, pos, side, null, watch);
             GasBoundaryEdge edge = current.connectBoundary(segment, ignored -> sink.sampleChanged(), (now, access, connected, quota) -> sink.transfer(now, access, connected, quota, null), () -> accessible() && PipePageConnections.isPipeFaceReady(level, cell, face));
+            edge.bindTerminal(sink::terminal, false, 0);
             edge.admitFairPressureSink(sink);
             edge.observePipeEnd(new PipeEnd(cell, face));
             boundaryEdges.put(pos, edge);

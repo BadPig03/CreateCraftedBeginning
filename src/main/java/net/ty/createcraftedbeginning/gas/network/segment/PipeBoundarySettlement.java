@@ -1,101 +1,74 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.Stock;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeTransferPath.Link;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
-import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.TailDrive;
-import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayDeque;
-import java.util.Collections;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Map.Entry;
-import java.util.Objects;
 import java.util.Set;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class PipeBoundarySettlement {
     private static final int WORK_PER_TICK = 32;
-    private static final int CONTACT_WORK = 2;
-    private static final int ATOMIC_RELAY_WORK = 9;
     private final Map<ScheduledEdge, Search> outlets = new IdentityHashMap<>();
     private final Map<ScheduledEdge, Search> sources = new IdentityHashMap<>();
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
     private final LinkedHashSet<Search> pending = new LinkedHashSet<>();
+    private final LinkedHashSet<Search> retry = new LinkedHashSet<>();
 
-    private static double reference(GasBoundaryFlow direction, GasPressureCompartment stock, double pressure) {
-        if (direction == GasBoundaryFlow.FILL) {
-            return Math.min(stock.getMaxPressurePa(), pressure);
-        }
-
-        return pressure;
+    void offer(GasTransferEdge edge, LocalGasNode from, LocalGasNode to) {
+        offer(edge, from, to, from.owner == null);
     }
 
-    void offer(ScheduledEdge edge, LocalGasNode pipe, GasBoundaryFlow direction, double offeredPressure) {
-        GasPressureCompartment root = pipe.contents();
-        double pressure = reference(direction, root, offeredPressure);
-        Map<ScheduledEdge, Search> searches = direction == GasBoundaryFlow.FILL ? sources : outlets;
-        Search old = searches.get(edge);
-        if (old != null && old.pressure != pressure) {
-            searches.remove(edge);
-            queueRetirement(old);
-        }
-
-        boolean intake = direction == GasBoundaryFlow.FILL && edge instanceof GasBoundaryEdge mouth && mouth.isPassiveMouth();
-        if (pressure < 0 || !intake && !direction.canRelay(root.getStoredAmount(), root.getVolume(), pressure)) {
-            return;
-        }
-
-        if (old != null && old.pressure == pressure) {
-            if (old.version != edge.version()) {
-                old.version = edge.version();
-                old.rescan = true;
-                pending.add(old);
-            }
-
-            return;
-        }
-
-        Search search = new Search(edge, pipe, direction, pressure, searches, intake);
-        searches.put(edge, search);
-        pending.add(search);
+    void offer(GasBoundaryEdge edge, LocalGasNode pipe, boolean intake) {
+        offer(edge, intake ? null : pipe, intake ? pipe : null, intake);
     }
 
     void retire(ScheduledEdge edge) {
-        queueRetirement(outlets.remove(edge));
-        queueRetirement(sources.remove(edge));
+        retire(outlets.remove(edge));
+        retire(sources.remove(edge));
     }
 
     boolean hasWork() {
-        return !pending.isEmpty();
+        return !pending.isEmpty() || !retry.isEmpty();
     }
 
     int tick(long now) {
+        pending.addAll(retry);
+        retry.clear();
         int charged = 0;
-        while (!pending.isEmpty()) {
-            Search search = pending.getFirst();
-            int cost = search.workBound();
-            if (cost > WORK_PER_TICK - charged) {
-                break;
-            }
+        while (!pending.isEmpty() && charged < WORK_PER_TICK) {
+            Search search = pending.removeFirst();
+            charged++;
+            try {
+                if (!search.step(now)) {
+                    continue;
+                }
 
-            charged += cost;
-            pending.removeFirst();
-            if (!search.step(now)) {
-                continue;
+                pending.add(search);
             }
-
-            pending.add(search);
+            catch (RuntimeException | Error failure) {
+                search.reset = true;
+                pending.add(search);
+                throw failure;
+            }
         }
 
         return charged;
@@ -115,12 +88,27 @@ final class PipeBoundarySettlement {
         notifyObservers(first, topology);
     }
 
-    private void queueRetirement(@Nullable Search search) {
+    private void offer(ScheduledEdge edge, @Nullable LocalGasNode from, @Nullable LocalGasNode to, boolean supply) {
+        Map<ScheduledEdge, Search> index = supply ? sources : outlets;
+        Search existing = index.get(edge);
+        if (existing != null && existing.root.version() == edge.version()) {
+            return;
+        }
+
+        retire(existing);
+        Search search = new Search(new Link(edge, from, to, edge.version()));
+        index.put(edge, search);
+        pending.add(search);
+    }
+
+    private void retire(@Nullable Search search) {
         if (search == null) {
             return;
         }
 
+        search.retired = true;
         search.reset = true;
+        retry.remove(search);
         pending.add(search);
     }
 
@@ -130,20 +118,37 @@ final class PipeBoundarySettlement {
             return;
         }
 
-        GasStack held = topology ? GasStack.EMPTY : node.contents().getGasStack();
+        GasStack held = null;
         for (Search search : watching) {
+            if (search.reset) {
+                continue;
+            }
+
             if (topology) {
                 search.reset = true;
             }
             else {
-                GasStack previous = search.watched.put(node, held);
-                if (search.reset || GasStack.matches(Objects.requireNonNull(previous, "A boundary settlement observer must have a previous gas snapshot for its watched node."), held)) {
+                if (search.noSupply && !search.canSupply(node)) {
                     continue;
                 }
 
-                search.rescan = true;
-                if (!held.isEmpty() && search.gas != null && !GasStack.isSameGasSameComponents(held, search.gas)) {
-                    search.reset = true;
+                if (node.owner != null) {
+                    if (held == null) {
+                        held = node.contents().getGasStack();
+                    }
+
+                    GasStack previous = search.watched.put(node, held);
+                    if (!search.noSupply && previous != null && GasStack.matches(previous, held)) {
+                        continue;
+                    }
+                }
+
+                Route sole = search.shortcut;
+                if (sole != null && node == sole.terminal()) {
+                    search.requested = sole;
+                }
+                else {
+                    search.rescan = true;
                 }
             }
 
@@ -152,70 +157,29 @@ final class PipeBoundarySettlement {
     }
 
     private final class Search {
-        private final ScheduledEdge outlet;
-        private final GasBoundaryFlow direction;
-        private final double pressure;
-        private final boolean intake;
-        private final boolean fixedBoundary;
-        private final @Nullable LocalGasNode finiteReceiver;
-        private long version;
-        private final Map<ScheduledEdge, Search> searches;
-        private final LocalGasNode inlet;
+        private final Link root;
         private final LinkedHashMap<LocalGasNode, GasStack> watched = new LinkedHashMap<>();
-        private Set<LocalGasNode> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        private ArrayDeque<Hop> paths = new ArrayDeque<>();
-        private LinkedHashSet<GasStack> gases = new LinkedHashSet<>();
-        private @Nullable GasStack gas;
-        private @Nullable Hop delivery;
-        private @Nullable LocalGasNode end;
-        private @Nullable LocalGasNode last;
-        private int edgeIndex;
+        private final ArrayDeque<Walk> frontier = new ArrayDeque<>();
         private boolean reset = true;
+        private boolean retired;
         private boolean rescan;
+        private boolean waitForTick;
+        private boolean noSupply;
+        private long backpressure;
+        private long supply;
+        private @Nullable Route shortcut;
+        private @Nullable Route requested;
+        private boolean multiple;
 
-        private Search(ScheduledEdge outlet, LocalGasNode inlet, GasBoundaryFlow direction, double pressure, Map<ScheduledEdge, Search> searches, boolean intake) {
-            this.outlet = outlet;
-            this.inlet = inlet;
-            this.direction = direction;
-            this.pressure = pressure;
-            version = outlet.version();
-            this.searches = searches;
-            this.intake = intake;
-            if (outlet instanceof GasTransferEdge edge) {
-                fixedBoundary = edge.hasFixedBoundary(direction);
-                finiteReceiver = !fixedBoundary && direction == GasBoundaryFlow.DRAIN ? edge.other(inlet) : null;
-            }
-            else {
-                fixedBoundary = true;
-                finiteReceiver = null;
-            }
-        }
-
-        private int workBound() {
-            if (reset) {
-                return 1;
-            }
-
-            if (delivery != null) {
-                if (intake && delivery.driven && delivery.next != null && !delivery.next.driven) {
-                    return 2 * ATOMIC_RELAY_WORK;
-                }
-
-                return ATOMIC_RELAY_WORK;
-            }
-
-            if (paths.isEmpty()) {
-                return 1;
-            }
-
-            return CONTACT_WORK;
+        private Search(Link root) {
+            this.root = root;
         }
 
         private boolean step(long now) {
             if (reset) {
-                Entry<LocalGasNode, GasStack> previous = watched.pollFirstEntry();
-                if (previous != null) {
-                    LocalGasNode node = previous.getKey();
+                Entry<LocalGasNode, GasStack> old = watched.pollFirstEntry();
+                if (old != null) {
+                    LocalGasNode node = old.getKey();
                     Set<Search> watching = observers.get(node);
                     watching.remove(this);
                     if (watching.isEmpty()) {
@@ -225,279 +189,313 @@ final class PipeBoundarySettlement {
                     return true;
                 }
 
-                if (searches.get(outlet) != this) {
+                frontier.clear();
+                if (retired) {
+                    return false;
+                }
+
+                reset = false;
+                rescan = true;
+                waitForTick = false;
+                requested = null;
+                shortcut = null;
+            }
+
+            Walk walk = frontier.peekFirst();
+            if (walk == null) {
+                if (waitForTick) {
+                    waitForTick = false;
+                    rescan |= requested == null;
+                    retry.add(this);
+                    return false;
+                }
+
+                Route candidate = requested;
+                requested = null;
+                if (candidate != null && !rescan && current()) {
+                    frontier.add(new Walk(candidate, false));
+                    return true;
+                }
+
+                if (!rescan || !current()) {
                     return false;
                 }
 
                 rescan = false;
-                reset = false;
-                delivery = null;
-                end = null;
-                paths = new ArrayDeque<>();
-                gases = new LinkedHashSet<>();
-                visited = Collections.newSetFromMap(new IdentityHashMap<>());
-                GasStack local = watch(inlet);
-                if (finiteReceiver != null) {
-                    GasStack received = watch(finiteReceiver);
-                    if (local.isEmpty()) {
-                        local = received;
-                    }
-                }
-
-                gas = local.isEmpty() ? null : local.copyWithAmount(1);
-                if (isBoundaryOpen(now, gas)) {
-                    addRelay(new Hop(null, inlet, null, pressure, false));
-                }
-
+                shortcut = null;
+                multiple = false;
+                readBoundary();
+                watch(root.from());
+                watch(root.to());
+                frontier.add(new Walk(new Route(root, null, false, 1, root.cost(), supply >= 0), true));
                 return true;
             }
 
-            Hop hop = delivery;
-            GasStack candidate = gas;
-            if (hop != null && candidate != null) {
-                delivery = null;
-                Hop next = hop.next;
-                GasTransferEdge edge = hop.edge;
-                if (next == null || edge == null || !outlet.current(version)) {
-                    return true;
-                }
-
-                LocalGasNode near = edge.other(hop.from);
-                if (near == null || near.contents() != next.from.contents() || edge.hasDrive() && !matchesRelay(now, edge, near, hop, next, candidate)) {
-                    return true;
-                }
-
-                LocalGasNode source = direction == GasBoundaryFlow.FILL ? near : hop.from;
-                LocalGasNode target = direction == GasBoundaryFlow.FILL ? hop.from : near;
-                if (!edge.relayBoundaryUnit(now, source, target, candidate, direction, next.pressure, hop.pressure, () -> pathCurrent(now, next, candidate))) {
-                    return true;
-                }
-
-                if (intake && !next.driven && edge.hasDrive()) {
-                    refillIntake(now, next, candidate);
-                }
-                else if (next.next != null) {
-                    delivery = next;
-                }
-
+            if (!current()) {
+                reset = true;
                 return true;
             }
 
-            Hop path = paths.peekFirst();
-            if (path == null) {
-                if (!gases.isEmpty()) {
-                    gas = gases.removeFirst();
-                    visited = Collections.newSetFromMap(new IdentityHashMap<>());
-                    if (isBoundaryOpen(now, gas)) {
-                        addRelay(new Hop(null, inlet, null, pressure, false));
-                    }
-
-                    return true;
-                }
-
-                reset = rescan;
-                return reset;
+            if (!walk.advance(now)) {
+                frontier.removeFirst();
             }
 
-            if (end == null) {
-                Span span = path.from.span();
-                end = span == null ? path.from : span.first();
-                last = span == null ? end : span.last();
-                edgeIndex = 0;
-            }
-
-            LocalGasNode downstream = end;
-            if (canRelay(downstream, path.pressure) && edgeIndex < downstream.edges.size()) {
-                inspectContact(now, downstream.edges.get(edgeIndex++), downstream, path);
-                return true;
-            }
-
-            if (downstream != last) {
-                end = last;
-                edgeIndex = 0;
-                return true;
-            }
-
-            paths.removeFirst();
-            end = null;
             return true;
         }
 
-        private boolean isBoundaryOpen(long now, @Nullable GasStack candidate) {
-            double current = outlet.settlementPressure(now, inlet, direction, candidate);
-            return !reset && outlet.current(version) && reference(direction, inlet.contents(), current) == pressure;
-        }
-
-        private boolean pathCurrent(long now, Hop hop, GasStack candidate) {
-            if (reset || !outlet.current(version)) {
-                return false;
+        private void readBoundary() {
+            backpressure = -1;
+            supply = -1;
+            if (root.edge() instanceof GasBoundaryEdge boundary && root.to() == null) {
+                backpressure = boundary.passiveBackpressure();
             }
-
-            if (!hop.driven && !intake) {
-                return isBoundaryOpen(now, candidate);
-            }
-
-            for (Hop link = hop; link.next != null; link = link.next) {
-                GasTransferEdge edge = link.edge;
-                if (edge == null) {
-                    return false;
+            else if (root.edge() instanceof GasTransferEdge transfer && !transfer.hasDrive()) {
+                LocalGasNode from = root.from();
+                LocalGasNode to = root.to();
+                if (from != null && from.contents().getPressureModel() == PressureModel.FIXED) {
+                    supply = from.contents().getPressurePa();
                 }
-
-                LocalGasNode near = edge.other(link.from);
-                Hop next = link.next;
-                if (near == null || near.contents() != next.from.contents() || !canRelay(next.from, next.pressure) || !matchesRelay(now, edge, near, link, next, candidate)) {
-                    return false;
+                else if (to != null && to.contents().getPressureModel() == PressureModel.FIXED) {
+                    backpressure = to.contents().getPressurePa();
                 }
             }
 
-            return isBoundaryOpen(now, candidate);
+            noSupply = backpressure >= 0;
         }
 
-        private void refillIntake(long now, Hop pipe, GasStack candidate) {
-            GasBoundaryEdge mouth = (GasBoundaryEdge) outlet;
-            AtmosphereState sample = mouth.sampleIntake();
-            GasPressureCompartment stock = pipe.from.contents();
-            if (sample == null || stock.getStoredAmount() + 1 != direction.amount(stock.getVolume(), pipe.pressure) || !pathCurrent(now, pipe, candidate)) {
-                return;
+        private boolean current() {
+            return !reset && root.edge().current(root.version()) && root.edge().isRouteLive();
+        }
+
+        private boolean canSupply(@Nullable LocalGasNode node) {
+            if (node == null) {
+                return backpressure < 0;
             }
 
-            mouth.refillRemainder(now, pipe.from, sample, () -> pathCurrent(now, pipe, candidate), (gas, count) -> {
-                for (Hop link = pipe; link != null && link.edge != null; link = link.next) {
-                    link.edge.recordDelivery(now, link.from, gas, count);
-                }
-            });
-        }
-
-        private boolean canRelay(LocalGasNode node, double pressure) {
             GasPressureCompartment stock = node.contents();
-            GasStack held = stock.getGasStack();
-            return direction.canRelay(stock.getStoredAmount(), stock.getVolume(), pressure) && (held.isEmpty() || gas != null && GasStack.isSameGasSameComponents(held, gas));
+            if (backpressure >= 0) {
+                return stock.getPressureModel() == PressureModel.VARIABLE && stock.getStoredAmount() > GasPressure.minimumAmountForPressure(stock.getVolume(), backpressure);
+            }
+
+            return !stock.getGasStack().isEmpty();
         }
 
-        private GasStack watch(LocalGasNode node) {
-            GasStack previous = watched.get(node);
-            if (previous != null) {
-                return previous;
+        private void watch(@Nullable LocalGasNode node) {
+            if (node == null) {
+                return;
             }
 
-            GasStack held = node.contents().getGasStack();
-            watched.put(node, held);
-            observers.computeIfAbsent(node, ignored -> new LinkedHashSet<>()).add(this);
-            return held;
+            LocalGasNode first = PipeFairnessFrontier.representative(node);
+            if (watched.containsKey(first)) {
+                return;
+            }
+
+            watched.put(first, first.owner == null ? GasStack.EMPTY : first.contents().getGasStack());
+            observers.computeIfAbsent(first, ignored -> new LinkedHashSet<>()).add(this);
         }
 
-        private void addRelay(Hop path) {
-            LocalGasNode pipe = path.from;
-            Span span = pipe.span();
-            LocalGasNode first = span == null ? pipe : span.first();
-            if (!visited.add(first)) {
-                return;
-            }
+        private final class Walk {
+            private final Route route;
+            private final boolean reverse;
+            private final @Nullable LocalGasNode node;
+            private @Nullable LocalGasNode end;
+            private @Nullable LocalGasNode last;
+            private @Nullable Set<Arrival> arrivals;
+            private long low;
+            private long high;
+            private int index;
+            private int credit;
+            private boolean entered;
 
-            watch(first);
-            if (span != null && span.last() != first) {
-                watch(span.last());
-            }
-
-            if (!canRelay(first, path.pressure)) {
-                return;
-            }
-
-            paths.addLast(path);
-        }
-
-        private boolean matchesRelay(long now, GasTransferEdge edge, LocalGasNode near, Hop hop, Hop next, GasStack candidate) {
-            RelayPressure current = relayPressure(now, edge, near, hop.from, next.pressure, candidate);
-            return current != null && current.targetPa == hop.pressure;
-        }
-
-        private @Nullable RelayPressure relayPressure(long now, GasTransferEdge edge, LocalGasNode near, LocalGasNode far, double localPressure, @Nullable GasStack candidate) {
-            LocalGasNode source = direction == GasBoundaryFlow.FILL ? near : far;
-            if (!edge.admitsRelay(source, candidate)) {
-                return null;
-            }
-
-            if (!edge.hasDrive()) {
-                return new RelayPressure(localPressure, 0);
-            }
-
-            if (!fixedBoundary) {
-                return null;
-            }
-
-            TailDrive drive = edge.quoteRelay(now, source, candidate, direction);
-            if (drive == null) {
-                return null;
-            }
-
-            double targetPa = direction == GasBoundaryFlow.FILL ? reference(direction, far.contents(), drive.supplyPressure(localPressure)) : drive.drainFloor(localPressure);
-            if (targetPa < 0) {
-                return null;
-            }
-
-            return new RelayPressure(targetPa, drive.pressureRisePa());
-        }
-
-        private void inspectContact(long now, ScheduledEdge scheduled, LocalGasNode downstream, Hop path) {
-            if (!(scheduled instanceof GasTransferEdge edge)) {
-                return;
-            }
-
-            LocalGasNode upstream = edge.other(downstream);
-            if (upstream == null || upstream.owner == null && upstream.storagePosition == null || upstream.inventory.getPressureModel() != PressureModel.VARIABLE) {
-                return;
-            }
-
-            if (finiteReceiver != null && upstream.owner == null && upstream.access().identifiesSameCompartment(finiteReceiver.access())) {
-                return;
-            }
-
-            RelayPressure quote = relayPressure(now, edge, downstream, upstream, path.pressure, gas);
-            if (quote == null) {
-                return;
-            }
-
-            double expected = quote.targetPa;
-            GasPressureCompartment stock = upstream.contents();
-            watch(PipeFairnessFrontier.representative(upstream));
-            long amount = stock.getStoredAmount();
-            long volume = stock.getVolume();
-            boolean driven = path.driven || edge.hasDrive();
-            boolean relay = direction.canRelay(amount, volume, expected);
-            if (relay && upstream.owner == null) {
-                return;
-            }
-
-            if (!relay) {
-                GasPressureCompartment adjacent = downstream.contents();
-                if (intake && !driven || !direction.hasTail(amount, volume, adjacent.getStoredAmount(), adjacent.getVolume(), expected, quote.risePa)) {
+            private Walk(Route route, boolean reverse) {
+                this.route = route;
+                this.reverse = reverse;
+                if (reverse) {
+                    node = route.link.from();
                     return;
                 }
 
-                GasStack held = stock.getGasStack();
-                if (gas == null) {
-                    gases.add(held.copyWithAmount(1));
+                node = route.reverse ? root.to() : route.link.to();
+            }
+
+            private boolean advance(long now) {
+                if (!entered) {
+                    boolean fixedRelay = !reverse && route.passive && supply >= 0 && node != null && node.owner != null;
+                    if (fixedRelay) {
+                        GasPressureCompartment stock = node.contents();
+                        fixedRelay = Stock.canRelay(stock.getStoredAmount(), stock.getVolume(), Math.min(supply, stock.getMaxPressurePa()));
+                        if (!fixedRelay && route.length == 1) {
+                            return false;
+                        }
+                    }
+
+                    if (!reverse && !fixedRelay && route.length > 1) {
+                        credit++;
+                        if (credit < route.work) {
+                            return true;
+                        }
+
+                        PipeTransferPath path = new PipeTransferPath(route.links(), now, Search.this::current);
+                        if (path.settle()) {
+                            waitForTick = true;
+                            if (route == shortcut) {
+                                requested = route;
+                            }
+                        }
+
+                        if (reset || !path.canRelay()) {
+                            return false;
+                        }
+                    }
+
+                    entered = true;
+                    if (node != null && node.owner != null) {
+                        Span span = node.span();
+                        end = span == null ? node : span.first();
+                        last = span == null ? end : span.last();
+                    }
+
+                    if (reverse && canSupply(node)) {
+                        noSupply = false;
+                        frontier.addFirst(new Walk(route, false));
+                        return true;
+                    }
+                }
+
+                LocalGasNode contact = end;
+                if (contact == null) {
+                    return false;
+                }
+
+                if (index >= contact.edges.size()) {
+                    if (contact == last) {
+                        return false;
+                    }
+
+                    end = last;
+                    index = 0;
+                    return true;
+                }
+
+                ScheduledEdge edge = contact.edges.get(index++);
+                if (edge == root.edge() || !edge.isSchedulable()) {
+                    return true;
+                }
+
+                if (edge instanceof GasTransferEdge link) {
+                    extend(link, contact);
+                }
+                else if (edge instanceof GasBoundaryEdge boundary && boundary.permitsRoute(reverse)) {
+                    frontier.addFirst(branch(boundary, contact, null, false));
+                }
+
+                return true;
+            }
+
+            private void extend(GasTransferEdge link, LocalGasNode contact) {
+                LocalGasNode peer = link.other(contact);
+                if (peer == null) {
                     return;
                 }
 
-                if ((!held.isEmpty() || direction == GasBoundaryFlow.DRAIN) && !GasStack.isSameGasSameComponents(held, gas)) {
+                boolean driven = link.hasDrive();
+                if (reverse && driven || !link.permitsRoute(reverse ? peer : contact) || route.contains(peer)) {
                     return;
                 }
+
+                boolean passive = route.passive && !driven;
+                if (peer.owner == null || !link.isPlainPipeLink()) {
+                    frontier.addFirst(branch(link, contact, peer, passive));
+                    return;
+                }
+
+                GasPressureCompartment here = contact.contents();
+                GasPressureCompartment there = peer.contents();
+                if (here.getVolume() != there.getVolume() || here.getMaxPressurePa() != there.getMaxPressurePa() || !GasStack.isSameGasSameComponents(here.getGasStack(), there.getGasStack())) {
+                    frontier.addFirst(branch(link, contact, peer, passive));
+                    return;
+                }
+
+                if (arrivals == null) {
+                    arrivals = new HashSet<>();
+                    low = here.getStoredAmount();
+                    high = low;
+                }
+
+                if (high - low > 1 || !arrivals.add(new Arrival(PipeFairnessFrontier.representative(peer), low, high))) {
+                    return;
+                }
+
+                Walk child = branch(link, contact, peer, passive);
+                long amount = there.getStoredAmount();
+                child.arrivals = arrivals;
+                child.low = Math.min(low, amount);
+                child.high = Math.max(high, amount);
+                frontier.addLast(child);
             }
 
-            Hop next = new Hop(edge, upstream, path, expected, driven);
-            if (relay) {
-                addRelay(next);
-                return;
-            }
+            private Walk branch(ScheduledEdge edge, LocalGasNode contact, @Nullable LocalGasNode peer, boolean passive) {
+                watch(peer);
+                Link next = new Link(edge, reverse ? peer : contact, reverse ? contact : peer, edge.version());
+                Route branch = new Route(next, route, reverse, route.length + 1, route.work + next.cost(), passive);
+                if (peer != null && peer.owner == null && !multiple && (reverse && backpressure >= 0 || !reverse && passive)) {
+                    multiple = shortcut != null;
+                    shortcut = multiple ? null : branch;
+                    if (multiple) {
+                        requested = null;
+                    }
+                }
 
-            delivery = next;
+                return new Walk(branch, reverse);
+            }
         }
     }
 
-    private record RelayPressure(double targetPa, long risePa) {
+    private record Arrival(LocalGasNode node, long low, long high) {
     }
 
-    private record Hop(@Nullable GasTransferEdge edge, LocalGasNode from, @Nullable Hop next, double pressure, boolean driven) {
+    private record Route(Link link, @Nullable Route previous, boolean reverse, int length, int work, boolean passive) {
+        private @Nullable LocalGasNode terminal() {
+            if (reverse) {
+                return link.from();
+            }
+
+            return link.to();
+        }
+
+        private boolean contains(LocalGasNode node) {
+            Object identity = node.contents().getCompartmentIdentity();
+            for (Route cursor = this; cursor != null; cursor = cursor.previous) {
+                LocalGasNode from = cursor.link.from();
+                LocalGasNode to = cursor.link.to();
+                if (from != null && from.contents().getCompartmentIdentity() == identity || to != null && to.contents().getCompartmentIdentity() == identity) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private List<Link> links() {
+            ArrayDeque<Link> ordered = new ArrayDeque<>(length);
+            Route cursor = this;
+            while (cursor != null && !cursor.reverse) {
+                ordered.addFirst(cursor.link);
+                cursor = cursor.previous;
+            }
+
+            List<Link> result = new ArrayList<>(length);
+            while (cursor != null && cursor.reverse) {
+                result.add(cursor.link);
+                cursor = cursor.previous;
+            }
+
+            if (cursor != null) {
+                result.add(cursor.link);
+            }
+
+            result.addAll(ordered);
+            return result;
+        }
     }
 }

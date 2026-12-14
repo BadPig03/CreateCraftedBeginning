@@ -47,7 +47,7 @@ public final class GasPressureTransferMath {
         return Math.max(0, BoundedMath.saturatedSubtract(maximumStoredAmount, currentAmount));
     }
 
-    static long minimumAmountAtOrAbovePressure(long volume, double pressurePa) {
+    private static long minimumAmountAtOrAbovePressure(long volume, double pressurePa) {
         if (volume <= 0 || Double.isNaN(pressurePa) || pressurePa <= GasPressure.VACUUM_PA) {
             return 0;
         }
@@ -67,7 +67,7 @@ public final class GasPressureTransferMath {
         return candidate;
     }
 
-    static long maximumAmountAtOrBelowPressure(long volume, double pressurePa) {
+    private static long maximumAmountAtOrBelowPressure(long volume, double pressurePa) {
         if (volume <= 0 || Double.isNaN(pressurePa) || pressurePa <= GasPressure.VACUUM_PA) {
             return 0;
         }

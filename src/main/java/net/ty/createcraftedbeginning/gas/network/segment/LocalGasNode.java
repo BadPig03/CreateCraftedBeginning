@@ -84,6 +84,18 @@ class LocalGasNode {
         return page.inletAt(cell, port);
     }
 
+    @Nullable BlockPos position() {
+        if (owner == null) {
+            return storagePosition;
+        }
+
+        if (start == null) {
+            return owner.storage.origin;
+        }
+
+        return start;
+    }
+
     double pressure() {
         GasPressureCompartment contents = contents();
         if (contents.getPressureModel() == PressureModel.FIXED) {

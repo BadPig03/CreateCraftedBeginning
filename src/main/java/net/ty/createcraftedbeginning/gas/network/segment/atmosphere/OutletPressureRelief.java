@@ -99,7 +99,7 @@ public final class OutletPressureRelief {
         retryNextTick.run();
     }
 
-    private void settleRelief(long now, GasStack gas, long releasePressurePa, long emittedGu, ObjLongConsumer<GasStack> receipt) {
+    public void settleRelief(long now, GasStack gas, long releasePressurePa, long emittedGu, ObjLongConsumer<GasStack> receipt) {
         GasPressureTransferService.settleConfirmedDelivery(emittedGu, amount -> GasPressureTransferService.settleConfirmedDelivery(amount, confirmed -> regulator.recordFlow(now, confirmed), confirmed -> receipt.accept(gas, confirmed)), amount -> regulator.releaseExhaust(level, gas.copyWithAmount(amount), releasePressurePa));
     }
 

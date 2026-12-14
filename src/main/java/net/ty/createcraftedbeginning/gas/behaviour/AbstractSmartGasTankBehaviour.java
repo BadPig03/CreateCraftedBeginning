@@ -170,6 +170,26 @@ abstract class AbstractSmartGasTankBehaviour extends BlockEntityBehaviour {
         syncCooldown = SYNC_RATE;
     }
 
+    void notifyPortStorageChanged() {
+        if (!(blockEntity.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+
+        boolean portProvider = blockEntity instanceof GasStoragePortProvider;
+        if (!portProvider && behaviourType != SmartGasTankBehaviour.TYPE) {
+            return;
+        }
+
+        TankSegmentBase[] tankSegments = getTankSegments();
+        if (!portProvider && tankSegments.length != 1) {
+            return;
+        }
+
+        for (TankSegmentBase segment : tankSegments) {
+            SegmentGasNetworkRuntime.portStorageChanged(level, getPos(), segment.getTank().getCompartmentIdentity());
+        }
+    }
+
     private void releasePendingOverflow() {
         Level level = blockEntity.getLevel();
         if (level == null || level.isClientSide || pendingOverflowReleases.isEmpty()) {
@@ -192,26 +212,6 @@ abstract class AbstractSmartGasTankBehaviour extends BlockEntityBehaviour {
         tankUpdateCallback.run();
         blockEntity.sendData();
         blockEntity.setChanged();
-    }
-
-    private void notifyPortStorageChanged() {
-        if (!(blockEntity.getLevel() instanceof ServerLevel level)) {
-            return;
-        }
-
-        boolean portProvider = blockEntity instanceof GasStoragePortProvider;
-        if (!portProvider && behaviourType != SmartGasTankBehaviour.TYPE) {
-            return;
-        }
-
-        TankSegmentBase[] tankSegments = getTankSegments();
-        if (!portProvider && tankSegments.length != 1) {
-            return;
-        }
-
-        for (TankSegmentBase segment : tankSegments) {
-            SegmentGasNetworkRuntime.portStorageChanged(level, getPos(), segment.getTank().getCompartmentIdentity());
-        }
     }
 
     abstract class TankSegmentBase {

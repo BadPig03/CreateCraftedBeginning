@@ -270,7 +270,7 @@ public final class GasPressureTransferEndpoint {
         collision.accept(stored, incoming.copyWithAmount(amount));
     }
 
-    private @Nullable PipeTank findPipeTank() {
+    @Nullable PipeTank findPipeTank() {
         if (access instanceof CompartmentAccess(GasPressureCompartment compartment) && compartment instanceof PipeTank pipe) {
             return pipe;
         }

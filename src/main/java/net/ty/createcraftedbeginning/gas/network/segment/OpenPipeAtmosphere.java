@@ -94,6 +94,34 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         return GasPressureTransferService.transferAtomically(AtmosphericSource.at(atmosphere, supplyPressurePa), inventory, limit, () -> matchesExchangeAtmosphere(atmosphere, false) && connected.getAsBoolean(), null, custody -> custody.settleAndRetain(amount -> settle.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, mouthPos, destination, entry)), settle);
     }
 
+    @Nullable PipeTerminal terminal(long now, @Nullable GasStack gas) {
+        AtmosphereState sample = resolveAtmosphere();
+        if (sample == null) {
+            return null;
+        }
+
+        boolean exhaust = gas != null;
+        long pressure = sample.pressurePa();
+        if (!exhaust && (pressure <= 0 || sample.gas().isEmpty())) {
+            return null;
+        }
+
+        BlockPos pos = pipe.getBlockPos();
+        GasPressureTransferEndpoint port = exhaust ? AtmosphericSink.at(pressure) : AtmosphericSource.at(sample, pressure);
+        return new PipeTerminal(port, null, () -> matchesExchangeAtmosphere(sample, exhaust), PipeTerminal.UNLIMITED, (moved, amount, delivery) -> {
+            GasStack actual = moved.copyWithAmount(amount);
+            long effectPressure = exhaust ? delivery : pressure;
+            if (exhaust) {
+                transport.releaseToAtmosphere(level, GasReleaseRequest.directional(actual, pos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, effectPressure));
+            }
+            else {
+                recordIntake(now, actual);
+            }
+
+            transport.showMouthOutline(level, face, exhaust, effectPressure, actual);
+        }, mouthPos, null);
+    }
+
     boolean sampleChanged() {
         AtmosphereState atmosphere = resolveAtmosphere();
         boolean changed = !Objects.equals(previousWakeSample, atmosphere);
@@ -111,7 +139,6 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         GasStack stored = inventory.getGasStack();
         double inventoryPressurePa = stored.isEmpty() ? GasPressure.VACUUM_PA : inventory.getDrainPressurePa(stored);
         long ambientPressurePa = atmosphere.pressurePa();
-        quota.offerExhaustPressure(ambientPressurePa);
         boolean exhaust = AtmosphericPipeMouth.canExhaustPassively(inventory, inventoryPressurePa, ambientPressurePa);
         Gas ambientGas = atmosphere.gas();
         if (!exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere) || inventoryPressurePa >= ambientPressurePa)) {

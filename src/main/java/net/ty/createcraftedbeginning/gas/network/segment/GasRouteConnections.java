@@ -4,13 +4,11 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
@@ -22,6 +20,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.Resol
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
 import net.ty.createcraftedbeginning.gas.network.segment.PressureSinkConnection.SinkCapabilityWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
+import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.OutletPressureRelief;
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.PortReceipts;
@@ -180,10 +179,8 @@ final class GasRouteConnections implements EndpointAssembly {
             ResolvedStoragePort port = indexed.port();
             GasPressureCompartment inventory = port.inventory();
             LocalGasNode node = exchange.bindRoutePort(inventory, port.access());
-            BlockEntity storageOwner = port.storageOwner();
-            BlockPos storagePos = storageOwner.getBlockPos();
+            BlockPos storagePos = port.storageOwner().getBlockPos();
             node.storagePosition = storagePos;
-            node.ordinaryTank = storageOwner instanceof AirtightTankBlockEntity;
             BooleanSupplier available = () -> port.matchesBinding(LocalStoragePorts.findPort(level, pos, contact, tank));
             Endpoint endpoint = new Endpoint(node, pos, storagePos, null, available, () -> LocalStoragePorts.recordTransfer(port, portReceipts), port.handler() instanceof NetworkStorageSlots);
             endpoints.add(endpoint);
@@ -208,9 +205,7 @@ final class GasRouteConnections implements EndpointAssembly {
         Recovery retain = (source, target, custody) -> UnresolvedGasCustody.retainTransfer(level, source == left.node ? left.pos : right.pos, target == left.node ? left.pos : right.pos, custody);
         List<GasRouteDevice> devices = path.devices();
         GasTransferEdge edge = exchange.connectRoute(left.node, right.node, available, () -> runBoth(left.commit, right.commit), drive, (source, gas) -> path.accepts(devices, source == left.node ? flow : reverseFlow, gas), retain, routeLive);
-        if (drive != null) {
-            edge.bindDrivePath(path);
-        }
+        edge.bindDevicePath(path);
 
         if (devices.size() == 1 && devices.getFirst().entity() instanceof AirtightPumpBlockEntity pump) {
             edge.setPumpStage(new PipePumpStage(level, edge, pump, flow, left.node, right.node, left.pos, right.pos, path));
@@ -273,6 +268,7 @@ final class GasRouteConnections implements EndpointAssembly {
         for (Endpoint port : endpoints) {
             PressureSinkConnection sink = new PressureSinkConnection(level, port.node, port.pos, end.pos(), sinkFace, path, watch);
             GasBoundaryEdge edge = exchange.connectRouteBoundary(port.node, ignored -> sink.sampleChanged(), (now, access, current, quota) -> sink.transfer(now, access, current, quota, (gas, amount) -> runBoth(port.commit, () -> path.recordConfirmedFlow(path.devices(), now, gas, amount))), () -> routeLive.getAsBoolean() && path.wasAvailableAtBind() && port.available.getAsBoolean() && routeLive.getAsBoolean(), routeLive);
+            edge.bindTerminal(sink::terminal, false, path.devices().size());
             if (driveOutput == null) {
                 edge.admitFairPressureSink(sink);
             }
@@ -308,13 +304,22 @@ final class GasRouteConnections implements EndpointAssembly {
             for (Endpoint port : endpoints) {
                 OutletPressureRelief relief = new OutletPressureRelief(level, regulator, out);
                 GasBoundaryEdge edge = exchange.connectBoundary(port.node, ignored -> relief.sampleChanged(), (now, access, current, quota) -> relief.relieve(now, access, port.pos, Long.MAX_VALUE, gas -> path.accepts(outlet, side.getOpposite(), gas) && current.getAsBoolean(), (gas, confirmedGu) -> runBoth(() -> quota.record(FlowDirection.OUT, gas, confirmedGu), () -> runBoth(port.commit, () -> path.recordConfirmedFlow(outlet, now, gas, confirmedGu))), quota::retryNextTick), () -> availableAtBind && routeLive.getAsBoolean() && port.available.getAsBoolean() && routeLive.getAsBoolean(), true);
-                edge.bindDrainFloor((now, gas) -> {
-                    if (!path.areContactsAvailable(outlet) || gas != null && !path.accepts(outlet, side.getOpposite(), gas)) {
-                        return -1;
+                edge.bindTerminal((now, gas) -> {
+                    if (gas == null || !path.areContactsAvailable(outlet) || !path.accepts(outlet, side.getOpposite(), gas)) {
+                        return null;
                     }
 
-                    return relief.drainFloor(now);
-                });
+                    long floor = relief.drainFloor(now);
+                    long remaining = regulator.remainingFlow(now);
+                    if (floor < 0 || remaining <= 0) {
+                        return null;
+                    }
+
+                    BooleanSupplier current = () -> relief.drainFloor(now) == floor && regulator.remainingFlow(now) == remaining && path.areContactsAvailable(outlet) && path.accepts(outlet, side.getOpposite(), gas);
+                    return new PipeTerminal(AtmosphericSink.at(floor), null, current, pressure -> remaining,
+                        (sent, amount, pressure) -> relief.settleRelief(now, sent, pressure, amount, (moved, count) -> path.recordConfirmedFlow(outlet, now, moved, count)),
+                        device.pos(), null);
+                }, false, outlet.size() + 1);
                 edge.observePipeEnd(port.pipeEnd);
                 bound.track(edge, null);
             }

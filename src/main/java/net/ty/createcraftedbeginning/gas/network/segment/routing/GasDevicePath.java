@@ -14,7 +14,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPump
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.PumpDriveQuote.BudgetRecheck;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
-import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferMath;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -25,7 +24,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
-import java.util.function.DoubleConsumer;
 import java.util.function.LongConsumer;
 import java.util.function.ObjLongConsumer;
 import java.util.function.Predicate;
@@ -66,13 +64,6 @@ public final class GasDevicePath {
         regulated = !allMechanical;
         budgetRecheck = stages.size() == 1 && !regulated ? BudgetRecheck.RAW_DELIVERY : BudgetRecheck.REMAINING_DRIVE;
         availableAtBind = areContactsAvailable(this.devices);
-    }
-
-    private static double refillCeiling(GasPressureTransferEndpoint source, long rise, long ceiling) {
-        double boosted = source.getPressureModel() == PressureModel.FIXED
-            ? source.getDrainPressurePa(source.getGasStack()) + rise
-            : GasPressureTransferMath.pressureWithOffset(source.getStoredAmount() - 1, source.getVolume(), rise);
-        return Math.min(ceiling, GasPressureLimits.clampToHardLimit(boosted));
     }
 
     private static <T> void settleInOrder(List<T> stages, Consumer<T> settle) {
@@ -172,47 +163,9 @@ public final class GasDevicePath {
         return stages.size() == 1 && stages.getFirst() == terminal;
     }
 
-    public double refillPressure(long now, Direction flow, GasPressureTransferEndpoint source, @Nullable GasStack requested) {
-        GasStack gas = source.getGasStack();
-        if (gas.isEmpty() || requested != null && !GasStack.isSameGasSameComponents(requested, gas) || driveOutput != flow) {
-            return -1;
-        }
-
-        TailDrive drive = tailDrive(now, gas);
-        if (drive == null || source.simulateDrainAmount(gas, 1) != 1) {
-            return -1;
-        }
-
-        return refillCeiling(source, drive.rise, drive.ceiling);
-    }
-
-    public double drainPressure(long now, GasPressureTransferEndpoint receiver, @Nullable GasStack gas) {
-        if (regulated) {
-            return -1;
-        }
-
-        long stored = receiver.getStoredAmount();
-        if (stored >= receiver.getMaxAmount()) {
-            return -1;
-        }
-
-        TailDrive drive = tailDrive(now, gas);
-        if (drive == null || drive.rise <= 0) {
-            return -1;
-        }
-
-        long volume = receiver.getVolume();
-        double outletAfter = GasPressure.pressureExact(stored + 1, volume);
-        if (outletAfter > drive.ceiling || gas != null && receiver.simulateFillAmount(gas, 1, GasPressure.floor(outletAfter)) != 1) {
-            return -1;
-        }
-
-        return GasPressureTransferMath.pressureWithOffset(stored + 1, volume, -drive.rise);
-    }
-
-    public @Nullable TailDrive tailDrive(long now, @Nullable GasStack gas) {
+    public @Nullable PathQuote quotePath(long now, GasStack gas) {
         Direction flow = driveOutput;
-        if (flow == null || !compatibleDriveDirections || !areContactsAvailable(devices) || gas != null && !accepts(devices, flow, gas)) {
+        if (flow == null || !compatibleDriveDirections || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
             return null;
         }
 
@@ -221,7 +174,7 @@ public final class GasDevicePath {
         long ceiling = GasPressureLimits.HARD_PRESSURE_PA;
         for (GasRouteDevice device : flow == devices.getFirst().positiveFace() ? stages : stages.reversed()) {
             PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
-            if (quote == null || quote.isStationaryPump() || device.pressureStageOutput() != flow || quote.remainingDriveGu() <= 0) {
+            if (quote == null || quote.isStationaryPump() || device.pressureStageOutput() != flow || quote.driveLimitGuPerTick() <= 0) {
                 return null;
             }
 
@@ -231,7 +184,7 @@ public final class GasDevicePath {
             ceiling = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(ceiling + stageRisePa));
         }
 
-        return new TailDrive(quotes, flow, rise, ceiling, regulated);
+        return new PathQuote(quotes, flow, rise, ceiling, regulated);
     }
 
     public boolean drawsAtmosphere(long now, Direction flow, AtmosphereState atmosphere, GasStack gas, GasPressureTransferEndpoint receiver) {
@@ -260,19 +213,15 @@ public final class GasDevicePath {
     }
 
     public long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
-        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null);
-    }
-
-    public long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable DoubleConsumer offerPressure) {
-        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null, null, null, offerPressure);
+        return transfer(now, source, target, limit, flow, connected, retain, confirmDelivery, null, null, null);
     }
 
     public void transferToInventory(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, InventoryConnection connection, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> confirmDelivery) {
-        transfer(now, source, target, limit, flow, connection, retain, confirmDelivery, null, null, connection, connection::offerDrivePressure);
+        transfer(now, source, target, limit, flow, connection, retain, confirmDelivery, null, null, connection);
     }
 
     public void transferToSink(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, LongConsumer receipt, SinkQuote sinkQuote, Runnable retryNextTick) {
-        transfer(now, source, target, limitGu, flow, connected, retain, (gas, amount) -> receipt.accept(amount), sinkQuote, retryNextTick, null, null);
+        transfer(now, source, target, limitGu, flow, connected, retain, (gas, amount) -> receipt.accept(amount), sinkQuote, retryNextTick, null);
     }
 
     private long atmosphericDeliveryPressure(long now, Direction flow, GasStack gas, long inletPa) {
@@ -312,7 +261,7 @@ public final class GasDevicePath {
         return true;
     }
 
-    private long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable SinkQuote sinkQuote, @Nullable Runnable retryNextTick, @Nullable InventoryConnection inventoryConnection, @Nullable DoubleConsumer offerPressure) {
+    private long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable SinkQuote sinkQuote, @Nullable Runnable retryNextTick, @Nullable InventoryConnection inventoryConnection) {
         long passiveLimitGu = sinkQuote == null ? limitGu : sinkQuote.passiveLimit(limitGu);
         Predicate<GasStack> accepted = gas -> (sinkQuote == null || sinkQuote.matchesSink(gas)) && accepts(devices, flow, gas) && (inventoryConnection == null || inventoryConnection.isCurrent());
         if (driveOutput == null) {
@@ -340,10 +289,6 @@ public final class GasDevicePath {
             assistLimitGu = Math.min(assistLimitGu, quote.remainingDriveGu());
             pressureRisePa = GasPressureLimits.clampToHardLimit(pressureRisePa + stageRisePa);
             outletCeilingPa = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(outletCeilingPa + stageRisePa));
-        }
-
-        if (offerPressure != null && assistLimitGu > 0) {
-            offerPressure.accept(refillCeiling(source, pressureRisePa, outletCeilingPa));
         }
 
         boolean spentDriveBudget = false;
@@ -381,14 +326,14 @@ public final class GasDevicePath {
         return filled;
     }
 
-    public static final class TailDrive {
+    public static final class PathQuote {
         private final List<PressureStageQuote> quotes;
         private final Direction flow;
         private final long rise;
         private final long ceiling;
         private final boolean regulated;
 
-        private TailDrive(List<PressureStageQuote> quotes, Direction flow, long rise, long ceiling, boolean regulated) {
+        private PathQuote(List<PressureStageQuote> quotes, Direction flow, long rise, long ceiling, boolean regulated) {
             this.quotes = quotes;
             this.flow = flow;
             this.rise = rise;
@@ -396,32 +341,34 @@ public final class GasDevicePath {
             this.regulated = regulated;
         }
 
-        public double supplyPressure(double inletPa) {
-            return Math.min(ceiling, inletPa + rise);
+        public boolean allowsNaturalFlow() {
+            return !regulated;
+        }
+
+        public long ceiling() {
+            return ceiling;
+        }
+
+        public long rated() {
+            long limit = Long.MAX_VALUE;
+            for (PressureStageQuote quote : quotes) {
+                limit = Math.min(limit, quote.driveLimitGuPerTick());
+            }
+
+            return limit;
+        }
+
+        public long remaining() {
+            long limit = Long.MAX_VALUE;
+            for (PressureStageQuote quote : quotes) {
+                limit = Math.min(limit, quote.remainingDriveGu());
+            }
+
+            return limit;
         }
 
         public long pressureRisePa() {
             return rise;
-        }
-
-        public double fixedOutletDrainFloor(long outletPa) {
-            if (regulated && outletPa == ceiling) {
-                return -1;
-            }
-
-            return drainFloor(outletPa);
-        }
-
-        public double drainFloor(double outletPa) {
-            if (outletPa > ceiling) {
-                return -1;
-            }
-
-            return Math.max(GasPressure.VACUUM_PA, outletPa - rise);
-        }
-
-        public boolean allowsDelivery(long amount, long volume) {
-            return GasPressure.pressureExact(amount, volume) <= ceiling;
         }
 
         public boolean current(long now) {
@@ -434,9 +381,6 @@ public final class GasDevicePath {
     }
 
     public interface InventoryConnection extends BooleanSupplier {
-        default void offerDrivePressure(double pressurePa) {
-        }
-
         boolean isCurrent();
     }
 

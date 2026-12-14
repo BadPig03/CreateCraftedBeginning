@@ -16,7 +16,6 @@ import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.I
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.TopologyNode;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
-import net.ty.createcraftedbeginning.gas.transfer.GasBoundaryFlow;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.TransferCustody;
 import org.jetbrains.annotations.Nullable;
@@ -27,6 +26,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.BooleanSupplier;
@@ -233,11 +233,6 @@ final class LocalGasExchange {
     }
 
     @FunctionalInterface
-    interface DriveOutputPressure {
-        double quote(long now, @Nullable GasStack gas);
-    }
-
-    @FunctionalInterface
     interface FlowObservation {
         void record(long now, LocalGasNode target, GasStack gas, long confirmedGu);
     }
@@ -398,10 +393,6 @@ final class LocalGasExchange {
             return false;
         }
 
-        double settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
-            return -1;
-        }
-
         abstract void validateRetryBindings();
 
         abstract void exchange(long now);
@@ -415,6 +406,7 @@ final class LocalGasExchange {
             private @Nullable PipePageRuntime targetPage;
             private @Nullable PipePageRuntime middlePage;
             private @Nullable PipeSpanTopologyGuard heldTopologyGuard;
+            private @Nullable Set<PipePageRuntime> routePages;
 
             private static @Nullable Throwable endService(@Nullable PipePageRuntime page, @Nullable Throwable exchangeFailure, @Nullable Throwable cleanupFailure) {
                 if (page == null) {
@@ -439,6 +431,12 @@ final class LocalGasExchange {
                 cleanupFailure = endService(targetPage, exchangeFailure, cleanupFailure);
                 cleanupFailure = endService(middlePage, exchangeFailure, cleanupFailure);
 
+                if (routePages != null) {
+                    for (PipePageRuntime page : routePages) {
+                        cleanupFailure = endService(page, exchangeFailure, cleanupFailure);
+                    }
+                }
+
                 PipeSpanTopologyGuard guard = heldTopologyGuard;
                 if (guard != null) {
                     Throwable replayFailure = guard.releaseSpansAndReplay(exchangeFailure, cleanupFailure);
@@ -457,6 +455,19 @@ final class LocalGasExchange {
                 }
 
                 suppressFailure(exchangeFailure, cleanupFailure);
+            }
+
+            void holdRoute(Set<PipePageRuntime> pages) {
+                PipeSpanTopologyGuard guard = owner.topologyGuard;
+                if (guard != null) {
+                    guard.protectRoute(pages);
+                    heldTopologyGuard = guard;
+                }
+
+                routePages = pages;
+                for (PipePageRuntime page : pages) {
+                    page.beginService();
+                }
             }
 
             void holdPages(LocalGasNode source, @Nullable LocalGasNode target) {
@@ -507,12 +518,6 @@ final class LocalGasExchange {
     }
 
     interface BoundaryQuota {
-        default void offerDrivePressure(double pressurePa) {
-        }
-
-        default void offerExhaustPressure(long pressurePa) {
-        }
-
         boolean allowsAtmosphericIntake(AtmosphereState sample);
 
         void record(FlowDirection direction, GasStack gas, long amount);
