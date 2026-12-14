@@ -206,6 +206,7 @@ final class PipeAtmosphericDemand {
         private final LinkedHashSet<Demand> waiting = new LinkedHashSet<>();
         private final LinkedHashSet<Demand> blocked = new LinkedHashSet<>();
         private final ArrayDeque<Visit> visits = new ArrayDeque<>();
+        private final ArrayDeque<Visit> priming = new ArrayDeque<>(1);
         private @Nullable Demand demand;
         private @Nullable Demand resuming;
         private @Nullable Visit resumeStep;
@@ -354,6 +355,7 @@ final class PipeAtmosphericDemand {
 
                 visited.clear();
                 visits.clear();
+                priming.clear();
                 clearDemand();
                 settledReceiver = null;
                 settling = false;
@@ -409,6 +411,10 @@ final class PipeAtmosphericDemand {
             if (visit.index >= visit.end.edges.size()) {
                 if (visit.end == visit.last) {
                     visits.removeFirst();
+                    if (visits.isEmpty() && !priming.isEmpty()) {
+                        visits.addLast(priming.removeFirst());
+                    }
+
                     if (!visits.isEmpty()) {
                         return true;
                     }
@@ -517,15 +523,15 @@ final class PipeAtmosphericDemand {
                 lastWatch.amount = firstWatch.amount;
             }
 
-            if (driven != null) {
-                long pressurePa = driven.state.pressurePa();
-                if (knownPipe && (firstWatch.hasSupply(pressurePa) || parent != null && parent.contains(first))) {
-                    return;
-                }
+            long pressurePa = driven == null ? supply.pressurePa() : driven.state.pressurePa();
+            if (driven != null && knownPipe && (firstWatch.hasSupply(pressurePa) || parent != null && parent.contains(first))) {
+                return;
+            }
 
-                if (!firstWatch.trackSupply(pressurePa, stock.getVolume())) {
-                    return;
-                }
+            long volume = stock.getVolume();
+            if (!compatible || !firstWatch.trackSupply(pressurePa, volume, driven != null)) {
+                canResume = false;
+                return;
             }
 
             Visit visit = new Visit(first, last, parent, incoming, driven);
@@ -533,13 +539,12 @@ final class PipeAtmosphericDemand {
                 visited.put(first, visit);
             }
 
-            if (!compatible) {
+            if (!Stock.canRelay(firstWatch.amount, volume, pressurePa)) {
                 canResume = false;
-                return;
-            }
-
-            if (canResume && !isRelayAmount(firstWatch.amount, stock.getVolume())) {
-                canResume = false;
+                if (parent != null) {
+                    priming.addLast(visit);
+                    return;
+                }
             }
 
             visits.addLast(visit);
@@ -923,6 +928,7 @@ final class PipeAtmosphericDemand {
         private static final class Watch {
             private @Nullable Boolean compatible;
             private long amount;
+            private long passiveCeiling = Long.MAX_VALUE;
             private @Nullable Reach supplies;
             private @Nullable Demand firstReceiver;
             private @Nullable Demand lastReceiver;
@@ -937,13 +943,23 @@ final class PipeAtmosphericDemand {
                 return false;
             }
 
-            private boolean trackSupply(long pressurePa, long volume) {
+            private boolean trackSupply(long pressurePa, long volume, boolean driven) {
                 long ceiling = GasPressure.minimumAmountForPressure(volume, pressurePa);
-                supplies = new Reach(pressurePa, ceiling, supplies);
+                if (driven) {
+                    supplies = new Reach(pressurePa, ceiling, supplies);
+                }
+                else {
+                    passiveCeiling = ceiling;
+                }
+
                 return amount <= ceiling;
             }
 
             private boolean reachabilityChanged(long previous) {
+                if (previous > passiveCeiling != amount > passiveCeiling) {
+                    return true;
+                }
+
                 for (Reach reach = supplies; reach != null; reach = reach.next) {
                     if (previous > reach.ceiling == amount > reach.ceiling) {
                         continue;
