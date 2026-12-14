@@ -163,7 +163,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             return -1;
         }
 
-        return drive.drainFloor(AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
+        return drive.fixedOutletDrainFloor(AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
     }
 
     private boolean drawsAtmosphere(long now, AtmosphereState inlet, GasStack gas) {

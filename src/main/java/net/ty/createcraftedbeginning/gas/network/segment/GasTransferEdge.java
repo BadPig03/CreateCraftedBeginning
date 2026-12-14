@@ -327,7 +327,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 return -1;
             }
 
-            return quote.drainFloor(sink.getFixedPressurePa());
+            return quote.fixedOutletDrainFloor(sink.getFixedPressurePa());
         }
 
         boolean filling = direction == GasBoundaryFlow.FILL;
