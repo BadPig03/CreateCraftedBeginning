@@ -68,7 +68,7 @@ final class PipeAtmosphericDemand {
             return false;
         }
 
-        return search.hasDemand(now);
+        return search.allowsIntake(now);
     }
 
     boolean hasWork() {
@@ -140,7 +140,7 @@ final class PipeAtmosphericDemand {
 
         Contact contact = new Contact(edge, source, target);
         for (Search search : watching) {
-            if (!search.dirty && (contact.equals(search.demandPath.get(edge)) || search.canRefillBranch(contact))) {
+            if (!search.dirty && (search.routeFor(contact) != null || search.canRefillBranch(contact))) {
                 remainders.add(contact);
                 return;
             }
@@ -200,15 +200,18 @@ final class PipeAtmosphericDemand {
         private final GasPressureTransferEndpoint source;
         private final LinkedHashMap<LocalGasNode, Watch> watched = new LinkedHashMap<>();
         private final Map<LocalGasNode, Visit> visited = new IdentityHashMap<>();
-        private final Map<GasTransferEdge, Contact> demandPath = new IdentityHashMap<>();
+        private final Map<GasTransferEdge, SupplyRoute> demandPath = new IdentityHashMap<>();
+        private final LinkedHashSet<Demand> waiting = new LinkedHashSet<>();
+        private final LinkedHashSet<Demand> blocked = new LinkedHashSet<>();
         private final ArrayDeque<Visit> visits = new ArrayDeque<>();
         private @Nullable Demand demand;
         private @Nullable Demand resuming;
         private @Nullable Visit resumeStep;
-        private @Nullable Visit pathToWake;
+        private @Nullable Demand waking;
+        private int retries;
         private @Nullable Visit settledReceiver;
         private @Nullable GasPressureCompartment filling;
-        private boolean blockedRemainder;
+        private boolean scanning;
         private boolean settling;
         private boolean canResume;
         private boolean dirty = true;
@@ -243,18 +246,27 @@ final class PipeAtmosphericDemand {
             return GasStack.isSameGasSameComponents(stock.getGasStack(), gas);
         }
 
-        private boolean hasDemand(long now) {
+        private boolean allowsIntake(long now) {
             Demand current = demand;
             if (dirty || current == null) {
                 return false;
             }
 
-            if (current.draws(now)) {
-                return !dirty && demand == current;
+            if (!current.draws(now)) {
+                endDemand();
+                return false;
             }
 
-            endDemand();
-            return false;
+            if (dirty || demand != current) {
+                return false;
+            }
+
+            if (!scanning && !visits.isEmpty()) {
+                scanning = true;
+                enqueue(searches);
+            }
+
+            return true;
         }
 
         private void endDemand() {
@@ -264,16 +276,20 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            if (demand != null) {
-                demand = null;
-                pathToWake = null;
-                demandPath.clear();
-                blockedRemainder = false;
-            }
+            clearDemand();
+            settling = true;
+        }
 
+        private void clearDemand() {
+            demand = null;
             resuming = null;
             resumeStep = null;
-            settling = true;
+            waking = null;
+            scanning = false;
+            retries = 0;
+            demandPath.clear();
+            waiting.clear();
+            blocked.clear();
         }
 
         private boolean remainsSettled(Visit receiver) {
@@ -336,26 +352,48 @@ final class PipeAtmosphericDemand {
 
                 visited.clear();
                 visits.clear();
-                demandPath.clear();
-                pathToWake = null;
+                clearDemand();
                 settledReceiver = null;
-                blockedRemainder = false;
                 settling = false;
                 canResume = true;
                 dirty = false;
                 add(mouth.pipe(), null, null);
             }
 
-            Visit link = pathToWake;
-            if (link != null) {
-                pathToWake = link.parent;
+            Demand owner = waking;
+            if (owner != null) {
+                Visit link = owner.wakeStep;
+                if (link.parent == null) {
+                    waking = null;
+                }
+                else {
+                    owner.wakeStep = link.parent;
+                }
+
                 Contact incoming = link.incoming;
                 if (incoming != null) {
-                    registerContact(incoming);
+                    registerContact(incoming, owner);
                     wake.accept(incoming.edge);
                 }
 
-                return pathToWake != null;
+                return hasPendingWork();
+            }
+
+            if ((!scanning || visits.isEmpty()) && (retries > 0 || !waiting.isEmpty())) {
+                Demand candidate;
+                if (retries > 0) {
+                    retries--;
+                    candidate = blocked.removeFirst();
+                }
+                else {
+                    candidate = waiting.removeFirst();
+                }
+
+                if (candidate.draws(now) && !dirty) {
+                    activate(candidate);
+                }
+
+                return hasPendingWork();
             }
 
             Visit visit = visits.peekFirst();
@@ -370,8 +408,8 @@ final class PipeAtmosphericDemand {
                         return true;
                     }
 
-                    if (settling || settledReceiver == null) {
-                        return false;
+                    if (demand != null || settling || settledReceiver == null) {
+                        return hasPendingWork();
                     }
 
                     settling = true;
@@ -411,7 +449,11 @@ final class PipeAtmosphericDemand {
                 testDemand(receiver, visit, visit.end, now);
             }
 
-            return dirty || pathToWake != null || demand == null && !visits.isEmpty();
+            return dirty || waking != null || !visits.isEmpty();
+        }
+
+        private boolean hasPendingWork() {
+            return dirty || waking != null || retries > 0 || !waiting.isEmpty() || scanning && !visits.isEmpty();
         }
 
         private void advanceRecovery(Demand candidate, long now) {
@@ -452,7 +494,7 @@ final class PipeAtmosphericDemand {
 
             resuming = null;
             resumeStep = null;
-            activate(candidate, receiver.first);
+            activate(candidate);
             enqueue(deferredPaths);
         }
 
@@ -502,7 +544,7 @@ final class PipeAtmosphericDemand {
 
         private void testDemand(ScheduledEdge edge, Visit route, LocalGasNode receiver, long now) {
             Watch target = watch(receiver);
-            Demand candidate = new Demand(edge, route, target);
+            Demand candidate = new Demand(edge, route, target, receiver);
             target.addReceiver(candidate);
             if (settledReceiver == null && edge instanceof GasTransferEdge contact && !contact.hasDrive() && isSettledStorage(receiver)) {
                 settledReceiver = new Visit(receiver, receiver, route, new Contact(contact, candidate.from, receiver));
@@ -516,12 +558,17 @@ final class PipeAtmosphericDemand {
             }
 
             canResume = false;
-            activate(candidate, receiver);
+            activate(candidate);
         }
 
-        private void activate(Demand candidate, LocalGasNode receiver) {
-            demand = candidate;
-            pathToWake = candidate.route;
+        private void activate(Demand candidate) {
+            if (demand == null) {
+                demand = candidate;
+            }
+
+            candidate.active = true;
+            waking = candidate;
+            candidate.wakeStep = candidate.route;
             wake.accept(mouth);
             ScheduledEdge edge = candidate.edge;
             wake.accept(edge);
@@ -529,11 +576,24 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            registerContact(new Contact(outlet, candidate.from, receiver));
+            registerContact(new Contact(outlet, candidate.from, candidate.receiver), candidate);
         }
 
-        private void registerContact(Contact contact) {
-            demandPath.put(contact.edge, contact);
+        private @Nullable Demand routeFor(Contact contact) {
+            SupplyRoute route = demandPath.get(contact.edge);
+            if (route == null || !route.owner.active || !route.contact.equals(contact)) {
+                return null;
+            }
+
+            return route.owner;
+        }
+
+        private void registerContact(Contact contact, Demand owner) {
+            SupplyRoute route = demandPath.get(contact.edge);
+            if (route == null || !route.owner.active) {
+                demandPath.put(contact.edge, new SupplyRoute(contact, owner));
+            }
+
             long pressurePa = supply.pressurePa();
             if (pressurePa >= SINGLE_PIPE_UNIT_PA) {
                 return;
@@ -583,14 +643,35 @@ final class PipeAtmosphericDemand {
                     return;
                 }
 
-                if (blockedRemainder && pipeChanged && !cannotRelayAtmosphericGas(stock)) {
+                if (!blocked.isEmpty() && pipeChanged && !cannotRelayAtmosphericGas(stock)) {
                     Visit relay = visited.get(PipeFairnessFrontier.representative(node));
                     if (relay != null && (relay.incoming == null || demandPath.containsKey(relay.incoming.edge))) {
-                        blockedRemainder = false;
-                        wake.accept(current.edge);
-                        pathToWake = current.route;
+                        retries = blocked.size();
                         enqueue(searches);
                     }
+                }
+
+                for (Demand candidate = watch.firstReceiver; candidate != null; candidate = candidate.nextReceiver) {
+                    if (candidate == current) {
+                        continue;
+                    }
+
+                    boolean draws = candidate.draws(now);
+                    if (dirty) {
+                        return;
+                    }
+
+                    if (!draws) {
+                        candidate.active = false;
+                        continue;
+                    }
+
+                    if (candidate.active) {
+                        continue;
+                    }
+
+                    waiting.add(candidate);
+                    enqueue(searches);
                 }
 
                 return;
@@ -718,19 +799,20 @@ final class PipeAtmosphericDemand {
                 return true;
             }
 
-            return contact.equals(demandPath.get(contact.edge)) && !cannotRefillRemainder(contact.from.contents(), stock) && canSettle(contact, stock, from, now) && mouth.refillRemainder(now, contact.to, atmosphere, () -> canSettle(contact, stock, from, now), (transferred, amount) -> {
+            Demand owner = routeFor(contact);
+            return owner != null && !cannotRefillRemainder(contact.from.contents(), stock) && canSettle(owner, contact, stock, from, now) && mouth.refillRemainder(now, contact.to, atmosphere, () -> canSettle(owner, contact, stock, from, now), (transferred, amount) -> {
                 contact.edge.recordDelivery(now, contact.to, transferred, amount);
                 from.recordDelivery(now, transferred, amount);
             }) > 0;
         }
 
-        private boolean canSettle(Contact contact, GasPressureCompartment stock, Visit from, long now) {
-            if (!hasDemand(now) || filledThisTick.contains(stock) || contact.to.contents() != stock || contact.edge.atmospherePeer(contact.from, gas) != contact.to || cannotRefillRemainder(contact.from.contents(), stock)) {
+        private boolean canSettle(Demand owner, Contact contact, GasPressureCompartment stock, Visit from, long now) {
+            if (dirty || !owner.active || !owner.draws(now) || dirty || filledThisTick.contains(stock) || contact.to.contents() != stock || contact.edge.atmospherePeer(contact.from, gas) != contact.to || cannotRefillRemainder(contact.from.contents(), stock)) {
                 return false;
             }
 
             if (!pathAllows(from, true)) {
-                blockedRemainder = true;
+                blocked.add(owner);
                 return false;
             }
 
@@ -797,17 +879,25 @@ final class PipeAtmosphericDemand {
             }
         }
 
+        private record SupplyRoute(Contact contact, Demand owner) {
+        }
+
         private final class Demand {
             private final ScheduledEdge edge;
             private final Visit route;
             private final LocalGasNode from;
             private final Watch receiverWatch;
+            private final LocalGasNode receiver;
+            private Visit wakeStep;
+            private boolean active;
             private @Nullable Demand nextReceiver;
 
-            private Demand(ScheduledEdge edge, Visit route, Watch receiverWatch) {
+            private Demand(ScheduledEdge edge, Visit route, Watch receiverWatch, LocalGasNode receiver) {
                 this.edge = edge;
                 this.route = route;
                 this.receiverWatch = receiverWatch;
+                this.receiver = receiver;
+                wakeStep = route;
                 from = route.end;
             }
 

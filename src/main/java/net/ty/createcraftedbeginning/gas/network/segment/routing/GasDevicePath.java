@@ -135,6 +135,19 @@ public final class GasDevicePath {
         return availableAtBind;
     }
 
+    public boolean permitsTraversal(boolean forward) {
+        if (!compatibleDriveDirections || driveOutput != null && !forward) {
+            return false;
+        }
+
+        if (devices.isEmpty()) {
+            return true;
+        }
+
+        Direction axis = driveOutput == null ? devices.getFirst().positiveFace() : driveOutput;
+        return allowsCheckDirection(forward ? axis : axis.getOpposite());
+    }
+
     public boolean areContactsAvailable(List<GasRouteDevice> contacts) {
         for (GasRouteDevice device : contacts) {
             if (device.isContactUnavailable(level)) {

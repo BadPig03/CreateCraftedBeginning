@@ -379,7 +379,16 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     boolean permitsRoute(LocalGasNode from) {
-        return seamSpans == null && (drive == null || devicePath != null && from == left) && isSchedulable() && isRouteLive();
+        if (seamSpans != null || !isSchedulable() || !isRouteLive()) {
+            return false;
+        }
+
+        GasDevicePath path = devicePath;
+        if (path == null) {
+            return drive == null;
+        }
+
+        return path.permitsTraversal(from == left);
     }
 
     boolean admitsRelay(LocalGasNode from, GasStack gas, long version) {
