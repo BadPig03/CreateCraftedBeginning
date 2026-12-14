@@ -88,7 +88,7 @@ public final class GasPressureTransferService {
     }
 
     @Internal
-    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, long nearPressure, long farPressure, long pressureRisePa, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
+    public static long relayBoundaryUnitAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, GasStack gas, GasBoundaryFlow flow, double nearPressure, double farPressure, long pressureRisePa, BooleanSupplier connected, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> receipt) {
         if (!connected.getAsBoolean() || source.getPressureModel() != PressureModel.VARIABLE || target.getPressureModel() != PressureModel.VARIABLE || source.identifiesSameCompartment(target) || source.lacksExactDrainRecovery()) {
             return 0;
         }
@@ -123,7 +123,7 @@ public final class GasPressureTransferService {
             pressure = GasPressure.floor(source.getDrainPressurePa(gas));
         }
         else {
-            pressure = filling ? farPressure : nearPressure;
+            pressure = GasPressure.floor(filling ? farPressure : nearPressure);
         }
 
         if (target.simulateFillAmount(gas, 1, pressure) != 1) {

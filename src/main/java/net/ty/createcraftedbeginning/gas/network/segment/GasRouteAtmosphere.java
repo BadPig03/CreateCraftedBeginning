@@ -145,7 +145,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         return edge;
     }
 
-    private long intakePressure(long now, @Nullable GasStack gas) {
+    private double intakePressure(long now, @Nullable GasStack gas) {
         AtmosphereState state = resolveAtmosphere();
         if (state == null || state.gas().isEmpty() || state.pressurePa() <= GasPressure.VACUUM_PA) {
             return -1;
@@ -154,7 +154,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         return path.refillPressure(now, face.getOpposite(), AtmosphericSource.at(state, state.pressurePa()), gas);
     }
 
-    private long exhaustFloor(long now, @Nullable GasStack gas) {
+    private double exhaustFloor(long now, @Nullable GasStack gas) {
         if (isMouthUnavailable()) {
             return -1;
         }

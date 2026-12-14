@@ -301,7 +301,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     @Override
-    long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
+    double settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
         LocalGasNode peer = other(pipe);
         if (peer == null) {
             return -1;
@@ -448,7 +448,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return seamSpans == null && current(version) && available.getAsBoolean() && (gas == null || gate == null || gate.test(from, gas)) && current(version);
     }
 
-    boolean relayBoundaryUnit(long now, LocalGasNode source, LocalGasNode target, GasStack gas, GasBoundaryFlow direction, long nearPressure, long farPressure, BooleanSupplier boundaryOpen) {
+    boolean relayBoundaryUnit(long now, LocalGasNode source, LocalGasNode target, GasStack gas, GasBoundaryFlow direction, double nearPressure, double farPressure, BooleanSupplier boundaryOpen) {
         TailDrive quote = quoteRelay(now, source, gas, direction);
         if (drive != null && quote == null) {
             return false;
@@ -662,7 +662,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
 
         @Override
-        public void offerDrivePressure(long pressure) {
+        public void offerDrivePressure(double pressure) {
             if (right.owner == null || drivePath == null || !isCurrent()) {
                 return;
             }

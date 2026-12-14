@@ -137,7 +137,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
                 private long receiverCapacity;
 
                 @Override
-                public void offerDrivePressure(long pressurePa) {
+                public void offerDrivePressure(double pressurePa) {
                     if (driveOutputPressure == null || target.owner == null) {
                         return;
                     }
@@ -226,7 +226,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
     }
 
     @Override
-    long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
+    double settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
         if (pipe != target || !current(version()) || !available.getAsBoolean()) {
             return -1;
         }

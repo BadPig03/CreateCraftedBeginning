@@ -12,15 +12,24 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public enum GasBoundaryFlow {
     FILL, DRAIN;
 
-    public long amount(long volume, long pressure) {
-        if (this == FILL) {
-            return GasPressure.amount(volume, pressure);
+    public long amount(long volume, double pressure) {
+        long wholePa = (long) pressure;
+        if (pressure != wholePa) {
+            if (this == FILL) {
+                return GasPressureTransferMath.maximumAmountAtOrBelowPressure(volume, pressure);
+            }
+
+            return GasPressureTransferMath.minimumAmountAtOrAbovePressure(volume, pressure);
         }
 
-        return GasPressure.minimumAmountForPressure(volume, pressure);
+        if (this == FILL) {
+            return GasPressure.amount(volume, wholePa);
+        }
+
+        return GasPressure.minimumAmountForPressure(volume, wholePa);
     }
 
-    public boolean canRelay(long stored, long volume, long pressure) {
+    public boolean canRelay(long stored, long volume, double pressure) {
         long offset = stored - amount(volume, pressure);
         if (this == FILL) {
             return offset == 0 || offset == 1;
@@ -29,7 +38,7 @@ public enum GasBoundaryFlow {
         return offset == 0 || offset == -1;
     }
 
-    public boolean hasTail(long stored, long volume, long adjacentStored, long adjacentVolume, long pressure, long pressureRisePa) {
+    public boolean hasTail(long stored, long volume, long adjacentStored, long adjacentVolume, double pressure, long pressureRisePa) {
         long expected = amount(volume, pressure);
         long adjacent = pressureRisePa > 0 ? adjacentStored : amount(adjacentVolume, pressure);
         if (this == FILL) {

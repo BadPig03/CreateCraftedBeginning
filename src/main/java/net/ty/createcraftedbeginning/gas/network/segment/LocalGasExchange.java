@@ -234,7 +234,7 @@ final class LocalGasExchange {
 
     @FunctionalInterface
     interface DriveOutputPressure {
-        long quote(long now, @Nullable GasStack gas);
+        double quote(long now, @Nullable GasStack gas);
     }
 
     @FunctionalInterface
@@ -398,7 +398,7 @@ final class LocalGasExchange {
             return false;
         }
 
-        long settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
+        double settlementPressure(long now, LocalGasNode pipe, GasBoundaryFlow direction, @Nullable GasStack gas) {
             return -1;
         }
 
@@ -507,7 +507,7 @@ final class LocalGasExchange {
     }
 
     interface BoundaryQuota {
-        default void offerDrivePressure(long pressurePa) {
+        default void offerDrivePressure(double pressurePa) {
         }
 
         default void offerExhaustPressure(long pressurePa) {

@@ -33,7 +33,7 @@ final class PipeBoundarySettlement {
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
     private final LinkedHashSet<Search> pending = new LinkedHashSet<>();
 
-    private static long reference(GasBoundaryFlow direction, GasPressureCompartment stock, long pressure) {
+    private static double reference(GasBoundaryFlow direction, GasPressureCompartment stock, double pressure) {
         if (direction == GasBoundaryFlow.FILL) {
             return Math.min(stock.getMaxPressurePa(), pressure);
         }
@@ -41,9 +41,9 @@ final class PipeBoundarySettlement {
         return pressure;
     }
 
-    void offer(ScheduledEdge edge, LocalGasNode pipe, GasBoundaryFlow direction, long offeredPressure) {
+    void offer(ScheduledEdge edge, LocalGasNode pipe, GasBoundaryFlow direction, double offeredPressure) {
         GasPressureCompartment root = pipe.contents();
-        long pressure = reference(direction, root, offeredPressure);
+        double pressure = reference(direction, root, offeredPressure);
         Map<ScheduledEdge, Search> searches = direction == GasBoundaryFlow.FILL ? sources : outlets;
         Search old = searches.get(edge);
         if (old != null && old.pressure != pressure) {
@@ -154,7 +154,7 @@ final class PipeBoundarySettlement {
     private final class Search {
         private final ScheduledEdge outlet;
         private final GasBoundaryFlow direction;
-        private final long pressure;
+        private final double pressure;
         private final boolean intake;
         private final boolean fixedBoundary;
         private long version;
@@ -172,7 +172,7 @@ final class PipeBoundarySettlement {
         private boolean reset = true;
         private boolean rescan;
 
-        private Search(ScheduledEdge outlet, LocalGasNode inlet, GasBoundaryFlow direction, long pressure, Map<ScheduledEdge, Search> searches, boolean intake) {
+        private Search(ScheduledEdge outlet, LocalGasNode inlet, GasBoundaryFlow direction, double pressure, Map<ScheduledEdge, Search> searches, boolean intake) {
             this.outlet = outlet;
             this.inlet = inlet;
             this.direction = direction;
@@ -310,7 +310,7 @@ final class PipeBoundarySettlement {
         }
 
         private boolean isBoundaryOpen(long now, @Nullable GasStack candidate) {
-            long current = outlet.settlementPressure(now, inlet, direction, candidate);
+            double current = outlet.settlementPressure(now, inlet, direction, candidate);
             return !reset && outlet.current(version) && reference(direction, inlet.contents(), current) == pressure;
         }
 
@@ -354,7 +354,7 @@ final class PipeBoundarySettlement {
             });
         }
 
-        private boolean canRelay(LocalGasNode node, long pressure) {
+        private boolean canRelay(LocalGasNode node, double pressure) {
             GasPressureCompartment stock = node.contents();
             GasStack held = stock.getGasStack();
             return direction.canRelay(stock.getStoredAmount(), stock.getVolume(), pressure) && (held.isEmpty() || gas != null && GasStack.isSameGasSameComponents(held, gas));
@@ -394,7 +394,7 @@ final class PipeBoundarySettlement {
             return current != null && current.targetPa == hop.pressure;
         }
 
-        private @Nullable RelayPressure relayPressure(long now, GasTransferEdge edge, LocalGasNode near, LocalGasNode far, long localPressure, @Nullable GasStack candidate) {
+        private @Nullable RelayPressure relayPressure(long now, GasTransferEdge edge, LocalGasNode near, LocalGasNode far, double localPressure, @Nullable GasStack candidate) {
             LocalGasNode source = direction == GasBoundaryFlow.FILL ? near : far;
             if (!edge.admitsRelay(source, candidate)) {
                 return null;
@@ -413,7 +413,7 @@ final class PipeBoundarySettlement {
                 return null;
             }
 
-            long targetPa = direction == GasBoundaryFlow.FILL ? reference(direction, far.contents(), drive.supplyPressure(localPressure)) : drive.drainFloor(localPressure);
+            double targetPa = direction == GasBoundaryFlow.FILL ? reference(direction, far.contents(), drive.supplyPressure(localPressure)) : drive.drainFloor(localPressure);
             if (targetPa < 0) {
                 return null;
             }
@@ -436,7 +436,7 @@ final class PipeBoundarySettlement {
                 return;
             }
 
-            long expected = quote.targetPa;
+            double expected = quote.targetPa;
             GasPressureCompartment stock = upstream.contents();
             watch(PipeFairnessFrontier.representative(upstream));
             long amount = stock.getStoredAmount();
@@ -474,9 +474,9 @@ final class PipeBoundarySettlement {
         }
     }
 
-    private record RelayPressure(long targetPa, long risePa) {
+    private record RelayPressure(double targetPa, long risePa) {
     }
 
-    private record Hop(@Nullable GasTransferEdge edge, LocalGasNode from, @Nullable Hop next, long pressure, boolean driven) {
+    private record Hop(@Nullable GasTransferEdge edge, LocalGasNode from, @Nullable Hop next, double pressure, boolean driven) {
     }
 }
