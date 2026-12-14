@@ -29,8 +29,9 @@ final class DimensionGasWorkQueue {
         }
 
         lastTick = now;
+        int charged = settlement.resume(now);
         ServiceUsage usage = networks.advance(now, () -> frontier.tick(FRONTIER_CHECKS) + seeds.tick(ENROLLMENT_CHECKS, now));
-        int settlementChecks = atmosphere.tick(now) + settlement.tick(now);
+        int settlementChecks = atmosphere.tick(now) + settlement.tick(now, charged);
         if (settlementChecks == 0) {
             return usage;
         }

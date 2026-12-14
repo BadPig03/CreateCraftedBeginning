@@ -250,6 +250,9 @@ final class LocalGasExchange {
         long queueSequence;
         boolean queuedRetry;
         long blockedThrough = Long.MIN_VALUE;
+        long sharedFlowTick = Long.MIN_VALUE;
+        long deliveryTick = Long.MIN_VALUE;
+        @Nullable LocalGasNode deliveredTo;
         private boolean registered = true;
         private boolean connected = true;
         private boolean enabled = true;

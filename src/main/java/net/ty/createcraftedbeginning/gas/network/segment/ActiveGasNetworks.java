@@ -235,6 +235,11 @@ final class ActiveGasNetworks {
 
                     attempts++;
                     edge.exchange(now);
+                    if (edge.sharedFlowTick != now) {
+                        continue;
+                    }
+
+                    offer(edge, false);
                 }
             }
         }

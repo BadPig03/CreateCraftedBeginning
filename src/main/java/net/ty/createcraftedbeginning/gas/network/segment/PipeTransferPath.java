@@ -83,8 +83,18 @@ final class PipeTransferPath {
         return relay;
     }
 
-    boolean waitingForBudget() {
-        return waitingForBudget;
+    boolean needsTurn() {
+        if (!waitingForBudget) {
+            return false;
+        }
+
+        for (Link link : links) {
+            if (link.edge.deliveryTick != now || link.edge.deliveredTo != link.to) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private boolean commit() {
@@ -395,6 +405,10 @@ final class PipeTransferPath {
 
     private record Passage(Link link, @Nullable PathQuote drive, @Nullable PipeTerminal terminal) {
         private void publish(long now, GasStack gas, long amount, long pressure, boolean drained, boolean stored) {
+            if (drive != null || terminal != null && terminal.budget() != PipeTerminal.UNLIMITED) {
+                link.edge.sharedFlowTick = now;
+            }
+
             if (drive == null) {
                 record(now, gas, amount, pressure, drained, stored);
                 return;

@@ -404,6 +404,8 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
             return;
         }
 
+        deliveryTick = now;
+        deliveredTo = target;
         boolean intoLeft = target == left;
         boolean intoRight = target == right;
         left.recordFlow(leftPipeEnd, now, intoLeft, gas, filled);

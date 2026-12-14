@@ -30,6 +30,7 @@ final class PipeBoundarySettlement {
     private final Map<ScheduledEdge, Search> outlets = new IdentityHashMap<>();
     private final Map<ScheduledEdge, Search> sources = new IdentityHashMap<>();
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
+    private final LinkedHashSet<Search> waiting = new LinkedHashSet<>();
     private final LinkedHashSet<Search> pending = new LinkedHashSet<>();
     private final LinkedHashSet<Search> retry = new LinkedHashSet<>();
 
@@ -47,28 +48,26 @@ final class PipeBoundarySettlement {
     }
 
     boolean hasWork() {
-        return !pending.isEmpty() || !retry.isEmpty();
+        return !waiting.isEmpty() || !pending.isEmpty() || !retry.isEmpty();
     }
 
-    int tick(long now) {
+    int resume(long now) {
+        int limit = pending.isEmpty() && retry.isEmpty() ? WORK_PER_TICK : WORK_PER_TICK / 2;
+        int charged = 0;
+        while (!waiting.isEmpty() && charged < limit) {
+            advance(waiting.getFirst(), now);
+            charged++;
+        }
+
+        return charged;
+    }
+
+    int tick(long now, int charged) {
         pending.addAll(retry);
         retry.clear();
-        int charged = 0;
         while (!pending.isEmpty() && charged < WORK_PER_TICK) {
-            Search search = pending.removeFirst();
+            advance(pending.removeFirst(), now);
             charged++;
-            try {
-                if (!search.step(now)) {
-                    continue;
-                }
-
-                pending.add(search);
-            }
-            catch (RuntimeException | Error failure) {
-                search.reset = true;
-                pending.add(search);
-                throw failure;
-            }
         }
 
         return charged;
@@ -86,6 +85,27 @@ final class PipeBoundarySettlement {
         }
 
         notifyObservers(first, topology);
+    }
+
+    private void advance(Search search, long now) {
+        try {
+            if (!search.step(now)) {
+                return;
+            }
+
+            if (waiting.contains(search)) {
+                waiting.addLast(search);
+                return;
+            }
+
+            pending.add(search);
+        }
+        catch (RuntimeException | Error failure) {
+            waiting.remove(search);
+            search.reset = true;
+            pending.add(search);
+            throw failure;
+        }
     }
 
     private void offer(ScheduledEdge edge, @Nullable LocalGasNode from, @Nullable LocalGasNode to, boolean supply) {
@@ -108,6 +128,7 @@ final class PipeBoundarySettlement {
 
         search.retired = true;
         search.reset = true;
+        waiting.remove(search);
         retry.remove(search);
         pending.add(search);
     }
@@ -125,6 +146,7 @@ final class PipeBoundarySettlement {
             }
 
             if (topology) {
+                waiting.remove(search);
                 search.reset = true;
             }
             else {
@@ -152,7 +174,7 @@ final class PipeBoundarySettlement {
                 }
             }
 
-            if (retry.contains(search)) {
+            if (waiting.contains(search) || retry.contains(search)) {
                 continue;
             }
 
@@ -239,6 +261,7 @@ final class PipeBoundarySettlement {
             }
 
             if (!current()) {
+                waiting.remove(this);
                 reset = true;
                 return true;
             }
@@ -313,6 +336,7 @@ final class PipeBoundarySettlement {
             private int index;
             private int credit;
             private boolean entered;
+            private boolean retried;
 
             private Walk(Route route, boolean reverse) {
                 this.route = route;
@@ -342,14 +366,25 @@ final class PipeBoundarySettlement {
                             return true;
                         }
 
+                        boolean resumed = waiting.remove(Search.this);
                         PipeTransferPath path = new PipeTransferPath(route.links(), now, Search.this::current);
                         if (path.settle()) {
-                            if (!reset && turnUsed && path.waitingForBudget()) {
+                            if (!reset && !resumed && path.needsTurn()) {
                                 credit = 0;
-                                turnUsed = false;
-                                wrapAround = true;
-                                rescan = true;
-                                retry.add(Search.this);
+                                if (turnUsed) {
+                                    turnUsed = false;
+                                    wrapAround = true;
+                                    rescan = true;
+                                }
+
+                                pending.remove(Search.this);
+                                if (!retried) {
+                                    retried = true;
+                                    retry.add(Search.this);
+                                    return true;
+                                }
+
+                                waiting.add(Search.this);
                                 return true;
                             }
 

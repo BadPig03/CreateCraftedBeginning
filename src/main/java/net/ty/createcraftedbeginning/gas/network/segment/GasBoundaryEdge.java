@@ -236,6 +236,8 @@ final class GasBoundaryEdge extends ScheduledEdge {
     }
 
     void confirmRoute(long now, boolean incoming, GasStack gas, long amount, boolean stored) {
+        deliveryTick = now;
+        deliveredTo = incoming ? target : null;
         target.recordFlow(pipeEnd, now, incoming, gas, amount);
         if (!stored) {
             return;
@@ -368,7 +370,6 @@ final class GasBoundaryEdge extends ScheduledEdge {
             return;
         }
 
-        target.recordFlow(pipeEnd, now, direction == FlowDirection.IN, gas, filled);
-        owner().inventoryChanged(target);
+        confirmRoute(now, direction == FlowDirection.IN, gas, filled, true);
     }
 }
