@@ -89,7 +89,7 @@
     "compat.sable.BlockGetterMixin",
     "compat.sable.ServerChunkCacheMixin",
     "compat.sable.SubLevelAssemblyHelperMixin",
-    "compat.sable.SubLevelContainerMixin",
+    "compat.sable.SubLevelMixin",
     "compat.sable.SubLevelHoldingChunkMapMixin"
   ],
   "client": [

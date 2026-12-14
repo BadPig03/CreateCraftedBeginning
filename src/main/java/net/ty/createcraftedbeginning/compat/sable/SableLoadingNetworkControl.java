@@ -1,6 +1,12 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.neoforge.event.ForgeSableSubLevelContainerReadyEvent;
+import dev.ryanhcode.sable.sublevel.SubLevel;
+import dev.ryanhcode.sable.sublevel.storage.HoldingSubLevel;
+import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
@@ -49,6 +55,7 @@ public final class SableLoadingNetworkControl {
 
     static void register() {
         LoadingNetworkRuntime.setPhysicalControl(SableLoadingNetworkControl::control);
+        NeoForge.EVENT_BUS.addListener(SableLoadingNetworkControl::onContainerReady);
         NeoForge.EVENT_BUS.addListener(SableLoadingNetworkControl::onTick);
         NeoForge.EVENT_BUS.addListener(SableLoadingNetworkControl::onUnload);
     }
@@ -90,6 +97,14 @@ public final class SableLoadingNetworkControl {
             }
             control.tick(level);
         }
+    }
+
+    private static void onContainerReady(ForgeSableSubLevelContainerReadyEvent event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || !(event.getContainer() instanceof ServerSubLevelContainer container)) {
+            return;
+        }
+
+        container.addObserver(new RemovalObserver(level, container));
     }
 
     private static void onTick(Post event) {
@@ -246,6 +261,29 @@ public final class SableLoadingNetworkControl {
         }
 
         SableChunkStabilizerAccess.setRecovery(container, host, recovery.pos(), false);
+    }
+
+    private record RemovalObserver(ServerLevel level, ServerSubLevelContainer container) implements SubLevelObserver {
+        @Override
+        public void onSubLevelRemoved(SubLevel subLevel, SubLevelRemovalReason reason) {
+            ((SubLevelRemovalAccess) subLevel).ccb$setPermanentRemoval(reason == SubLevelRemovalReason.REMOVED);
+            if (reason != SubLevelRemovalReason.UNLOADED) {
+                return;
+            }
+
+            UUID host = subLevel.getUniqueId();
+            HoldingSubLevel holding = container.getHoldingChunkMap().getHoldingSubLevel(host);
+            if (holding == null) {
+                return;
+            }
+
+            ChunkPos chunk = holding.data().getOriginLoadedChunk();
+            if (chunk == null) {
+                return;
+            }
+
+            remember(level, host, chunk);
+        }
     }
 
     private record Recovery(UUID host, BlockPos pos, int started) {}

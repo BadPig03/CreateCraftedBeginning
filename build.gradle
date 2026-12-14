@@ -170,6 +170,7 @@ dependencies {
     developmentRuntime("top.theillusivec4.curios:curios-neoforge:${curios_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
+    compileOnly("maven.modrinth:sable:${sable_neoforge_version_id}") { transitive = false }
     jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:[${sable_companion_version},)")) {
         version {
             prefer(sable_companion_version)
