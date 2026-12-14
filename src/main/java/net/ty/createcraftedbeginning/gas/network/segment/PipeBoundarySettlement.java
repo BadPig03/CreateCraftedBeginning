@@ -152,6 +152,10 @@ final class PipeBoundarySettlement {
                 }
             }
 
+            if (retry.contains(search)) {
+                continue;
+            }
+
             pending.add(search);
         }
     }
@@ -163,7 +167,8 @@ final class PipeBoundarySettlement {
         private boolean reset = true;
         private boolean retired;
         private boolean rescan;
-        private boolean waitForTick;
+        private boolean turnUsed;
+        private boolean wrapAround;
         private boolean noSupply;
         private long backpressure;
         private long supply;
@@ -196,20 +201,22 @@ final class PipeBoundarySettlement {
 
                 reset = false;
                 rescan = true;
-                waitForTick = false;
+                turnUsed = false;
+                wrapAround = false;
                 requested = null;
                 shortcut = null;
             }
 
             Walk walk = frontier.peekFirst();
             if (walk == null) {
-                if (waitForTick) {
-                    waitForTick = false;
+                if (turnUsed && !wrapAround) {
+                    turnUsed = false;
                     rescan |= requested == null;
                     retry.add(this);
                     return false;
                 }
 
+                wrapAround = false;
                 Route candidate = requested;
                 requested = null;
                 if (candidate != null && !rescan && current()) {
@@ -240,7 +247,7 @@ final class PipeBoundarySettlement {
                 frontier.removeFirst();
             }
 
-            return true;
+            return !retry.contains(this);
         }
 
         private void readBoundary() {
@@ -337,7 +344,16 @@ final class PipeBoundarySettlement {
 
                         PipeTransferPath path = new PipeTransferPath(route.links(), now, Search.this::current);
                         if (path.settle()) {
-                            waitForTick = true;
+                            if (!reset && turnUsed && path.waitingForBudget()) {
+                                credit = 0;
+                                turnUsed = false;
+                                wrapAround = true;
+                                rescan = true;
+                                retry.add(Search.this);
+                                return true;
+                            }
+
+                            turnUsed = true;
                             if (route == shortcut) {
                                 requested = route;
                             }

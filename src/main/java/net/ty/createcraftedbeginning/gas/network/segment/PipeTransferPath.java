@@ -46,6 +46,7 @@ final class PipeTransferPath {
     private @Nullable PipeTerminal outlet;
     private GasStack gas = GasStack.EMPTY;
     private boolean relay;
+    private boolean waitingForBudget;
 
     PipeTransferPath(List<Link> links, long now, BooleanSupplier connected) {
         this.links = links;
@@ -80,6 +81,10 @@ final class PipeTransferPath {
 
     boolean canRelay() {
         return relay;
+    }
+
+    boolean waitingForBudget() {
+        return waitingForBudget;
     }
 
     private boolean commit() {
@@ -189,7 +194,8 @@ final class PipeTransferPath {
         }
 
         if (quote.amount() == 0) {
-            return source.simulateDrainAmount(gas, 1) > 0 && target.simulateFillAmount(gas, 1, quote.pressurePa()) > 0;
+            waitingForBudget = source.simulateDrainAmount(gas, 1) > 0 && target.simulateFillAmount(gas, 1, quote.pressurePa()) > 0;
+            return waitingForBudget;
         }
 
         boolean joint = quote.reserve() >= 0;
