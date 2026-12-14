@@ -198,7 +198,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         long ambientPressurePa = state.pressurePa();
         quota.offerExhaustPressure(ambientPressurePa);
         double drainPressurePa = driveOutput == null && !stored.isEmpty() ? inventory.getDrainPressurePa(stored) : GasPressure.VACUUM_PA;
-        boolean exhaust = driveOutput == null ? drainPressurePa > ambientPressurePa : driveOutput == face;
+        boolean exhaust = driveOutput == null ? AtmosphericPipeMouth.canExhaustPassively(inventory, drainPressurePa, ambientPressurePa) : driveOutput == face;
         if (!exhaust && (ambientPressurePa == GasPressure.VACUUM_PA || state.gas().isEmpty())) {
             return;
         }

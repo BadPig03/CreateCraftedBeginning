@@ -112,7 +112,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         double inventoryPressurePa = stored.isEmpty() ? GasPressure.VACUUM_PA : inventory.getDrainPressurePa(stored);
         long ambientPressurePa = atmosphere.pressurePa();
         quota.offerExhaustPressure(ambientPressurePa);
-        boolean exhaust = inventoryPressurePa > ambientPressurePa;
+        boolean exhaust = AtmosphericPipeMouth.canExhaustPassively(inventory, inventoryPressurePa, ambientPressurePa);
         Gas ambientGas = atmosphere.gas();
         if (!exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere) || inventoryPressurePa >= ambientPressurePa)) {
             return;

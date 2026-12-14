@@ -485,7 +485,7 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            if (canResume && firstWatch.amount != GasPressure.amount(stock.getVolume(), supply.pressurePa())) {
+            if (canResume && !isRelayAmount(firstWatch.amount, stock.getVolume())) {
                 canResume = false;
             }
 
@@ -581,8 +581,8 @@ final class PipeAtmosphericDemand {
             }
 
             if (settling && pipeChanged && stock != filling) {
-                long targetAmount = GasPressure.amount(stock.getVolume(), supply.pressurePa());
-                if (previous == targetAmount || amount == targetAmount || stock == mouth.pipe().contents() && isLastInletUnit(stock)) {
+                long volume = stock.getVolume();
+                if (isRelayAmount(previous, volume) || isRelayAmount(amount, volume) || stock == mouth.pipe().contents() && isLastInletUnit(stock)) {
                     invalidate();
                     return;
                 }
@@ -609,7 +609,8 @@ final class PipeAtmosphericDemand {
 
         private boolean isSettledStorage(LocalGasNode node) {
             GasPressureCompartment stock = node.contents();
-            return node.storagePosition != null && stock.getPressureModel() == PressureModel.VARIABLE && !cannotRelayAtmosphericGas(stock) && node.access().simulateFillAmount(gas, 1, supply.pressurePa()) == 1;
+            long pressurePa = supply.pressurePa();
+            return node.storagePosition != null && stock.getPressureModel() == PressureModel.VARIABLE && stock.getStoredAmount() == GasPressure.amount(stock.getVolume(), pressurePa) && matchesGas(stock) && node.access().simulateFillAmount(gas, 1, pressurePa) == 1;
         }
 
         private boolean isLastInletUnit(GasPressureCompartment stock) {
@@ -736,8 +737,14 @@ final class PipeAtmosphericDemand {
             return !dirty;
         }
 
+        private boolean isRelayAmount(long amount, long volume) {
+            long pressurePa = supply.pressurePa();
+            long target = GasPressure.amount(volume, pressurePa);
+            return amount == target || amount > target && amount == GasPressure.minimumAmountForPressure(volume, pressurePa);
+        }
+
         private boolean cannotRelayAtmosphericGas(GasPressureCompartment stock) {
-            return stock.getStoredAmount() != GasPressure.amount(stock.getVolume(), supply.pressurePa()) || !matchesGas(stock);
+            return !isRelayAmount(stock.getStoredAmount(), stock.getVolume()) || !matchesGas(stock);
         }
 
         private boolean cannotRefillRemainder(GasPressureCompartment from, GasPressureCompartment to) {
