@@ -17,7 +17,7 @@ final class PipePressurePlan {
     private final Stock source;
     private final Stock target;
     private final List<Contact> contacts;
-    private final DoubleToLongFunction sinkLimit;
+    private final OutletBudget budget;
     private final boolean[] assisted;
     private final Pressure[] before;
     private final Pressure[] first;
@@ -25,11 +25,11 @@ final class PipePressurePlan {
     private final boolean[] limited;
     private boolean relay;
 
-    PipePressurePlan(Stock source, Stock target, List<Contact> contacts, DoubleToLongFunction sinkLimit) {
+    PipePressurePlan(Stock source, Stock target, List<Contact> contacts, OutletBudget budget) {
         this.source = source;
         this.target = target;
         this.contacts = contacts;
-        this.sinkLimit = sinkLimit;
+        this.budget = budget;
         int count = contacts.size();
         assisted = new boolean[count];
         before = new Pressure[count + 1];
@@ -116,9 +116,8 @@ final class PipePressurePlan {
             return null;
         }
 
-        long limit = sinkLimit.applyAsLong(delivery.asDouble());
-        long rated = Long.MAX_VALUE;
-        long remaining = Long.MAX_VALUE;
+        long rated = budget.capacity.applyAsLong(delivery.asDouble());
+        long remaining = Math.max(0, rated - budget.charged);
         int reserve = -1;
         for (int i = count - 1; i >= 0; i--) {
             Contact contact = contacts.get(i);
@@ -136,7 +135,7 @@ final class PipePressurePlan {
             demand = demand.subtract(contact.rise);
         }
 
-        if (limit <= 0 || source.fixed() && target.fixed() && rated == Long.MAX_VALUE && limit == Long.MAX_VALUE) {
+        if (rated <= 0 || source.fixed() && target.fixed() && rated == Long.MAX_VALUE) {
             return null;
         }
 
@@ -147,7 +146,7 @@ final class PipePressurePlan {
             }
         }
 
-        long high = Math.min(Math.min(source.available(), target.room()), Math.min(limit, remaining));
+        long high = Math.min(Math.min(source.available(), target.room()), remaining);
         long low = Math.min(1, high);
         while (low < high) {
             long amount = high - (high - low) / 2;
@@ -223,6 +222,9 @@ final class PipePressurePlan {
 
         Pressure demand = target.pressure(amount);
         return target.accepts(demand) && pressure.compareTo(demand) >= 0;
+    }
+
+    record OutletBudget(DoubleToLongFunction capacity, long charged) {
     }
 
     record Quote(long amount, long pressurePa, int reserve, long reservePressurePa) {

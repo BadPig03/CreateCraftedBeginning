@@ -181,7 +181,7 @@ final class PipeTransferPath {
             return false;
         }
 
-        PipePressurePlan plan = new PipePressurePlan(inventories.getFirst().stock, inventories.getLast().stock, contacts, outlet == null ? PipeTerminal.UNLIMITED : outlet.limit());
+        PipePressurePlan plan = new PipePressurePlan(inventories.getFirst().stock, inventories.getLast().stock, contacts, outlet == null ? PipeTerminal.UNLIMITED : outlet.budget());
         Quote quote = plan.quote();
         relay = plan.canRelay();
         if (quote == null) {

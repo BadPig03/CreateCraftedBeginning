@@ -18,6 +18,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Recove
 import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.IndexedPort;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.ResolvedStoragePort;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
+import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.OutletBudget;
 import net.ty.createcraftedbeginning.gas.network.segment.PressureSinkConnection.SinkCapabilityWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSink;
@@ -309,16 +310,16 @@ final class GasRouteConnections implements EndpointAssembly {
                         return null;
                     }
 
-                    long floor = relief.drainFloor(now);
-                    long remaining = regulator.remainingFlow(now);
-                    if (floor < 0 || remaining <= 0) {
+                    long floor = relief.readReliefFloorPa();
+                    if (floor < 0) {
                         return null;
                     }
 
-                    BooleanSupplier current = () -> relief.drainFloor(now) == floor && regulator.remainingFlow(now) == remaining && path.areContactsAvailable(outlet) && path.accepts(outlet, side.getOpposite(), gas);
-                    return new PipeTerminal(AtmosphericSink.at(floor), null, current, pressure -> remaining,
-                        (sent, amount, pressure) -> relief.settleRelief(now, sent, pressure, amount, (moved, count) -> path.recordConfirmedFlow(outlet, now, moved, count)),
-                        device.pos(), null);
+                    long rated = regulator.getFlowRateLimit();
+                    long remaining = regulator.remainingFlow(now);
+                    OutletBudget budget = new OutletBudget(pressure -> rated, rated - remaining);
+                    BooleanSupplier current = () -> relief.readReliefFloorPa() == floor && regulator.getFlowRateLimit() == rated && regulator.remainingFlow(now) == remaining && path.areContactsAvailable(outlet) && path.accepts(outlet, side.getOpposite(), gas);
+                    return new PipeTerminal(AtmosphericSink.at(floor), null, current, budget, (sent, amount, pressure) -> relief.settleRelief(now, sent, pressure, amount, (moved, count) -> path.recordConfirmedFlow(outlet, now, moved, count)), device.pos(), null);
                 }, false, outlet.size() + 1);
                 edge.observePipeEnd(port.pipeEnd);
                 bound.track(edge, null);

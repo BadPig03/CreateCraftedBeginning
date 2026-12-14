@@ -13,8 +13,9 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureBoundary;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
-import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.BoundaryQuota;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.FlowDirection;
+import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.OutletBudget;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.SinkQuote;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
@@ -99,7 +100,7 @@ final class PressureSinkConnection {
         long charged = deliveryTick == now ? delivered : 0;
         GasPressureTransferEndpoint port = GasPressureTransferEndpoint.pressureBoundary(sample.boundary);
         BooleanSupplier current = () -> capabilityWatch.isCurrent() && matchesSinkSample(sample, gas) && !routeRejects(gas) && (deliveryTick == now ? delivered : 0) == charged;
-        return new PipeTerminal(port, path, current, pressure -> sample.limitAt(pressure, Long.MAX_VALUE, charged), (moved, amount, pressure) -> {
+        return new PipeTerminal(port, path, current, new OutletBudget(sample::capacityAt, charged), (moved, amount, pressure) -> {
             recordDelivery(now, amount);
             if (path == null) {
                 return;
@@ -200,7 +201,7 @@ final class PressureSinkConnection {
             return path.drawsAtmosphere(now, sinkFace.getOpposite(), atmosphere, gas, receiver);
         }
 
-        return sample.limitAt(atmosphere.pressurePa(), 1, 0) > 0 && PipeAtmosphericDemand.canFill(source, receiver);
+        return sample.capacityAt(atmosphere.pressurePa()) > 0 && PipeAtmosphericDemand.canFill(source, receiver);
     }
 
     private void recordDelivery(long now, long amount) {
@@ -302,13 +303,16 @@ final class PressureSinkConnection {
         }
 
         long limitAt(double deliveryPressurePa, long availableGu, long charged) {
+            return Math.min(availableGu, Math.max(0, capacityAt(deliveryPressurePa) - charged));
+        }
+
+        long capacityAt(double deliveryPressurePa) {
             double pressureHeadPa = deliveryPressurePa - sinkPressurePa;
             if (pressureHeadPa <= 0) {
                 return 0;
             }
 
-            long capacityGuPerTick = (long) (pressureHeadPa * REFERENCE_FLOW_GU_PER_TICK / (GasPressure.REFERENCE_PRESSURE_PA * (CONTACT_RESISTANCE + resistance)));
-            return Math.min(availableGu, Math.max(0, capacityGuPerTick - charged));
+            return (long) (pressureHeadPa * REFERENCE_FLOW_GU_PER_TICK / (GasPressure.REFERENCE_PRESSURE_PA * (CONTACT_RESISTANCE + resistance)));
         }
     }
 }
