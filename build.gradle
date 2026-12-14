@@ -94,6 +94,11 @@ if (!(compatProfile in ['development', 'minimal', 'full'])) {
 }
 
 configurations {
+    sableCompile {
+        canBeConsumed = false
+        transitive = false
+    }
+    compileOnly.extendsFrom sableCompile
     developmentRuntime {
         canBeConsumed = false
         canBeResolved = false
@@ -165,12 +170,25 @@ sourceSets.main.resources {
     }
 }
 
+def rapierDir = layout.buildDirectory.dir('sable-compile')
+def extractSableRapier = tasks.register('extractSableRapier', Sync) {
+    from(zipTree(configurations.sableCompile.elements.map { it.iterator().next().asFile })) {
+        include 'META-INF/jarjar/*-sable_rapier-*.jar'
+        eachFile { path = 'rapier.jar' }
+        includeEmptyDirs = false
+    }
+    duplicatesStrategy = DuplicatesStrategy.FAIL
+    into rapierDir
+}
+neoForge.ideSyncTask extractSableRapier
+
 dependencies {
     compileOnly("top.theillusivec4.curios:curios-neoforge:${curios_version}:api")
     developmentRuntime("top.theillusivec4.curios:curios-neoforge:${curios_version}")
     implementation("com.tterrag.registrate:Registrate:${registrate_version}")
 
-    compileOnly("maven.modrinth:sable:${sable_neoforge_version_id}") { transitive = false }
+    sableCompile("maven.modrinth:sable:${sable_neoforge_version_id}")
+    compileOnly(files(rapierDir.map { it.file('rapier.jar') }).builtBy(extractSableRapier))
     jarJar(api("dev.ryanhcode.sable-companion:sable-companion-common-${minecraft_version}:[${sable_companion_version},)")) {
         version {
             prefer(sable_companion_version)

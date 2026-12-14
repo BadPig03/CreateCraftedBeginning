@@ -1,7 +1,10 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelTicketInfo;
 import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -27,9 +30,8 @@ import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
-import java.util.Map.Entry;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.UUID;
 
 @ParametersAreNonnullByDefault
@@ -42,8 +44,9 @@ final class SableChunkStabilizerTickets {
     private SableChunkStabilizerTickets() {
     }
 
+    @SuppressWarnings("UnstableApiUsage")
     static void refresh(ServerLevel level) {
-        Object container = SableChunkStabilizerAccess.container(level);
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) {
             return;
         }
@@ -52,14 +55,14 @@ final class SableChunkStabilizerTickets {
         LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
         Map<UUID, LongSet> targets = new HashMap<>();
         Map<UUID, Long> contributions = new HashMap<>();
-        for (Entry<UUID, Object> entry : new ArrayList<>(SableChunkStabilizerAccess.tickets(container).entrySet())) {
+        for (Entry<UUID, SubLevelTicketInfo> entry : new ArrayList<>(container.getAllTickets().entrySet())) {
             UUID owner = entry.getKey();
-            SubLevelAccess subLevel = SableChunkStabilizerAccess.subLevel(container, owner);
+            ServerSubLevel subLevel = SableChunkStabilizerAccess.subLevel(container, owner);
             if (subLevel == null) {
                 continue;
             }
 
-            for (BlockPos pos : List.copyOf(SableChunkStabilizerAccess.loaders(entry.getValue()))) {
+            for (BlockPos pos : SableChunkStabilizerAccess.loaders(entry.getValue())) {
                 if (!enabled || SableCompanion.INSTANCE.getContaining(level, pos) != subLevel || !(level.getBlockEntity(pos) instanceof ChunkStabilizerBlockEntity loader)) {
                     SableChunkStabilizerAccess.setForced(container, subLevel, pos, false);
                     continue;
@@ -109,15 +112,15 @@ final class SableChunkStabilizerTickets {
         NeoForge.EVENT_BUS.addListener(SableChunkStabilizerTickets::onUnload);
     }
 
+    @SuppressWarnings("UnstableApiUsage")
     private static boolean claim(ChunkStabilizerBlockEntity loader) {
         if (!(loader.getLevel() instanceof ServerLevel level)) {
             return false;
         }
 
         BlockPos pos = loader.getBlockPos();
-        SubLevelAccess subLevel = SableCompanion.INSTANCE.getContaining(level, pos);
-        Object container = SableChunkStabilizerAccess.container(level);
-        if (subLevel == null || container == null) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null || !(SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel subLevel)) {
             return false;
         }
 
@@ -128,11 +131,11 @@ final class SableChunkStabilizerTickets {
             return false;
         }
 
-        Object info = SableChunkStabilizerAccess.tickets(container).get(subLevel.getUniqueId());
+        SubLevelTicketInfo info = container.getAllTickets().get(subLevel.getUniqueId());
         if (info == null || !SableChunkStabilizerAccess.loaders(info).contains(pos)) {
             SableChunkStabilizerAccess.setForced(container, subLevel, pos, true);
         }
-        return data.physicalNode(loader.networkNodeId()) == null || level.isPositionEntityTicking(SubLevelBridge.resolve(level, pos).blockPos());
+        return data.physicalNode(networkNodeId) == null || level.isPositionEntityTicking(SubLevelBridge.resolve(level, pos).blockPos());
     }
 
     @SubscribeEvent
@@ -149,9 +152,11 @@ final class SableChunkStabilizerTickets {
     }
 
     private static void onUnload(Unload event) {
-        if (event.getLevel() instanceof ServerLevel level) {
-            OWNERS.remove(level);
+        if (!(event.getLevel() instanceof ServerLevel level)) {
+            return;
         }
+
+        OWNERS.remove(level);
     }
 
     private static void validateTickets(ServerLevel level, TicketHelper helper) {

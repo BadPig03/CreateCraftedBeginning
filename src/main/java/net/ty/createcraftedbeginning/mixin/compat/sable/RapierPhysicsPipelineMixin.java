@@ -2,8 +2,9 @@ package net.ty.createcraftedbeginning.mixin.compat.sable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.companion.SableCompanion;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -20,7 +21,6 @@ import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -32,15 +32,12 @@ import java.util.Set;
 @MethodsReturnNonnullByDefault
 @Pseudo
 @Mixin(targets = "dev.ryanhcode.sable.physics.impl.rapier.RapierPhysicsPipeline", remap = false)
-public abstract class RapierPhysicsPipelineMixin {
+public abstract class RapierPhysicsPipelineMixin implements PhysicsPipeline {
     @Shadow
     @Final
     private ServerLevel level;
     @Unique
     private @Nullable AmethystMirrorCollisionWorld ccb$mirrors;
-
-    @Shadow
-    public abstract void handleBlockChange(SectionPos sectionPos, LevelChunkSection chunk, int x, int y, int z, BlockState oldState, BlockState newState);
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void ccb$init(ServerLevel level, CallbackInfo callback) {
@@ -59,14 +56,13 @@ public abstract class RapierPhysicsPipelineMixin {
             return;
         }
 
-        Set<SubLevelAccess> bodies = new HashSet<>();
+        Set<ServerSubLevel> bodies = new HashSet<>();
         for (BlockPos pos : affected) {
             if (!level.isLoaded(pos)) {
                 continue;
             }
 
-            SubLevelAccess body = SableCompanion.INSTANCE.getContaining(level, pos);
-            if (body != null) {
+            if (SableCompanion.INSTANCE.getContaining(level, pos) instanceof ServerSubLevel body) {
                 bodies.add(body);
             }
             int y = pos.getY();
@@ -75,7 +71,7 @@ public abstract class RapierPhysicsPipelineMixin {
             BlockState state = level.getBlockState(pos);
             handleBlockChange(SectionPos.of(pos), section, pos.getX() & 15, y & 15, pos.getZ() & 15, state, state);
         }
-        for (SubLevelAccess body : bodies) {
+        for (ServerSubLevel body : bodies) {
             AmethystMirrorRapierAccess.refreshBody(this, body);
         }
     }
@@ -92,11 +88,11 @@ public abstract class RapierPhysicsPipelineMixin {
     }
 
     @WrapOperation(method = "onStatsChanged", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/physics/impl/rapier/Rapier3D;setLocalBounds(JIIIIIII)V"))
-    private void ccb$onStatsChanged(long scene, int body, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Operation<Void> original, @Coerce Object subLevel) {
+    private void ccb$onStatsChanged(long scene, int body, int minX, int minY, int minZ, int maxX, int maxY, int maxZ, Operation<Void> original, ServerSubLevel subLevel) {
         int[] bounds = {minX, minY, minZ, maxX, maxY, maxZ};
         AmethystMirrorCollisionWorld mirrors = ccb$mirrors;
         if (mirrors != null) {
-            mirrors.expandBounds((SubLevelAccess) subLevel, bounds);
+            mirrors.expandBounds(subLevel, bounds);
         }
         original.call(scene, body, bounds[0], bounds[1], bounds[2], bounds[3], bounds[4], bounds[5]);
     }

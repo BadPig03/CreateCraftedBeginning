@@ -1,11 +1,13 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
-import com.google.common.base.Throwables;
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.BoundingBox3d;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Position;
@@ -37,9 +39,6 @@ import org.joml.Quaterniondc;
 import org.joml.Vector3dc;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -52,29 +51,12 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class SableSubLevelCompat implements Service {
-    private static final int MAX_RENDER_SUBLEVELS = 256;
     private static final double SAT_EPSILON = 1.0E-7;
     private static final double SKY_COLUMN_EPSILON = 1.0E-4;
     private static final double SKY_RAY_EPSILON = 1.0E-4;
     private static final Vec3 X_AXIS = new Vec3(1, 0, 0);
     private static final Vec3 Y_AXIS = new Vec3(0, 1, 0);
     private static final Vec3 Z_AXIS = new Vec3(0, 0, 1);
-    private static final MethodHandle TRACKING_PLAYERS;
-    private static final MethodHandle CONTAINER;
-    private static final MethodHandle BODIES;
-
-    static {
-        try {
-            Class<?> container = Class.forName("dev.ryanhcode.sable.api.sublevel.SubLevelContainer");
-            CONTAINER = MethodHandles.publicLookup().findStatic(container, "getContainer", MethodType.methodType(container, Level.class)).asType(MethodType.methodType(Object.class, Level.class));
-            BODIES = MethodHandles.publicLookup().findVirtual(container, "getAllSubLevels", MethodType.methodType(List.class)).asType(MethodType.methodType(List.class, Object.class));
-            Class<?> owner = Class.forName("dev.ryanhcode.sable.sublevel.ServerSubLevel");
-            TRACKING_PLAYERS = MethodHandles.publicLookup().findVirtual(owner, "getTrackingPlayers", MethodType.methodType(Collection.class)).asType(MethodType.methodType(Collection.class, SubLevelAccess.class));
-        }
-        catch (ReflectiveOperationException failure) {
-            throw new IllegalStateException("Failed to resolve Sable body access.", failure);
-        }
-    }
 
     private SableSubLevelCompat() {
     }
@@ -172,26 +154,26 @@ public final class SableSubLevelCompat implements Service {
 
     @Override
     public void visitBodies(ServerLevel level, Consumer<BodyPose> visitor) {
-        List<?> bodies;
+        List<ServerSubLevel> bodies;
         try {
-            Object container = CONTAINER.invokeExact((Level) level);
+            ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
             if (container == null) {
                 return;
             }
 
-            bodies = (List<?>) BODIES.invokeExact(container);
+            bodies = container.getAllSubLevels();
         }
-        catch (Throwable failure) {
-            Throwables.throwIfInstanceOf(failure, Error.class);
+        catch (RuntimeException failure) {
             throw new IllegalStateException("Failed to read Sable bodies.", failure);
         }
 
-        for (Object body : bodies) {
-            SubLevelAccess owner = (SubLevelAccess) body;
+        for (ServerSubLevel owner : bodies) {
             AABB bounds = SableRenderBounds.localBounds(owner);
-            if (bounds != null) {
-                visitor.accept(new BodyPose(owner.getUniqueId(), bounds, captureRenderGeometry(owner, owner.logicalPose())));
+            if (bounds == null) {
+                continue;
             }
+
+            visitor.accept(new BodyPose(owner.getUniqueId(), bounds, captureRenderGeometry(owner, owner.logicalPose())));
         }
     }
 
@@ -200,9 +182,11 @@ public final class SableSubLevelCompat implements Service {
         List<BlockPos> anchors = new ArrayList<>();
         for (SubLevelAccess body : SableCompanion.INSTANCE.getAllIntersecting(level, new BoundingBox3d(reach))) {
             AABB local = SableRenderBounds.localBounds(body);
-            if (local != null) {
-                anchors.add(BlockPos.containing(local.getCenter()));
+            if (local == null) {
+                continue;
             }
+
+            anchors.add(BlockPos.containing(local.getCenter()));
         }
         return anchors;
     }
@@ -225,11 +209,10 @@ public final class SableSubLevelCompat implements Service {
         }
 
         try {
-            Collection<?> tracked = (Collection<?>) TRACKING_PLAYERS.invokeExact(owner);
+            Collection<UUID> tracked = ((ServerSubLevel) owner).getTrackingPlayers();
             return level.players().stream().filter(player -> tracked.contains(player.getUUID())).toList();
         }
-        catch (Throwable failure) {
-            Throwables.throwIfInstanceOf(failure, Error.class);
+        catch (RuntimeException failure) {
             throw new IllegalStateException("Failed to read Sable tracking players.", failure);
         }
     }
@@ -380,10 +363,7 @@ public final class SableSubLevelCompat implements Service {
             return false;
         }
 
-        int maxBuildHeight = level.getMaxBuildHeight();
-        double worldHeight = maxBuildHeight - level.getMinBuildHeight();
-        double searchTop = Math.max(maxBuildHeight + 1, worldPosition.y + worldHeight);
-        BoundingBox3d skyColumn = new BoundingBox3d(worldPosition.x - SKY_COLUMN_EPSILON, worldPosition.y + SKY_RAY_EPSILON, worldPosition.z - SKY_COLUMN_EPSILON, worldPosition.x + SKY_COLUMN_EPSILON, searchTop, worldPosition.z + SKY_COLUMN_EPSILON);
+        BoundingBox3d skyColumn = createSkyColumn(level, worldPosition);
         double skyTop = Math.max(worldPosition.y, level.getHeight(Types.WORLD_SURFACE, skyCheckPos.getX(), skyCheckPos.getZ()));
         for (SubLevelAccess subLevel : SableCompanion.INSTANCE.getAllIntersecting(level, skyColumn)) {
             skyTop = Math.max(skyTop, subLevel.boundingBox().maxY() + SKY_RAY_EPSILON);

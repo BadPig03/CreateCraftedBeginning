@@ -1,9 +1,11 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
-import dev.ryanhcode.sable.companion.SubLevelAccess;
+import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelTicketInfo;
 import dev.ryanhcode.sable.neoforge.event.ForgeSableSubLevelContainerReadyEvent;
+import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import dev.ryanhcode.sable.sublevel.storage.HoldingSubLevel;
 import dev.ryanhcode.sable.sublevel.storage.SubLevelRemovalReason;
@@ -45,12 +47,16 @@ public final class SableLoadingNetworkControl {
     private SableLoadingNetworkControl() {
     }
 
-    public static void rememberHolding(ServerLevel level, Object chunk, Object holding) {
-        remember(level, SableChunkStabilizerAccess.holdingId(holding), SableChunkStabilizerAccess.holdingPos(chunk));
-    }
+    public static void remember(ServerLevel level, UUID host, ChunkPos chunk) {
+        LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
+        for (PhysicalNode member : data.physicalNodes()) {
+            Node node = member.node();
+            if (!member.host().equals(host) || node.loader().dimension() != level.dimension()) {
+                continue;
+            }
 
-    public static void rememberSaved(ServerLevel level, Object data, Object pointer) {
-        remember(level, SableChunkStabilizerAccess.savedId(data), SableChunkStabilizerAccess.pointerPos(pointer));
+            data.rememberPhysical(new PhysicalNode(host, node, chunk));
+        }
     }
 
     static void register() {
@@ -68,17 +74,6 @@ public final class SableLoadingNetworkControl {
 
         Status status = control.states.get(identity);
         return status != Status.TIMEOUT && status != Status.UNAVAILABLE;
-    }
-
-    private static void remember(ServerLevel level, UUID host, ChunkPos chunk) {
-        LoadingNetworkSavedData data = LoadingNetworkSavedData.get(level);
-        for (PhysicalNode member : data.physicalNodes()) {
-            if (!member.host().equals(host) || member.node().loader().dimension() != level.dimension()) {
-                continue;
-            }
-
-            data.rememberPhysical(new PhysicalNode(host, member.node(), chunk));
-        }
     }
 
     private static void control(PhysicalControl request) {
@@ -121,7 +116,7 @@ public final class SableLoadingNetworkControl {
         }
 
         SableLoadingNetworkControl control = LEVELS.remove(level);
-        Object container = SableChunkStabilizerAccess.container(level);
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (control == null || container == null) {
             return;
         }
@@ -131,8 +126,18 @@ public final class SableLoadingNetworkControl {
         }
     }
 
+    private static void refresh(ServerLevel level, Node node) {
+        BlockPos pos = node.loader().pos();
+        if (!level.isLoaded(pos) || !(level.getBlockEntity(pos) instanceof ChunkStabilizerBlockEntity loader) || !node.loaderId().equals(loader.networkNodeId())) {
+            return;
+        }
+
+        loader.refreshLoading();
+    }
+
+    @SuppressWarnings("UnstableApiUsage")
     private void tick(ServerLevel level) {
-        Object container = SableChunkStabilizerAccess.container(level);
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
         if (container == null) {
             return;
         }
@@ -146,16 +151,20 @@ public final class SableLoadingNetworkControl {
             }
 
             UUID identity = node.loaderId();
+            UUID hostId = member.host();
+            BlockPos pos = node.loader().pos();
             present.add(identity);
-            SubLevelAccess host = SableChunkStabilizerAccess.subLevel(container, member.host());
+            ServerSubLevel host = SableChunkStabilizerAccess.subLevel(container, hostId);
             boolean enabled = CCBConfig.server().opticalPower.chunkStabilizer.enableChunkLoading.get() && data.allowsPhysical(identity);
             if (!enabled) {
                 cancel(container, identity);
                 states.put(identity, Status.PAUSED);
-                if (host != null) {
-                    SableChunkStabilizerAccess.setForced(container, host, node.loader().pos(), false);
-                    refresh(level, node);
+                if (host == null) {
+                    continue;
                 }
+
+                SableChunkStabilizerAccess.setForced(container, host, pos, false);
+                refresh(level, node);
                 continue;
             }
 
@@ -165,21 +174,22 @@ public final class SableLoadingNetworkControl {
             }
 
             Recovery recovery = pending.get(identity);
-            if (recovery != null && !recovery.host().equals(member.host())) {
+            if (recovery != null && !recovery.host().equals(hostId)) {
                 cancel(container, identity);
                 recovery = null;
             }
             if (host == null && recovery == null) {
-                if (member.holdingChunk() == null) {
+                ChunkPos chunk = member.holdingChunk();
+                if (chunk == null) {
                     states.put(identity, Status.UNAVAILABLE);
                     continue;
                 }
 
-                SableChunkStabilizerAccess.recover(container, member.host(), member.holdingChunk());
-                host = SableChunkStabilizerAccess.subLevel(container, member.host());
+                SableChunkStabilizerAccess.recover(container, hostId, chunk);
+                host = SableChunkStabilizerAccess.subLevel(container, hostId);
             }
-            if (host != null && level.isLoaded(node.loader().pos()) && level.isLoaded(node.antenna().pos())) {
-                if (!member.host().equals(SubLevelBridge.subLevelId(level, node.loader().pos())) || !SableLoadingNetwork.matches(level, node, false)) {
+            if (host != null && level.isLoaded(pos) && level.isLoaded(node.antenna().pos())) {
+                if (!hostId.equals(SubLevelBridge.subLevelId(level, pos)) || !SableLoadingNetwork.matches(level, node, false)) {
                     data.forgetPhysical(identity);
                     cancel(container, identity);
                     refresh(level, node);
@@ -187,14 +197,14 @@ public final class SableLoadingNetworkControl {
                 }
 
                 refresh(level, node);
-                if (level.isPositionEntityTicking(SubLevelBridge.resolve(level, node.loader().pos()).blockPos())) {
+                if (level.isPositionEntityTicking(SubLevelBridge.resolve(level, pos).blockPos())) {
                     cancel(container, identity);
                     states.put(identity, Status.RUNNING);
                     continue;
                 }
             }
             if (recovery == null) {
-                recovery = new Recovery(member.host(), node.loader().pos(), level.getServer().getTickCount());
+                recovery = new Recovery(hostId, pos, level.getServer().getTickCount());
                 pending.put(identity, recovery);
             }
             states.put(identity, Status.RECOVERING);
@@ -211,7 +221,7 @@ public final class SableLoadingNetworkControl {
                 continue;
             }
 
-            SableChunkStabilizerAccess.setForced(container, host, node.loader().pos(), false);
+            SableChunkStabilizerAccess.setForced(container, host, pos, false);
             refresh(level, node);
         }
         for (UUID identity : List.copyOf(states.keySet())) {
@@ -224,14 +234,15 @@ public final class SableLoadingNetworkControl {
             states.remove(identity);
             data.runtime().updatePhysicalState(identity, null);
         }
-        for (Entry<UUID, Object> entry : List.copyOf(SableChunkStabilizerAccess.tickets(container).entrySet())) {
-            SubLevelAccess host = SableChunkStabilizerAccess.subLevel(container, entry.getKey());
+        for (Entry<UUID, SubLevelTicketInfo> entry : List.copyOf(container.getAllTickets().entrySet())) {
+            UUID hostId = entry.getKey();
+            ServerSubLevel host = SableChunkStabilizerAccess.subLevel(container, hostId);
             if (host == null) {
                 continue;
             }
 
             for (BlockPos pos : SableChunkStabilizerAccess.recoveries(entry.getValue())) {
-                if (pending.values().stream().anyMatch(recovery -> recovery.host().equals(entry.getKey()) && recovery.pos().equals(pos))) {
+                if (pending.values().stream().anyMatch(recovery -> recovery.host().equals(hostId) && recovery.pos().equals(pos))) {
                     continue;
                 }
 
@@ -241,21 +252,13 @@ public final class SableLoadingNetworkControl {
         SableChunkStabilizerTickets.refresh(level);
     }
 
-    private static void refresh(ServerLevel level, Node node) {
-        if (!level.isLoaded(node.loader().pos()) || !(level.getBlockEntity(node.loader().pos()) instanceof ChunkStabilizerBlockEntity loader) || !node.loaderId().equals(loader.networkNodeId())) {
-            return;
-        }
-
-        loader.refreshLoading();
-    }
-
-    private void cancel(Object container, UUID identity) {
+    private void cancel(ServerSubLevelContainer container, UUID identity) {
         Recovery recovery = pending.remove(identity);
         if (recovery == null) {
             return;
         }
 
-        SubLevelAccess host = SableChunkStabilizerAccess.subLevel(container, recovery.host());
+        ServerSubLevel host = SableChunkStabilizerAccess.subLevel(container, recovery.host());
         if (host == null) {
             return;
         }

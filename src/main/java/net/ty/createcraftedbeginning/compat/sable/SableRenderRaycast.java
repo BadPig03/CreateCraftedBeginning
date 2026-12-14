@@ -1,50 +1,31 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
-import com.google.common.base.Throwables;
 import dev.ryanhcode.sable.companion.ClientSubLevelAccess;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import dev.ryanhcode.sable.companion.math.Pose3dc;
+import dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension;
+import dev.ryanhcode.sable.sublevel.SubLevel;
 import it.unimi.dsi.fastutil.Function;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.BlockHitResult;
-import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.lang.invoke.MethodHandle;
-import java.lang.invoke.MethodHandles;
-import java.lang.invoke.MethodType;
 import java.util.function.Supplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@Internal
-public final class SableRenderRaycast {
-    private static final Class<?> PROVIDER;
-    private static final MethodHandle PUSH;
-    private static final MethodHandle POP;
-
-    static {
-        try {
-            PROVIDER = Class.forName("dev.ryanhcode.sable.mixinterface.clip_overwrite.LevelPoseProviderExtension");
-            PUSH = MethodHandles.publicLookup().findVirtual(PROVIDER, "sable$pushPoseSupplier", MethodType.methodType(void.class, Function.class)).asType(MethodType.methodType(void.class, Object.class, Function.class));
-            POP = MethodHandles.publicLookup().findVirtual(PROVIDER, "sable$popPoseSupplier", MethodType.methodType(void.class)).asType(MethodType.methodType(void.class, Object.class));
-        }
-        catch (ReflectiveOperationException exception) {
-            throw new IllegalStateException("Failed to resolve Sable render-pose raycast support.", exception);
-        }
-    }
-
+final class SableRenderRaycast {
     private SableRenderRaycast() {
     }
 
-    public static BlockHitResult withPose(Object provider, float partialTick, Supplier<BlockHitResult> query) {
-        if (!PROVIDER.isInstance(provider)) {
+    static BlockHitResult withPose(Object provider, float partialTick, Supplier<BlockHitResult> query) {
+        if (!(provider instanceof LevelPoseProviderExtension extension)) {
             return query.get();
         }
 
-        Function<SubLevelAccess, Pose3dc> poses = value -> {
+        Function<SubLevel, Pose3dc> poses = value -> {
             SubLevelAccess subLevel = (SubLevelAccess) value;
             if (subLevel instanceof ClientSubLevelAccess client) {
                 return client.renderPose(partialTick);
@@ -53,16 +34,15 @@ public final class SableRenderRaycast {
             return subLevel.logicalPose();
         };
         try {
-            PUSH.invokeExact(provider, poses);
+            extension.sable$pushPoseSupplier(poses);
             try {
                 return query.get();
             }
             finally {
-                POP.invokeExact(provider);
+                extension.sable$popPoseSupplier();
             }
         }
-        catch (Throwable exception) {
-            Throwables.throwIfInstanceOf(exception, Error.class);
+        catch (RuntimeException exception) {
             throw new IllegalStateException("Failed to raycast using the Sable render pose.", exception);
         }
     }

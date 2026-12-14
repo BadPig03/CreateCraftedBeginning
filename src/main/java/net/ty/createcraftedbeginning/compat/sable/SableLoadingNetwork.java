@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.sable;
 
+import dev.ryanhcode.sable.api.SubLevelAssemblyHelper.AssemblyTransform;
 import dev.ryanhcode.sable.companion.SableCompanion;
 import dev.ryanhcode.sable.companion.SubLevelAccess;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -31,7 +32,7 @@ public final class SableLoadingNetwork {
     private SableLoadingNetwork() {
     }
 
-    public static List<Move> prepareMove(ServerLevel source, AssemblyTransformAccess transform, Iterable<BlockPos> positions) {
+    public static List<Move> prepareMove(ServerLevel source, AssemblyTransform transform, Iterable<BlockPos> positions) {
         Set<BlockPos> selected = new HashSet<>();
         for (BlockPos pos : positions) {
             selected.add(pos.immutable());
@@ -41,33 +42,35 @@ public final class SableLoadingNetwork {
         for (PhysicalNode member : data.physicalNodes()) {
             members.add(member.node());
         }
-        ServerLevel target = transform.ccb$getResultingLevel();
+        ServerLevel target = transform.getLevel();
         List<Move> moves = new ArrayList<>();
         for (Node node : members) {
-            if (node.loader().dimension() != source.dimension()) {
+            GlobalPos oldLoader = node.loader();
+            if (oldLoader.dimension() != source.dimension()) {
                 continue;
             }
 
-            boolean loaderMoved = selected.contains(node.loader().pos());
-            boolean antennaMoved = selected.contains(node.antenna().pos());
+            GlobalPos oldAntenna = node.antenna();
+            boolean loaderMoved = selected.contains(oldLoader.pos());
+            boolean antennaMoved = selected.contains(oldAntenna.pos());
             if (!loaderMoved && !antennaMoved) {
                 continue;
             }
 
             boolean together = loaderMoved && antennaMoved && matches(source, node, false);
-            data.runtime().discard(source.getServer(), node.loader());
+            data.runtime().discard(source.getServer(), oldLoader);
             if (!loaderMoved) {
-                data.removeAntenna(node.antenna(), node.antennaId());
+                data.removeAntenna(oldAntenna, node.antennaId());
                 continue;
             }
 
-            data.removeLoader(node.loader());
+            data.removeLoader(oldLoader);
             if (!together) {
                 continue;
             }
 
-            GlobalPos loader = GlobalPos.of(target.dimension(), transform.ccb$transform(node.loader().pos()));
-            GlobalPos antenna = GlobalPos.of(target.dimension(), transform.ccb$transform(node.antenna().pos()));
+            GlobalPos loader = GlobalPos.of(target.dimension(), transform.apply(oldLoader.pos()));
+            GlobalPos antenna = GlobalPos.of(target.dimension(), transform.apply(oldAntenna.pos()));
             Node moved = new Node(node.loaderId(), loader, node.antennaId(), antenna, node.networkId(), node.enabled(), node.beamEnabled(), node.name());
             data.beginPlacement(loader);
             moves.add(new Move(node, moved));
@@ -152,7 +155,8 @@ public final class SableLoadingNetwork {
                 continue;
             }
 
-            SubLevelAccess host = SableCompanion.INSTANCE.getContaining(level, node.loader().pos());
+            BlockPos pos = node.loader().pos();
+            SubLevelAccess host = SableCompanion.INSTANCE.getContaining(level, pos);
             if (host == null) {
                 continue;
             }
@@ -162,7 +166,7 @@ public final class SableLoadingNetwork {
                 continue;
             }
 
-            if (!level.isLoaded(node.loader().pos()) || !level.isLoaded(node.antenna().pos()) || matches(level, node, false)) {
+            if (!level.isLoaded(pos) || !level.isLoaded(node.antenna().pos()) || matches(level, node, false)) {
                 continue;
             }
 
