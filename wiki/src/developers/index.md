@@ -19,7 +19,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 
 ### 机器配方 {#machine-recipes}
 
-在`kubejs/server_scripts/`中使用`ServerEvents.recipes(...)`设置机器配方。修改脚本后可用`/reload`重新加载配方。
+在`kubejs/server_scripts/`中使用`ServerEvents.recipes(...)`设置机器配方。
 
 - [气体交换室](./kubejs/gas-exchange-chamber.md)——设置物品或流体的注气与抽气配方。
 - [气密锻造机](./kubejs/forging-press.md)——使用必需的基底与可选附加原料，搭配独立设置的压头。
@@ -35,10 +35,9 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 
 ### 设备处理器 {#device-handlers}
 
-除方块注气和紫晶捕捉笼外，以下设备行为均在`kubejs/startup_scripts/`中注册，修改后需重启游戏或服务端。
+方块注气与紫晶捕捉笼在`kubejs/server_scripts/`中注册，其余设备行为均在`kubejs/startup_scripts/`中注册。
 
 - [压力档位](./kubejs/pressure-profiles.md)——气体释放和加农炮气球共用的选档与回退规则。
-- [方块注气](./kubejs/block-gas-injection.md)——在`kubejs/server_scripts/`中设置气体交换室对方块的注气效果，执行`/reload`生效。
 - [气密引擎](./kubejs/airtight-engine.md)——为气体设置做功系数和燃料等级上限。
 - [特斯拉涡轮机](./kubejs/tesla-turbine.md)——设置气体随喷嘴气室压力变化的等级上限。
 - [温控器](./kubejs/thermoregulator.md)——设置方块提供的加热或冷却值。
@@ -51,4 +50,5 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [天气弹](./kubejs/weather-flares.md)——按维度选择弹种、限制使用位置或接入自定义天气。
 - [气体释放效果](./kubejs/gas-release.md)——按气体和压力档位设置排气效果，含[气密稳压泵排气](./kubejs/gas-release.md#regulator-pump-exhaust)。
 - [大气抽气与环境压力](./kubejs/atmosphere-provider.md)——按位置设置开放管口的取气种类和环境压力。
-- [紫晶捕捉笼](./kubejs/amethyst-capture-cage.md)——在`kubejs/server_scripts/`中调整捕捉名单或设置个体条件，执行`/reload`生效。
+- [方块注气](./kubejs/block-gas-injection.md)——设置气体交换室对方块的注气效果。
+- [紫晶捕捉笼](./kubejs/amethyst-capture-cage.md)——调整捕捉名单或设置个体条件。

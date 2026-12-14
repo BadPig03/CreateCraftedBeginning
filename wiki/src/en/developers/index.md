@@ -19,7 +19,7 @@ Customize recipes, gases and machine behavior with KubeJS.
 
 ### Machine Recipes {#machine-recipes}
 
-Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine recipes. Run `/reload` after editing the script.
+Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine recipes.
 
 - [Gas Exchange Chamber](./kubejs/gas-exchange-chamber.md)—set up gas injection and extraction recipes for items or fluids.
 - [Airtight Forging Press](./kubejs/forging-press.md)—use a required base and an optional additional ingredient, with a separately configured press head.
@@ -35,10 +35,9 @@ Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine re
 
 ### Device Handlers {#device-handlers}
 
-Except for Block Gas Injection and the Amethyst Capture Cage, register these handlers in `kubejs/startup_scripts/` and restart the game or server after editing them.
+Register Block Gas Injection and Amethyst Capture Cage handlers in `kubejs/server_scripts/`. Register all other device handlers in `kubejs/startup_scripts/`.
 
 - [Pressure Profiles](./kubejs/pressure-profiles.md)—profile selection and fallback rules shared by gas release effects and Airtight Cannon balloons.
-- [Block Gas Injection](./kubejs/block-gas-injection.md)—set how the Gas Exchange Chamber changes placed blocks in `kubejs/server_scripts/`. Run `/reload` to apply changes.
 - [Airtight Engine](./kubejs/airtight-engine.md)—set a work factor and fuel level limit for a gas.
 - [Tesla Turbine](./kubejs/tesla-turbine.md)—set how a gas's level limit changes with nozzle chamber pressure.
 - [Thermoregulator](./kubejs/thermoregulator.md)—set how much heat or cold a block contributes.
@@ -51,4 +50,5 @@ Except for Block Gas Injection and the Amethyst Capture Cage, register these han
 - [Weather Flares](./kubejs/weather-flares.md)—choose flare types, limit where they work, or connect a custom weather system by dimension.
 - [Gas Release Effects](./kubejs/gas-release.md)—configure release effects per gas and pressure profile, including [regulator pump exhaust](./kubejs/gas-release.md#regulator-pump-exhaust).
 - [Atmospheric Intake and Pressure](./kubejs/atmosphere-provider.md)—set the gas available at open pipe ends and ambient pressure by location.
-- [Amethyst Capture Cage](./kubejs/amethyst-capture-cage.md)—edit the capture list or set conditions for individual mobs in `kubejs/server_scripts/`. Run `/reload` to apply changes.
+- [Block Gas Injection](./kubejs/block-gas-injection.md)—set how the Gas Exchange Chamber changes placed blocks.
+- [Amethyst Capture Cage](./kubejs/amethyst-capture-cage.md)—edit the capture list or set conditions for individual mobs.
