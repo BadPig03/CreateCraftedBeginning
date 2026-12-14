@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 500,
+      "id": "createcraftedbeginning:spore_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:mycelium"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:dirt"
+    }
+  ]
+}

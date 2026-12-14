@@ -2,6 +2,8 @@ package net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators;
 
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollValueBehaviour;
+import com.simibubi.create.foundation.gui.AllIcons;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.catnip.math.VecHelper;
@@ -33,6 +35,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExc
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberFanCost;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType.ColoredBreezeCloudParticleOptions;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.ponder.scenes.andesite.FilterMeshScenes;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
@@ -169,6 +172,106 @@ public class GasExchangeChamberScenes {
         scene.effects().indicateSuccess(targetPos);
 
         scene.idle(40);
+        scene.markAsFinished();
+    }
+
+    public static void extraction(SceneBuilder builder, SceneBuildingUtil util) {
+        CreateSceneBuilder scene = new CreateSceneBuilder(builder);
+
+        scene.title("gas_exchange_chamber_extraction", "Extracting Gas with a Gas Exchange Chamber");
+        scene.configureBasePlate(0, 0, 7);
+        scene.showBasePlate();
+
+        BlockPos depotPos = util.grid().at(3, 1, 3);
+        BlockPos chamberPos = depotPos.above(2);
+        BlockPos lowerPipePos = depotPos.above(3);
+        BlockPos upperPipePos = depotPos.above(5);
+
+        Selection depotSelection = util.select().position(depotPos);
+        Selection chamberSelection = util.select().position(chamberPos);
+        Selection pipeSelection = util.select().fromTo(lowerPipePos, upperPipePos);
+
+        Vec3 depotVec = util.vector().topOf(depotPos);
+        Vec3 chamberVec = util.vector().centerOf(chamberPos);
+        Vec3 panelVec = util.vector().blockSurface(chamberPos, Direction.NORTH).add(0, 0, 0.09375);
+        Vec3 controlVec = panelVec.add(0, 0, -0.4375);
+        Vec3 nozzleVec = depotVec.add(0, 0.0625, 0);
+        Vec3 lowerPipeVec = util.vector().centerOf(lowerPipePos);
+        Vec3 upperPipeVec = util.vector().centerOf(upperPipePos);
+
+        Object gasFlowObject = new Object();
+        AABB gasArea = new AABB(lowerPipeVec, lowerPipeVec);
+
+        ItemStack mud = new ItemStack(Items.MUD);
+        ItemStack dirt = new ItemStack(Items.DIRT);
+        ItemStack moistAirCanister = new ItemStack(CCBItems.GAS_CANISTER.get());
+        GasStack moistAir = new GasStack(CCBGases.MOIST_AIR.get(), 1000);
+        moistAirCanister.set(CCBDataComponents.CANISTER_CONTAINER_CONTENTS, moistAir.copy());
+        ColoredBreezeCloudParticleOptions cloud = new ColoredBreezeCloudParticleOptions(moistAir.getHint(), true);
+
+        scene.idle(20);
+        scene.world().showSection(depotSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> getGasTank(chamber).drain(Long.MAX_VALUE, GasAction.EXECUTE));
+        scene.world().showSection(chamberSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.overlay().showScrollInput(panelVec, Direction.NORTH, 60);
+        scene.overlay().showControls(controlVec, Pointing.RIGHT, 30).rightClick();
+        scene.overlay().showText(60).text("Hold right-click at the center of any side panel and select Extraction").colored(PonderPalette.BLUE).pointAt(panelVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(30);
+        scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> chamber.getBehaviour(ScrollValueBehaviour.TYPE).setValue(1));
+        scene.overlay().showControls(controlVec, Pointing.RIGHT, 30).showing(AllIcons.I_PRIORITY_HIGH);
+
+        scene.idle(50);
+        scene.overlay().showText(60).text("Extraction can only start when the pressure inside the chamber is below the local atmospheric pressure").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(60);
+        scene.world().createItemOnBeltLike(depotPos, Direction.NORTH, mud.copy());
+
+        scene.idle(20);
+        scene.overlay().showText(60).text("Once the chamber extracts 1000GU of Moist Air from the Mud...").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(10);
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putFloat(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
+
+        scene.idle(35);
+        scene.world().removeItemsFromBelt(depotPos);
+        scene.world().createItemOnBeltLike(depotPos, Direction.UP, dirt.copy());
+        scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> getGasTank(chamber).fill(moistAir.copy(), GasAction.EXECUTE));
+        for (int i = 0; i < 5; i++) {
+            Vec3 offset = Vec3.directionFromRotation(0, i * 72).scale(0.75).add(0, -0.18, 0);
+            Vec3 motion = offset.scale(-1.0 / ColoredBreezeCloudParticleOptions.INWARD_LIFETIME);
+            scene.effects().emitParticles(nozzleVec.add(offset), scene.effects().simpleParticleEmitter(cloud, motion), 1, 1);
+        }
+
+        scene.effects().indicateSuccess(depotPos);
+
+        scene.idle(35);
+        scene.overlay().showText(60).text("...a block of Dirt is left on the Depot").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(60);
+        scene.world().showSection(pipeSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, gasFlowObject, gasArea, 3);
+
+        scene.idle(3);
+        gasArea = gasArea.inflate(0.375, 0.5, 0.375);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, gasFlowObject, gasArea, 3);
+
+        scene.idle(3);
+        gasArea = gasArea.expandTowards(0, 2, 0);
+        scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, gasFlowObject, gasArea, 60);
+        scene.overlay().showControls(upperPipeVec, Pointing.DOWN, 60).withItem(moistAirCanister.copy());
+        scene.overlay().showText(60).text("In Extraction mode, the top port lets gas out but not in").colored(PonderPalette.OUTPUT).pointAt(lowerPipeVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(30);
+        scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> getGasTank(chamber).drain(moistAir, GasAction.EXECUTE));
+
+        scene.idle(30);
         scene.markAsFinished();
     }
 

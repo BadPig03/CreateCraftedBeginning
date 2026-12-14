@@ -19,7 +19,7 @@ Place the Gas Exchange Chamber two blocks above the target block, leaving one em
 - `gas` supports [gas tags and pressure conditions](./gas-inputs-and-outputs.md).
 - Block gas injection requires no recipe and does not appear in JEI.
 
-To set up recipes for items or fluids, see [Gas Exchange Chamber](./gas-injection.md).
+For item and fluid injection and extraction recipes, see [Gas Exchange Chamber](./gas-exchange-chamber.md).
 
 ## Parameters {#block-injection-settings}
 

@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 1000,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:mud"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:dirt"
+    }
+  ]
+}

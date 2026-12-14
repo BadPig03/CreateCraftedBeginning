@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 1000,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:tube_coral_block"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:dead_tube_coral_block"
+    }
+  ]
+}

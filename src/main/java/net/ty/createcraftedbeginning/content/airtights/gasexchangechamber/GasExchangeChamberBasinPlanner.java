@@ -12,11 +12,11 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.neoforged.neoforge.items.IItemHandler;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
+import net.ty.createcraftedbeginning.recipe.GasExchangeRecipe;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -165,7 +165,7 @@ public final class GasExchangeChamberBasinPlanner {
         return matchingAmount;
     }
 
-    private static boolean matchesBasinFilter(BasinBlockEntity basin, GasInjectionRecipe recipe) {
+    private static boolean matchesBasinFilter(BasinBlockEntity basin, GasExchangeRecipe recipe) {
         FilteringBehaviour filter = basin.getFilter();
         if (filter == null) {
             return false;
@@ -185,7 +185,7 @@ public final class GasExchangeChamberBasinPlanner {
         return !fluidResult.isEmpty() && filter.test(fluidResult);
     }
 
-    private static boolean canProcessBatch(BasinBlockEntity basin, IItemHandler items, IFluidHandler fluids, GasInjectionRecipe recipe, int batchSize) {
+    private static boolean canProcessBatch(BasinBlockEntity basin, IItemHandler items, IFluidHandler fluids, GasExchangeRecipe recipe, int batchSize) {
         List<ItemDrain> itemDrainPlan = recipe.hasItemInput() ? createItemDrainPlan(recipe.getIngredient(), items, batchSize) : List.of();
         List<FluidStack> fluidDrainPlan = recipe.hasFluidInput() ? createFluidDrainPlan(recipe.getFluidIngredient(), fluids, batchSize) : List.of();
         if (itemDrainPlan == null || fluidDrainPlan == null || !canDrainItems(items, itemDrainPlan) || !canDrainFluids(fluids, fluidDrainPlan)) {
@@ -204,7 +204,7 @@ public final class GasExchangeChamberBasinPlanner {
     }
 
     @Internal
-    public Optional<BasinPlan> createPlan(BasinBlockEntity basin, @Nullable GasInjectionRecipe recipe) {
+    public Optional<BasinPlan> createPlan(BasinBlockEntity basin, @Nullable GasExchangeRecipe recipe) {
         return planInputs(basin, recipe).flatMap(inputs -> new GasExchangeChamberBasinOutputs().preview(basin, inputs));
     }
 
@@ -216,38 +216,48 @@ public final class GasExchangeChamberBasinPlanner {
 
         IItemHandler inputItems = basin.getInputInventory();
         IFluidHandler inputFluids = basin.inputTank.getCapability();
+        if (chamber.isExtracting()) {
+            return GasExtractionRecipeLookup.findBasinResult(level, inputItems, inputFluids, recipe -> createPlan(basin, recipe));
+        }
+
         return new GasInjectionRecipeLookup(level, chamber.getGasTank()).findBasinResult(inputItems, inputFluids, recipe -> createPlan(basin, recipe));
     }
 
-    Optional<BasinInputs> planInputs(BasinBlockEntity basin, @Nullable GasInjectionRecipe recipe) {
+    Optional<BasinInputs> planInputs(BasinBlockEntity basin, @Nullable GasExchangeRecipe recipe) {
         Level level = chamber.getLevel();
         if (level == null || basin.inputTank == null || recipe == null || recipe.hasItemInput() == recipe.hasFluidInput() || recipe.hasItemOutput() == recipe.hasFluidOutput()) {
             return Optional.empty();
         }
 
-        GasStack availableGas = chamber.getGasInTank();
-        if (availableGas.isEmpty() || GasExchangeChamberBasinIntegration.getTransactionView(basin) == null) {
+        if (GasExchangeChamberBasinIntegration.getTransactionView(basin) == null) {
             return Optional.empty();
         }
 
         IItemHandler inputItems = basin.getInputInventory();
         IFluidHandler inputFluids = basin.inputTank.getCapability();
-        int batchSize = getMaxBatchSize(basin, inputItems, inputFluids, recipe);
-        if (batchSize <= 0) {
+        long atmospherePa = recipe instanceof GasExtractionRecipe ? AtmosphereStateResolver.resolvePressurePa(level, chamber.getBlockPos()) : 0;
+        int limit = getMaxBatchSize(basin, inputItems, inputFluids, recipe, atmospherePa);
+        if (limit <= 0) {
             return Optional.empty();
         }
 
-        Optional<GasConsumptionPlan> gasPlan = GasConsumptionPlanner.plan(recipe.getGasRequirement(), chamber.getGasTank(), batchSize);
+        Optional<GasExchangeChamberRecipePlan> plannedGas = GasExchangeChamberRecipePlan.plan(recipe, chamber.getGasTank(), limit, atmospherePa);
+        if (plannedGas.isEmpty()) {
+            return Optional.empty();
+        }
+
+        GasExchangeChamberRecipePlan gasPlan = plannedGas.get();
+        int batchSize = gasPlan.batchSize();
         List<ItemDrain> itemDrainPlan = recipe.hasItemInput() ? createItemDrainPlan(recipe.getIngredient(), inputItems, batchSize) : List.of();
         List<FluidStack> fluidDrainPlan = recipe.hasFluidInput() ? createFluidDrainPlan(recipe.getFluidIngredient(), inputFluids, batchSize) : List.of();
-        if (gasPlan.isEmpty() || itemDrainPlan == null || fluidDrainPlan == null || !canDrainItems(inputItems, itemDrainPlan) || !canDrainFluids(inputFluids, fluidDrainPlan)) {
+        if (batchSize <= 0 || itemDrainPlan == null || fluidDrainPlan == null || !canDrainItems(inputItems, itemDrainPlan) || !canDrainFluids(inputFluids, fluidDrainPlan)) {
             return Optional.empty();
         }
 
-        return Optional.of(new BasinInputs(level, recipe, batchSize, gasPlan.get(), itemDrainPlan, fluidDrainPlan));
+        return Optional.of(new BasinInputs(level, recipe, batchSize, gasPlan, itemDrainPlan, fluidDrainPlan));
     }
 
-    private int getMaxBatchSize(BasinBlockEntity basin, IItemHandler items, IFluidHandler fluids, GasInjectionRecipe recipe) {
+    private int getMaxBatchSize(BasinBlockEntity basin, IItemHandler items, IFluidHandler fluids, GasExchangeRecipe recipe, long atmospherePa) {
         if (!matchesBasinFilter(basin, recipe)) {
             return 0;
         }
@@ -284,8 +294,11 @@ public final class GasExchangeChamberBasinPlanner {
 
         int minimumBatchSize = 0;
         int maximumBatchSize = (int) theoreticalMaximum;
+        if (recipe instanceof GasExtractionRecipe extraction) {
+            maximumBatchSize = GasExchangeChamberRecipePlan.extractionCount(extraction, chamber.getGasTank(), maximumBatchSize, atmospherePa);
+        }
         while (minimumBatchSize < maximumBatchSize) {
-            int candidateBatchSize = minimumBatchSize + (maximumBatchSize - minimumBatchSize + 1) / 2;
+            int candidateBatchSize = minimumBatchSize + Math.ceilDiv(maximumBatchSize - minimumBatchSize, 2);
             if (!canProcessBatch(basin, items, fluids, recipe, candidateBatchSize)) {
                 maximumBatchSize = candidateBatchSize - 1;
                 continue;
@@ -293,18 +306,18 @@ public final class GasExchangeChamberBasinPlanner {
 
             minimumBatchSize = candidateBatchSize;
         }
-        return GasConsumptionPlanner.findMaximumMultiplier(recipe.getGasRequirement(), chamber.getGasTank(), minimumBatchSize);
+        return minimumBatchSize;
     }
 
     @Internal
     public record ItemDrain(int slot, ItemStack expectedStack, int count) {}
 
     @Internal
-    public record BasinPlan(GasInjectionRecipe recipe, GasConsumptionPlan gasPlan, List<ItemDrain> itemInputs, List<FluidStack> fluidInputs, List<ItemStack> itemResults, List<FluidStack> fluidResults) {
+    public record BasinPlan(GasExchangeRecipe recipe, GasExchangeChamberRecipePlan gasPlan, List<ItemDrain> itemInputs, List<FluidStack> fluidInputs, List<ItemStack> itemResults, List<FluidStack> fluidResults) {
         boolean hasRequiredGas() {
             return gasPlan.canExecute();
         }
     }
 
-    record BasinInputs(Level level, GasInjectionRecipe recipe, int batchSize, GasConsumptionPlan gasPlan, List<ItemDrain> itemInputs, List<FluidStack> fluidInputs) {}
+    record BasinInputs(Level level, GasExchangeRecipe recipe, int batchSize, GasExchangeChamberRecipePlan gasPlan, List<ItemDrain> itemInputs, List<FluidStack> fluidInputs) {}
 }

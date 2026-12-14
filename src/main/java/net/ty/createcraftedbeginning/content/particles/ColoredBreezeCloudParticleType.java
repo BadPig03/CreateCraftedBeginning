@@ -31,9 +31,11 @@ public final class ColoredBreezeCloudParticleType extends ParticleType<ColoredBr
         return ColoredBreezeCloudParticleOptions.STREAM_CODEC;
     }
 
-    public record ColoredBreezeCloudParticleOptions(int color) implements ParticleOptions {
-        private static final MapCodec<ColoredBreezeCloudParticleOptions> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(Codec.INT.fieldOf("color").forGetter(ColoredBreezeCloudParticleOptions::color)).apply(instance, ColoredBreezeCloudParticleOptions::new));
-        private static final StreamCodec<RegistryFriendlyByteBuf, ColoredBreezeCloudParticleOptions> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ColoredBreezeCloudParticleOptions::color, ColoredBreezeCloudParticleOptions::new);
+    public record ColoredBreezeCloudParticleOptions(int color, boolean inward) implements ParticleOptions {
+        public static final int INWARD_LIFETIME = 10;
+
+        private static final MapCodec<ColoredBreezeCloudParticleOptions> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(Codec.INT.fieldOf("color").forGetter(ColoredBreezeCloudParticleOptions::color), Codec.BOOL.optionalFieldOf("inward", false).forGetter(ColoredBreezeCloudParticleOptions::inward)).apply(instance, ColoredBreezeCloudParticleOptions::new));
+        private static final StreamCodec<RegistryFriendlyByteBuf, ColoredBreezeCloudParticleOptions> STREAM_CODEC = StreamCodec.composite(ByteBufCodecs.INT, ColoredBreezeCloudParticleOptions::color, ByteBufCodecs.BOOL, ColoredBreezeCloudParticleOptions::inward, ColoredBreezeCloudParticleOptions::new);
 
         @Override
         public ParticleType<?> getType() {

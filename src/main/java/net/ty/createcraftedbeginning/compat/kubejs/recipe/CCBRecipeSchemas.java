@@ -49,6 +49,7 @@ public final class CCBRecipeSchemas {
 
     public static void register(RecipeSchemaRegistry registry) {
         registry.register(CCBRecipeTypes.CHILLING.getId(), chillingSchema());
+        registry.register(CCBRecipeTypes.GAS_EXTRACTION.getId(), GasExtractionKubeRecipe.schema());
         registry.register(CCBRecipeTypes.GAS_INJECTION.getId(), GasInjectionKubeRecipe.schema());
         registry.register(CCBRecipeTypes.FORGING_PRESS.getId(), ForgingPressKubeRecipe.schema());
         registry.register(CCBRecipeTypes.CHILLED_COMPACTING.getId(), new RecipeSchema(CHILLED_BASIN_OUTPUTS, CHILLED_BASIN_INPUTS).factory(MACHINE).constructor(chilledBasinConstructor()));

@@ -56,6 +56,6 @@ final class GasExchangeChamberSerialization {
             operation.clearTransientOperation();
             chamber.scheduleTargetCheck();
         }
-        visual.readCloud(compoundTag, clientPacket).ifPresent(display::spawnCloud);
+        visual.readCloud(compoundTag, clientPacket, display);
     }
 }

@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinPlanner.BasinInputs;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinPlanner.BasinPlan;
-import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
+import net.ty.createcraftedbeginning.recipe.GasExchangeRecipe;
 import net.ty.createcraftedbeginning.recipe.transaction.BasinItemOutputCapacity;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -25,7 +25,7 @@ final class GasExchangeChamberBasinOutputs {
         return basin.canContinueProcessing() && (items.size() <= 1 || basin.getBlockState().getOptionalValue(BasinBlock.FACING).orElse(Direction.DOWN) != Direction.DOWN || BasinItemOutputCapacity.canFit(basin.getOutputInventory(), items)) && basin.acceptOutputs(items, fluids, true);
     }
 
-    static List<ItemStack> createPotentialItemResults(GasInjectionRecipe recipe, int batchSize) {
+    static List<ItemStack> createPotentialItemResults(GasExchangeRecipe recipe, int batchSize) {
         List<ItemStack> resultStacks = new ArrayList<>();
         if (!recipe.hasItemOutput() || batchSize <= 0) {
             return resultStacks;
@@ -44,7 +44,7 @@ final class GasExchangeChamberBasinOutputs {
         return resultStacks;
     }
 
-    private static List<ItemStack> rollItemResults(GasInjectionRecipe recipe, Level level, int batchSize) {
+    private static List<ItemStack> rollItemResults(GasExchangeRecipe recipe, Level level, int batchSize) {
         List<ItemStack> resultStacks = new ArrayList<>();
         if (!recipe.hasItemOutput() || batchSize <= 0) {
             return resultStacks;
@@ -66,7 +66,7 @@ final class GasExchangeChamberBasinOutputs {
         return createPlan(basin, inputs, true);
     }
 
-    FluidStack getBatchFluidResult(GasInjectionRecipe recipe, int batchSize) {
+    FluidStack getBatchFluidResult(GasExchangeRecipe recipe, int batchSize) {
         if (!recipe.hasFluidOutput() || batchSize <= 0) {
             return FluidStack.EMPTY;
         }
@@ -85,7 +85,7 @@ final class GasExchangeChamberBasinOutputs {
     }
 
     private Optional<BasinPlan> createPlan(BasinBlockEntity basin, BasinInputs inputs, boolean rollRandomItemOutputs) {
-        GasInjectionRecipe recipe = inputs.recipe();
+        GasExchangeRecipe recipe = inputs.recipe();
         int batchSize = inputs.batchSize();
         List<ItemStack> itemResults = rollRandomItemOutputs ? rollItemResults(recipe, inputs.level(), batchSize) : createPotentialItemResults(recipe, batchSize);
         FluidStack fluidResult = getBatchFluidResult(recipe, batchSize);

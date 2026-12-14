@@ -21,7 +21,7 @@ Customize recipes, gases and machine behavior with KubeJS.
 
 Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine recipes. Run `/reload` after editing the script.
 
-- [Gas Exchange Chamber](./kubejs/gas-injection.md)—recipe examples for items, fluids and chance-based outputs.
+- [Gas Exchange Chamber](./kubejs/gas-exchange-chamber.md)—set up gas injection and extraction recipes for items or fluids.
 - [Airtight Forging Press](./kubejs/forging-press.md)—use a required base and an optional additional ingredient, with a separately configured press head.
 - [Airtight Reactor Kettle](./kubejs/reactor-kettle.md)—mix items, fluids and gases and set processing time and temperature conditions.
 - [Airtight Fractionation Tower](./kubejs/fractionation-tower.md)—mix inputs and route fractionation or condensation products by layer.

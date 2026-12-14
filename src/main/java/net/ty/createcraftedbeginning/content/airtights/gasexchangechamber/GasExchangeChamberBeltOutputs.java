@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExc
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
+import net.ty.createcraftedbeginning.recipe.GasExchangeRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -44,13 +45,14 @@ public final class GasExchangeChamberBeltOutputs {
         List<ItemStack> resultStacks = new ArrayList<>();
         switch (plan.type()) {
             case ITEM_RECIPE -> {
-                RecipeMatch match = plan.recipeMatch();
-                if (match == null) {
+                GasExchangeChamberRecipePlan gasPlan = plan.recipeGasPlan();
+                if (gasPlan == null || gasPlan.batchSize() <= 0) {
                     return Optional.empty();
                 }
 
-                GasInjectionRecipe recipe = match.recipe();
-                if (match.sequencedAssembly() && SequencedAssemblyRecipe.getRecipe(level, new SingleRecipeInput(plan.input()), CCBRecipeTypes.GAS_INJECTION.getType(), GasInjectionRecipe.class, holder -> holder.value() == recipe).isEmpty()) {
+                GasExchangeRecipe recipe = gasPlan.recipe();
+                RecipeMatch match = plan.recipeMatch();
+                if (match != null && match.sequencedAssembly() && SequencedAssemblyRecipe.getRecipe(level, new SingleRecipeInput(plan.input()), CCBRecipeTypes.GAS_INJECTION.getType(), GasInjectionRecipe.class, holder -> holder.value() == recipe).isEmpty()) {
                     return Optional.empty();
                 }
 
@@ -76,7 +78,7 @@ public final class GasExchangeChamberBeltOutputs {
 
                 processedStacks.forEach(resultStack -> GasExchangeChamberItemOutputs.add(resultStacks, resultStack));
             }
-            case CANISTER, BASIN_RECIPE, NONE -> {
+            case CANISTER, CANISTER_EXTRACTION, BASIN_RECIPE, BLOCK_INJECTION, NONE -> {
                 return Optional.of(resultStacks);
             }
         }

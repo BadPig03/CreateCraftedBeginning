@@ -9,16 +9,18 @@ import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
+import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -26,6 +28,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
 
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.CANISTER;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.CANISTER_EXTRACTION;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.FAN_PROCESSING;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.ITEM_RECIPE;
 
@@ -54,8 +57,13 @@ public final class GasExchangeChamberOperationPlanner {
 
     @Internal
     public Optional<BeltPlan> createPlan(ItemStack itemStack) {
-        if (chamber.getLevel() == null || itemStack.isEmpty()) {
+        Level level = chamber.getLevel();
+        if (level == null || itemStack.isEmpty()) {
             return Optional.empty();
+        }
+
+        if (chamber.isExtracting()) {
+            return createExtractionPlan(level, itemStack);
         }
 
         GasStack tankGas = chamber.getGasInTank();
@@ -77,7 +85,33 @@ public final class GasExchangeChamberOperationPlanner {
     }
 
     boolean wasProcessedByInstalledFilter(TransportedItemStack transported) {
-        return transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingTypeId().flatMap(FilterMeshItem::findFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
+        return !chamber.isExtracting() && transported.processedBy != null && transported.processingTime == -1 && filter.getFanProcessingTypeId().flatMap(FilterMeshItem::findFanProcessingType).filter(type -> type == transported.processedBy).isPresent();
+    }
+
+    Optional<BeltPlan> createExtractionRecipePlan(ItemStack itemStack, GasExtractionRecipe recipe, long atmospherePa) {
+        Level level = chamber.getLevel();
+        if (level == null || itemStack.isEmpty() || !recipe.canProcessOnBelt() || !recipe.matches(new SingleRecipeInput(itemStack), level)) {
+            return Optional.empty();
+        }
+
+        int desiredCount = Math.min(itemStack.getCount(), itemStack.getMaxStackSize());
+        return GasExchangeChamberRecipePlan.plan(recipe, chamber.getGasTank(), desiredCount, atmospherePa).map(plan -> new BeltPlan(ITEM_RECIPE, itemStack.copyWithCount(plan.batchSize()), recipe.getPrimaryGasResult().copy(), 0, -1, plan, null, null));
+    }
+
+    private Optional<BeltPlan> createExtractionPlan(Level level, ItemStack itemStack) {
+        GasPressureCompartment tank = chamber.getGasTank();
+        ItemStack single = itemStack.copyWithCount(1);
+        GasCanisterContainer canister = single.getCapability(CanisterCapabilities.ITEM);
+        if (canister != null && canister.getTanks() == 1) {
+            GasStack gas = canister.getGasInTank(0);
+            long amount = GasExchangeChamberCanisterTransfer.extract(tank, canister, gas, gas.getAmount(), GasAction.SIMULATE);
+            if (amount > 0) {
+                return Optional.of(new BeltPlan(CANISTER_EXTRACTION, single, gas.copy(), amount, -1, null, null, null));
+            }
+        }
+
+        long atmospherePa = AtmosphereStateResolver.resolvePressurePa(level, chamber.getBlockPos());
+        return GasExtractionRecipeLookup.findItem(level, itemStack, recipe -> GasExchangeChamberRecipePlan.extractionCount(recipe, tank, 1, atmospherePa) > 0).flatMap(recipe -> createExtractionRecipePlan(itemStack, recipe, atmospherePa));
     }
 
     private @Nullable BeltPlan createCanisterPlan(ItemStack itemStack, GasStack tankGas) {
@@ -113,12 +147,7 @@ public final class GasExchangeChamberOperationPlanner {
         }
 
         int desiredCount = Math.min(itemStack.getCount(), itemStack.getMaxStackSize());
-        int batchSize = GasConsumptionPlanner.findMaximumMultiplier(recipe.getGasRequirement(), chamber.getGasTank(), desiredCount);
-        if (batchSize <= 0) {
-            return null;
-        }
-
-        return GasConsumptionPlanner.plan(recipe.getGasRequirement(), chamber.getGasTank(), batchSize).map(plan -> new BeltPlan(ITEM_RECIPE, itemStack.copyWithCount(batchSize), tankGas.copy(), 0, -1, plan, match, null)).orElse(null);
+        return GasExchangeChamberRecipePlan.plan(recipe, chamber.getGasTank(), desiredCount, 0).map(plan -> new BeltPlan(ITEM_RECIPE, itemStack.copyWithCount(plan.batchSize()), tankGas.copy(), 0, -1, plan, match, null)).orElse(null);
     }
 
     private @Nullable BeltPlan createFanProcessingPlan(ItemStack itemStack, GasStack tankGas) {
@@ -146,7 +175,7 @@ public final class GasExchangeChamberOperationPlanner {
     }
 
     @Internal
-    public record BeltPlan(OperationType type, ItemStack input, GasStack gas, long requiredGas, long sourcePressurePa, @Nullable GasConsumptionPlan recipeGasPlan, @Nullable RecipeMatch recipeMatch, @Nullable ResourceLocation fanProcessingTypeId) {
+    public record BeltPlan(OperationType type, ItemStack input, GasStack gas, long requiredGas, long sourcePressurePa, @Nullable GasExchangeChamberRecipePlan recipeGasPlan, @Nullable RecipeMatch recipeMatch, @Nullable ResourceLocation fanProcessingTypeId) {
         int batchSize() {
             return input.getCount();
         }
@@ -161,7 +190,7 @@ public final class GasExchangeChamberOperationPlanner {
 
         float pressureSpeedMultiplier() {
             if (type == ITEM_RECIPE && recipeGasPlan != null) {
-                return GasRecipePressureSpeed.multiplierAtStart(recipeGasPlan);
+                return recipeGasPlan.pressureSpeedMultiplier();
             }
 
             return 1;

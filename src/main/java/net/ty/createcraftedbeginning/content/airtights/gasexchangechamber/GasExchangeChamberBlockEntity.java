@@ -11,6 +11,7 @@ import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -36,6 +37,7 @@ import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -52,6 +54,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 import java.util.Set;
 
+import static java.lang.Math.clamp;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberMode.EXTRACTION;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberMode.INJECTION;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.FAN_PROCESSING;
 
 @ParametersAreNonnullByDefault
@@ -69,6 +74,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     private final GasExchangeChamberController controller;
     private final GasExchangeChamberSerialization serialization;
 
+    private ScrollOptionBehaviour<GasExchangeChamberMode> mode;
     private OverpressureBehaviour overpressureBehaviour;
     private SmartGasTankBehaviour tankBehaviour;
     private GasHandler exposedGasHandler;
@@ -123,6 +129,15 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         overpressureBehaviour = new OverpressureBehaviour(this, this::getCurrentGasPressurePa);
         behaviours.add(overpressureBehaviour);
 
+        mode = new ScrollOptionBehaviour<>(GasExchangeChamberMode.class, CCBLang.translateDirect("gui.gas_exchange_chamber.mode"), this, new GasExchangeChamberModeSlot());
+        mode.withCallback(value -> {
+            if (!operation.isRunning()) {
+                updateGasPort(value == EXTRACTION.ordinal());
+            }
+            scheduleTargetCheck();
+        });
+        behaviours.add(mode);
+
         BeltProcessingBehaviour beltProcessing = new BeltProcessingBehaviour(this).whenItemEnters(this::onItemEntered).whileItemHeld(this::onItemHeld);
         behaviours.add(beltProcessing);
     }
@@ -152,7 +167,11 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
+        mode.value = clamp(mode.getValue(), INJECTION.ordinal(), EXTRACTION.ordinal());
         serialization.read(compoundTag, provider, clientPacket);
+        if (!operation.isRunning()) {
+            updateGasPort(mode.get() == EXTRACTION);
+        }
     }
 
     @Override
@@ -298,9 +317,18 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         clientFilterLocked = locked;
     }
 
+    boolean isExtracting() {
+        if (operation.isRunning()) {
+            return operation.isExtracting();
+        }
+
+        return mode.get() == EXTRACTION;
+    }
+
     void clearOperationState() {
         operation.clearTransientOperation();
         clientFilterLocked = false;
+        updateGasPort(mode.get() == EXTRACTION);
     }
 
     private boolean ruptureIfOverstressed() {
@@ -326,5 +354,14 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     private ProcessingResult onItemHeld(TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         return controller.onItemHeld(transported, handler);
+    }
+
+    private void updateGasPort(boolean extracting) {
+        if (extracting) {
+            tankBehaviour.forbidInsertion();
+            return;
+        }
+
+        tankBehaviour.allowInsertion();
     }
 }

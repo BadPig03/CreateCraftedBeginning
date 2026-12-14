@@ -38,7 +38,7 @@ function sidebar(english: boolean): DefaultTheme.Sidebar {
             items: [
               {
                 text: english ? 'Gas Exchange Chamber' : '气体交换室',
-                link: `${prefix}/developers/kubejs/gas-injection`
+                link: `${prefix}/developers/kubejs/gas-exchange-chamber`
               },
               {
                 text: english ? 'Airtight Forging Press' : '气密锻造机',

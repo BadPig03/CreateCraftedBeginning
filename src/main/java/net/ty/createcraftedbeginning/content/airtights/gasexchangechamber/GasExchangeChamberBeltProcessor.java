@@ -11,14 +11,17 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.CanisterCapabilities;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer;
 import net.ty.createcraftedbeginning.api.canister.GasCanisterContainer.InjectionMode;
+import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots.GasTankSnapshot;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
@@ -65,9 +68,9 @@ public final class GasExchangeChamberBeltProcessor {
 
         List<ItemStack> resultStacks = resultStacksOptional.get();
         ResourceTransaction transaction = new ResourceTransaction();
-        GasConsumptionPlan recipeGasPlan = plan.recipeGasPlan();
+        GasExchangeChamberRecipePlan recipeGasPlan = plan.recipeGasPlan();
         if (recipeGasPlan != null) {
-            transaction.add(GasExchangeChamberTransactions.gasParticipant(chamber, recipeGasPlan));
+            transaction.add(recipeGasPlan.gasParticipant(chamber));
         }
         else {
             GasStack gasRequest = plan.gasRequest();
@@ -182,7 +185,18 @@ public final class GasExchangeChamberBeltProcessor {
             return;
         }
 
-        Optional<BeltPlan> planOptional = operation.type == OperationType.ITEM_RECIPE ? planner.createRecipePlan(transported.stack, operation.getBeltRecipeMatch(transported.stack)) : planner.createPlan(transported.stack);
+        Optional<BeltPlan> planOptional;
+        if (operation.getRecipe() instanceof GasExtractionRecipe extraction) {
+            long atmospherePa = AtmosphereStateResolver.resolvePressurePa(level, chamber.getBlockPos());
+            planOptional = planner.createExtractionRecipePlan(transported.stack, extraction, atmospherePa);
+        }
+        else if (operation.type == OperationType.ITEM_RECIPE) {
+            planOptional = planner.createRecipePlan(transported.stack, operation.getBeltRecipeMatch(transported.stack));
+        }
+        else {
+            planOptional = planner.createPlan(transported.stack);
+        }
+
         if (planOptional.isEmpty()) {
             return;
         }
@@ -208,14 +222,14 @@ public final class GasExchangeChamberBeltProcessor {
             return;
         }
 
-        visual.queueCloud(cloudColor);
+        visual.queueCloud(cloudColor, operation.isExtracting());
         tankBehaviour.sendDataImmediately();
         CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75F, 0.9F + 0.2F * level.random.nextFloat());
     }
 
     private boolean executePlan(BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         return switch (plan.type()) {
-            case CANISTER -> executeCanisterPlan(plan, transported, handler);
+            case CANISTER, CANISTER_EXTRACTION -> executeCanisterPlan(plan, transported, handler);
             case ITEM_RECIPE, FAN_PROCESSING -> executeItemPlan(chamber, filter, plan, transported, handler);
             case BASIN_RECIPE, BLOCK_INJECTION, NONE -> false;
         };
@@ -238,7 +252,7 @@ public final class GasExchangeChamberBeltProcessor {
             return false;
         }
 
-        ResourceTransaction transaction = new ResourceTransaction().add(ResourceTransaction.participant(() -> matchesPlanInput(plan, transported.stack) && GasExchangeChamberCanisterTransfer.canTransferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()), () -> new CanisterTransferSnapshot(MachineResourceSnapshots.snapshotGasTanks(chamber.getGasTankBehaviour()), transported.stack.copy()), () -> GasExchangeChamberCanisterTransfer.transferExactly(chamber.getGasTank(), canisterContents, gasRequest, gasRequest.getAmount()) && (!splitStack || replaceTransportedStack(plan, List.of(target), transported, handler)), snapshot -> {
+        ResourceTransaction transaction = new ResourceTransaction().add(ResourceTransaction.participant(() -> matchesPlanInput(plan, transported.stack) && transferCanister(plan.type(), canisterContents, gasRequest, GasAction.SIMULATE), () -> new CanisterTransferSnapshot(MachineResourceSnapshots.snapshotGasTanks(chamber.getGasTankBehaviour()), transported.stack.copy()), () -> transferCanister(plan.type(), canisterContents, gasRequest, GasAction.EXECUTE) && (!splitStack || replaceTransportedStack(plan, List.of(target), transported, handler)), snapshot -> {
             MachineResourceSnapshots.restoreGasTanks(snapshot.gasTankSnapshot(), chamber.getGasTankBehaviour());
             transported.stack = snapshot.itemStack().copy();
         }));
@@ -250,6 +264,20 @@ public final class GasExchangeChamberBeltProcessor {
             handler.blockEntity.notifyUpdate();
         }
         return true;
+    }
+
+    private boolean transferCanister(OperationType type, GasCanisterContainer canister, GasStack request, GasAction action) {
+        GasPressureCompartment tank = chamber.getGasTank();
+        long amount = request.getAmount();
+        if (type == OperationType.CANISTER_EXTRACTION) {
+            return GasExchangeChamberCanisterTransfer.extract(tank, canister, request, amount, action) == amount;
+        }
+
+        if (action.execute()) {
+            return GasExchangeChamberCanisterTransfer.transferExactly(tank, canister, request, amount);
+        }
+
+        return GasExchangeChamberCanisterTransfer.canTransferExactly(tank, canister, request, amount);
     }
 
     private record CanisterTransferSnapshot(GasTankSnapshot gasTankSnapshot, ItemStack itemStack) {}

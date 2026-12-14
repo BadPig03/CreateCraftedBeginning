@@ -13,7 +13,6 @@ import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExc
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinPlanner.BasinPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinPlanner.ItemDrain;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -94,7 +93,7 @@ public final class GasExchangeChamberBasinProcessor {
         }
 
         Provider registryProvider = level.registryAccess();
-        ResourceTransaction transaction = new ResourceTransaction().add(GasExchangeChamberTransactions.gasParticipant(chamber, plan.gasPlan())).add(ResourceTransaction.participant(() -> GasExchangeChamberBasinPlanner.canDrainItems(inputItems, plan.itemInputs()) && GasExchangeChamberBasinPlanner.canDrainFluids(inputFluids, plan.fluidInputs()) && GasExchangeChamberBasinOutputs.canAccept(basin, plan.itemResults(), plan.fluidResults()), () -> transactionView.snapshot(registryProvider), () -> consumeBasinItems(inputItems, plan.itemInputs()) && consumeBasinFluids(inputFluids, plan.fluidInputs()) && basin.acceptOutputs(plan.itemResults(), plan.fluidResults(), false), snapshot -> transactionView.restore(registryProvider, snapshot)));
+        ResourceTransaction transaction = new ResourceTransaction().add(plan.gasPlan().gasParticipant(chamber)).add(ResourceTransaction.participant(() -> GasExchangeChamberBasinPlanner.canDrainItems(inputItems, plan.itemInputs()) && GasExchangeChamberBasinPlanner.canDrainFluids(inputFluids, plan.fluidInputs()) && GasExchangeChamberBasinOutputs.canAccept(basin, plan.itemResults(), plan.fluidResults()), () -> transactionView.snapshot(registryProvider), () -> consumeBasinItems(inputItems, plan.itemInputs()) && consumeBasinFluids(inputFluids, plan.fluidInputs()) && basin.acceptOutputs(plan.itemResults(), plan.fluidResults(), false), snapshot -> transactionView.restore(registryProvider, snapshot)));
         if (!transaction.commit()) {
             return false;
         }
@@ -125,7 +124,7 @@ public final class GasExchangeChamberBasinProcessor {
             return;
         }
 
-        operation.startProcessing(BASIN_RECIPE, GasRecipePressureSpeed.multiplierAtStart(plan.gasPlan()), plan.recipe(), level.getRecipeManager());
+        operation.startProcessing(BASIN_RECIPE, plan.gasPlan().pressureSpeedMultiplier(), plan.recipe(), level.getRecipeManager());
         chamber.setChanged();
         chamber.notifyUpdate();
     }

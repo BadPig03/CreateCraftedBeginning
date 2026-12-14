@@ -69,18 +69,32 @@ final class GasExchangeChamberDisplay {
         return Mth.lerp(partialTicks, previousProcessingTicks, processingTicks);
     }
 
-    void spawnCloud(int color) {
+    void spawnCloud(int color, boolean inward) {
         Level level = chamber.getLevel();
         if (level == null || !level.isClientSide || chamber.isVirtual()) {
             return;
         }
 
         Vec3 cloudPos = VecHelper.getCenterOf(chamber.getBlockPos()).subtract(0, 1.6875, 0);
+        ColoredBreezeCloudParticleOptions particle = new ColoredBreezeCloudParticleOptions(color, inward);
         int particleCount = level.random.nextInt(3, 6);
+        if (inward) {
+            Vec3 nozzle = cloudPos.add(0, 0.25, 0);
+            double rotation = level.random.nextDouble() * Math.TAU;
+            for (int particleIndex = 0; particleIndex < particleCount; particleIndex++) {
+                double angle = rotation + Math.TAU * particleIndex / particleCount;
+                Vec3 offset = new Vec3(Math.cos(angle) * 0.75, -0.18, Math.sin(angle) * 0.75);
+                Vec3 start = nozzle.add(offset);
+                Vec3 motion = offset.scale(-1.0 / ColoredBreezeCloudParticleOptions.INWARD_LIFETIME);
+                level.addAlwaysVisibleParticle(particle, start.x, start.y, start.z, motion.x, motion.y, motion.z);
+            }
+            return;
+        }
+
         for (int particleIndex = 0; particleIndex < particleCount; particleIndex++) {
             Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125F);
             velocity = new Vec3(velocity.x, Math.abs(velocity.y), velocity.z);
-            level.addAlwaysVisibleParticle(new ColoredBreezeCloudParticleOptions(color), cloudPos.x, cloudPos.y, cloudPos.z, velocity.x, velocity.y, velocity.z);
+            level.addAlwaysVisibleParticle(particle, cloudPos.x, cloudPos.y, cloudPos.z, velocity.x, velocity.y, velocity.z);
         }
     }
 }

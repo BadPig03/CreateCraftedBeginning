@@ -7,6 +7,7 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
+import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferResult;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.EquilibriumPolicy;
 
@@ -37,6 +38,21 @@ public final class GasExchangeChamberCanisterTransfer {
         GasPressureTransferEndpoint sourceEndpoint = GasPressureTransferEndpoint.compartment(source);
         GasPressureTransferEndpoint targetEndpoint = GasPressureTransferEndpoint.canister(canister, 0);
         return GasPressureTransferService.transferPassive(sourceEndpoint, targetEndpoint, amount, EquilibriumPolicy.BOUNDED_FINAL_UNIT, GasAction.EXECUTE).filledAmount() == amount;
+    }
+
+    static long extract(GasPressureCompartment target, GasCanisterContainer canister, GasStack expectedGas, long limit, GasAction action) {
+        if (limit <= 0 || expectedGas.isEmpty() || canister.getInjectionMode() == InjectionMode.DENY || canister.getTanks() != 1 || !GasStack.isSameGasSameComponents(expectedGas, canister.getGasInTank(0))) {
+            return 0;
+        }
+
+        GasPressureTransferEndpoint source = GasPressureTransferEndpoint.canister(canister, 0);
+        GasPressureTransferEndpoint destination = GasPressureTransferEndpoint.compartment(target);
+        GasPressureTransferResult result = GasPressureTransferService.transferPassive(source, destination, limit, EquilibriumPolicy.BOUNDED_FINAL_UNIT, action);
+        if (action.execute()) {
+            return result.filledAmount();
+        }
+
+        return result.transferableAmount();
     }
 
     static boolean canTransferExactly(GasPressureCompartment source, GasCanisterContainer canister, GasStack expectedGas, long amount) {

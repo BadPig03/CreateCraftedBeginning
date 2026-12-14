@@ -8,15 +8,16 @@ import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.ty.createcraftedbeginning.datagen.recipe.CCBAirflowPrecipitationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBChillingRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBCoolingRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBDissipationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBEnergizationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBForgingPressRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBFractionationTowerRecipes;
+import net.ty.createcraftedbeginning.datagen.recipe.CCBGasExtractionRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBGasInjectionRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBReactorKettleRecipes;
-import net.ty.createcraftedbeginning.datagen.recipe.CCBAirflowPrecipitationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBWindChargingRecipes;
 import net.ty.createcraftedbeginning.recipe.gas.processing.GasProcessingRecipeGen;
 
@@ -56,6 +57,7 @@ public class CCBRecipeProvider extends RecipeProvider {
         GAS_PROCESSING_GENERATORS.add(new CCBDissipationRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBEnergizationRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBForgingPressRecipes(output, registries));
+        GAS_PROCESSING_GENERATORS.add(new CCBGasExtractionRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBGasInjectionRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBReactorKettleRecipes(output, registries));
         GAS_PROCESSING_GENERATORS.add(new CCBFractionationTowerRecipes(output, registries));

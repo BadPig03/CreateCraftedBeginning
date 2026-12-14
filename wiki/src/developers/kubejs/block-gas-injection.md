@@ -19,7 +19,7 @@ editLink: false
 - `gas`支持[气体标签和压力条件](./gas-inputs-and-outputs.md)。
 - 方块注气无需配方，不在JEI中显示。
 
-要设置物品或流体的注气配方，见[气体交换室](./gas-injection.md)。
+要设置物品或流体的注气、抽气配方，见[气体交换室](./gas-exchange-chamber.md)。
 
 ## 参数 {#block-injection-settings}
 

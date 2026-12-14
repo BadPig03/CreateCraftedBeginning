@@ -64,7 +64,7 @@ final class GasExchangeChamberController {
         operation.advanceProcessingTicks();
         if (!level.isClientSide && operation.type.usesWorldTarget() && !operation.hasAttemptedExecution() && operation.getProcessingTicks() <= GasExchangeChamberBlockEntity.INJECTION_EXECUTION_TICK) {
             operation.markExecutionAttempted();
-            executeWorldInjection(level);
+            executeWorldOperation(level);
         }
         if (operation.getProcessingTicks() >= 0) {
             return;
@@ -98,27 +98,35 @@ final class GasExchangeChamberController {
             return;
         }
 
+        if (chamber.isExtracting()) {
+            return;
+        }
+
         blockProcessor.tryStartOperation(level, target, input);
     }
 
-    private void executeWorldInjection(Level level) {
+    private void executeWorldOperation(Level level) {
         int cloudColor = chamber.getGasInTank().getHint();
-        boolean injectionSucceeded;
+        boolean succeeded;
         SmartGasTankBehaviour tankBehaviour = chamber.getGasTankBehaviour();
         tankBehaviour.beginMutation();
         try {
-            injectionSucceeded = operation.type == BASIN_RECIPE ? basinProcessor.executeCurrentState() : blockProcessor.executeCurrentState(level);
+            succeeded = operation.type == BASIN_RECIPE ? basinProcessor.executeCurrentState() : blockProcessor.executeCurrentState(level);
         }
         finally {
             tankBehaviour.endMutation();
         }
 
-        if (!injectionSucceeded) {
+        if (!succeeded) {
             tankBehaviour.sendDataImmediately();
             return;
         }
 
-        visual.queueCloud(cloudColor);
+        boolean extracting = operation.isExtracting();
+        if (extracting) {
+            cloudColor = chamber.getGasInTank().getHint();
+        }
+        visual.queueCloud(cloudColor, extracting);
         tankBehaviour.sendDataImmediately();
         CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75F, 0.9F + 0.2F * level.random.nextFloat());
     }

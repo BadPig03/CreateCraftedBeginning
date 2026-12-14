@@ -19,6 +19,10 @@ public final class GasRecipePressureSpeed {
     }
 
     public static float multiplierForHeadroom(double pressureHeadroomPa) {
+        return multiplierForHeadroom(pressureHeadroomPa, HALF_BONUS_PRESSURE_PA);
+    }
+
+    public static float multiplierForHeadroom(double pressureHeadroomPa, long halfBonusPressurePa) {
         if (Double.isNaN(pressureHeadroomPa) || pressureHeadroomPa <= GasPressure.VACUUM_PA) {
             return 1;
         }
@@ -27,7 +31,7 @@ public final class GasRecipePressureSpeed {
             return MAXIMUM_MULTIPLIER;
         }
 
-        double bonusFraction = pressureHeadroomPa / (pressureHeadroomPa + HALF_BONUS_PRESSURE_PA);
+        double bonusFraction = pressureHeadroomPa / (pressureHeadroomPa + halfBonusPressurePa);
         return (float) (1.0 + (MAXIMUM_MULTIPLIER - 1.0) * bonusFraction);
     }
 }

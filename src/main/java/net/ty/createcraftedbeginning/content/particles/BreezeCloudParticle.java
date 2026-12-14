@@ -21,21 +21,27 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @OnlyIn(Dist.CLIENT)
 public final class BreezeCloudParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
+    private final boolean inward;
 
     private BreezeCloudParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites) {
-        this(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, 0xFFFFFFFF);
+        this(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, 0xFFFFFFFF, false);
     }
 
-    private BreezeCloudParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites, int color) {
+    private BreezeCloudParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed, SpriteSet sprites, int color, boolean inward) {
         super(level, x, y, z, 0, 0, 0);
-        friction = 0.96F;
         this.sprites = sprites;
-        xd *= 0.1;
-        yd *= 0.1;
-        zd *= 0.1;
-        xd += xSpeed;
-        yd += ySpeed;
-        zd += zSpeed;
+        this.inward = inward;
+        if (inward) {
+            setParticleSpeed(xSpeed, ySpeed, zSpeed);
+            friction = 1;
+            lifetime = ColoredBreezeCloudParticleOptions.INWARD_LIFETIME;
+        }
+        else {
+            friction = 0.96F;
+            xd = xd * 0.1 + xSpeed;
+            yd = yd * 0.1 + ySpeed;
+            zd = zd * 0.1 + zSpeed;
+        }
 
         float brightnessReduction = (float) (random.nextDouble() * 0.3);
         float brightness = 1 - brightnessReduction;
@@ -45,16 +51,22 @@ public final class BreezeCloudParticle extends TextureSheetParticle {
         alpha = ARGB32.alpha(color) / 255.0F;
 
         quadSize *= 1.875F;
-        int baseLifetime = (int) (8 / (random.nextDouble() * 0.8 + 0.3));
-        lifetime = (int) Math.max((float) baseLifetime * 2.5F, 1);
+        if (!inward) {
+            int baseLifetime = (int) (8 / (random.nextDouble() * 0.8 + 0.3));
+            lifetime = (int) Math.max((float) baseLifetime * 2.5F, 1);
+        }
         hasPhysics = false;
         setSpriteFromAge(sprites);
     }
 
     @Override
     public float getQuadSize(float scaleFactor) {
-        float progress = (age + scaleFactor) / lifetime * 32;
-        return quadSize * Mth.clamp(progress, 0.0F, 1.0F);
+        float progress = (age + scaleFactor) / lifetime;
+        if (inward) {
+            return quadSize * Mth.clamp(1 - progress, 0.0F, 1.0F);
+        }
+
+        return quadSize * Mth.clamp(progress * 32, 0.0F, 1.0F);
     }
 
     @Override
@@ -96,7 +108,7 @@ public final class BreezeCloudParticle extends TextureSheetParticle {
 
         @Override
         public Particle createParticle(ColoredBreezeCloudParticleOptions options, ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
-            return new BreezeCloudParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, options.color());
+            return new BreezeCloudParticle(level, x, y, z, xSpeed, ySpeed, zSpeed, sprites, options.color(), options.inward());
         }
     }
 }

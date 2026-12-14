@@ -7,6 +7,8 @@ import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExc
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
+import net.ty.createcraftedbeginning.recipe.GasExchangeRecipe;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -29,7 +31,7 @@ public final class GasExchangeChamberOperationState {
     private float pressureSpeedMultiplier = 1;
     private int processingCycle;
     private boolean executionAttempted;
-    private @Nullable GasInjectionRecipe recipe;
+    private @Nullable GasExchangeRecipe recipe;
     private @Nullable Generation recipeGeneration;
     private @Nullable BlockPlan blockPlan;
     private ItemStack assemblyInput = ItemStack.EMPTY;
@@ -43,7 +45,7 @@ public final class GasExchangeChamberOperationState {
     }
 
     @Internal
-    public void startProcessing(OperationType type, float pressureSpeedMultiplier, @Nullable GasInjectionRecipe recipe, RecipeManager recipeManager) {
+    public void startProcessing(OperationType type, float pressureSpeedMultiplier, @Nullable GasExchangeRecipe recipe, RecipeManager recipeManager) {
         processingCycle++;
         this.type = type;
         this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
@@ -68,7 +70,8 @@ public final class GasExchangeChamberOperationState {
 
     void startBeltProcessing(BeltPlan plan, RecipeManager recipeManager) {
         RecipeMatch match = plan.recipeMatch();
-        startProcessing(plan.type(), plan.pressureSpeedMultiplier(), match == null ? null : match.recipe(), recipeManager);
+        GasExchangeChamberRecipePlan gasPlan = plan.recipeGasPlan();
+        startProcessing(plan.type(), plan.pressureSpeedMultiplier(), gasPlan == null ? null : gasPlan.recipe(), recipeManager);
         if (match == null || !match.sequencedAssembly()) {
             return;
         }
@@ -77,11 +80,11 @@ public final class GasExchangeChamberOperationState {
     }
 
     @Nullable RecipeMatch getBeltRecipeMatch(ItemStack currentInput) {
-        if (recipe == null || !assemblyInput.isEmpty() && !ItemStack.isSameItemSameComponents(assemblyInput, currentInput)) {
+        if (!(recipe instanceof GasInjectionRecipe injection) || !assemblyInput.isEmpty() && !ItemStack.isSameItemSameComponents(assemblyInput, currentInput)) {
             return null;
         }
 
-        return new RecipeMatch(recipe, !assemblyInput.isEmpty());
+        return new RecipeMatch(injection, !assemblyInput.isEmpty());
     }
 
     float getProcessingTicks() {
@@ -100,8 +103,12 @@ public final class GasExchangeChamberOperationState {
         return processingCycle;
     }
 
-    @Nullable GasInjectionRecipe getRecipe() {
+    @Nullable GasExchangeRecipe getRecipe() {
         return recipe;
+    }
+
+    boolean isExtracting() {
+        return type == OperationType.CANISTER_EXTRACTION || recipe instanceof GasExtractionRecipe;
     }
 
     boolean isRecipeCurrent(RecipeManager recipeManager) {
@@ -159,6 +166,7 @@ public final class GasExchangeChamberOperationState {
         BASIN_RECIPE,
         BLOCK_INJECTION,
         CANISTER,
+        CANISTER_EXTRACTION,
         FAN_PROCESSING;
 
         boolean usesWorldTarget() {
