@@ -8,6 +8,7 @@ import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
@@ -206,31 +207,28 @@ public final class GasDevicePath {
     }
 
     public boolean drawsAtmosphere(long now, Direction flow, AtmosphereState atmosphere, GasStack gas, GasPressureTransferEndpoint receiver) {
-        if (!compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
+        long offeredPressurePa = atmosphericDeliveryPressure(now, flow, gas, atmosphere.pressurePa());
+        if (offeredPressurePa < 0) {
             return false;
-        }
-
-        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? stages : stages.reversed();
-        long pressurePa = atmosphere.pressurePa();
-        long outletCeilingPa = GasPressureLimits.HARD_PRESSURE_PA;
-        for (GasRouteDevice device : ordered) {
-            PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
-            if (quote == null || device.pressureStageOutput() != flow) {
-                return false;
-            }
-
-            long risePa = quote.pressureRisePa();
-            pressurePa = GasPressureLimits.clampToHardLimit(pressurePa + risePa);
-            outletCeilingPa = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(outletCeilingPa + risePa));
-        }
-
-        long offeredPressurePa = Math.min(pressurePa, outletCeilingPa);
-        if (!regulated) {
-            offeredPressurePa = Math.max(offeredPressurePa, atmosphere.pressurePa());
         }
 
         GasPressureTransferEndpoint source = AtmosphericSource.at(atmosphere, offeredPressurePa);
         return GasPressureTransferService.transferPassive(source, receiver, 1, GasAction.SIMULATE).transferableAmount() == 1;
+    }
+
+    public boolean canExhaustAtHardLimit(long now, Direction flow, AtmosphereState atmosphere, GasStack gas, GasPressureCompartment inlet) {
+        if (regulated || inlet.getPressureModel() != PressureModel.VARIABLE) {
+            return false;
+        }
+
+        long volume = inlet.getVolume();
+        long supply = GasPressure.amount(volume, Math.min(atmosphere.pressurePa(), inlet.getMaxPressurePa()));
+        if (supply == 0) {
+            return false;
+        }
+
+        long inletAfterPa = GasPressure.pressure(supply - 1, volume);
+        return atmosphericDeliveryPressure(now, flow, gas, inletAfterPa) == GasPressureLimits.HARD_PRESSURE_PA;
     }
 
     public long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limit, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery) {
@@ -247,6 +245,33 @@ public final class GasDevicePath {
 
     public void transferToSink(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, LongConsumer receipt, SinkQuote sinkQuote, Runnable retryNextTick) {
         transfer(now, source, target, limitGu, flow, connected, retain, (gas, amount) -> receipt.accept(amount), sinkQuote, retryNextTick, null, null);
+    }
+
+    private long atmosphericDeliveryPressure(long now, Direction flow, GasStack gas, long inletPa) {
+        if (!compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
+            return -1;
+        }
+
+        List<GasRouteDevice> ordered = flow == devices.getFirst().positiveFace() ? stages : stages.reversed();
+        long pressurePa = inletPa;
+        long outletCeilingPa = GasPressureLimits.HARD_PRESSURE_PA;
+        for (GasRouteDevice device : ordered) {
+            PressureStageQuote quote = PressureStageQuote.capture(device, now, budgetRecheck);
+            if (quote == null || device.pressureStageOutput() != flow) {
+                return -1;
+            }
+
+            long risePa = quote.pressureRisePa();
+            pressurePa = GasPressureLimits.clampToHardLimit(pressurePa + risePa);
+            outletCeilingPa = Math.min(quote.outletCeilingPa(), GasPressureLimits.clampToHardLimit(outletCeilingPa + risePa));
+        }
+
+        long offeredPressurePa = Math.min(pressurePa, outletCeilingPa);
+        if (!regulated) {
+            offeredPressurePa = Math.max(offeredPressurePa, inletPa);
+        }
+
+        return offeredPressurePa;
     }
 
     private boolean allowsCheckDirection(Direction direction) {

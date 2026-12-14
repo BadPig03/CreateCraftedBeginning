@@ -9,6 +9,7 @@ import net.ty.createcraftedbeginning.advancement.GasIntakeAdvancement;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
@@ -103,7 +104,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
                 AtmosphericPumpExhaust exhaust = new AtmosphericPumpExhaust(level, pump, face);
                 GasBoundaryEdge edge = exchange.connectBoundary(node, ignored -> exhaust.sampleChanged(), (now, access, current, quota) -> exhaust.exchange(now, access, inventoryPos, Long.MAX_VALUE, gas -> path.accepts(path.devices(), face, gas) && current.getAsBoolean(), (gas, amount) -> settleRouteDelivery(now, inventoryPos, gas, true, amount, confirmed -> quota.record(FlowDirection.OUT, gas, confirmed), storageReceipt)), connected, true);
                 edge.bindDrainFloor(this::exhaustFloor);
-                edge.admitAtmosphericOutlet(this::drawsAtmosphere);
+                edge.admitAtmosphericOutlet((now, inlet, gas) -> drawsAtmosphere(now, node, inlet, gas));
                 return edge;
             }
 
@@ -135,7 +136,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         }
         else if (output == face) {
             edge.bindDrainFloor(this::exhaustFloor);
-            edge.admitAtmosphericOutlet(this::drawsAtmosphere);
+            edge.admitAtmosphericOutlet((now, inlet, gas) -> drawsAtmosphere(now, node, inlet, gas));
         }
         else {
             edge.bindDriveOutputPressure(this::intakePressure);
@@ -166,12 +167,16 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         return drive.fixedOutletDrainFloor(AtmosphereStateResolver.resolvePressurePa(level, mouthPos));
     }
 
-    private boolean drawsAtmosphere(long now, AtmosphereState inlet, GasStack gas) {
+    private boolean drawsAtmosphere(long now, LocalGasNode node, AtmosphereState inlet, GasStack gas) {
         if (isMouthUnavailable()) {
             return false;
         }
 
         long outletPressurePa = AtmosphereStateResolver.resolvePressurePa(level, mouthPos);
+        if (outletPressurePa == GasPressureLimits.HARD_PRESSURE_PA) {
+            return path.canExhaustAtHardLimit(now, face, inlet, gas, node.contents());
+        }
+
         return path.drawsAtmosphere(now, face, inlet, gas, AtmosphericSink.at(outletPressurePa));
     }
 
