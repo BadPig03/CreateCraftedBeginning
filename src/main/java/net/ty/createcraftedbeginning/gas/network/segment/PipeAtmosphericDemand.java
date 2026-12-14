@@ -11,6 +11,8 @@ import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Schedu
 import net.ty.createcraftedbeginning.gas.network.segment.PipePressurePlan.Stock;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.AtmosphericSource;
+import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
+import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.PathQuote;
 import net.ty.createcraftedbeginning.gas.storage.GasTank.PipeTank;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
@@ -372,7 +374,10 @@ final class PipeAtmosphericDemand {
 
                 Contact incoming = link.incoming;
                 if (incoming != null) {
-                    registerContact(incoming, owner);
+                    if (link.driven == null) {
+                        registerContact(incoming, owner);
+                    }
+
                     wake.accept(incoming.edge);
                 }
 
@@ -433,17 +438,7 @@ final class PipeAtmosphericDemand {
 
             ScheduledEdge edge = visit.end.edges.get(visit.index++);
             if (edge instanceof GasTransferEdge contact) {
-                LocalGasNode peer = contact.atmospherePeer(visit.end, gas);
-                boolean driven = contact.hasDrive();
-                if (peer == null) {
-                    canResume = false;
-                }
-                else if (!driven && peer.owner != null) {
-                    advanceBranch(now, visit, contact, peer);
-                }
-                else if (!settling && (driven || peer.storagePosition != null)) {
-                    testDemand(contact, visit, peer, now);
-                }
+                advanceContact(now, visit, contact);
             }
             else if (!settling && edge instanceof GasBoundaryEdge receiver && receiver.acceptsAtmosphericDemand()) {
                 testDemand(receiver, visit, visit.end, now);
@@ -505,14 +500,15 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            registerVisit(first, span, parent, incoming);
+            registerVisit(first, span, parent, incoming, null);
         }
 
-        private void registerVisit(LocalGasNode first, @Nullable Span span, @Nullable Visit parent, @Nullable Contact incoming) {
+        private void registerVisit(LocalGasNode first, @Nullable Span span, @Nullable Visit parent, @Nullable Contact incoming, @Nullable Supply driven) {
             LocalGasNode last = span == null ? first : span.last();
             GasPressureCompartment stock = first.contents();
             boolean compatible = accepts(stock);
             Watch firstWatch = watch(first);
+            boolean knownPipe = firstWatch.compatible != null;
             firstWatch.compatible = compatible;
             firstWatch.amount = stock.getStoredAmount();
             if (last != first) {
@@ -521,8 +517,22 @@ final class PipeAtmosphericDemand {
                 lastWatch.amount = firstWatch.amount;
             }
 
-            Visit visit = new Visit(first, last, parent, incoming);
-            visited.put(first, visit);
+            if (driven != null) {
+                long pressurePa = driven.state.pressurePa();
+                if (knownPipe && (firstWatch.hasSupply(pressurePa) || parent != null && parent.contains(first))) {
+                    return;
+                }
+
+                if (!firstWatch.trackSupply(pressurePa, stock.getVolume())) {
+                    return;
+                }
+            }
+
+            Visit visit = new Visit(first, last, parent, incoming, driven);
+            if (driven == null) {
+                visited.put(first, visit);
+            }
+
             if (!compatible) {
                 canResume = false;
                 return;
@@ -546,7 +556,7 @@ final class PipeAtmosphericDemand {
             Watch target = watch(receiver);
             Demand candidate = new Demand(edge, route, target, receiver);
             target.addReceiver(candidate);
-            if (settledReceiver == null && edge instanceof GasTransferEdge contact && !contact.hasDrive() && isSettledStorage(receiver)) {
+            if (route.driven == null && settledReceiver == null && edge instanceof GasTransferEdge contact && !contact.hasDrive() && isSettledStorage(receiver)) {
                 settledReceiver = new Visit(receiver, receiver, route, new Contact(contact, candidate.from, receiver));
             }
             else {
@@ -572,7 +582,7 @@ final class PipeAtmosphericDemand {
             wake.accept(mouth);
             ScheduledEdge edge = candidate.edge;
             wake.accept(edge);
-            if (!(edge instanceof GasTransferEdge outlet) || outlet.hasDrive()) {
+            if (candidate.route.driven != null || !(edge instanceof GasTransferEdge outlet) || outlet.hasDrive()) {
                 return;
             }
 
@@ -626,6 +636,10 @@ final class PipeAtmosphericDemand {
             boolean pipeChanged = compatible != null && previous != amount;
             if (pipeChanged) {
                 canResume = false;
+                if (watch.reachabilityChanged(previous)) {
+                    invalidate();
+                    return;
+                }
             }
 
             if (resuming != null) {
@@ -723,7 +737,27 @@ final class PipeAtmosphericDemand {
             return matchesGas(stock) && !cannotRefillRemainder(contact.from.contents(), stock);
         }
 
-        private void advanceBranch(long now, Visit from, GasTransferEdge edge, LocalGasNode target) {
+        private void advanceContact(long now, Visit from, GasTransferEdge edge) {
+            LocalGasNode target = edge.atmospherePeer(from.end, gas);
+            if (target == null) {
+                canResume = false;
+                return;
+            }
+
+            boolean driven = edge.hasDrive();
+            if (!settling && (driven || target.storagePosition != null)) {
+                testDemand(edge, from, target, now);
+            }
+
+            if (dirty || target.owner == null || settling && driven) {
+                return;
+            }
+
+            if (driven || from.driven != null) {
+                advanceSupply(now, from, edge, target);
+                return;
+            }
+
             Span span = target.span();
             LocalGasNode first = span == null ? target : span.first();
             if (visited.containsKey(first)) {
@@ -732,7 +766,7 @@ final class PipeAtmosphericDemand {
 
             Contact contact = new Contact(edge, from.end, target);
             if (!settling) {
-                registerVisit(first, span, from, contact);
+                registerVisit(first, span, from, contact, null);
                 return;
             }
 
@@ -749,6 +783,31 @@ final class PipeAtmosphericDemand {
             }
 
             add(target, from, contact);
+        }
+
+        private void advanceSupply(long now, Visit from, GasTransferEdge edge, LocalGasNode target) {
+            Supply upstream = from.driven;
+            long inletPa = upstream == null ? supply.pressurePa() : upstream.state.pressurePa();
+            long pressurePa = inletPa;
+            if (edge.hasDrive()) {
+                GasDevicePath path = edge.settlementPath();
+                PathQuote quote = path == null ? null : path.quotePath(now, gas);
+                if (quote == null || dirty) {
+                    return;
+                }
+
+                pressurePa = Math.min(quote.ceiling(), inletPa + quote.pressureRisePa());
+            }
+
+            Span span = target.span();
+            LocalGasNode first = span == null ? target : span.first();
+            pressurePa = Math.min(pressurePa, first.contents().getMaxPressurePa());
+            if (upstream == null || pressurePa != inletPa) {
+                AtmosphereState state = new AtmosphereState(atmosphere.gas(), pressurePa);
+                upstream = new Supply(state, AtmosphericSource.at(state, pressurePa));
+            }
+
+            registerVisit(first, span, from, new Contact(edge, from.end, target), upstream);
         }
 
         private boolean fillBranch(long now, Visit branch) {
@@ -864,8 +923,37 @@ final class PipeAtmosphericDemand {
         private static final class Watch {
             private @Nullable Boolean compatible;
             private long amount;
+            private @Nullable Reach supplies;
             private @Nullable Demand firstReceiver;
             private @Nullable Demand lastReceiver;
+
+            private boolean hasSupply(long pressurePa) {
+                for (Reach reach = supplies; reach != null; reach = reach.next) {
+                    if (reach.pressurePa == pressurePa) {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            private boolean trackSupply(long pressurePa, long volume) {
+                long ceiling = GasPressure.minimumAmountForPressure(volume, pressurePa);
+                supplies = new Reach(pressurePa, ceiling, supplies);
+                return amount <= ceiling;
+            }
+
+            private boolean reachabilityChanged(long previous) {
+                for (Reach reach = supplies; reach != null; reach = reach.next) {
+                    if (previous > reach.ceiling == amount > reach.ceiling) {
+                        continue;
+                    }
+
+                    return true;
+                }
+
+                return false;
+            }
 
             private void addReceiver(Demand candidate) {
                 if (lastReceiver == null) {
@@ -877,6 +965,9 @@ final class PipeAtmosphericDemand {
 
                 lastReceiver = candidate;
             }
+        }
+
+        private record Reach(long pressurePa, long ceiling, @Nullable Reach next) {
         }
 
         private record SupplyRoute(Contact contact, Demand owner) {
@@ -902,11 +993,16 @@ final class PipeAtmosphericDemand {
             }
 
             private boolean draws(long now) {
+                Supply driven = route.driven;
+                if (driven != null) {
+                    return edge.drawsAtmosphere(now, from, driven.state, gas, driven.source);
+                }
+
                 return edge.drawsAtmosphere(now, from, supply, gas, source);
             }
 
             private boolean settlementChanged(LocalGasNode receiver) {
-                if (!(edge instanceof GasTransferEdge contact) || contact.hasDrive()) {
+                if (route.driven != null || !(edge instanceof GasTransferEdge contact) || contact.hasDrive()) {
                     return false;
                 }
 
@@ -921,6 +1017,9 @@ final class PipeAtmosphericDemand {
         }
     }
 
+    private record Supply(AtmosphereState state, GasPressureTransferEndpoint source) {
+    }
+
     private record Contact(GasTransferEdge edge, LocalGasNode from, LocalGasNode to) {
         private boolean isOpen(GasStack gas) {
             return edge.atmospherePeer(from, gas) == to;
@@ -932,15 +1031,31 @@ final class PipeAtmosphericDemand {
         private final LocalGasNode last;
         private final @Nullable Visit parent;
         private final @Nullable Contact incoming;
+        private final @Nullable Supply driven;
         private LocalGasNode end;
         private int index;
 
         private Visit(LocalGasNode first, LocalGasNode last, @Nullable Visit parent, @Nullable Contact incoming) {
+            this(first, last, parent, incoming, null);
+        }
+
+        private Visit(LocalGasNode first, LocalGasNode last, @Nullable Visit parent, @Nullable Contact incoming, @Nullable Supply driven) {
             this.first = first;
             this.last = last;
+            this.driven = driven;
             this.parent = parent;
             this.incoming = incoming;
             end = first;
+        }
+
+        private boolean contains(LocalGasNode node) {
+            for (Visit link = this; link != null; link = link.parent) {
+                if (link.first == node) {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private void recordDelivery(long now, GasStack gas, long amount) {
