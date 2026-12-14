@@ -157,6 +157,7 @@ final class PipeBoundarySettlement {
         private final double pressure;
         private final boolean intake;
         private final boolean fixedBoundary;
+        private final @Nullable LocalGasNode finiteReceiver;
         private long version;
         private final Map<ScheduledEdge, Search> searches;
         private final LocalGasNode inlet;
@@ -180,7 +181,14 @@ final class PipeBoundarySettlement {
             version = outlet.version();
             this.searches = searches;
             this.intake = intake;
-            fixedBoundary = !(outlet instanceof GasTransferEdge edge) || edge.hasFixedBoundary(direction);
+            if (outlet instanceof GasTransferEdge edge) {
+                fixedBoundary = edge.hasFixedBoundary(direction);
+                finiteReceiver = !fixedBoundary && direction == GasBoundaryFlow.DRAIN ? edge.other(inlet) : null;
+            }
+            else {
+                fixedBoundary = true;
+                finiteReceiver = null;
+            }
         }
 
         private int workBound() {
@@ -221,8 +229,6 @@ final class PipeBoundarySettlement {
                     return false;
                 }
 
-                GasStack local = inlet.contents().getGasStack();
-                gas = local.isEmpty() ? null : local.copyWithAmount(1);
                 rescan = false;
                 reset = false;
                 delivery = null;
@@ -230,7 +236,15 @@ final class PipeBoundarySettlement {
                 paths = new ArrayDeque<>();
                 gases = new LinkedHashSet<>();
                 visited = Collections.newSetFromMap(new IdentityHashMap<>());
-                watch(inlet);
+                GasStack local = watch(inlet);
+                if (finiteReceiver != null) {
+                    GasStack received = watch(finiteReceiver);
+                    if (local.isEmpty()) {
+                        local = received;
+                    }
+                }
+
+                gas = local.isEmpty() ? null : local.copyWithAmount(1);
                 if (isBoundaryOpen(now, gas)) {
                     addRelay(new Hop(null, inlet, null, pressure, false));
                 }
@@ -360,13 +374,16 @@ final class PipeBoundarySettlement {
             return direction.canRelay(stock.getStoredAmount(), stock.getVolume(), pressure) && (held.isEmpty() || gas != null && GasStack.isSameGasSameComponents(held, gas));
         }
 
-        private void watch(LocalGasNode node) {
-            if (watched.containsKey(node)) {
-                return;
+        private GasStack watch(LocalGasNode node) {
+            GasStack previous = watched.get(node);
+            if (previous != null) {
+                return previous;
             }
 
-            watched.put(node, node.contents().getGasStack());
+            GasStack held = node.contents().getGasStack();
+            watched.put(node, held);
             observers.computeIfAbsent(node, ignored -> new LinkedHashSet<>()).add(this);
+            return held;
         }
 
         private void addRelay(Hop path) {
@@ -428,6 +445,10 @@ final class PipeBoundarySettlement {
 
             LocalGasNode upstream = edge.other(downstream);
             if (upstream == null || upstream.owner == null && upstream.storagePosition == null || upstream.inventory.getPressureModel() != PressureModel.VARIABLE) {
+                return;
+            }
+
+            if (finiteReceiver != null && upstream.owner == null && upstream.access().identifiesSameCompartment(finiteReceiver.access())) {
                 return;
             }
 

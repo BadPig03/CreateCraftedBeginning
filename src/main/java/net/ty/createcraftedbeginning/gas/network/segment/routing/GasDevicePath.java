@@ -183,6 +183,29 @@ public final class GasDevicePath {
         return refillCeiling(source, drive.rise, drive.ceiling);
     }
 
+    public double drainPressure(long now, GasPressureTransferEndpoint receiver, @Nullable GasStack gas) {
+        if (regulated) {
+            return -1;
+        }
+
+        long stored = receiver.getStoredAmount();
+        if (stored >= receiver.getMaxAmount()) {
+            return -1;
+        }
+
+        TailDrive drive = tailDrive(now, gas);
+        if (drive == null || drive.rise <= 0) {
+            return -1;
+        }
+
+        double outletAfter = GasPressure.pressureExact(stored + 1, receiver.getVolume());
+        if (gas != null && receiver.simulateFillAmount(gas, 1, GasPressure.floor(outletAfter)) != 1) {
+            return -1;
+        }
+
+        return drive.drainFloor(outletAfter);
+    }
+
     public @Nullable TailDrive tailDrive(long now, @Nullable GasStack gas) {
         Direction flow = driveOutput;
         if (flow == null || !compatibleDriveDirections || !areContactsAvailable(devices) || gas != null && !accepts(devices, flow, gas)) {

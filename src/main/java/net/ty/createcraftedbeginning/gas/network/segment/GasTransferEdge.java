@@ -224,7 +224,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         else if (right.owner != null && left.inventory instanceof CreativeGasReservoir tank && drive == null) {
             offerSettlement(right, tank);
         }
-        else if (drivePath != null && left.owner != null && right.inventory instanceof CreativeGasReservoir) {
+        else if (drivePath != null && left.owner != null && (right.ordinaryTank || right.inventory instanceof CreativeGasReservoir)) {
             queue.settlement.offer(this, left, GasBoundaryFlow.DRAIN, settlementPressure(now, left, GasBoundaryFlow.DRAIN, null));
         }
 
@@ -318,12 +318,16 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 return path.refillPressure(now, output, left.access(), gas);
             }
 
-            if (direction != GasBoundaryFlow.DRAIN || pipe != left || !(right.inventory instanceof CreativeGasReservoir sink)) {
+            if (direction != GasBoundaryFlow.DRAIN || pipe != left) {
                 return -1;
             }
 
+            if (right.ordinaryTank) {
+                return path.drainPressure(now, right.access(), gas);
+            }
+
             TailDrive quote = path.tailDrive(now, gas);
-            if (quote == null) {
+            if (quote == null || !(right.inventory instanceof CreativeGasReservoir sink)) {
                 return -1;
             }
 
