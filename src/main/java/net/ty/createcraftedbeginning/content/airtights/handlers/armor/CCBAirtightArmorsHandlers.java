@@ -18,16 +18,16 @@ public final class CCBAirtightArmorsHandlers {
         AirtightArmorsHandlers.register(CCBGases.ENERGIZED_NATURAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.75F));
 
         AirtightArmorsHandlers.register(CCBGases.ULTRAWARM_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.8F));
-        AirtightArmorsHandlers.register(CCBGases.ENERGIZED_ULTRAWARM_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.8F * 0.75F));
+        AirtightArmorsHandlers.register(CCBGases.ENERGIZED_ULTRAWARM_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.6F));
 
         AirtightArmorsHandlers.register(CCBGases.ETHEREAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.6F));
-        AirtightArmorsHandlers.register(CCBGases.ENERGIZED_ETHEREAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.6F * 0.75F));
+        AirtightArmorsHandlers.register(CCBGases.ENERGIZED_ETHEREAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.45F));
 
         AirtightArmorsHandlers.register(CCBGases.MOIST_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(1));
         AirtightArmorsHandlers.register(CCBGases.SPORE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(1));
         AirtightArmorsHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(1));
 
-        AirtightArmorsHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.6F * 0.75F));
+        AirtightArmorsHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.45F));
 
         AirtightArmorsHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new CreativeAirArmorsHandler());
     }
