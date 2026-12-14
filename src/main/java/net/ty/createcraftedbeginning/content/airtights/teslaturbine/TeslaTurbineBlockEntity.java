@@ -30,6 +30,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     private static final int LAZY_TICK_RATE = 4;
+    private static final String COMPOUND_KEY_STEAM_SOURCE_SPEED = "SteamSourceSpeed";
     private static final String COMPOUND_KEY_PLACEMENT_PAYMENT = "PlacementPayment";
     static final String COMPOUND_KEY_CORE = "Core";
     private final TeslaTurbineCore core;
@@ -37,6 +38,8 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     private CCBAdvancementBehaviour advancementBehaviour;
     private ItemStack placementPayment = ItemStack.EMPTY;
     private int rotorsInRefund;
+    private float savedSteamSourceSpeed;
+    private boolean rejoiningNetwork;
 
     public TeslaTurbineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -44,7 +47,7 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
         setLazyTickRate(LAZY_TICK_RATE);
     }
 
-    private static float calculateStressCapacity(float generatedSpeed) {
+    static float calculateStressCapacity(float generatedSpeed) {
         float absoluteSpeed = Mth.abs(generatedSpeed);
         int maxRotationSpeed = AllConfigs.server().kinetics.maxRotationSpeed.get();
         float baseStressCapacity = (float) BlockStressValues.getCapacity(CCBBlocks.TESLA_TURBINE_BLOCK.get());
@@ -53,7 +56,14 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     public void tick() {
-        super.tick();
+        rejoiningNetwork = savedSteamSourceSpeed != 0;
+        try {
+            super.tick();
+        }
+        finally {
+            rejoiningNetwork = false;
+            savedSteamSourceSpeed = 0;
+        }
         core.tick();
     }
 
@@ -111,6 +121,9 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         compoundTag.put(COMPOUND_KEY_CORE, core.write(provider, clientPacket));
+        if (!clientPacket && core.getFlowMeter().isSteam() && hasNetwork()) {
+            compoundTag.putFloat(COMPOUND_KEY_STEAM_SOURCE_SPEED, savedSteamSourceSpeed != 0 ? savedSteamSourceSpeed : getGeneratedSpeed());
+        }
         if (clientPacket || placementPayment.isEmpty()) {
             return;
         }
@@ -120,6 +133,10 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
+        if (!clientPacket && wasMoved && level instanceof ServerLevel && hasNetwork() && core.getFlowMeter().isSteam()) {
+            detachKinetics();
+            setNetwork(null);
+        }
         super.read(compoundTag, provider, clientPacket);
         CompoundTag coreTag = NbtValues.getCompoundOrEmpty(compoundTag, COMPOUND_KEY_CORE);
         core.read(coreTag, provider, clientPacket);
@@ -127,18 +144,26 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
             return;
         }
 
+        savedSteamSourceSpeed = 0;
+        if (hasNetwork() && lastCapacityProvided > 0 && core.getFlowMeter().isSteam()) {
+            savedSteamSourceSpeed = compoundTag.contains(COMPOUND_KEY_STEAM_SOURCE_SPEED) ? compoundTag.getFloat(COMPOUND_KEY_STEAM_SOURCE_SPEED) : getTheoreticalSpeed();
+        }
         placementPayment = ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_PLACEMENT_PAYMENT));
     }
 
     @Override
     public float getGeneratedSpeed() {
+        if (rejoiningNetwork) {
+            return savedSteamSourceSpeed;
+        }
+
         return core.getGeneratedSpeed();
     }
 
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         super.addBehaviours(behaviours);
-        advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.MIRACLE_OF_ENGINEERING, CCBAdvancements.GENIUS_ENGINEER, CCBAdvancements.TESLA_TURBINE_EASY_AS_PIE);
+        advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.MIRACLE_OF_ENGINEERING, CCBAdvancements.GENIUS_ENGINEER, CCBAdvancements.TESLA_TURBINE_EASY_AS_PIE, CCBAdvancements.THERMAL_CYCLE);
         behaviours.add(advancementBehaviour);
     }
 
@@ -231,5 +256,14 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     void applyGeneratedRotation() {
         super.updateGeneratedRotation();
         reActivateSource = false;
+        awardSteamPower();
+    }
+
+    void awardSteamPower() {
+        if (!core.getFlowMeter().isSteam() || getGeneratedSpeed() == 0 || getSpeed() == 0 || isOverStressed()) {
+            return;
+        }
+
+        advancementBehaviour.awardPlayer(CCBAdvancements.THERMAL_CYCLE);
     }
 }

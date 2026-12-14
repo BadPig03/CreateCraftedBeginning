@@ -23,7 +23,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
+import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import org.jetbrains.annotations.Nullable;
 
@@ -36,6 +38,7 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
     private final TankSteamEngineFuel fuel = new TankSteamEngineFuel(this::setChanged);
     @OnlyIn(Dist.CLIENT)
     private @Nullable TankSteamEngineMotion clientMotion;
+    private CCBAdvancementBehaviour advancementBehaviour;
     private ScrollOptionBehaviour<RotationDirection> direction;
 
     public TankSteamEngineBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -46,6 +49,8 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         direction = new ScrollOptionBehaviour<>(RotationDirection.class, CreateLang.translateDirect("contraptions.windmill.rotation_direction"), this, new SteamEngineValueBox());
         behaviours.add(direction);
+        advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.THERMAL_CYCLE);
+        behaviours.add(advancementBehaviour);
     }
 
     @Override
@@ -95,6 +100,10 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
         fuel.read(compoundTag);
+    }
+
+    void awardThermalCycle() {
+        advancementBehaviour.awardPlayer(CCBAdvancements.THERMAL_CYCLE);
     }
 
     int powerTick(Axis shaftAxis, boolean wasDriving) {

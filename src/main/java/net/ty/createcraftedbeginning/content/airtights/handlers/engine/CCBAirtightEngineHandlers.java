@@ -17,7 +17,6 @@ public class CCBAirtightEngineHandlers {
         AirtightEngineHandlers.register(CCBGases.SPORE_AIR.get().getResourceLocation(), 1.0, 4);
         AirtightEngineHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), 1.0, 4);
 
-        AirtightEngineHandlers.register(CCBGases.STEAM.get().getResourceLocation(), 1.0, 4);
         AirtightEngineHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), 32.0, 8);
     }
 }

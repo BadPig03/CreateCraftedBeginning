@@ -56,6 +56,9 @@ public final class SteamDriveShaftBlockEntity extends PoweredShaftBlockEntity {
 
             boolean silentHandoff = !wasDriving && engineEfficiency == 1 && movementDirection == drive;
             update(pos, drive, 1);
+            if (getGeneratedSpeed() != 0 && getSpeed() != 0 && !isOverStressed()) {
+                engine.awardThermalCycle();
+            }
             if (silentHandoff) {
                 notifyUpdate();
             }

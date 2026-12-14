@@ -10,11 +10,13 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class TeslaTurbineController {
+    private static final int ADVANCEMENT_RETRY_TICKS = 20;
     private final TeslaTurbineCore core;
     private final TeslaTurbineBlockEntity turbine;
 
     private boolean needsSave;
     private boolean needsClientSync;
+    private float lastCapacity = Float.NaN;
     private float lastGeneratedSpeed = Float.NaN;
 
     TeslaTurbineController(TeslaTurbineCore core, TeslaTurbineBlockEntity turbine) {
@@ -28,8 +30,15 @@ final class TeslaTurbineController {
             return;
         }
 
-        core.getStructureManager().spray(level);
-        core.getFlowMeter().tick();
+        TeslaTurbineFlowMeter meter = core.getFlowMeter();
+        TeslaTurbineStructureManager structure = core.getStructureManager();
+        meter.beginTick();
+        structure.spray(level);
+        meter.tick();
+        structure.settleSteam();
+        if (level.getGameTime() % ADVANCEMENT_RETRY_TICKS == 0) {
+            turbine.awardSteamPower();
+        }
         flushDirtyState();
         refreshGeneratedRotationIfNeeded();
     }
@@ -102,10 +111,12 @@ final class TeslaTurbineController {
         }
 
         float generatedSpeed = getGeneratedSpeed();
-        if (Float.compare(generatedSpeed, lastGeneratedSpeed) == 0) {
+        float capacity = TeslaTurbineBlockEntity.calculateStressCapacity(generatedSpeed);
+        if (generatedSpeed == lastGeneratedSpeed && capacity == lastCapacity) {
             return;
         }
 
+        lastCapacity = capacity;
         lastGeneratedSpeed = generatedSpeed;
         turbine.updateGeneratedRotation();
     }

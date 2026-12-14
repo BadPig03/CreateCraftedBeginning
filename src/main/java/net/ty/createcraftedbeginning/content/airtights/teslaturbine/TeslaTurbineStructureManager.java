@@ -18,6 +18,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 class TeslaTurbineStructureManager {
+    private static final String COMPOUND_KEY_CLOCKWISE_CREDIT = "ClockwiseSteamCredit";
+    private static final String COMPOUND_KEY_COUNTER_CLOCKWISE_CREDIT = "CounterClockwiseSteamCredit";
     private static final int MAX_NOZZLES_PER_DIRECTION = 8;
     private static final String COMPOUND_KEY_CLOCKWISE_NOZZLES = "ClockwiseNozzles";
     private static final String COMPOUND_KEY_COUNTER_CLOCKWISE_NOZZLES = "CounterClockwiseNozzles";
@@ -72,20 +74,48 @@ class TeslaTurbineStructureManager {
     }
 
     void spray(Level level) {
-        if (!isActive()) {
-            return;
-        }
-
+        long now = level.getGameTime();
         int rotorLevel = core.getLevelCalculator().getRotorLevel();
-        if (rotorLevel == 0) {
+        if (!isActive() || rotorLevel == 0) {
+            clockwiseBank.getSteam().stop(now);
+            counterClockwiseBank.getSteam().stop(now);
             return;
         }
 
         long outsidePressurePa = AtmosphereStateResolver.resolvePressurePa(level, turbine.getBlockPos());
-        long now = level.getGameTime();
         TeslaTurbineFlowMeter meter = core.getFlowMeter();
         clockwiseBank.spray(turbine, meter, rotorLevel, outsidePressurePa, now);
         counterClockwiseBank.spray(turbine, meter, rotorLevel, outsidePressurePa, now);
+    }
+
+    void settleSteam() {
+        TeslaTurbineFlowMeter meter = core.getFlowMeter();
+        if (!meter.isSteam()) {
+            return;
+        }
+
+        TeslaTurbineSteamDrive clockwise = clockwiseBank.getSteam();
+        TeslaTurbineSteamDrive counter = counterClockwiseBank.getSteam();
+        int net = clockwise.getPaidLevel() - counter.getPaidLevel();
+        meter.setSteamDirection(net > 0);
+        TeslaTurbineLevelCalculator calculator = core.getLevelCalculator();
+        calculator.updateSupplyLevel(Math.abs(net));
+        calculator.updateTypeLevel(Math.max(clockwise.getPressureLevel(), counter.getPressureLevel()));
+        if (clockwise.getPaidLevel() == 0 && counter.getPaidLevel() == 0) {
+            return;
+        }
+
+        core.markForSave();
+    }
+
+    void writeSteam(CompoundTag tag) {
+        tag.putLong(COMPOUND_KEY_CLOCKWISE_CREDIT, clockwiseBank.getSteam().getCredit());
+        tag.putLong(COMPOUND_KEY_COUNTER_CLOCKWISE_CREDIT, counterClockwiseBank.getSteam().getCredit());
+    }
+
+    void readSteam(CompoundTag tag) {
+        clockwiseBank.getSteam().loadCredit(tag.getLong(COMPOUND_KEY_CLOCKWISE_CREDIT));
+        counterClockwiseBank.getSteam().loadCredit(tag.getLong(COMPOUND_KEY_COUNTER_CLOCKWISE_CREDIT));
     }
 
     void triggerExplosion() {

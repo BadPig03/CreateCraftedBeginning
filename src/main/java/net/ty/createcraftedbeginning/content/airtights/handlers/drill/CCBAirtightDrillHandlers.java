@@ -28,7 +28,7 @@ public final class CCBAirtightDrillHandlers {
         AirtightDrillHandlers.register(CCBGases.SPORE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 0, 1);
         AirtightDrillHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 0, 1);
 
-        AirtightDrillHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 3, 0.45);
+        AirtightDrillHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, 3, 0.2);
 
         AirtightDrillHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, AirtightDrillHandler.MAX_DAMAGE_BONUS, 0);
     }

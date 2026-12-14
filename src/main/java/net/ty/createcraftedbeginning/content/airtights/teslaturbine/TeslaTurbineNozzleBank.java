@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
+import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -20,6 +21,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class TeslaTurbineNozzleBank {
+    private final TeslaTurbineSteamDrive steam = new TeslaTurbineSteamDrive();
     private final boolean clockwise;
     private final List<TeslaTurbineNozzleBlockEntity> nozzles = new ArrayList<>();
     private final List<Jet> jets = new ArrayList<>();
@@ -41,7 +43,12 @@ final class TeslaTurbineNozzleBank {
         return nozzles.size();
     }
 
+    TeslaTurbineSteamDrive getSteam() {
+        return steam;
+    }
+
     void clear() {
+        steam.reset();
         nozzles.clear();
         jets.clear();
     }
@@ -50,6 +57,7 @@ final class TeslaTurbineNozzleBank {
         jets.clear();
         long available = 0;
         double weightedLevel = 0;
+        int steamPressure = 0;
         for (TeslaTurbineNozzleBlockEntity nozzle : nozzles) {
             GasTank chamber = nozzle.getChamber();
             long excess = GasPressure.amountAbovePressureFloor(chamber.getStoredAmount(), chamber.getVolume(), outsidePressurePa);
@@ -67,13 +75,74 @@ final class TeslaTurbineNozzleBank {
             jets.add(new Jet(nozzle, gas, amount, typeLevel));
             available += amount;
             weightedLevel += amount * (double) typeLevel;
+            if (!gas.is(CCBGases.STEAM)) {
+                continue;
+            }
+
+            steamPressure = Math.max(steamPressure, (int) typeLevel);
         }
+        if (steamPressure > 0) {
+            spraySteam(meter, rotorLevel, steamPressure, now);
+            return;
+        }
+
+        steam.stop(now);
         if (available == 0) {
             return;
         }
 
         int usefulLevel = Math.min(rotorLevel, (int) (weightedLevel / available));
         long budget = Math.min(available, (long) usefulLevel * TeslaTurbineFlowMeter.FLOW_PER_SUPPLY_LEVEL);
+        distribute(meter, budget, available, now);
+    }
+
+    private void spraySteam(TeslaTurbineFlowMeter meter, int rotorLevel, int pressure, long now) {
+        GasStack first = jets.getFirst().gas;
+        for (Jet jet : jets) {
+            if (GasStack.isSameGasSameComponents(jet.gas, first)) {
+                continue;
+            }
+
+            meter.flagMixedGases();
+            steam.stop(now);
+            return;
+        }
+
+        for (int level = steam.limit(pressure, rotorLevel, now); level > 0; level--) {
+            long cost = TeslaTurbineSteamDrive.costForLevel(level);
+            long required = steam.requiredGas(cost);
+            long available = 0;
+            for (Jet jet : jets) {
+                if (jet.typeLevel >= level) {
+                    available += jet.amount;
+                }
+            }
+            if (required > available) {
+                continue;
+            }
+
+            if (!meter.beginSteam(first)) {
+                steam.stop(now);
+                return;
+            }
+
+            for (int index = jets.size() - 1; index >= 0; index--) {
+                if (jets.get(index).typeLevel >= level) {
+                    continue;
+                }
+
+                jets.remove(index);
+            }
+
+            long drained = distribute(meter, required, available, now);
+            steam.settle(level, cost, drained, now);
+            return;
+        }
+
+        steam.stop(now);
+    }
+
+    private long distribute(TeslaTurbineFlowMeter meter, long budget, long available, long now) {
         long extras = budget;
         for (Jet jet : jets) {
             extras -= budget * jet.amount / available;
@@ -82,6 +151,7 @@ final class TeslaTurbineNozzleBank {
             prioritizeRemainders(budget, available, (int) extras, now);
         }
 
+        long drained = 0;
         for (int i = 0; i < jets.size(); i++) {
             Jet jet = jets.get(i);
             long share = budget * jet.amount / available;
@@ -94,8 +164,9 @@ final class TeslaTurbineNozzleBank {
 
             long accepted = meter.fill(jet.gas.copyWithAmount(share), jet.typeLevel, GasAction.SIMULATE, clockwise);
             GasStack sprayed = jet.nozzle.spray(accepted, now);
-            meter.fill(sprayed, jet.typeLevel, GasAction.EXECUTE, clockwise);
+            drained += meter.fill(sprayed, jet.typeLevel, GasAction.EXECUTE, clockwise);
         }
+        return drained;
     }
 
     private void prioritizeRemainders(long budget, long available, int extras, long now) {

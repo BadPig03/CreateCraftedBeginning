@@ -23,6 +23,7 @@ final class TeslaTurbineSerialization {
         CompoundTag compoundTag = new CompoundTag();
         compoundTag.put(COMPOUND_KEY_FLOW_METER, core.getFlowMeter().write(provider, clientPacket));
         if (!clientPacket) {
+            core.getStructureManager().writeSteam(compoundTag);
             return compoundTag;
         }
 
@@ -64,5 +65,6 @@ final class TeslaTurbineSerialization {
             core.getFlowMeter().loadEmptyState();
         }
         core.getStructureManager().invalidateForServerLoad();
+        core.getStructureManager().readSteam(compoundTag);
     }
 }

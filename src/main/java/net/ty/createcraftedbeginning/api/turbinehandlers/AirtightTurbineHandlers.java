@@ -53,6 +53,15 @@ public final class AirtightTurbineHandlers {
      * logs an error and leaves the registry unchanged.
      */
     public static void register(ResourceLocation location, float baseLevel, float maxLevel) {
+        register(location, new LevelParameters(baseLevel, maxLevel));
+    }
+
+    /**
+     * Registers an immutable pressure curve with the same endpoint and uniqueness constraints.
+     */
+    public static void register(ResourceLocation location, AirtightTurbineHandler handler) {
+        float baseLevel = handler.getBaseLevel();
+        float maxLevel = handler.getMaxLevel();
         Gas gasType = Gas.findById(location);
         if (gasType.isEmpty()) {
             CCBAPI.LOGGER.error("Failed to register airtight turbine handler: gas '{}' does not exist.", location);
@@ -69,7 +78,7 @@ public final class AirtightTurbineHandlers {
             return;
         }
 
-        HANDLERS.put(gasType, new LevelParameters(baseLevel, maxLevel));
+        HANDLERS.put(gasType, handler);
     }
 
     private record LevelParameters(float baseLevel, float maxLevel) implements AirtightTurbineHandler {

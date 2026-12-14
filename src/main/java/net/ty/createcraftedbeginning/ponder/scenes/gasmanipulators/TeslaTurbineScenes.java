@@ -414,6 +414,9 @@ public class TeslaTurbineScenes {
         scene.effects().rotationSpeedIndicator(speedometerPos);
 
         scene.idle(64);
+        scene.overlay().showText(60).text("The faster the Turbine spins, the faster it uses up steam").colored(PonderPalette.BLUE).pointAt(rightDownNozzleVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(80);
         scene.overlay().showText(60).text("By default, do not mix gases").colored(PonderPalette.RED).pointAt(centerVec).placeNearTarget().attachKeyFrame();
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, mixedGasObject, rightDownStartArea, 3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, leftUpObject, leftUpStartArea, 3);

@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.handlers.turbine;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandler;
 import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
@@ -25,8 +26,31 @@ public class CCBAirtightTurbineHandlers {
 
         AirtightTurbineHandlers.register(CCBGases.SCULK_AIR.get().getResourceLocation(), 1, 4);
 
-        AirtightTurbineHandlers.register(CCBGases.STEAM.get().getResourceLocation(), 1, 4);
+        AirtightTurbineHandlers.register(CCBGases.STEAM.get().getResourceLocation(), SteamCurve.INSTANCE);
 
         AirtightTurbineHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), 16, 16);
+    }
+
+    private enum SteamCurve implements AirtightTurbineHandler {
+        INSTANCE;
+
+        @Override
+        public float getBaseLevel() {
+            return 0;
+        }
+
+        @Override
+        public float getMaxLevel() {
+            return 4;
+        }
+
+        @Override
+        public float getLevel(long sourcePressurePa) {
+            if (sourcePressurePa <= BASE_PRESSURE_PA) {
+                return 0;
+            }
+
+            return Math.min(getMaxLevel(), Math.floorDiv(sourcePressurePa, BASE_PRESSURE_PA));
+        }
     }
 }

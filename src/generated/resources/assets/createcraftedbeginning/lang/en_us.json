@@ -90,7 +90,7 @@
   "advancement.createcraftedbeginning.tesla_turbine_easy_as_pie": "Tesla Turbine? Easy as Pie!",
   "advancement.createcraftedbeginning.tesla_turbine_easy_as_pie.desc": "Fill more than one type of gas into a Tesla Turbine and make it explode\n§7(Hidden Advancement)",
   "advancement.createcraftedbeginning.thermal_cycle": "Thermal Cycle",
-  "advancement.createcraftedbeginning.thermal_cycle.desc": "Connect a Boiler Steam Outlet to an Airtight Assembly Driver and turn boiler steam into power",
+  "advancement.createcraftedbeginning.thermal_cycle.desc": "Use boiler steam to power a Steam Engine on an Airtight Tank or a Tesla Turbine",
   "advancement.createcraftedbeginning.three_way_handshake": "Three-way Handshake",
   "advancement.createcraftedbeginning.three_way_handshake.desc": "Hold two Airtight Extend Arms at the same time\n§7(Hidden Advancement)",
   "advancement.createcraftedbeginning.to_void": "To: Void",

@@ -16,6 +16,7 @@ import net.ty.createcraftedbeginning.api.turbinehandlers.AirtightTurbineHandlers
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
+import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
@@ -27,6 +28,7 @@ final class TeslaTurbineFlowMeter {
     private static final int FLOW_SAMPLE_COUNT = 10;
     private static final int FLOW_SAMPLE_RATE = 5;
     static final int FLOW_PER_SUPPLY_LEVEL = 64;
+    private static final String COMPOUND_KEY_STEAM_DIRECTION = "SteamClockwise";
     private static final String COMPOUND_KEY_GAS = "Gas";
     private static final String COMPOUND_KEY_NET_FLOW = "NetFlow";
     private static final String COMPOUND_KEY_ABSOLUTE_FLOW = "AbsoluteFlow";
@@ -46,6 +48,8 @@ final class TeslaTurbineFlowMeter {
     private final float[] absoluteFlowOverTime = new float[FLOW_SAMPLE_COUNT];
     private final float[] typeLevelOverTime = new float[FLOW_SAMPLE_COUNT];
     private final GatheredFlow gatheredFlow = new GatheredFlow();
+    private boolean steamClockwise;
+    private boolean steamInUse;
     private boolean hasMixedGases;
     private float absoluteFlow;
     private float netFlow;
@@ -168,8 +172,7 @@ final class TeslaTurbineFlowMeter {
         boolean mixesWithStoredGas = !gasType.isEmpty() && !GasStack.isSameGasSameComponents(gasType, normalizedGas);
         if (mixesWithStoredGas) {
             if (action.execute()) {
-                hasMixedGases = true;
-                core.markForSave();
+                flagMixedGases();
             }
             return requestedAmount;
         }
@@ -187,6 +190,10 @@ final class TeslaTurbineFlowMeter {
         gatheredFlow.add(acceptedAmount, typeLevel, isClockwise);
         core.markForSave();
         return acceptedAmount;
+    }
+
+    void beginTick() {
+        steamInUse = false;
     }
 
     void tick() {
@@ -224,7 +231,42 @@ final class TeslaTurbineFlowMeter {
         core.markForClientSync();
     }
 
+    boolean beginSteam(GasStack gas) {
+        if (hasMixedGases || !gasType.isEmpty() && !GasStack.isSameGasSameComponents(gasType, gas)) {
+            flagMixedGases();
+            return false;
+        }
+
+        if (gasType.isEmpty()) {
+            setFuelMode(gas);
+        }
+        steamInUse = true;
+        return true;
+    }
+
+    void flagMixedGases() {
+        hasMixedGases = true;
+        core.markForSave();
+    }
+
+    boolean isSteam() {
+        return gasType.is(CCBGases.STEAM);
+    }
+
+    void setSteamDirection(boolean clockwise) {
+        if (steamClockwise == clockwise) {
+            return;
+        }
+
+        steamClockwise = clockwise;
+        core.markForClientSync();
+    }
+
     boolean isClockwiseFlow() {
+        if (isSteam()) {
+            return steamClockwise;
+        }
+
         return netFlow > 0;
     }
 
@@ -232,6 +274,7 @@ final class TeslaTurbineFlowMeter {
         CompoundTag compoundTag = new CompoundTag();
         compoundTag.put(COMPOUND_KEY_GAS, gasType.saveOptional(provider));
         if (clientPacket) {
+            compoundTag.putBoolean(COMPOUND_KEY_STEAM_DIRECTION, steamClockwise);
             compoundTag.putFloat(COMPOUND_KEY_NET_FLOW, netFlow);
             compoundTag.putFloat(COMPOUND_KEY_ABSOLUTE_FLOW, absoluteFlow);
             return compoundTag;
@@ -298,6 +341,7 @@ final class TeslaTurbineFlowMeter {
     }
 
     private void readClient(CompoundTag compoundTag, Provider provider) {
+        steamClockwise = compoundTag.getBoolean(COMPOUND_KEY_STEAM_DIRECTION);
         gasType = readNormalizedGas(compoundTag, provider);
         absoluteFlow = Math.max(0, readFiniteFloat(compoundTag, COMPOUND_KEY_ABSOLUTE_FLOW));
         netFlow = BoundedMath.clampMagnitude(readFiniteFloat(compoundTag, COMPOUND_KEY_NET_FLOW), absoluteFlow);
@@ -353,7 +397,7 @@ final class TeslaTurbineFlowMeter {
         netFlow = finiteFloat(totalNetFlow / FLOW_SAMPLE_COUNT);
         absoluteFlow = Math.max(0, finiteFloat(totalAbsoluteFlow / FLOW_SAMPLE_COUNT));
         TeslaTurbineLevelCalculator levelCalculator = core.getLevelCalculator();
-        boolean gasSupplyEnded = absoluteFlow < MIN_GAS_SUPPLY_THRESHOLD && gatheredFlow.isEmpty() && !gasType.isEmpty();
+        boolean gasSupplyEnded = !steamInUse && absoluteFlow < MIN_GAS_SUPPLY_THRESHOLD && gatheredFlow.isEmpty() && !gasType.isEmpty();
         if (gasSupplyEnded) {
             if (shouldNotify) {
                 setFuelMode(GasStack.EMPTY);
@@ -362,6 +406,14 @@ final class TeslaTurbineFlowMeter {
                 gasType = GasStack.EMPTY;
                 levelCalculator.loadTypeLevel(0);
                 levelCalculator.loadSupplyLevel(0);
+            }
+            return;
+        }
+
+        if (isSteam()) {
+            if (!shouldNotify) {
+                levelCalculator.loadSupplyLevel(0);
+                levelCalculator.loadTypeLevel(0);
             }
             return;
         }
@@ -412,6 +464,7 @@ final class TeslaTurbineFlowMeter {
 
     private void clearRuntimeState() {
         clearFlowSamples();
+        steamInUse = false;
         hasMixedGases = false;
         gasType = GasStack.EMPTY;
     }
