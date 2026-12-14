@@ -7,7 +7,10 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.DoubleToLongFunction;
 
 @ParametersAreNonnullByDefault
@@ -19,10 +22,7 @@ final class PipePressurePlan {
     private final List<Contact> contacts;
     private final OutletBudget budget;
     private final boolean[] assisted;
-    private final Pressure[] before;
-    private final Pressure[] first;
-    private final long[] minimum;
-    private final boolean[] limited;
+    private final Prefix[] prefixes;
     private boolean relay;
 
     PipePressurePlan(Stock source, Stock target, List<Contact> contacts, OutletBudget budget) {
@@ -32,57 +32,60 @@ final class PipePressurePlan {
         this.budget = budget;
         int count = contacts.size();
         assisted = new boolean[count];
-        before = new Pressure[count + 1];
-        first = new Pressure[count + 1];
-        minimum = new long[count + 1];
-        limited = new boolean[count + 1];
+        prefixes = new Prefix[count + 1];
     }
 
     @Nullable Quote quote() {
-        if (source.available() <= 0 || source.fixed() && source.maximumPa <= 0) {
+        long available = source.available();
+        if (available <= 0 || source.fixed() && source.maximumPa <= 0) {
             return null;
         }
 
-        before[0] = source.pressure(0);
-        first[0] = source.pressure(-1);
-        minimum[0] = source.fixed() ? source.maximumPa : 0;
-        limited[0] = !source.fixed() || !target.fixed();
-        int next = 0;
+        int count = contacts.size();
+        long limit = Math.min(available, target.room());
+        boolean bounded = !source.fixed() || !target.fixed();
+        prefixes[0] = new Prefix(0, source.pressure(0), source.pressure(-1), source.fixed() ? source.maximumPa : 0, null, Long.MAX_VALUE, Long.MAX_VALUE, -1, 0);
+        List<Reserve> history = new ArrayList<>();
+        Set<Prefix> visited = null;
         Quote best = null;
+        int next = 0;
         while (next >= 0) {
-            if (next == contacts.size()) {
-                if (!target.fixed() && target.canRelay(first[next].boost(0, target.maximumPa))) {
+            Prefix prefix = prefixes[next];
+            if (next == count) {
+                if (!target.fixed() && target.canRelay(prefix.first.boost(0, target.maximumPa))) {
                     relay = true;
+                    if (limit <= 0) {
+                        return null;
+                    }
                 }
 
-                Quote candidate = evaluate();
-                if (candidate != null && (best == null || candidate.amount > best.amount)) {
-                    best = candidate;
+                if (limit > 0) {
+                    Quote candidate = evaluate(prefix, limit, history);
+                    if (candidate != null && (best == null || candidate.amount > best.amount)) {
+                        best = candidate;
+                    }
                 }
             }
             else {
                 Contact link = contacts.get(next);
-                boolean powered = assisted[next] || !link.natural;
-                long rise = powered ? link.rise : 0;
-                Stock pipe = link.pipe;
-                long ceiling = link.limit();
-                Pressure supplied = before[next].boost(rise, ceiling);
-                Pressure remaining = first[next].boost(rise, ceiling);
-                if (pipe == null || pipe.canRelay(remaining)) {
-                    before[next + 1] = supplied;
-                    first[next + 1] = remaining;
-                    minimum[next + 1] = Math.min(ceiling, minimum[next] + rise);
-                    limited[next + 1] = limited[next] || powered && link.rated < Long.MAX_VALUE;
+                Prefix step = prefix.advance(link, assisted[next] || !link.natural, history);
+                if (step != null && (step.depth == count || visited == null || visited.add(step))) {
                     next++;
+                    prefixes[next] = step;
                     continue;
                 }
             }
 
             while (next >= 0) {
-                if (next < contacts.size()) {
+                if (next < count) {
                     Contact link = contacts.get(next);
-                    if (!assisted[next] && link.natural && link.rise > 0 && (minimum[next] < link.limit() || !limited[next])) {
+                    boolean terminal = next + 1 == count;
+                    if (!assisted[next] && prefixes[next].canBoost(link, terminal, bounded)) {
                         assisted[next] = true;
+                        if (visited == null && !terminal) {
+                            visited = new HashSet<>();
+                        }
+
                         break;
                     }
 
@@ -100,57 +103,40 @@ final class PipePressurePlan {
         return relay;
     }
 
-    private @Nullable Quote evaluate() {
-        if (target.room() <= 0) {
-            return null;
-        }
-
-        int count = contacts.size();
-        Pressure delivery = before[count];
+    private @Nullable Quote evaluate(Prefix prefix, long limit, List<Reserve> history) {
+        Pressure delivery = prefix.before;
         if (drivingPressure(delivery).compareTo(target.pressure(0)) <= 0) {
             return null;
         }
 
         Pressure demand = target.pressure(1);
-        if (first[count].compareTo(demand) < 0 || !target.accepts(demand)) {
+        if (prefix.first.compareTo(demand) < 0 || !target.accepts(demand)) {
             return null;
         }
 
-        long rated = budget.capacity.applyAsLong(delivery.asDouble());
-        long remaining = Math.max(0, rated - budget.charged);
-        int reserve = -1;
-        for (int i = count - 1; i >= 0; i--) {
-            Contact contact = contacts.get(i);
-            Stock pipe = contact.pipe;
-            if (pipe != null && pipe.pressure(0).compareTo(demand) < 0 && pipe.pressure(1).compareTo(before[i + 1]) <= 0) {
-                reserve = i;
-            }
-
-            if (contact.natural && !assisted[i]) {
-                continue;
-            }
-
-            rated = Math.min(rated, contact.rated);
-            remaining = Math.min(remaining, contact.remaining);
-            demand = demand.subtract(contact.rise);
-        }
-
+        long capacity = budget.capacity.applyAsLong(delivery.asDouble());
+        long rated = Math.min(capacity, prefix.rated);
+        long remaining = Math.min(prefix.remaining, Math.max(0, capacity - budget.charged));
         if (rated <= 0 || source.fixed() && target.fixed() && rated == Long.MAX_VALUE) {
             return null;
         }
 
-        if (reserve >= 0) {
-            Quote joint = quoteWithReserve(reserve, delivery.whole, remaining);
-            if (joint != null) {
-                return joint;
+        Reserve reserve = prefix.reserveFor(demand, history);
+        if (reserve != null && source.available() >= 2) {
+            Prefix inlet = prefixes[reserve.index + 1];
+            Pressure afterTwo = source.pressure(-2);
+            if (inlet.rated >= 2 && prefix.supports(afterTwo, demand) && afterTwo.boost(inlet.minimum, HARD_LIMIT).compareTo(reserve.pressure) > 0) {
+                long amount = remaining > 0 && inlet.remaining >= 2 ? 1 : 0;
+                return new Quote(amount, delivery.whole, reserve.index, inlet.before.whole);
             }
         }
 
-        long high = Math.min(Math.min(source.available(), target.room()), remaining);
+        long high = Math.min(limit, remaining);
         long low = Math.min(1, high);
         while (low < high) {
             long amount = high - (high - low) / 2;
-            if (supports(amount, -1)) {
+            Pressure required = target.pressure(amount);
+            if (target.accepts(required) && prefix.supports(source.pressure(-amount), required)) {
                 low = amount;
             }
             else {
@@ -173,52 +159,7 @@ final class PipePressurePlan {
             }
         }
 
-        return before[last].boost(contacts.getLast().rise, Long.MAX_VALUE);
-    }
-
-    private @Nullable Quote quoteWithReserve(int reserve, long pressurePa, long remaining) {
-        if (source.available() < 2) {
-            return null;
-        }
-
-        long amount = remaining > 0 ? 1 : 0;
-        for (int i = 0; i <= reserve; i++) {
-            Contact contact = contacts.get(i);
-            if (contact.natural && !assisted[i]) {
-                continue;
-            }
-
-            if (contact.rated < 2) {
-                return null;
-            }
-
-            if (contact.remaining >= 2) {
-                continue;
-            }
-
-            amount = 0;
-        }
-
-        if (!supports(1, reserve)) {
-            return null;
-        }
-
-        return new Quote(amount, pressurePa, reserve, before[reserve + 1].whole);
-    }
-
-    private boolean supports(long amount, int reserve) {
-        Pressure pressure = source.pressure(reserve < 0 ? -amount : -2);
-        for (int i = 0; i < contacts.size(); i++) {
-            Contact link = contacts.get(i);
-            Stock pipe = link.pipe;
-            pressure = pressure.boost(assisted[i] || !link.natural ? link.rise : 0, link.limit());
-            if (pipe != null && (i == reserve || pipe.amount > 0) && pipe.pressure(i == reserve ? 0 : -1).compareTo(pressure) >= 0) {
-                return false;
-            }
-        }
-
-        Pressure demand = target.pressure(amount);
-        return target.accepts(demand) && pressure.compareTo(demand) >= 0;
+        return prefixes[last].before.boost(contacts.getLast().rise, Long.MAX_VALUE);
     }
 
     record OutletBudget(DoubleToLongFunction capacity, long charged) {
@@ -291,6 +232,88 @@ final class PipePressurePlan {
             BigInteger[] ratio = BigInteger.valueOf(units).multiply(BigInteger.valueOf(reference)).divideAndRemainder(BigInteger.valueOf(volume));
             return new Pressure(ratio[0].min(BigInteger.valueOf(HARD_LIMIT + 1)).longValueExact(), ratio[1].longValueExact(), volume);
         }
+    }
+
+    private record Prefix(int depth, Pressure before, Pressure first, long minimum, @Nullable Pressure sourceFloor, long rated, long remaining,
+                          int lastReserve, long downstreamRise) {
+        private boolean canBoost(Contact link, boolean terminal, boolean bounded) {
+            if (!link.natural || link.rise <= 0) {
+                return false;
+            }
+
+            if (!bounded && rated == Long.MAX_VALUE) {
+                return true;
+            }
+
+            long ceiling = link.limit();
+            return minimum < ceiling && (terminal || lastReserve >= 0 || before.whole < ceiling || sourceFloor == null || sourceFloor.whole < ceiling - minimum);
+        }
+
+        private @Nullable Prefix advance(Contact link, boolean powered, List<Reserve> history) {
+            long rise = powered ? link.rise : 0;
+            long ceiling = link.limit();
+            Pressure afterOne = first.boost(rise, ceiling);
+            Stock pipe = link.pipe;
+            if (pipe != null && !pipe.canRelay(afterOne)) {
+                return null;
+            }
+
+            Pressure supplied = before.boost(rise, ceiling);
+            long base = Math.min(ceiling, minimum + rise);
+            Pressure required = sourceFloor;
+            if (pipe != null && pipe.amount > 0) {
+                Pressure threshold = pipe.pressure(-1);
+                if (threshold.whole >= base) {
+                    Pressure bound = threshold.subtract(base);
+                    if (required == null || bound.compareTo(required) > 0) {
+                        required = bound;
+                    }
+                }
+            }
+
+            int pending = lastReserve;
+            long added = pending < 0 ? 0 : downstreamRise + rise;
+            if (added >= HARD_LIMIT) {
+                pending = -1;
+                added = 0;
+            }
+
+            if (pipe != null && supplied.compareTo(afterOne) > 0 && pipe.pressure(1).compareTo(supplied) <= 0) {
+                history.add(new Reserve(depth, pipe.pressure(0), pending, added));
+                pending = history.size() - 1;
+                added = 0;
+            }
+
+            long rate = powered ? Math.min(rated, link.rated) : rated;
+            long available = powered ? Math.min(remaining, link.remaining) : remaining;
+            return new Prefix(depth + 1, supplied, afterOne, base, required, rate, available, pending, added);
+        }
+
+        private boolean supports(Pressure sourcePressure, Pressure demand) {
+            return (sourceFloor == null || sourcePressure.compareTo(sourceFloor) > 0) && before.compareTo(demand) >= 0 && sourcePressure.boost(minimum, HARD_LIMIT).compareTo(demand) >= 0;
+        }
+
+        private @Nullable Reserve reserveFor(Pressure demand, List<Reserve> history) {
+            Reserve result = null;
+            long rise = downstreamRise;
+            int current = lastReserve;
+            while (current >= 0) {
+                Reserve candidate = history.get(current);
+                current = candidate.previous;
+                demand = demand.subtract(rise);
+                rise = candidate.previousRise;
+                if (candidate.pressure.compareTo(demand) >= 0) {
+                    continue;
+                }
+
+                result = candidate;
+            }
+
+            return result;
+        }
+    }
+
+    private record Reserve(int index, Pressure pressure, int previous, long previousRise) {
     }
 
     private record Pressure(long whole, long fraction, long scale) implements Comparable<Pressure> {
