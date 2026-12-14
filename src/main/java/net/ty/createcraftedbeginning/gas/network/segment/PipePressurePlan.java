@@ -107,7 +107,7 @@ final class PipePressurePlan {
 
         int count = contacts.size();
         Pressure delivery = before[count];
-        if (delivery.compareTo(target.pressure(0)) <= 0 && !exceedsHardBackpressure()) {
+        if (drivingPressure(delivery).compareTo(target.pressure(0)) <= 0) {
             return null;
         }
 
@@ -161,22 +161,19 @@ final class PipePressurePlan {
         return new Quote(low, delivery.whole, -1, 0);
     }
 
-    private boolean exceedsHardBackpressure() {
+    private Pressure drivingPressure(Pressure delivery) {
         int last = contacts.size() - 1;
-        Contact exhaust = contacts.getLast();
-        if (source.fixed() || !target.fixed() || target.maximumPa != HARD_LIMIT || !exhaust.natural || !assisted[last]) {
-            return false;
+        if (source.fixed() || !target.fixed() || delivery.whole < HARD_LIMIT || !assisted[last]) {
+            return delivery;
         }
 
-        for (int i = 0; i < last; i++) {
-            if (!contacts.get(i).natural || assisted[i]) {
-                return false;
+        for (Contact contact : contacts) {
+            if (!contact.natural) {
+                return delivery;
             }
         }
 
-        Pressure inlet = before[last];
-        long threshold = HARD_LIMIT - Math.min(exhaust.rise, HARD_LIMIT);
-        return inlet.whole > threshold || inlet.whole == threshold && inlet.fraction > 0;
+        return before[last].boost(contacts.getLast().rise, Long.MAX_VALUE);
     }
 
     private @Nullable Quote quoteWithReserve(int reserve, long pressurePa, long remaining) {
