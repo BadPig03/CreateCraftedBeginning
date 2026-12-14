@@ -423,13 +423,24 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return drive == null || boundary.inventory instanceof CreativeGasReservoir;
     }
 
-    @Nullable TailDrive quoteRelay(long now, LocalGasNode source, @Nullable GasStack gas) {
+    @Nullable TailDrive quoteRelay(long now, LocalGasNode source, @Nullable GasStack gas, GasBoundaryFlow direction) {
         GasDevicePath path = drivePath;
         if (path == null || source != left) {
             return null;
         }
 
-        return path.tailDrive(now, gas);
+        TailDrive quote = path.tailDrive(now, gas);
+        if (quote == null || direction == GasBoundaryFlow.FILL) {
+            return quote;
+        }
+
+        GasPressureCompartment receiver = right.contents();
+        long stored = receiver.getStoredAmount();
+        if (stored >= receiver.getMaxAmount() || !quote.allowsDelivery(stored + 1, receiver.getVolume())) {
+            return null;
+        }
+
+        return quote;
     }
 
     boolean admitsRelay(LocalGasNode from, @Nullable GasStack gas) {
@@ -438,16 +449,9 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     boolean relayBoundaryUnit(long now, LocalGasNode source, LocalGasNode target, GasStack gas, GasBoundaryFlow direction, long nearPressure, long farPressure, BooleanSupplier boundaryOpen) {
-        TailDrive quote = quoteRelay(now, source, gas);
+        TailDrive quote = quoteRelay(now, source, gas, direction);
         if (drive != null && quote == null) {
             return false;
-        }
-
-        if (quote != null && direction == GasBoundaryFlow.DRAIN) {
-            GasPressureCompartment receiver = target.contents();
-            if (!quote.allowsDelivery(receiver.getStoredAmount() + 1, receiver.getVolume())) {
-                return false;
-            }
         }
 
         Recovery retainTransfer = Objects.requireNonNull(recovery, "A boundary relay must have a local recovery handler.");

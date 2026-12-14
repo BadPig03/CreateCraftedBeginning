@@ -408,7 +408,7 @@ final class PipeBoundarySettlement {
                 return null;
             }
 
-            TailDrive drive = edge.quoteRelay(now, source, candidate);
+            TailDrive drive = edge.quoteRelay(now, source, candidate, direction);
             if (drive == null) {
                 return null;
             }
