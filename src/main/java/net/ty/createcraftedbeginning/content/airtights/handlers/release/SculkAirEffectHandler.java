@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.sculk;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Holder;
@@ -12,18 +12,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SculkAirEffectHandler implements GasReleaseHandler {
+record SculkAirEffectHandler(Holder<GameEvent> vibration) implements GasReleaseHandler {
     private static final int CONTINUOUS_COOLDOWN_TICKS = 20;
-
-    private final Holder<GameEvent> vibration;
-
-    public SculkAirEffectHandler() {
-        this(GameEvent.RESONATE_5);
-    }
-
-    SculkAirEffectHandler(Holder<GameEvent> vibration) {
-        this.vibration = vibration;
-    }
 
     @Override
     public int getEffectCooldown(GasStack gas) {

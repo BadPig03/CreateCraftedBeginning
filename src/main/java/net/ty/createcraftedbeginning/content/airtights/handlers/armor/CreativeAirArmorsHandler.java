@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.armor.sculk;
+package net.ty.createcraftedbeginning.content.airtights.handlers.armor;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -11,14 +11,19 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SculkAirArmorsHandler implements AirtightArmorsHandler {
+final class CreativeAirArmorsHandler implements AirtightArmorsHandler {
     @Override
     public boolean canCureEffect(MobEffectInstance effectInstance) {
-        return effectInstance.getEffect().value().getCategory() == MobEffectCategory.HARMFUL && effectInstance.getCures().contains(EffectCures.MILK);
+        return effectInstance.getEffect().value().getCategory() != MobEffectCategory.BENEFICIAL && effectInstance.getCures().contains(EffectCures.MILK);
     }
 
     @Override
     public float getConsumptionMultiplier(EquipmentSlot slot) {
-        return 1;
+        return 0;
+    }
+
+    @Override
+    public int getElytraRocketDuration() {
+        return 3;
     }
 }

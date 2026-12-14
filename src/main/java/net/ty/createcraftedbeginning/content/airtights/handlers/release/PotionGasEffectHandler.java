@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.potion;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Holder;
@@ -19,12 +19,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class PotionGasEffectHandler implements GasReleaseHandler {
+final class PotionGasEffectHandler implements GasReleaseHandler {
     private static final int REFRESH_THRESHOLD = 40;
     private static final String COMPOUND_KEY_INSTANT_COOLDOWNS = "createcraftedbeginning:instant_potion_gas_cooldowns";
 
-    private static void applyInstantEffects(Level level, List<LivingEntity> targets, MobEffectInstance source) {
-        Holder<MobEffect> effectHolder = source.getEffect();
+    private static void applyInstantEffects(Level level, List<LivingEntity> targets, Holder<MobEffect> effectHolder, int amplifier) {
         MobEffect effect = effectHolder.value();
         String effectId = effectHolder.getRegisteredName();
         long gameTime = level.getGameTime();
@@ -40,7 +39,7 @@ public final class PotionGasEffectHandler implements GasReleaseHandler {
             cooldowns.getAllKeys().removeIf(key -> cooldowns.getLong(key) <= gameTime);
             cooldowns.putLong(effectId, gameTime + PotionGas.INSTANT_COOLDOWN_TICKS);
             entityData.put(COMPOUND_KEY_INSTANT_COOLDOWNS, cooldowns);
-            effect.applyInstantenousEffect(null, null, target, source.getAmplifier(), 1.0);
+            effect.applyInstantenousEffect(null, null, target, amplifier, 1.0);
             applied++;
             if (applied < PotionGas.MAX_TARGETS) {
                 continue;
@@ -83,7 +82,7 @@ public final class PotionGasEffectHandler implements GasReleaseHandler {
         List<LivingEntity> targets = context.findEntities(LivingEntity.class, entity -> entity.isAlive() && !entity.isSpectator() && entity.isAffectedByPotions());
         Holder<MobEffect> effect = source.getEffect();
         if (effect.value().isInstantenous()) {
-            applyInstantEffects(level, targets, source);
+            applyInstantEffects(level, targets, effect, source.getAmplifier());
             return;
         }
 

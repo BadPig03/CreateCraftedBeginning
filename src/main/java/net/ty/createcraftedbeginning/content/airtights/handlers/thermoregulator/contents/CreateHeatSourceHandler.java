@@ -15,8 +15,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public final class CreateHeatSourceHandler implements AirtightThermoregulatorHandler {
     private static final int SUPERHEATED_BOILER_LEVEL = 2;
+    private static final float PASSIVE_HEAT = 0.11111111F;
     private static final AirtightThermoregulatorHandler BLAZE_BURNER = new BlazeBurnerThermoregulatorHandler();
-    private static final AirtightThermoregulatorHandler PASSIVE = new PassiveBoilerHeatersThermoregulatorHandler();
 
     @Override
     public float getHeat(Level level, BlockPos pos, BlockState state) {
@@ -24,7 +24,7 @@ public final class CreateHeatSourceHandler implements AirtightThermoregulatorHan
         boolean passiveTag = state.is(AllBlockTags.PASSIVE_BOILER_HEATERS.tag);
         if (heater == null || heater == BoilerHeater.PASSIVE && passiveTag) {
             if (passiveTag && !state.hasProperty(BlazeBurnerBlock.HEAT_LEVEL)) {
-                return PASSIVE.getHeat(level, pos, state);
+                return PASSIVE_HEAT;
             }
 
             return BLAZE_BURNER.getHeat(level, pos, state);
@@ -32,7 +32,7 @@ public final class CreateHeatSourceHandler implements AirtightThermoregulatorHan
 
         float heat = heater.getHeat(level, pos, state);
         if (heat == BoilerHeater.PASSIVE_HEAT) {
-            return PASSIVE.getHeat(level, pos, state);
+            return PASSIVE_HEAT;
         }
 
         if (!Float.isFinite(heat) || heat < 1) {

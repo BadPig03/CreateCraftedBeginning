@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.natural;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -14,19 +14,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class NaturalAirEffectHandler implements GasReleaseHandler {
-    static final int ZOMBIFICATION_TICKS = 300;
+record NaturalAirEffectHandler(int conversionTicks, boolean reachThreshold) implements GasReleaseHandler {
+    private static final int ZOMBIFICATION_EFFECT_TICKS = 20;
 
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, ZOMBIFICATION_TICKS / 4);
-    }
-
-    protected void applyEffects(GasReleaseContext context, int conversionTicks) {
-        applyEffects(context, conversionTicks, false);
-    }
-
-    void applyEffects(GasReleaseContext context, int conversionTicks, boolean reachThreshold) {
         for (LivingEntity entity : context.findEntities(LivingEntity.class)) {
             if (!(entity instanceof AbstractPiglin || entity instanceof Hoglin) || entity.hasEffect(CCBMobEffects.ZOMBIFICATION_IMMUNITY)) {
                 continue;
@@ -34,7 +26,7 @@ public class NaturalAirEffectHandler implements GasReleaseHandler {
 
             MobEffectInstance effect = entity.getEffect(CCBMobEffects.ZOMBIFICATION);
             if (effect == null || effect.getDuration() <= 1) {
-                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION, 20, 0, true, true), null);
+                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION, ZOMBIFICATION_EFFECT_TICKS, 0, true, true), null);
             }
             else if (!reachThreshold) {
                 continue;

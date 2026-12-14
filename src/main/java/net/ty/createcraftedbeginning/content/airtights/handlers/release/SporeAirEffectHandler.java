@@ -1,8 +1,7 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.spore;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseContext;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseHandler;
@@ -13,18 +12,8 @@ import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SporeAirEffectHandler implements GasReleaseHandler {
+record SporeAirEffectHandler(Predicate<LivingEntity> targetFilter) implements GasReleaseHandler {
     private static final int INFECTION_DURATION_TICKS = 260;
-
-    private final Predicate<LivingEntity> targetFilter;
-
-    public SporeAirEffectHandler() {
-        this(entity -> entity.isAlive() && entity.getType() == EntityType.COW);
-    }
-
-    SporeAirEffectHandler(Predicate<LivingEntity> targetFilter) {
-        this.targetFilter = targetFilter;
-    }
 
     @Override
     public void apply(GasReleaseContext context) {

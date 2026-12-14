@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.ultrawarm;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -16,13 +16,9 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class UltrawarmAirEffectHandler implements GasReleaseHandler {
+record UltrawarmAirEffectHandler(int immunitySeconds) implements GasReleaseHandler {
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 5);
-    }
-
-    protected void applyEffects(GasReleaseContext context, int immunitySeconds) {
         Level level = context.level();
         List<LivingEntity> entities = context.findEntities(LivingEntity.class);
         for (LivingEntity entity : entities) {

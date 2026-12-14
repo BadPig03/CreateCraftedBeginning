@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.release.moist;
+package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,13 +15,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class MoistAirEffectHandler implements GasReleaseHandler {
+record MoistAirEffectHandler(int drowningDamage) implements GasReleaseHandler {
+    private static final int UNDERWATER_CONVERSION_TICKS = 300;
+
     @Override
     public void apply(GasReleaseContext context) {
-        applyEffects(context, 1);
-    }
-
-    protected void applyEffects(GasReleaseContext context, int drowningDamage) {
         Level level = context.level();
         List<LivingEntity> entities = context.findEntities(LivingEntity.class);
         for (LivingEntity entity : entities) {
@@ -38,7 +36,7 @@ public class MoistAirEffectHandler implements GasReleaseHandler {
                 continue;
             }
 
-            EntityConversionBridge.tryStartUnderwaterConversion(zombie, 300);
+            EntityConversionBridge.tryStartUnderwaterConversion(zombie, UNDERWATER_CONVERSION_TICKS);
         }
     }
 }

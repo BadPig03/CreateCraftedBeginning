@@ -1,4 +1,4 @@
-package net.ty.createcraftedbeginning.content.airtights.handlers.drill.ultrawarm;
+package net.ty.createcraftedbeginning.content.airtights.handlers.drill;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -18,28 +18,28 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class UltrawarmAirDrillHandler implements AirtightDrillHandler {
-    protected static final int BASE_BURNING_TIME = 4;
+record UltrawarmAirDrillHandler(int damageAddition, double consumptionMultiplier) implements AirtightDrillHandler {
+    private static final int BURNING_SECONDS = 4;
 
     @Override
     public int getDamageAddition() {
-        return 1;
+        return damageAddition;
     }
 
     @Override
     public double getConsumptionMultiplier() {
-        return 0.8;
+        return consumptionMultiplier;
     }
 
     @Override
     public void appendAdditionalHoverText(ItemStack drill, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        MutableComponent advancedBurningTime = flag.isAdvanced() ? CCBLang.text(" [+" + BASE_BURNING_TIME + ']').component() : Component.empty();
-        tooltip.add(CCBLang.translate("gui.airtight_handheld_drill.burning_time", BASE_BURNING_TIME).add(advancedBurningTime.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());
+        MutableComponent advancedBurningTime = flag.isAdvanced() ? CCBLang.text(" [+" + BURNING_SECONDS + ']').component() : Component.empty();
+        tooltip.add(CCBLang.translate("gui.airtight_handheld_drill.burning_time", BURNING_SECONDS).add(advancedBurningTime.withStyle(ChatFormatting.GRAY)).style(ChatFormatting.DARK_GREEN).component());
     }
 
     @Override
     public void extraBehaviour(LivingEntity entity, Player player, ServerLevel serverLevel) {
         AirtightDrillHandler.super.extraBehaviour(entity, player, serverLevel);
-        entity.igniteForSeconds(4);
+        entity.igniteForSeconds(BURNING_SECONDS);
     }
 }
