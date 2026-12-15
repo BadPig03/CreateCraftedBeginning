@@ -8,6 +8,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
@@ -57,6 +58,18 @@ public final class GasUnitsTooltips {
         CCBLang.translate("gui.gas_container.pressure").style(ChatFormatting.GRAY).add(CCBLang.text(GasPressure.formatAtm(pressurePa)).style(pressureValueColor(pressurePa))).forGoggles(tooltip, indent);
     }
 
+    public static ChatFormatting amountColor(GasStorageHandler handler, int tank, long amount) {
+        if (handler.getTankPressureModel(tank) == PressureModel.FIXED) {
+            return ChatFormatting.GOLD;
+        }
+
+        if (GasStorageReadout.exceedsRatedCapacity(amount, GasStorageReadout.ratedCapacity(handler, tank))) {
+            return ChatFormatting.RED;
+        }
+
+        return ChatFormatting.GOLD;
+    }
+
     private static void addTankState(List<Component> tooltip, GasStorageHandler handler, int tank, int indent, boolean infinite, boolean includeCapacity, boolean includePressure) {
         if (tank < 0 || tank >= handler.getTanks()) {
             return;
@@ -81,7 +94,8 @@ public final class GasUnitsTooltips {
                 CCBLang.translate("gui.gas_container.infinity").style(ChatFormatting.GOLD).forGoggles(tooltip, indent + 1);
             }
             else {
-                CCBLang.text(GasUnitFormat.format(gasStack.getAmount())).style(ChatFormatting.GOLD).forGoggles(tooltip, indent + 1);
+                long amount = gasStack.getAmount();
+                CCBLang.text(GasUnitFormat.format(amount)).style(amountColor(handler, tank, amount)).forGoggles(tooltip, indent + 1);
             }
         }
 

@@ -61,7 +61,7 @@ public final class GoggleStorageContents {
                 CCBLang.translate(key + ".gases").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
             }
             GoggleTooltip.markStorageValue(tooltip, Section.GAS_STORAGE);
-            GoggleCargoLines.appendGas(tooltip, gasStack, 2);
+            GoggleCargoLines.appendStoredGas(tooltip, gases, tank, gasStack, 2);
             GasUnitsTooltips.addPressureReading(tooltip, gases, tank, 3, readout);
             gasCount++;
         }

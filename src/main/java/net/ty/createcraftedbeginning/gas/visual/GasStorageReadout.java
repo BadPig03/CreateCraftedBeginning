@@ -1,6 +1,9 @@
 package net.ty.createcraftedbeginning.gas.visual;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
+import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -17,6 +20,15 @@ public enum GasStorageReadout {
     GasStorageReadout(boolean capacity, boolean pressure) {
         this.capacity = capacity;
         this.pressure = pressure;
+    }
+
+    public static long ratedCapacity(GasStorageHandler handler, int tank) {
+        long ratedAmount = GasPressure.amount(handler.getTankVolume(tank), GasPressureLimits.SAFE_PRESSURE_PA);
+        return Math.min(handler.getTankMaxAmount(tank), ratedAmount);
+    }
+
+    public static boolean exceedsRatedCapacity(long amount, long ratedCapacity) {
+        return ratedCapacity > 0 && amount > ratedCapacity;
     }
 
     public boolean capacity() {

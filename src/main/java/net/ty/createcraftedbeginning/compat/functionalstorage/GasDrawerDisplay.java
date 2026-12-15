@@ -42,7 +42,7 @@ final class GasDrawerDisplay {
                 CCBLang.gasName(gas).space().style(ChatFormatting.GRAY).add(CCBLang.translate("gui.gas_container.infinity").style(ChatFormatting.AQUA)).forGoggles(tooltip, 1);
             }
             else {
-                GoggleCargoLines.appendGas(tooltip, gas, 1);
+                GoggleCargoLines.appendStoredGas(tooltip, handler, tank, gas, 1);
             }
             GasUnitsTooltips.addPressureReading(tooltip, handler, tank, 2, readout);
         }

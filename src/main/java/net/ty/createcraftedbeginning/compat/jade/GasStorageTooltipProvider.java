@@ -91,7 +91,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
 
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
         boolean showEmpty = !ProcessingStorage.isGrouped(storageOwner);
-        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), readout.pressure(), showEmpty);
+        GasStorageDataProvider.appendData(tooltip, serverData, config, accessor.showDetails(), readout.pressure(), showEmpty);
         appendOverpressureTooltip(tooltip, serverData);
     }
 

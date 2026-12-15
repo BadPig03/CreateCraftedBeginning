@@ -12,8 +12,13 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.compat.jade.JadePlugin;
+import net.ty.createcraftedbeginning.compat.jade.JadePlugin.GasStorageBarMode;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import snownee.jade.api.ITooltip;
+import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.theme.IThemeHelper;
 import snownee.jade.api.ui.BoxStyle;
 import snownee.jade.api.ui.IElementHelper;
@@ -55,11 +60,7 @@ public final class GasStorageDataProvider {
         data.putString(COMPOUND_KEY_STORAGE_UID, location.toString());
     }
 
-    public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includePressure) {
-        appendData(tooltip, data, showDetails, includePressure, true);
-    }
-
-    public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includePressure, boolean showEmpty) {
+    public static void appendData(ITooltip tooltip, CompoundTag data, IPluginConfig config, boolean showDetails, boolean includePressure, boolean showEmpty) {
         List<ViewGroup<CompoundTag>> groups;
         try {
             groups = ViewGroup.readList(data, COMPOUND_KEY_STORAGE, Function.identity());
@@ -73,9 +74,10 @@ public final class GasStorageDataProvider {
             return;
         }
 
+        GasStorageBarMode barMode = config.getEnum(JadePlugin.GAS_STORAGE_BAR_MODE);
         List<ClientViewGroup<GasStorageView>> clientGroups = new ArrayList<>();
         for (ViewGroup<CompoundTag> group : groups) {
-            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, includePressure, showEmpty)).filter(Objects::nonNull).toList();
+            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, barMode, includePressure, showEmpty)).filter(Objects::nonNull).toList();
             if (views.isEmpty()) {
                 continue;
             }
@@ -135,16 +137,16 @@ public final class GasStorageDataProvider {
             }
 
             boolean infinite = creative || storage != null && storage.getTankPressureModel(tank) == PressureModel.FIXED;
-            long maxAmount = storage != null && !infinite ? storage.getTankMaxAmount(tank) : 0;
+            long capacity = storage != null && !infinite ? GasStorageReadout.ratedCapacity(storage, tank) : 0;
             long pressurePa = includePressure && storage != null ? Math.max(GasPressure.VACUUM_PA, storage.getTankPressurePa(tank)) : GasStorageView.NO_PRESSURE_READING;
             if (empty) {
-                EmptyTanks summary = maxAmount > 0 ? finite : unmeasured;
-                summary.add(maxAmount, pressurePa, infinite);
+                EmptyTanks summary = capacity > 0 ? finite : unmeasured;
+                summary.add(capacity, pressurePa, infinite);
                 continue;
             }
 
             GasStorageEntry entry = GasStorageEntry.of(gas.getGasType(), gas.getAmount(), gas.getComponentsPatch());
-            rows.add(GasStorageView.writeObserved(entry, maxAmount, infinite, pressurePa, 0));
+            rows.add(GasStorageView.writeObserved(entry, capacity, infinite, pressurePa, 0));
         }
 
         int reserved = (finite.count > 0 ? 1 : 0) + (unmeasured.count > 0 ? 1 : 0);
@@ -192,10 +194,11 @@ public final class GasStorageDataProvider {
             return Component.translatable("jade.gas.creative", gasName).withStyle(ChatFormatting.WHITE);
         }
 
-        Component currentAmount = Component.literal(view.currentAmountText).withStyle(ChatFormatting.WHITE);
-        if (showDetails && view.hasCapacity) {
-            Component maxAmount = Component.literal(view.maxAmountText).withStyle(ChatFormatting.GRAY);
-            return Component.translatable("jade.gas.detailed", gasName, currentAmount, maxAmount);
+        ChatFormatting amountColor = GasStorageReadout.exceedsRatedCapacity(view.amount, view.capacity) ? ChatFormatting.RED : ChatFormatting.WHITE;
+        Component currentAmount = Component.literal(GasUnitFormat.formatPrecise(view.amount)).withStyle(amountColor);
+        if (showDetails && view.capacity > 0) {
+            Component capacity = Component.literal(GasUnitFormat.formatPrecise(view.capacity)).withStyle(ChatFormatting.GRAY);
+            return Component.translatable("jade.gas.detailed", gasName, currentAmount, capacity);
         }
 
         return Component.translatable("jade.gas", gasName, currentAmount);

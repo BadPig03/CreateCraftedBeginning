@@ -30,6 +30,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class JadePlugin implements IWailaPlugin {
     public static final ResourceLocation GAS_STORAGE_BLOCK_TOOLTIP = CCBAPI.asResource("gas_storage_block_tooltip");
     public static final ResourceLocation GAS_STORAGE_CONTRAPTION_TOOLTIP = CCBAPI.asResource("gas_storage_contraption_tooltip");
+    public static final ResourceLocation GAS_STORAGE_BAR_MODE = CCBAPI.asResource("gas_storage_bar_mode");
     public static final ResourceLocation GAS_PIPE_TELEMETRY_TOOLTIP = CCBAPI.asResource("gas_pipe_telemetry_tooltip");
 
     @Override
@@ -49,6 +50,7 @@ public class JadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        registration.addConfig(GAS_STORAGE_BAR_MODE, GasStorageBarMode.ALWAYS_FULL);
         registration.addRayTraceCallback((hit, accessor, original) -> ProcessingStorage.resolve(registration, accessor));
         registration.registerItemStorageClient(Items.INSTANCE);
         registration.registerFluidStorageClient(Fluids.INSTANCE);
@@ -61,5 +63,10 @@ public class JadePlugin implements IWailaPlugin {
 
         registration.registerBlockComponent(BreezeChamberProvider.INSTANCE, BreezeChamberBlock.class);
         registration.registerBlockComponent(BreezeCoolerProvider.INSTANCE, BreezeCoolerBlock.class);
+    }
+
+    public enum GasStorageBarMode {
+        ALWAYS_FULL,
+        PROPORTIONAL
     }
 }

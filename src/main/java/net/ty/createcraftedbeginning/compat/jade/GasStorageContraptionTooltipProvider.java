@@ -41,6 +41,6 @@ public enum GasStorageContraptionTooltipProvider implements IServerDataProvider<
             return;
         }
 
-        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), true);
+        GasStorageDataProvider.appendData(tooltip, serverData, config, accessor.showDetails(), true, true);
     }
 }
