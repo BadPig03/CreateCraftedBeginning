@@ -57,7 +57,7 @@ public class AirtightRegulatorPumpBlockEntity extends AbstractAirtightPumpBlockE
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         return GasPipeTooltips.addReadings(tooltip, lines -> {
             display.appendReadings(lines);
-            addStressImpactStats(lines, calculateStressApplied());
+            GasPipeTooltips.addStressImpact(lines, calculateStressApplied(), getTheoreticalSpeed());
         });
     }
 

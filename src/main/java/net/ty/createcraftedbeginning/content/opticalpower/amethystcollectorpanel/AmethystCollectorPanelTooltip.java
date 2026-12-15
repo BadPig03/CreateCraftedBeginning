@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpane
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
-import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 
@@ -20,8 +19,7 @@ final class AmethystCollectorPanelTooltip {
     }
 
     static boolean addToTooltip(List<Component> tooltip, AmethystCollectorPanelOutput output) {
-        Limitation limitation = output.limitation();
-        String reason = switch (limitation) {
+        String reason = switch (output.limitation()) {
             case NONE -> null;
             case OVERSIZED -> "gui.amethyst_collector_panel.oversized";
             case NO_SKYLIGHT -> "gui.amethyst_collector_panel.no_skylight";
@@ -33,8 +31,7 @@ final class AmethystCollectorPanelTooltip {
             return false;
         }
 
-        String title = output.fluxLm() > 0 || limitation == Limitation.RAIN ? "gui.amethyst_collector_panel.limited" : "gui.amethyst_collector_panel.failure";
-        CCBLang.translate(title).style(ChatFormatting.GOLD).forGoggles(tooltip);
+        CCBLang.translate("gui.warning").style(ChatFormatting.GOLD).forGoggles(tooltip);
         CCBLang.addToGoggles(tooltip, reason);
         return true;
     }

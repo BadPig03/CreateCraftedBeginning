@@ -56,6 +56,10 @@ public final class GasStorageDataProvider {
     }
 
     public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includePressure) {
+        appendData(tooltip, data, showDetails, includePressure, true);
+    }
+
+    public static void appendData(ITooltip tooltip, CompoundTag data, boolean showDetails, boolean includePressure, boolean showEmpty) {
         List<ViewGroup<CompoundTag>> groups;
         try {
             groups = ViewGroup.readList(data, COMPOUND_KEY_STORAGE, Function.identity());
@@ -71,7 +75,7 @@ public final class GasStorageDataProvider {
 
         List<ClientViewGroup<GasStorageView>> clientGroups = new ArrayList<>();
         for (ViewGroup<CompoundTag> group : groups) {
-            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, includePressure)).filter(Objects::nonNull).toList();
+            List<GasStorageView> views = group.views.stream().map(tag -> GasStorageView.readDefault(tag, includePressure, showEmpty)).filter(Objects::nonNull).toList();
             if (views.isEmpty()) {
                 continue;
             }

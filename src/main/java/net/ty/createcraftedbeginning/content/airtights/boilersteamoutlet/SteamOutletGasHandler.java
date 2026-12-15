@@ -202,20 +202,12 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
         outlet.steamChanged();
     }
 
-    void write(CompoundTag compoundTag, boolean clientPacket) {
-        if (clientPacket) {
-            return;
-        }
-
+    void write(CompoundTag compoundTag) {
         compoundTag.putLong(COMPOUND_KEY_STORED_STEAM, storedSteam);
     }
 
-    void read(CompoundTag compoundTag, boolean clientPacket) {
-        if (clientPacket) {
-            return;
-        }
-
-        storedSteam = Math.max(0, compoundTag.getLong(COMPOUND_KEY_STORED_STEAM));
+    void read(CompoundTag compoundTag) {
+        storedSteam = compoundTag.getLong(COMPOUND_KEY_STORED_STEAM);
         normalizeStoredSteam();
     }
 

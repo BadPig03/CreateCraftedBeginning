@@ -8,17 +8,9 @@ import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
-import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
-import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
+import net.ty.createcraftedbeginning.platform.client.GoggleStorageContents;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
@@ -110,7 +102,6 @@ final class AirtightFractionationTowerTooltipBuilder {
             return false;
         }
 
-        boolean hasWarning = OverpressureTooltips.addWarning(tooltip, controller.getOverpressureReadout());
         String issueKey = switch (controller.getCrafting().getProcessingIssue()) {
             case HEIGHT -> "gui.airtight_fractionation_tower.failure.height";
             case TEMPERATURE -> "gui.airtight_fractionation_tower.failure.temperature";
@@ -118,114 +109,15 @@ final class AirtightFractionationTowerTooltipBuilder {
             case NONE -> "";
         };
         if (issueKey.isEmpty()) {
-            return hasWarning;
+            return false;
         }
 
-        CCBLang.translate("gui.airtight_fractionation_tower.failure").style(ChatFormatting.GOLD).forGoggles(tooltip);
+        CCBLang.translate("gui.warning").style(ChatFormatting.GOLD).forGoggles(tooltip);
         CCBLang.addToGoggles(tooltip, issueKey);
         return true;
     }
 
     private boolean addStoredInfo(List<Component> tooltip) {
-        int contentsStartIndex = tooltip.size();
-        CCBLang.translate("gui.airtight_fractionation_tower.contents").style(ChatFormatting.GRAY).forGoggles(tooltip);
-
-        int maxItemDisplay = ClientContextBridge.getMaxItemStackDisplay();
-        int itemCount = addItemInfo(tooltip, maxItemDisplay);
-        if (itemCount > maxItemDisplay) {
-            CCBLang.translate("gui.airtight_fractionation_tower.more", itemCount - maxItemDisplay).style(ChatFormatting.DARK_GRAY).forGoggles(tooltip, 2);
-        }
-
-        int storedEntryCount = itemCount + addFluidInfo(tooltip) + addGasInfo(tooltip);
-        if (storedEntryCount > 0) {
-            return true;
-        }
-
-        while (tooltip.size() > contentsStartIndex) {
-            tooltip.removeLast();
-        }
-        return false;
-    }
-
-    private int addItemInfo(List<Component> tooltip, int maxItemDisplay) {
-        if (!GoggleTooltip.isVisible(tooltip, Section.ITEM_STORAGE)) {
-            return 0;
-        }
-
-        int itemCount = 0;
-        IItemHandler items = tower.getItemCapability();
-        if (items == null) {
-            return 0;
-        }
-
-        for (int slot = 0; slot < items.getSlots(); slot++) {
-            ItemStack itemStack = items.getStackInSlot(slot);
-            if (itemStack.isEmpty()) {
-                continue;
-            }
-
-            if (itemCount == 0) {
-                CCBLang.translate("gui.airtight_fractionation_tower.items").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-            }
-            if (itemCount < maxItemDisplay) {
-                CCBLang.itemName(itemStack).style(ChatFormatting.GRAY).add(CCBLang.text(" x" + itemStack.getCount()).style(ChatFormatting.GREEN)).forGoggles(tooltip, 2);
-            }
-            itemCount++;
-        }
-        return itemCount;
-    }
-
-    private int addFluidInfo(List<Component> tooltip) {
-        if (!GoggleTooltip.isVisible(tooltip, Section.FLUID_STORAGE)) {
-            return 0;
-        }
-
-        int fluidCount = 0;
-        IFluidHandler fluids = tower.getFluidCapability();
-        if (fluids == null) {
-            return 0;
-        }
-
-        for (int tank = 0; tank < fluids.getTanks(); tank++) {
-            FluidStack fluidStack = fluids.getFluidInTank(tank);
-            if (fluidStack.isEmpty()) {
-                continue;
-            }
-
-            if (fluidCount == 0) {
-                CCBLang.translate("gui.airtight_fractionation_tower.fluids").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-            }
-            LangBuilder unit = CCBLang.translate("gui.unit.milli_buckets");
-            CCBLang.fluidName(fluidStack).add(CCBLang.text(" ")).style(ChatFormatting.GRAY).add(CCBLang.number(fluidStack.getAmount()).space().add(unit).style(ChatFormatting.BLUE)).forGoggles(tooltip, 2);
-            fluidCount++;
-        }
-        return fluidCount;
-    }
-
-    private int addGasInfo(List<Component> tooltip) {
-        if (!GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
-            return 0;
-        }
-
-        int gasCount = 0;
-        GasStorageHandler gases = tower.findGasPortHandler();
-        if (gases == null) {
-            return 0;
-        }
-
-        for (int tank = 0; tank < gases.getTanks(); tank++) {
-            GasStack gasStack = gases.getGasInTank(tank);
-            if (gasStack.isEmpty()) {
-                continue;
-            }
-
-            if (gasCount == 0) {
-                CCBLang.translate("gui.airtight_fractionation_tower.gases").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-            }
-            CCBLang.gasName(gasStack).add(CCBLang.text(" ")).style(ChatFormatting.GRAY).add(GasUnitFormat.amount(gasStack.getAmount()).style(ChatFormatting.AQUA)).forGoggles(tooltip, 2);
-            GasUnitsTooltips.addPressureReading(tooltip, gases, tank, 2, tower.getGasStorageReadout());
-            gasCount++;
-        }
-        return gasCount;
+        return GoggleStorageContents.append(tooltip, "gui.airtight_fractionation_tower", tower.getItemCapability(), tower.getFluidCapability(), tower.findGasPortHandler(), tower.getGasStorageReadout());
     }
 }

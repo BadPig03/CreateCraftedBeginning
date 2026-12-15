@@ -57,7 +57,7 @@ public class AirtightPumpBlockEntity extends AbstractAirtightPumpBlockEntity imp
                 return;
             }
 
-            addStressImpactStats(lines, stressAtBase);
+            GasPipeTooltips.addStressImpact(lines, stressAtBase, getTheoreticalSpeed());
         });
     }
 

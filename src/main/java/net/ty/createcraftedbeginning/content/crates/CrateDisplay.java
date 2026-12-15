@@ -35,15 +35,16 @@ final class CrateDisplay {
 
     void addToGoggleTooltip(List<Component> tooltip) {
         GoggleTooltip.addBlockHeader(tooltip, "gui.crates.header");
+        int indent = GoggleTooltip.isVisible(tooltip, Section.BLOCK_NAME) ? 1 : 0;
         ItemStack storedItem = storage.storedItem();
         int storedCount = storage.storedCount();
         int capacity = maxValue();
         if (storedItem.isEmpty() || storedCount == 0 || !GoggleTooltip.isVisible(tooltip, Section.ITEM_STORAGE)) {
-            CCBLang.translate("gui.crates.capacity").style(ChatFormatting.GRAY).add(CCBLang.number(capacity).style(ChatFormatting.GOLD)).forGoggles(tooltip, 1);
+            CCBLang.translate("gui.crates.capacity").style(ChatFormatting.GRAY).add(CCBLang.number(capacity).style(ChatFormatting.GOLD)).forGoggles(tooltip, indent);
             return;
         }
 
-        CCBLang.itemName(storedItem).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        CCBLang.number(storedCount).style(ChatFormatting.GOLD).add(CCBLang.text(" / ").style(ChatFormatting.GRAY)).add(CCBLang.number(capacity).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, 1);
+        CCBLang.itemName(storedItem).style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
+        CCBLang.number(storedCount).style(ChatFormatting.GOLD).add(CCBLang.text(" / ").style(ChatFormatting.GRAY)).add(CCBLang.number(capacity).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, indent);
     }
 }

@@ -35,12 +35,8 @@ final class GasExchangeChamberDisplay {
 
         GasStorageHandler gasHandler = chamber.getGasTankBehaviour().getPrimaryHandler();
         GasUnitsTooltips.addContainer(tooltip, gasHandler, false, chamber.getGasStorageReadout());
-        OverpressureTooltips.addStatus(tooltip, chamber.getOverpressureBehaviour(), gasHandler);
+        OverpressureTooltips.addContainerStatus(tooltip, chamber.getOverpressureBehaviour(), gasHandler);
         return true;
-    }
-
-    boolean addToTooltip(List<Component> tooltip) {
-        return chamber.getLevel() != null && OverpressureTooltips.addWarning(tooltip, chamber.getOverpressureBehaviour(), chamber.getGasTankBehaviour().getPrimaryHandler());
     }
 
     int getMaxValue() {

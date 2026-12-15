@@ -23,7 +23,8 @@ import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import net.ty.createcraftedbeginning.gas.storage.SmartGasTank;
-import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,17 +34,15 @@ import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageObservationSource, GasContactDependencies {
+public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageReadoutSource, GasContactDependencies {
     private static final int MAX_JET_GU_PER_TICK = 256;
     private static final String COMPOUND_KEY_CHAMBER = "Chamber";
-    private static final String COMPOUND_KEY_CHAMBER_PRESSURE = "ChamberPressure";
 
     private final SmartGasTank chamber = new SmartGasTank(GasUnits.LITERS_PER_PIPE, GasPressureLimits.SAFE_PRESSURE_PA, this::onChamberChanged);
     private final TeslaTurbineNozzleConnection connection;
     private final TeslaTurbineNozzleTooltip tooltip;
     private long lastSprayTick = Long.MIN_VALUE;
     private long sprayedThisTick;
-    private long clientPressurePa;
 
     public TeslaTurbineNozzleBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -56,18 +55,13 @@ public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements I
     }
 
     @Override
-    public TeslaTurbineNozzleBlockEntity getGasStorageOwner() {
-        return this;
+    public GasStorageReadout getGasStorageReadout() {
+        return GasStorageReadout.PRESSURE_ONLY;
     }
 
     @Override
     public void collectGasContactDependencies(Consumer<BlockPos> watch) {
         connection.collectDependencies(watch);
-    }
-
-    @Override
-    public boolean includeGasStorageCapabilities() {
-        return false;
     }
 
     @Override
@@ -96,35 +90,17 @@ public class TeslaTurbineNozzleBlockEntity extends SmartBlockEntity implements I
     @Override
     protected void write(CompoundTag tag, Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
-        if (clientPacket) {
-            tag.putLong(COMPOUND_KEY_CHAMBER_PRESSURE, chamber.getPressurePa());
-            return;
-        }
-
         tag.put(COMPOUND_KEY_CHAMBER, chamber.write(registries, new CompoundTag()));
     }
 
     @Override
     protected void read(CompoundTag tag, Provider registries, boolean clientPacket) {
         super.read(tag, registries, clientPacket);
-        if (clientPacket) {
-            clientPressurePa = tag.getLong(COMPOUND_KEY_CHAMBER_PRESSURE);
-            return;
-        }
-
         chamber.readClampedToLimits(registries, tag.getCompound(COMPOUND_KEY_CHAMBER));
     }
 
     GasTank getChamber() {
         return chamber;
-    }
-
-    long getDisplayedPressurePa() {
-        if (level != null && level.isClientSide) {
-            return clientPressurePa;
-        }
-
-        return chamber.getPressurePa();
     }
 
     long remainingJetCapacity(long now) {

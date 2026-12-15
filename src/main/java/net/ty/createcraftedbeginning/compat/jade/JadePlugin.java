@@ -7,6 +7,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.compat.jade.ProcessingStorage.Fluids;
+import net.ty.createcraftedbeginning.compat.jade.ProcessingStorage.Items;
+import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock;
@@ -28,6 +34,11 @@ public class JadePlugin implements IWailaPlugin {
 
     @Override
     public void register(IWailaCommonRegistration registration) {
+        registration.registerItemStorage(Items.INSTANCE, AirtightForgingPressBlockEntity.class);
+        registration.registerFluidStorage(Fluids.INSTANCE, AirtightForgingPressBlockEntity.class);
+        registration.registerFluidStorage(Fluids.INSTANCE, AirtightBasinBlockEntity.class);
+        registration.registerFluidStorage(Fluids.INSTANCE, AirtightReactorKettleBlockEntity.class);
+        registration.registerFluidStorage(Fluids.INSTANCE, AirtightFractionationTowerBlockEntity.class);
         registration.registerEntityDataProvider(GasStorageContraptionTooltipProvider.INSTANCE, AbstractContraptionEntity.class);
         registration.registerBlockDataProvider(GasStorageTooltipProvider.INSTANCE, BlockEntity.class);
         registration.registerBlockDataProvider(GasPipeTelemetryTooltipProvider.INSTANCE, BlockEntity.class);
@@ -38,6 +49,9 @@ public class JadePlugin implements IWailaPlugin {
 
     @Override
     public void registerClient(IWailaClientRegistration registration) {
+        registration.addRayTraceCallback((hit, accessor, original) -> ProcessingStorage.resolve(registration, accessor));
+        registration.registerItemStorageClient(Items.INSTANCE);
+        registration.registerFluidStorageClient(Fluids.INSTANCE);
         registration.addTooltipCollectedCallback(JadeGoggleTooltip::onTooltipCollected);
 
         registration.registerEntityComponent(GasPackageTooltipProvider.INSTANCE, PackageEntity.class);

@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.gas.visual;
 
+import com.simibubi.create.foundation.utility.CreateLang;
 import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -51,6 +52,13 @@ public final class GasPipeTooltips {
             amount = GasUnitFormat.amount(amountGu);
         }
         amount.style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+    }
+
+    public static void addStressImpact(List<Component> tooltip, float stressAtBase, float theoreticalSpeed) {
+        int indent = GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY) ? 1 : 0;
+        float stress = stressAtBase * Math.abs(theoreticalSpeed);
+        CreateLang.translate("tooltip.stressImpact").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
+        CreateLang.number(stress).translate("generic.unit.stress").style(ChatFormatting.AQUA).space().add(CreateLang.translate("gui.goggles.at_current_speed").style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, indent + 1);
     }
 
     public static void addOutletSetPressure(List<Component> tooltip, long pressurePa) {

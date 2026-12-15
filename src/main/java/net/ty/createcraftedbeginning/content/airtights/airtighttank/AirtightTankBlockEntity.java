@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighttank;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.createmod.catnip.animation.LerpedFloat;
@@ -58,7 +57,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, ChamberGasTank, ThresholdSwitchObservable, OverpressureMultiblockPart, GasStorageReadoutSource, OverpressureReadoutSource {
+public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity implements IHaveGoggleInformation, ChamberGasTank, ThresholdSwitchObservable, OverpressureMultiblockPart, GasStorageReadoutSource, OverpressureReadoutSource {
     private static final float TANK_GAUGE_ZERO_PRESSURE_ANGLE = 85;
     private static final float TANK_GAUGE_MAX_PRESSURE_ANGLE = -85;
     private static final float TANK_GAUGE_CHASE_SPEED = 0.2F;
@@ -261,11 +260,6 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         return display.addToGoggleTooltip(tooltip);
-    }
-
-    @Override
-    public boolean addToTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToTooltip(tooltip);
     }
 
     @Override

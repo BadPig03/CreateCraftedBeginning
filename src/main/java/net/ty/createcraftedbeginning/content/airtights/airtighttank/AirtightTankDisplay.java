@@ -33,13 +33,8 @@ final class AirtightTankDisplay {
         }
         GasStorageHandler gasHandler = controller.getTankInventory();
         GasUnitsTooltips.addContainer(tooltip, gasHandler, false, controller.getGasStorageReadout());
-        OverpressureTooltips.addStatus(tooltip, controller.getOverpressureBehaviour(), gasHandler);
+        OverpressureTooltips.addContainerStatus(tooltip, controller.getOverpressureBehaviour(), gasHandler);
         return true;
-    }
-
-    boolean addToTooltip(List<Component> tooltip) {
-        AirtightTankBlockEntity controller = owner.getControllerBE();
-        return controller != null && OverpressureTooltips.addWarning(tooltip, controller.getOverpressureBehaviour(), controller.getTankInventory());
     }
 
     int getMaxValue() {

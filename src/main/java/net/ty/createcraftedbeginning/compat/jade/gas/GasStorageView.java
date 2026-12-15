@@ -69,7 +69,7 @@ final class GasStorageView {
     }
 
     @Nullable
-    static GasStorageView readDefault(CompoundTag compoundTag, boolean includePressure) {
+    static GasStorageView readDefault(CompoundTag compoundTag, boolean includePressure, boolean showEmpty) {
         boolean creative = compoundTag.getBoolean(COMPOUND_KEY_STORAGE_CREATIVE);
         boolean hasCapacity = !creative && compoundTag.contains(COMPOUND_KEY_STORAGE_MAX_AMOUNT);
         long maxAmount = hasCapacity ? compoundTag.getLong(COMPOUND_KEY_STORAGE_MAX_AMOUNT) : 0;
@@ -83,6 +83,10 @@ final class GasStorageView {
         }
 
         boolean empty = gas.isEmpty();
+        if (empty && !showEmpty) {
+            return null;
+        }
+
         String maxAmountText = hasCapacity ? GasUnitFormat.formatPrecise(maxAmount) : "";
         float ratio = empty ? 0 : 1;
         if (hasCapacity) {

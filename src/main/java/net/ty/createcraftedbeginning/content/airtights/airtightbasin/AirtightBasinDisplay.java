@@ -16,22 +16,20 @@ import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleStorageContents;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
-import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
-@Internal
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightBasinDisplay {
+final class AirtightBasinDisplay {
     private static final String KEY = "gui.airtight_basin";
 
     private AirtightBasinDisplay() {
     }
 
-    public static TemperatureCondition getTemperature(AirtightBasinBlockEntity basin) {
+    private static TemperatureCondition getTemperature(AirtightBasinBlockEntity basin) {
         if (BreezeCoolerBasinCooling.hasChilledSource(basin)) {
             return TemperatureCondition.CHILLED;
         }

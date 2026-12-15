@@ -17,6 +17,8 @@ import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -25,16 +27,18 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation {
+public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageReadoutSource {
     private static final int LAZY_TICK_RATE = 20;
 
     private final BoilerSteamOutletController controller;
     private final SteamOutletGasHandler exposedGasHandler;
+    private final BoilerSteamOutletDisplay display;
 
     public BoilerSteamOutletBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
         controller = new BoilerSteamOutletController(this);
         exposedGasHandler = new SteamOutletGasHandler(this);
+        display = new BoilerSteamOutletDisplay(this);
         setLazyTickRate(LAZY_TICK_RATE);
     }
 
@@ -68,14 +72,14 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
     protected void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
         controller.write(compoundTag, clientPacket);
-        exposedGasHandler.write(compoundTag, clientPacket);
+        exposedGasHandler.write(compoundTag);
     }
 
     @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
         controller.read(compoundTag, clientPacket);
-        exposedGasHandler.read(compoundTag, clientPacket);
+        exposedGasHandler.read(compoundTag);
     }
 
     @Override
@@ -86,8 +90,13 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        BoilerSteamOutletDisplay.appendGoggleTooltip(tooltip, controller.getSteamGenerationRatio());
+        display.appendGoggleTooltip(tooltip, controller.getSteamGenerationRatio(), exposedGasHandler);
         return true;
+    }
+
+    @Override
+    public GasStorageReadout getGasStorageReadout() {
+        return GasStorageReadout.PRESSURE_ONLY;
     }
 
     void steamChanged() {

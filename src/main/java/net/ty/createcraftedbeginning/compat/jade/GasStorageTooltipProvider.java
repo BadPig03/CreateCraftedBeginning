@@ -58,10 +58,11 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
 
         Snapshot snapshot = new Snapshot(overpressureData.getFloat(COMPOUND_KEY_OVERPRESSURE_STRESS), statuses[statusOrdinal]);
         Component stressValue = Component.literal(String.valueOf(snapshot.stressPercent()) + '%').withStyle(snapshot.stressColor());
-        Status status = snapshot.status();
-        Component statusValue = Component.translatable("createcraftedbeginning." + status.translationKey()).withStyle(status.color());
         tooltip.add(Component.translatable("jade.gas.structural_stress", stressValue).withStyle(ChatFormatting.GRAY), OVERPRESSURE_TOOLTIP);
-        tooltip.add(Component.translatable("createcraftedbeginning.gui.overpressure.status").withStyle(ChatFormatting.GRAY).append(statusValue), OVERPRESSURE_TOOLTIP);
+        if (snapshot.status() == Status.RECOVERING) {
+            Component statusValue = Component.translatable("createcraftedbeginning.gui.overpressure.status.recovering").withStyle(ChatFormatting.GREEN);
+            tooltip.add(Component.translatable("createcraftedbeginning.gui.overpressure.status").withStyle(ChatFormatting.GRAY).append(statusValue), OVERPRESSURE_TOOLTIP);
+        }
     }
 
     private static void appendOverpressureServerData(CompoundTag compoundTag, BlockEntity blockEntity) {
@@ -89,7 +90,8 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
         }
 
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
-        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), readout.pressure());
+        boolean showEmpty = !ProcessingStorage.isGrouped(storageOwner);
+        GasStorageDataProvider.appendData(tooltip, serverData, accessor.showDetails(), readout.pressure(), showEmpty);
         appendOverpressureTooltip(tooltip, serverData);
     }
 
@@ -116,6 +118,11 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
         GasStorageDataProvider.readData(compoundTag, gasHandlers, JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP, isCreative, readout.pressure());
         appendOverpressureServerData(compoundTag, storageOwner);
+    }
+
+    @Override
+    public int getDefaultPriority() {
+        return 1001;
     }
 
     @Override

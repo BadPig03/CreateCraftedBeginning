@@ -10,11 +10,13 @@ import com.buuz135.functionalstorage.item.component.SizeProvider;
 import com.hrznstudio.titanium.annotation.Save;
 import com.hrznstudio.titanium.block.BasicTileBlock;
 import com.hrznstudio.titanium.component.inventory.InventoryComponent;
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -41,10 +43,11 @@ import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawerBlockEntity> implements GasStorageReadoutSource {
+public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawerBlockEntity> implements GasStorageReadoutSource, IHaveGoggleInformation {
     private static final int STORAGE_UPGRADE_SLOTS = 4;
     private static final long BASE_TOTAL_GAS_VOLUME = 64 * GasUnits.LITERS_PER_KILOLITER;
     private static final double BASE_STORAGE_MULTIPLIER = DrawerType.X_1.getSlotAmount();
@@ -216,6 +219,11 @@ public final class GasDrawerBlockEntity extends ControllableDrawerTile<GasDrawer
     @Override
     public GasStorageReadout getGasStorageReadout() {
         return GasStorageReadout.PRESSURE_ONLY;
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return GasDrawerDisplay.addToGoggleTooltip(tooltip, gasHandler, isCreative(), getGasStorageReadout());
     }
 
     public DrawerType getDrawerType() {

@@ -26,6 +26,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.Airtight
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeMenuSyncPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeSyncPacket;
+import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletContentsRequest;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterOverlayPacket;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClientPacket;
 import net.ty.createcraftedbeginning.content.airtights.gascanisterpack.GasCanisterPackMenuSyncPacket;
@@ -79,6 +80,7 @@ public enum CCBPackets implements PacketTypeProvider {
     AIRTIGHT_HANDHELD_DRILL_GHOST_ITEM_SUBMIT(AirtightHandheldDrillGhostItemSubmitPacket.class, AirtightHandheldDrillGhostItemSubmitPacket.STREAM_CODEC),
 
     TESLA_TURBINE_NOZZLE_PRESSURE_REQUEST(TeslaTurbineNozzlePressureRequest.class, TeslaTurbineNozzlePressureRequest.STREAM_CODEC),
+    BOILER_STEAM_OUTLET_CONTENTS_REQUEST(BoilerSteamOutletContentsRequest.class, BoilerSteamOutletContentsRequest.STREAM_CODEC),
     AIRTIGHT_PIPE_CONTENTS_REQUEST(AirtightPipeContentsRequest.class, AirtightPipeContentsRequest.STREAM_CODEC),
     AIRTIGHT_PIPE_CONTENTS(AirtightPipeContentsPacket.class, AirtightPipeContentsPacket.STREAM_CODEC),
 
@@ -142,7 +144,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 98);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 99);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

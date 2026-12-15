@@ -5,10 +5,8 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
-import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
 import net.ty.createcraftedbeginning.platform.client.GoggleStorageContents;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
@@ -42,26 +40,8 @@ class AirtightReactorKettleTooltipBuilder {
     }
 
     boolean addToTooltip(List<Component> tooltip) {
-        if (OverpressureTooltips.addWarning(tooltip, kettle.getOverpressureBehaviour(), kettle.getAvailableGases())) {
-            return true;
-        }
-
         AirtightReactorKettleStructureManager structureManager = core.getStructureManager();
-        if (structureManager.getOverstressed() && ClientContextBridge.isOverstressedTooltipEnabled()) {
-            CCBLang.translate("gui.overstressed").style(ChatFormatting.GOLD).forGoggles(tooltip);
-            CCBLang.addToGoggles(tooltip, "gui.network_overstressed");
-            return true;
-        }
-
-        float currentSpeed = structureManager.getSpeed();
-        if (currentSpeed == 0 || Mth.abs(currentSpeed) >= SpeedLevel.FAST.getSpeedValue()) {
-            return false;
-        }
-
-        CCBLang.translate("gui.speed_requirement").style(ChatFormatting.GOLD).forGoggles(tooltip);
-        String structuralBlockName = Component.translatable(CCBBlocks.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL_BLOCK.getDefaultState().getBlock().getDescriptionId()).getString();
-        CCBLang.addToGoggles(tooltip, "gui.not_fast_enough", structuralBlockName);
-        return true;
+        return GoggleTooltip.addKineticWarning(tooltip, structureManager.getOverstressed(), structureManager.getSpeed(), SpeedLevel.FAST, CCBBlocks.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL_BLOCK.get());
     }
 
     private void addTemperatureInfo(List<Component> tooltip) {

@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.gas.visual;
 
-import net.createmod.catnip.lang.Lang;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.CommonComponents;
@@ -33,36 +32,21 @@ public final class OverpressureTooltips {
         }
 
         tooltip.add(CommonComponents.EMPTY);
-        CCBLang.translate("gui.overpressure.structural_stress").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.text(String.valueOf(snapshot.stressPercent()) + '%').style(snapshot.stressColor()).forGoggles(tooltip, 1);
-        Status status = snapshot.status();
-        if (status != Status.RECOVERING) {
-            return true;
-        }
-
-        CCBLang.translate("gui.overpressure.status").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        CCBLang.translate(status.translationKey()).style(status.color()).forGoggles(tooltip, 1);
+        appendStatus(tooltip, snapshot, 0);
         return true;
     }
 
-    public static boolean addWarning(List<Component> tooltip, OverpressureBehaviour overpressure, GasStorageHandler gasHandler) {
-        return addWarning(tooltip, snapshot(overpressure, gasHandler));
-    }
+    public static void addContainerStatus(List<Component> tooltip, OverpressureBehaviour overpressure, GasStorageHandler gasHandler) {
+        if (!GoggleTooltip.isVisible(tooltip, Section.OVERPRESSURE)) {
+            return;
+        }
 
-    public static boolean addWarning(List<Component> tooltip, @Nullable Snapshot snapshot) {
+        Snapshot snapshot = snapshot(overpressure, gasHandler);
         if (snapshot == null) {
-            return false;
+            return;
         }
 
-        Status status = snapshot.status();
-        if (status == Status.RECOVERING) {
-            return false;
-        }
-
-        String warningKey = status == Status.CRITICAL ? "gui.overpressure.warning.critical" : "gui.overpressure.warning.overpressure";
-        CCBLang.translate("gui.overpressure.warning").style(ChatFormatting.GOLD).forGoggles(tooltip);
-        CCBLang.addToGoggles(tooltip, warningKey);
-        return true;
+        appendStatus(tooltip, snapshot, 1);
     }
 
     public static @Nullable Snapshot snapshot(OverpressureBehaviour overpressure, GasStorageHandler gasHandler) {
@@ -94,24 +78,21 @@ public final class OverpressureTooltips {
         return new Snapshot(stress, status);
     }
 
+    private static void appendStatus(List<Component> tooltip, Snapshot snapshot, int indent) {
+        CCBLang.translate("gui.overpressure.structural_stress").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
+        CCBLang.text(String.valueOf(snapshot.stressPercent()) + '%').style(snapshot.stressColor()).forGoggles(tooltip, indent + 1);
+        if (snapshot.status() != Status.RECOVERING) {
+            return;
+        }
+
+        CCBLang.translate("gui.overpressure.status").style(ChatFormatting.GRAY).forGoggles(tooltip, indent);
+        CCBLang.translate("gui.overpressure.status.recovering").style(ChatFormatting.GREEN).forGoggles(tooltip, indent + 1);
+    }
+
     public enum Status {
-        CRITICAL(ChatFormatting.DARK_RED),
-        OVERPRESSURE(ChatFormatting.RED),
-        RECOVERING(ChatFormatting.GREEN);
-
-        private final ChatFormatting color;
-
-        Status(ChatFormatting color) {
-            this.color = color;
-        }
-
-        public String translationKey() {
-            return "gui.overpressure.status." + Lang.asId(name());
-        }
-
-        public ChatFormatting color() {
-            return color;
-        }
+        CRITICAL,
+        OVERPRESSURE,
+        RECOVERING
     }
 
     public record Snapshot(float stress, Status status) {

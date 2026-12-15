@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.gasexchangechamber;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
-import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.InventoryIdentifier.MultiFace;
 import com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
@@ -61,7 +60,7 @@ import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, IHaveHoveringInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
+public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
     static final int NOZZLE_TIME = 15;
     static final int NOZZLE_PART_TIME = 15;
     static final int NOZZLE_IDLE_TIME = 5;
@@ -193,11 +192,6 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
         return display.addToGoggleTooltip(tooltip);
-    }
-
-    @Override
-    public boolean addToTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToTooltip(tooltip);
     }
 
     @Override

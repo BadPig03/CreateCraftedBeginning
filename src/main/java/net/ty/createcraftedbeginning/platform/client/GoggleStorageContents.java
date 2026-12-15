@@ -25,7 +25,7 @@ public final class GoggleStorageContents {
     private GoggleStorageContents() {
     }
 
-    public static boolean append(List<Component> tooltip, String key, @Nullable IItemHandler items, @Nullable IFluidHandler fluids, GasStorageHandler gases, GasStorageReadout readout) {
+    public static boolean append(List<Component> tooltip, String key, @Nullable IItemHandler items, @Nullable IFluidHandler fluids, @Nullable GasStorageHandler gases, GasStorageReadout readout) {
         CCBLang.translate(key + ".contents").style(ChatFormatting.GRAY).forGoggles(tooltip);
 
         int maxItemDisplay = ClientContextBridge.getMaxItemStackDisplay();
@@ -35,13 +35,37 @@ public final class GoggleStorageContents {
         }
 
         int fluidCount = addFluidInfo(tooltip, key, fluids);
-        int gasCount = addGasInfo(tooltip, key, gases, readout);
+        int gasCount = appendGasInfo(tooltip, key, gases, readout);
         if (itemCount + fluidCount + gasCount == 0) {
             tooltip.removeLast();
             return false;
         }
 
         return true;
+    }
+
+    private static int appendGasInfo(List<Component> tooltip, String key, @Nullable GasStorageHandler gases, GasStorageReadout readout) {
+        if (gases == null || !GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
+            return 0;
+        }
+
+        int gasCount = 0;
+        int tanks = gases.getTanks();
+        for (int tank = 0; tank < tanks; tank++) {
+            GasStack gasStack = gases.getGasInTank(tank);
+            if (gasStack.isEmpty()) {
+                continue;
+            }
+
+            if (gasCount == 0) {
+                CCBLang.translate(key + ".gases").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+            }
+            GoggleTooltip.markStorageValue(tooltip, Section.GAS_STORAGE);
+            GoggleCargoLines.appendGas(tooltip, gasStack, 2);
+            GasUnitsTooltips.addPressureReading(tooltip, gases, tank, 3, readout);
+            gasCount++;
+        }
+        return gasCount;
     }
 
     private static int addItemInfo(List<Component> tooltip, String key, @Nullable IItemHandler items, int maxItemDisplay) {
@@ -85,32 +109,10 @@ public final class GoggleStorageContents {
             if (fluidCount == 0) {
                 CCBLang.translate(key + ".fluids").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
             }
+            GoggleTooltip.markStorageValue(tooltip, Section.FLUID_STORAGE);
             CCBLang.fluidName(fluidStack).space().style(ChatFormatting.GRAY).add(CCBLang.number(fluidStack.getAmount()).space().add(unit).style(ChatFormatting.BLUE)).forGoggles(tooltip, 2);
             fluidCount++;
         }
         return fluidCount;
-    }
-
-    private static int addGasInfo(List<Component> tooltip, String key, GasStorageHandler gases, GasStorageReadout readout) {
-        if (!GoggleTooltip.isVisible(tooltip, Section.GAS_STORAGE)) {
-            return 0;
-        }
-
-        int gasCount = 0;
-        int tanks = gases.getTanks();
-        for (int tank = 0; tank < tanks; tank++) {
-            GasStack gasStack = gases.getGasInTank(tank);
-            if (gasStack.isEmpty()) {
-                continue;
-            }
-
-            if (gasCount == 0) {
-                CCBLang.translate(key + ".gases").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-            }
-            GoggleCargoLines.appendGas(tooltip, gasStack, 2);
-            GasUnitsTooltips.addPressureReading(tooltip, gases, tank, 2, readout);
-            gasCount++;
-        }
-        return gasCount;
     }
 }

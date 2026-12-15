@@ -2,12 +2,15 @@ package net.ty.createcraftedbeginning.content.airtights.airtightforgingpress;
 
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.InventoryIdentifier.Single;
+import com.simibubi.create.content.kinetics.base.IRotate.StressImpact;
 import com.simibubi.create.content.kinetics.base.KineticBlockEntity;
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities.FluidHandler;
@@ -26,6 +29,7 @@ import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -143,6 +147,19 @@ public class AirtightForgingPressStructuralShaftBlockEntity extends KineticBlock
         }
 
         return press;
+    }
+
+    void appendStressImpact(List<Component> tooltip) {
+        if (!StressImpact.isEnabled()) {
+            return;
+        }
+
+        float stressAtBase = calculateStressApplied();
+        if (Mth.equal(stressAtBase, 0)) {
+            return;
+        }
+
+        addStressImpactStats(tooltip, stressAtBase);
     }
 
     boolean getOverstressed() {
