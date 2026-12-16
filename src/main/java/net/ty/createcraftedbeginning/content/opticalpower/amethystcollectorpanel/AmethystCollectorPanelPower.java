@@ -8,6 +8,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
+import net.ty.createcraftedbeginning.registry.CCBAttachmentTypes;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -19,21 +20,24 @@ final class AmethystCollectorPanelPower {
     private static final int[] SQUARE_FLUX_LM = {1, 4, 10, 20, 32};
     private static final int RATED_FLUX_STEP_LM = 1;
     private static final int DAYLIGHT_DARKNESS_LIMIT = 4;
-    private static final int MAX_SKY_DARKNESS = 11;
     private static final double BASE_RAIN_OUTPUT_MULTIPLIER = 0.5;
     private static final double SKY_SAMPLE_HEIGHT = 0.6251;
     private static final double[][] SKY_SAMPLE_OFFSETS = {{0.5, 0.5}, {0.125, 0.125}, {0.125, 0.875}, {0.875, 0.125}, {0.875, 0.875}};
+
+    static boolean hasSufficientDaylight(Level level) {
+        if (level.isClientSide) {
+            return Boolean.TRUE.equals(level.getExistingDataOrNull(CCBAttachmentTypes.COLLECTOR_DAYLIGHT));
+        }
+
+        return level.getSkyDarken() < DAYLIGHT_DARKNESS_LIMIT;
+    }
 
     static AmethystCollectorPanelOutput calculateOutput(Level level, AmethystCollectorPanelRectangle rectangle) {
         if (!level.dimensionType().hasSkyLight()) {
             return new AmethystCollectorPanelOutput(0, Limitation.NO_SKYLIGHT);
         }
 
-        double rainBrightness = 1.0 - (double) (level.getRainLevel(1) * 5) / 16.0;
-        double thunderBrightness = 1.0 - (double) (level.getThunderLevel(1) * 5) / 16.0;
-        double daylightBrightness = 0.5 + 2.0 * Mth.clamp(Mth.cos(level.getSunAngle(1)), -0.25, 0.25);
-        int skyDarkness = (int) ((1.0 - daylightBrightness * rainBrightness * thunderBrightness) * MAX_SKY_DARKNESS);
-        if (skyDarkness >= DAYLIGHT_DARKNESS_LIMIT) {
+        if (!hasSufficientDaylight(level)) {
             return new AmethystCollectorPanelOutput(0, Limitation.NIGHT);
         }
 

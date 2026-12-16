@@ -16,6 +16,7 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelGeometry.ShapeSnapshot;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
+import net.ty.createcraftedbeginning.registry.CCBAttachmentTypes;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -103,6 +104,10 @@ public final class AmethystCollectorPanelBlockEntity extends BlockEntity impleme
     @Nullable AmethystCollectorPanelOutput getOutput() {
         Level level = getLevel();
         if (level == null || isRemoved()) {
+            return null;
+        }
+
+        if (level.isClientSide && !level.hasData(CCBAttachmentTypes.COLLECTOR_DAYLIGHT)) {
             return null;
         }
 

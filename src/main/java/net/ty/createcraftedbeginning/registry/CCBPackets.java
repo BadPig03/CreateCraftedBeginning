@@ -34,6 +34,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterGhostItemSubmitPacket;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzlePressureRequest;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorDaylightPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimReplyPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorSelectionPacket;
@@ -124,6 +125,7 @@ public enum CCBPackets implements PacketTypeProvider {
 
     CHUNK_STABILIZER_OUTLINE(ChunkStabilizerOutlinePacket.class, ChunkStabilizerOutlinePacket.STREAM_CODEC),
 
+    AMETHYST_COLLECTOR_DAYLIGHT(AmethystCollectorDaylightPacket.class, AmethystCollectorDaylightPacket.STREAM_CODEC),
     AMETHYST_CRYSTAL_GROWTH(AmethystCrystalGrowthPacket.class, AmethystCrystalGrowthPacket.STREAM_CODEC),
     AMETHYST_SOUND_SUPPRESSOR_RESET(AmethystSoundSuppressorResetPacket.class, AmethystSoundSuppressorResetPacket.STREAM_CODEC),
     AMETHYST_SOUND_SUPPRESSOR_UPDATE(AmethystSoundSuppressorUpdatePacket.class, AmethystSoundSuppressorUpdatePacket.STREAM_CODEC),
@@ -144,7 +146,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 99);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 100);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

@@ -16,6 +16,7 @@ import java.util.function.Supplier;
 public final class CCBAttachmentTypes {
     private static final DeferredRegister<AttachmentType<?>> TYPES = DeferredRegister.create(Keys.ATTACHMENT_TYPES, CCBAPI.MOD_ID);
     public static final Supplier<AttachmentType<Boolean>> CHESTPLATE_EXHAUST = TYPES.register("chestplate_exhaust", () -> AttachmentType.builder(() -> true).sync(ByteBufCodecs.BOOL).build());
+    public static final Supplier<AttachmentType<Boolean>> COLLECTOR_DAYLIGHT = TYPES.register("collector_daylight", () -> AttachmentType.builder(() -> false).build());
 
     private CCBAttachmentTypes() {
     }
