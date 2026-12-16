@@ -293,7 +293,8 @@ public class GasExchangeChamberScenes {
 
         Vec3 targetVec = util.vector().centerOf(targetPos);
         Vec3 chamberVec = util.vector().centerOf(chamberPos);
-        Vec3 undersideVec = util.vector().blockSurface(chamberPos, Direction.DOWN).add(0, 0.0625, 0);
+        Vec3 casingVec = util.vector().blockSurface(chamberPos, Direction.NORTH).add(0, -0.3125, 0.0625);
+        Vec3 filterControlVec = casingVec.add(0, 0, -0.4375);
         Vec3 nozzleVec = chamberVec.subtract(0, 1.6875, 0);
 
         ItemStack rawIron = new ItemStack(Items.RAW_IRON);
@@ -310,8 +311,8 @@ public class GasExchangeChamberScenes {
         scene.idle(20);
         scene.world().removeItemsFromBelt(targetPos);
 
-        scene.overlay().showText(60).text("Right-click the underside of the chamber with the configured filter to install it").colored(PonderPalette.BLUE).pointAt(undersideVec).placeNearTarget().attachKeyFrame();
-        scene.overlay().showControls(undersideVec, Pointing.UP, 60).rightClick().withItem(configuredFilter.copy());
+        scene.overlay().showText(60).text("Right-click any face with the Filter Mesh to install it. Avoid the mode button").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(filterControlVec, Pointing.RIGHT, 60).rightClick().withItem(configuredFilter.copy());
 
         scene.idle(7);
         scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.put(FilterMeshSlot.COMPOUND_KEY_INSTALLED_FILTER, configuredFilter.copy().saveOptional(scene.world().getHolderLookupProvider())));
@@ -350,8 +351,8 @@ public class GasExchangeChamberScenes {
         scene.effects().indicateSuccess(targetPos);
 
         scene.idle(45);
-        scene.overlay().showText(60).text("When the filter is idle, empty-hand right-click the underside to retrieve it").colored(PonderPalette.BLUE).pointAt(undersideVec).placeNearTarget().attachKeyFrame();
-        scene.overlay().showControls(undersideVec, Pointing.UP, 60).rightClick();
+        scene.overlay().showText(60).text("When the mesh is idle, right-click the casing with an empty hand to retrieve it").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(filterControlVec, Pointing.RIGHT, 60).rightClick();
 
         scene.idle(7);
         scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.remove(FilterMeshSlot.COMPOUND_KEY_INSTALLED_FILTER));

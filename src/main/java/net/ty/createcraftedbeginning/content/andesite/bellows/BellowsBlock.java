@@ -8,7 +8,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.ItemInteractionResult;
@@ -62,10 +61,6 @@ public final class BellowsBlock extends HorizontalKineticBlock implements IBE<Be
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (hitResult.getDirection() != Direction.DOWN || !Mth.equal(hitResult.getLocation().y - pos.getY(), FOLDS_SHAPE.min(Axis.Y))) {
-            return super.useItemOn(stack, state, level, pos, player, hand, hitResult);
-        }
-
         return FilterMeshInteraction.use(getBlockEntity(level, pos), stack, state, level, pos, player, hand);
     }
 

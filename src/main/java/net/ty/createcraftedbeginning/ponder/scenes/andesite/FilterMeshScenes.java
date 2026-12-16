@@ -39,7 +39,8 @@ public final class FilterMeshScenes {
         Selection bellows = util.select().position(bellowsPos);
         Selection motor = util.select().position(motorPos);
         Selection drive = util.select().fromTo(bellowsPos, motorPos);
-        Vec3 underside = util.vector().blockSurface(bellowsPos, Direction.DOWN).add(0, 0.0625, 0);
+        Vec3 bellowsFace = util.vector().blockSurface(bellowsPos, Direction.WEST);
+        Vec3 bellowsTop = util.vector().topOf(bellowsPos);
         Vec3 workpiece = util.vector().topOf(depotPos);
         ItemStack rawIron = new ItemStack(Items.RAW_IRON, 16);
         ItemStack ironIngots = new ItemStack(Items.IRON_INGOT, 16);
@@ -54,8 +55,8 @@ public final class FilterMeshScenes {
 
         scene.idle(20);
         scene.world().removeItemsFromBelt(depotPos);
-        scene.overlay().showText(60).text("Right-click the underside of the Bellows with the configured filter to install it").colored(PonderPalette.BLUE).pointAt(underside).placeNearTarget().attachKeyFrame();
-        scene.overlay().showControls(underside, Pointing.UP, 35).rightClick().withItem(mesh.copy());
+        scene.overlay().showText(60).text("Right-click any face of the Bellows with the configured Filter Mesh to install it").colored(PonderPalette.BLUE).pointAt(bellowsFace).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(bellowsTop, Pointing.DOWN, 35).rightClick().withItem(mesh.copy());
 
         scene.idle(7);
         scene.world().modifyBlockEntity(bellowsPos, BellowsBlockEntity.class, entity -> entity.installFilter(mesh.copy()));
@@ -79,8 +80,8 @@ public final class FilterMeshScenes {
         scene.effects().indicateSuccess(depotPos);
 
         scene.idle(50);
-        scene.overlay().showText(60).text("When the filter is idle, empty-hand right-click the underside to retrieve it").colored(PonderPalette.BLUE).pointAt(underside).placeNearTarget().attachKeyFrame();
-        scene.overlay().showControls(underside, Pointing.UP, 25).rightClick();
+        scene.overlay().showText(60).text("When the Bellows are idle, right-click any face with an empty hand to retrieve the mesh").colored(PonderPalette.BLUE).pointAt(bellowsFace).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(bellowsTop, Pointing.DOWN, 25).rightClick();
 
         scene.idle(7);
         scene.world().modifyBlockEntity(bellowsPos, BellowsBlockEntity.class, BellowsBlockEntity::removeInstalledFilter);

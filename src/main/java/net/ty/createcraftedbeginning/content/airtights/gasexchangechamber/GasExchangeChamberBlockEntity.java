@@ -10,6 +10,7 @@ import com.simibubi.create.content.kinetics.belt.transport.TransportedItemStack;
 import com.simibubi.create.content.redstone.thresholdSwitch.ThresholdSwitchObservable;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform.Sided;
 import com.simibubi.create.foundation.blockEntity.behaviour.scrollValue.ScrollOptionBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -23,6 +24,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -276,6 +278,14 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     ItemStack getInstalledFilter() {
         return filter.getInstalledFilter();
+    }
+
+    boolean isModeButtonHit(BlockHitResult hit) {
+        if (mode.getSlotPositioning() instanceof Sided slot) {
+            slot.fromSide(hit.getDirection());
+        }
+
+        return mode.testHit(hit.getLocation());
     }
 
     void scheduleTargetCheck() {

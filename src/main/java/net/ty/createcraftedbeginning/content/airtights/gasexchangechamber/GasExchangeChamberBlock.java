@@ -76,11 +76,12 @@ public class GasExchangeChamberBlock extends HorizontalDirectionalBlock implemen
 
     @Override
     protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hitResult) {
-        if (hitResult.getDirection() != Direction.DOWN) {
+        GasExchangeChamberBlockEntity chamber = getBlockEntity(level, pos);
+        if (chamber == null || chamber.isModeButtonHit(hitResult)) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        return FilterMeshInteraction.use(getBlockEntity(level, pos), stack, state, level, pos, player, hand);
+        return FilterMeshInteraction.use(chamber, stack, state, level, pos, player, hand);
     }
 
     @Override

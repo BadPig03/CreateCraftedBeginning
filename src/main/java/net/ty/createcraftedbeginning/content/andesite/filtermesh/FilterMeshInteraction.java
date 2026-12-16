@@ -44,7 +44,7 @@ public final class FilterMeshInteraction {
             return ItemInteractionResult.SUCCESS;
         }
 
-        if (!stack.isEmpty() || !mount.hasInstalledFilter()) {
+        if (!stack.isEmpty() || !mount.hasInstalledFilter() || hand == InteractionHand.OFF_HAND && !player.getMainHandItem().isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
