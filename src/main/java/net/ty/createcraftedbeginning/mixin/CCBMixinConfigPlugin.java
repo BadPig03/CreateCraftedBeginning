@@ -74,7 +74,7 @@ public final class CCBMixinConfigPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".FactoryPanelNativeDropsMixin")) {
             return !hasClassResource("com.yision.fluidlogistics.content.logistics.factoryGauge.FactoryGaugeDropPolicy");
         }
-        if (mixinClassName.startsWith("net.ty.createcraftedbeginning.mixin.compat.fluidlogistics.")) {
+        if (mixinClassName.startsWith("net.ty.createcraftedbeginning.mixin.compat.fluidlogistics.") || mixinClassName.startsWith("net.ty.createcraftedbeginning.mixin.compat.simulated.")) {
             return hasClassResource(targetClassName);
         }
         switch (mixinClassName) {

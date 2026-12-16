@@ -82,6 +82,7 @@
     "compat.functionalstorage.StorageControllerTileMixin",
     "compat.functionalstorage.UpgradeItemMixin",
     "compat.kubejs.InformationCommandsMixin",
+    "compat.simulated.SimNeoForgeCommonEventsMixin",
     "compat.sable.SubLevelEntityCollisionMixin",
     "compat.sable.RapierPhysicsPipelineMixin",
     "compat.sable.BlockGetterMixin",
