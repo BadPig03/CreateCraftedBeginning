@@ -26,6 +26,7 @@ import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
+import net.ty.createcraftedbeginning.content.airtights.RecipeFilterSlot;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.network.GasContactDependencies;
@@ -101,7 +102,7 @@ public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity
             return;
         }
 
-        filteringBehaviour = new FilteringBehaviour(this, new AirtightReactorKettleValueBox()).withCallback(this::onFilterChanged).forRecipes();
+        filteringBehaviour = new RecipeFilterSlot(this, new AirtightReactorKettleValueBox(), this::getMasterFilter).withCallback(this::onFilterChanged).forRecipes();
         behaviours.add(filteringBehaviour);
     }
 
@@ -245,6 +246,15 @@ public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity
         }
 
         return kettle.findGasPortHandler();
+    }
+
+    private @Nullable ItemStack getMasterFilter() {
+        AirtightReactorKettleBlockEntity kettle = getMasterBlockEntity();
+        if (kettle == null) {
+            return null;
+        }
+
+        return kettle.getRecipeFilter();
     }
 
     private void onFilterChanged(ItemStack filterStack) {

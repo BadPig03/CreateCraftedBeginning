@@ -35,7 +35,7 @@ final class AirtightReactorKettleSerialization {
 
     void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         compoundTag.put(COMPOUND_KEY_CORE, kettle.getCore().write());
-        compoundTag.put(COMPOUND_KEY_FILTER, kettle.getRecipeFilter().saveOptional(provider));
+        writeFilter(compoundTag, provider);
         compoundTag.put(COMPOUND_KEY_INPUT_ITEMS, kettle.getInputInventory().serializeNBT(provider));
         compoundTag.put(COMPOUND_KEY_OUTPUT_ITEMS, kettle.getOutputInventory().serializeNBT(provider));
         if (!clientPacket) {
@@ -53,12 +53,16 @@ final class AirtightReactorKettleSerialization {
         compoundTag.putBoolean(COMPOUND_KEY_OPEN_STATE, controller.getWindowsOpenState());
     }
 
+    void writeFilter(CompoundTag compoundTag, Provider provider) {
+        compoundTag.put(COMPOUND_KEY_FILTER, kettle.getRecipeFilter().saveOptional(provider));
+    }
+
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         if (compoundTag.contains(COMPOUND_KEY_CORE)) {
             kettle.getCore().read(compoundTag.getCompound(COMPOUND_KEY_CORE));
         }
         boolean hasSerializedFilter = compoundTag.contains(COMPOUND_KEY_FILTER);
-        kettle.loadRecipeFilter(hasSerializedFilter ? ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER)) : ItemStack.EMPTY, hasSerializedFilter);
+        kettle.loadRecipeFilter(ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER)), hasSerializedFilter);
         if (compoundTag.contains(COMPOUND_KEY_INPUT_ITEMS)) {
             kettle.getInputInventory().deserializeNBT(provider, compoundTag.getCompound(COMPOUND_KEY_INPUT_ITEMS));
         }

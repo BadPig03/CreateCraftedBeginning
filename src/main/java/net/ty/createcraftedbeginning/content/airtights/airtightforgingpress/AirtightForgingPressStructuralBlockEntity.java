@@ -18,6 +18,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.items.IItemHandler;
+import net.ty.createcraftedbeginning.content.airtights.RecipeFilterSlot;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -52,7 +53,7 @@ public class AirtightForgingPressStructuralBlockEntity extends SmartBlockEntity 
             return;
         }
 
-        filteringBehaviour = new FilteringBehaviour(this, new AirtightForgingPressValueBox()).withCallback(this::onFilterChanged).forRecipes();
+        filteringBehaviour = new RecipeFilterSlot(this, new AirtightForgingPressValueBox(), this::getMasterFilter).withCallback(this::onFilterChanged).forRecipes();
         behaviours.add(filteringBehaviour);
     }
 
@@ -149,6 +150,15 @@ public class AirtightForgingPressStructuralBlockEntity extends SmartBlockEntity 
         }
 
         return press.getInputOutputCapability();
+    }
+
+    private @Nullable ItemStack getMasterFilter() {
+        AirtightForgingPressBlockEntity press = getMasterBlockEntity();
+        if (press == null) {
+            return null;
+        }
+
+        return press.getRecipeFilter();
     }
 
     private void onFilterChanged(ItemStack filterStack) {

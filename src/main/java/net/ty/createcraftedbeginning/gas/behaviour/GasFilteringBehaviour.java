@@ -1,15 +1,17 @@
 package net.ty.createcraftedbeginning.gas.behaviour;
 
 import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.logistics.filter.FilterItemStack;
+import com.simibubi.create.AllSoundEvents;
+import com.simibubi.create.content.logistics.filter.FilterItem;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
-import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BehaviourType;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueBoxTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.ValueSettingsBoard;
+import com.simibubi.create.foundation.utility.CreateLang;
+import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
@@ -18,6 +20,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -25,6 +28,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.FilterInstallation;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
@@ -45,16 +49,38 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
 
     private final ValueBoxTransform slotPositioning;
 
-    private FilterItemStack filter;
+    private ItemStack filter;
     private Predicate<GasStack> compiledFilter;
     private Consumer<ItemStack> callback;
 
     public GasFilteringBehaviour(SmartBlockEntity blockEntity, ValueBoxTransform slot) {
         super(blockEntity);
-        filter = FilterItemStack.empty();
+        filter = ItemStack.EMPTY;
         compiledFilter = GasFilters.compile(ItemStack.EMPTY);
         slotPositioning = slot;
         callback = ignoredStack -> {};
+    }
+
+    private static int findFilterSlot(Inventory inventory, ItemStack filter) {
+        int configured = -1;
+        int size = inventory.getContainerSize();
+        for (int slot = 0; slot < size; slot++) {
+            ItemStack candidate = inventory.getItem(slot);
+            if (!ItemStack.isSameItem(candidate, filter)) {
+                continue;
+            }
+
+            if (candidate.isComponentsPatchEmpty()) {
+                return slot;
+            }
+
+            if (configured >= 0) {
+                continue;
+            }
+
+            configured = slot;
+        }
+        return configured;
     }
 
     @Override
@@ -65,15 +91,13 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
     @Override
     public void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
-        FilterItemStack savedFilter = FilterItemStack.of(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER));
-        filter = FilterItemStack.of(GasFilters.normalizeStack(savedFilter.item()));
-        rebuildCompiledFilter();
+        storeFilter(ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER)));
     }
 
     @Override
     public void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.write(compoundTag, provider, clientPacket);
-        compoundTag.put(COMPOUND_KEY_FILTER, getFilter().saveOptional(provider));
+        compoundTag.put(COMPOUND_KEY_FILTER, filter.saveOptional(provider));
     }
 
     @Override
@@ -83,11 +107,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
 
     @Override
     public ItemRequirement getRequiredItems() {
-        if (!filter.isFilterItem()) {
-            return ItemRequirement.NONE;
-        }
-
-        return new ItemRequirement(ItemUseType.CONSUME, filter.item());
+        return FilterInstallation.requirement(filter);
     }
 
     @Override
@@ -132,28 +152,49 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
 
     @Override
     public boolean writeToClipboard(Provider provider, CompoundTag compoundTag, Direction side) {
-        ValueSettingsBehaviour.super.writeToClipboard(provider, compoundTag, side);
-        compoundTag.put(COMPOUND_KEY_FILTER, getFilter().saveOptional(provider));
+        compoundTag.put(COMPOUND_KEY_FILTER, filter.saveOptional(provider));
         return true;
     }
 
     @Override
     public boolean readFromClipboard(Provider registries, CompoundTag compoundTag, Player player, Direction side, boolean simulate) {
-        if (!mayInteract(player)) {
+        if (!mayInteract(player) || !compoundTag.contains(COMPOUND_KEY_FILTER)) {
             return false;
         }
 
-        boolean upstreamResult = ValueSettingsBehaviour.super.readFromClipboard(registries, compoundTag, player, side, simulate);
-        if (!compoundTag.contains(COMPOUND_KEY_FILTER)) {
-            return upstreamResult;
+        ItemStack filterItem = ItemStack.parseOptional(registries, compoundTag.getCompound(COMPOUND_KEY_FILTER));
+        if (!filterItem.isEmpty() && !GasFilters.isFilter(filterItem)) {
+            return false;
         }
 
         if (simulate || getWorld().isClientSide) {
             return true;
         }
 
-        ItemStack filterItem = ItemStack.parseOptional(registries, compoundTag.getCompound(COMPOUND_KEY_FILTER));
-        return setFilter(filterItem);
+        if (player.isCreative() || ItemStack.isSameItem(filter, filterItem)) {
+            setFilter(filterItem);
+            return true;
+        }
+
+        Inventory inventory = player.getInventory();
+        boolean install = filterItem.getItem() instanceof FilterItem;
+        int payment = install ? findFilterSlot(inventory, filterItem) : -1;
+        if (install && payment < 0) {
+            player.displayClientMessage(CreateLang.translate("logistics.filter.requires_item_in_inventory", filterItem.getHoverName().copy().withStyle(ChatFormatting.WHITE)).style(ChatFormatting.RED).component(), true);
+            AllSoundEvents.DENY.playOnServer(player.level(), player.blockPosition(), 1, 1);
+            return false;
+        }
+
+        ItemStack previous = filter;
+        setFilter(filterItem);
+        if (install) {
+            inventory.removeItem(payment, 1);
+        }
+
+        if (previous.getItem() instanceof FilterItem) {
+            inventory.placeItemBackInInventory(previous.copy());
+        }
+        return true;
     }
 
     @Override
@@ -163,14 +204,26 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
             return;
         }
 
-        ItemStack heldItem = player.getItemInHand(hand).copy();
+        ItemStack heldItem = player.getItemInHand(hand);
         if (AllBlocks.MECHANICAL_ARM.isIn(heldItem) || heldItem.is(Items.TOOLS_WRENCH)) {
             return;
         }
 
-        if (!setFilter(heldItem)) {
+        if (!heldItem.isEmpty() && !GasFilters.isFilter(heldItem)) {
             GasInteractionFeedback.sendWarningFeedback(player, "gui.warnings.invalid_item", heldItem.getHoverName());
             return;
+        }
+
+        ItemStack previous = filter;
+        setFilter(heldItem);
+        boolean creative = player.isCreative();
+        if (!creative && heldItem.getItem() instanceof FilterItem) {
+            heldItem.shrink(1);
+        }
+
+        Inventory inventory = player.getInventory();
+        if (previous.getItem() instanceof FilterItem && (!creative || !inventory.contains(previous))) {
+            inventory.placeItemBackInInventory(previous.copy());
         }
 
         level.playSound(null, getPos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.25F, 0.1F);
@@ -182,7 +235,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
     }
 
     public ItemStack getFilter() {
-        return filter.item();
+        return filter;
     }
 
     public boolean test(GasStack gasStack) {
@@ -207,25 +260,19 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
         return ClientContextBridge.getFilterItemRenderDistance();
     }
 
-    private void rebuildCompiledFilter() {
-        compiledFilter = GasFilters.compile(filter.item());
+    private void storeFilter(ItemStack stack) {
+        filter = GasFilters.normalizeStack(stack);
+        compiledFilter = GasFilters.compile(filter);
     }
 
-    private boolean setFilter(ItemStack filterStack) {
-        ItemStack filterItem = GasFilters.normalizeStack(filterStack);
-        if (!filterItem.isEmpty() && !GasFilters.isFilter(filterItem)) {
-            return false;
+    private void setFilter(ItemStack stack) {
+        if (ItemStack.isSameItemSameComponents(filter, stack)) {
+            return;
         }
 
-        if (ItemStack.isSameItemSameComponents(filter.item(), filterItem)) {
-            return true;
-        }
-
-        filter = FilterItemStack.of(filterItem);
-        rebuildCompiledFilter();
-        callback.accept(filterItem);
+        storeFilter(stack);
+        callback.accept(filter);
         blockEntity.setChanged();
         blockEntity.sendData();
-        return true;
     }
 }

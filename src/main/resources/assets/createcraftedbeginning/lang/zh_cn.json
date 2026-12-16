@@ -1588,7 +1588,7 @@
   "item.createcraftedbeginning.gas_filter": "气体过滤器",
   "item.createcraftedbeginning.gas_filter.tooltip.behaviour1": "打开_配置界面_。",
   "item.createcraftedbeginning.gas_filter.tooltip.condition1": "右击时",
-  "item.createcraftedbeginning.gas_filter.tooltip.summary": "根据内部的_气体_来_匹配_。可放置于气体操纵组件或气体管道组件的_过滤插槽_中。",
+  "item.createcraftedbeginning.gas_filter.tooltip.summary": "在_仓储发报机_中给气体分类，或装入_智能气密管道_等设备的过滤槽。空白名单不匹配任何气体，空黑名单匹配所有气体。",
   "item.createcraftedbeginning.filter_mesh": "滤网",
   "item.createcraftedbeginning.gas_virtual_item": "气体虚拟物品",
   "item.createcraftedbeginning.golden_ice_cream": "金冰淇淋",

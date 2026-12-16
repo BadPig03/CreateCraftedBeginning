@@ -5,6 +5,7 @@ import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.InventoryIdentifier.Single;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.fluid.SmartFluidTankBehaviour;
@@ -22,6 +23,7 @@ import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -47,6 +49,7 @@ import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierPro
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.FilterInstallation;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -196,6 +199,17 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
     }
 
     @Override
+    public void writeSafe(CompoundTag compoundTag, Provider provider) {
+        super.writeSafe(compoundTag, provider);
+        serialization.writeFilter(compoundTag, provider);
+    }
+
+    @Override
+    public ItemRequirement getRequiredItems(BlockState state) {
+        return super.getRequiredItems(state).union(FilterInstallation.requirement(recipeFilter));
+    }
+
+    @Override
     protected void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         super.read(compoundTag, provider, clientPacket);
         serialization.read(compoundTag, provider, clientPacket);
@@ -209,10 +223,18 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
 
     @Override
     public void destroy() {
+        Level world = getLevel();
+        if (world == null) {
+            super.destroy();
+            return;
+        }
+
         releaseStoredGases();
+        FilterInstallation.drop(world, worldPosition, recipeFilter);
+        recipeFilter = ItemStack.EMPTY;
         super.destroy();
-        ItemHelper.dropContents(level, worldPosition, inputInventory);
-        ItemHelper.dropContents(level, worldPosition, outputInventory);
+        ItemHelper.dropContents(world, worldPosition, inputInventory);
+        ItemHelper.dropContents(world, worldPosition, outputInventory);
     }
 
     @Override
@@ -432,7 +454,7 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
     }
 
     void loadRecipeFilter(ItemStack stack, boolean authoritative) {
-        recipeFilter = stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+        recipeFilter = stack.isEmpty() ? ItemStack.EMPTY : stack.copyWithCount(1);
         recipeFilterAuthoritative = authoritative;
     }
 

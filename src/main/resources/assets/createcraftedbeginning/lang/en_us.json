@@ -1691,7 +1691,7 @@
   "item.createcraftedbeginning.gas_filter": "Gas Filter",
   "item.createcraftedbeginning.gas_filter.tooltip.behaviour1": "Opens the _configuration interface_.",
   "item.createcraftedbeginning.gas_filter.tooltip.condition1": "When Right-Clicked",
-  "item.createcraftedbeginning.gas_filter.tooltip.summary": "_Matches_ against a collection of _gases_ inside. Can be used in _Filter Slots_ of Gas Manipulators and Gas Pipes.",
+  "item.createcraftedbeginning.gas_filter.tooltip.summary": "Sorts gases in a _Stock Ticker_ or filters them in devices such as _Smart Airtight Pipes_. An empty whitelist matches no gases. An empty blacklist matches all gases.",
   "item.createcraftedbeginning.filter_mesh": "Filter Mesh",
   "item.createcraftedbeginning.gas_virtual_item": "Gas Virtual Item",
   "item.createcraftedbeginning.golden_ice_cream": "Golden Ice Cream",

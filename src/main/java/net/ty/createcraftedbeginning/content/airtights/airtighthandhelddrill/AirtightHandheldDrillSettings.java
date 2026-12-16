@@ -10,6 +10,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.AirtightHandheldDrillMiningTemplates;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.BaseTemplate;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterItem;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,6 +47,6 @@ public final class AirtightHandheldDrillSettings {
 
     static boolean isValidFilter(ItemStack filterStack) {
         Item filterItem = filterStack.getItem();
-        return filterItem instanceof FilterItem || filterItem instanceof BlockItem || FluidUtil.getFluidContained(filterStack).isPresent();
+        return !(filterItem instanceof GasFilterItem) && (filterItem instanceof FilterItem || filterItem instanceof BlockItem || FluidUtil.getFluidContained(filterStack).isPresent());
     }
 }

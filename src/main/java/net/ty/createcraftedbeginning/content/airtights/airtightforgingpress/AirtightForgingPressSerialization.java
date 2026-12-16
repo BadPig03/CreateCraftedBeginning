@@ -35,7 +35,7 @@ final class AirtightForgingPressSerialization {
         compoundTag.put(COMPOUND_KEY_CORE, press.getCore().write());
         compoundTag.put(COMPOUND_KEY_PRESS_HEAD_ITEMS, press.getPressHeadInventory().serializeNBT(provider));
         compoundTag.put(COMPOUND_KEY_PROCESSING_ITEMS, press.getAdditionInventory().serializeNBT(provider));
-        compoundTag.put(COMPOUND_KEY_FILTER, press.getRecipeFilter().saveOptional(provider));
+        writeFilter(compoundTag, provider);
         compoundTag.put(COMPOUND_KEY_INPUT_ITEMS, press.getInputInventory().serializeNBT(provider));
         compoundTag.put(COMPOUND_KEY_OUTPUT_ITEMS, press.getOutputInventory().serializeNBT(provider));
         if (!clientPacket) {
@@ -49,6 +49,10 @@ final class AirtightForgingPressSerialization {
         compoundTag.putBoolean(COMPOUND_KEY_OPERATING, controller.isOperating());
     }
 
+    void writeFilter(CompoundTag compoundTag, Provider provider) {
+        compoundTag.put(COMPOUND_KEY_FILTER, press.getRecipeFilter().saveOptional(provider));
+    }
+
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         if (compoundTag.contains(COMPOUND_KEY_CORE)) {
             press.getCore().read(compoundTag.getCompound(COMPOUND_KEY_CORE));
@@ -59,7 +63,7 @@ final class AirtightForgingPressSerialization {
         if (compoundTag.contains(COMPOUND_KEY_PROCESSING_ITEMS)) {
             press.getAdditionInventory().deserializeNBT(provider, compoundTag.getCompound(COMPOUND_KEY_PROCESSING_ITEMS));
         }
-        press.loadRecipeFilter(compoundTag.contains(COMPOUND_KEY_FILTER) ? ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER)) : ItemStack.EMPTY);
+        press.loadRecipeFilter(ItemStack.parseOptional(provider, compoundTag.getCompound(COMPOUND_KEY_FILTER)));
         if (compoundTag.contains(COMPOUND_KEY_INPUT_ITEMS)) {
             press.getInputInventory().deserializeNBT(provider, compoundTag.getCompound(COMPOUND_KEY_INPUT_ITEMS));
         }

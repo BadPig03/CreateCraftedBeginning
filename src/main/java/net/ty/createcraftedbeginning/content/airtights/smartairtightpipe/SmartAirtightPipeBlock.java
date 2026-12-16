@@ -4,6 +4,7 @@ import com.simibubi.create.api.contraption.transformable.TransformableBlock;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
 import com.simibubi.create.foundation.block.IBE;
+import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -15,6 +16,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
@@ -27,7 +29,9 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.event.EventHooks;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.gasfilter.FilterInstallation;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.gas.behaviour.GasFilteringBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeOrientation;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -61,6 +65,17 @@ public class SmartAirtightPipeBlock extends AxisGasPipeBlock implements IBE<Smar
         for (Direction face : faces) {
             level.neighborShapeChanged(face.getOpposite(), state, pos.relative(face), pos, UPDATE_CLIENTS, UPDATE_LIMIT - 1);
         }
+    }
+
+    @Override
+    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
+        if (!isMoving && !level.isClientSide && !state.is(newState.getBlock())) {
+            GasFilteringBehaviour behaviour = BlockEntityBehaviour.get(level, pos, GasFilteringBehaviour.TYPE);
+            if (behaviour != null) {
+                FilterInstallation.drop(level, pos, behaviour.getFilter());
+            }
+        }
+        super.onRemove(state, level, pos, newState, isMoving);
     }
 
     @Override
