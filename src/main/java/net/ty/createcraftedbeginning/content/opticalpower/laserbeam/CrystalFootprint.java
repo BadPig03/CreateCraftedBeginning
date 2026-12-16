@@ -10,6 +10,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.PortFootprint.Patch;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.VisibleBeamFaces.Surface;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -26,6 +27,11 @@ public final class CrystalFootprint {
     private static final int FIRST_RECEIVING_SOLID = 1;
 
     private CrystalFootprint() {
+    }
+
+    @Internal
+    public static VoxelShape getLaserShape() {
+        return SHAPE;
     }
 
     static @Unmodifiable List<Spot> measure(BlockPos owner, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range) {

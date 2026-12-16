@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberPort;
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -50,7 +51,7 @@ public final class AmethystMirrorAimRay extends EntityCollisionContext {
                 }
 
                 BlockState state = world.getBlockState(pos);
-                if (!(state.getBlock() instanceof PhotothermalChamberBlock) && !(state.getBlock() instanceof AmethystMirrorBlock)) {
+                if (!(state.getBlock() instanceof PhotothermalChamberBlock) && !(state.getBlock() instanceof AmethystMirrorBlock) && !(state.getBlock() instanceof AmethystSoundSuppressorBlock)) {
                     continue;
                 }
 

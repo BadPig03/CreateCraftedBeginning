@@ -23,6 +23,8 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.neoforged.neoforge.common.util.FakePlayer;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimRay;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.CrystalFootprint;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -58,6 +60,10 @@ public final class AmethystSoundSuppressorBlock extends Block implements IBE<Ame
 
     @Override
     public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        if (context instanceof AmethystMirrorAimRay) {
+            return CrystalFootprint.getLaserShape();
+        }
+
         return CCBShapes.AMETHYST_SOUND_SUPPRESSOR_SHAPE;
     }
 

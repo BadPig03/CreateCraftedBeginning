@@ -8,6 +8,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.ty.createcraftedbeginning.content.opticalpower.amethystlens.AmethystLensBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
@@ -88,7 +89,7 @@ final class AmethystMirrorReflectionPlanner {
         }
 
         Vec3 start = selected.start();
-        double remaining = selected.range();
+        double remaining = source.getBeamRange();
         StraightLaserHit hit = mirror.traceAim(rotation, source, level);
         while (true) {
             remaining -= hit.distance();
@@ -126,7 +127,7 @@ final class AmethystMirrorReflectionPlanner {
                             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MIRROR_FRAME);
                         }
                     }
-                    else {
+                    else if (end.transmission() == null || !(targetState.getBlock() instanceof AmethystLensBlock)) {
                         Vec3 normal = frame.transformNormal(Vec3.atLowerCornerOf(aim.getDirection().getNormal())).normalize();
                         Vec3 across = reflected.transverse();
                         double reach = profile.widthAt(end.distance()) * (Math.abs(normal.dot(across)) + Math.abs(normal.dot(direction.cross(across)))) / 2;
@@ -145,7 +146,8 @@ final class AmethystMirrorReflectionPlanner {
                     Vec3 beyond = turn.add(direction.scale(distance + POINT_TOLERANCE));
                     VoxelShape shape = new AmethystMirrorAimRay(player).getBlockShape(targetState, level, targetPos);
                     BlockHitResult center = shape.clip(frame.inverseTransformPosition(segmentStart), frame.inverseTransformPosition(beyond), targetPos);
-                    if (center != null && center.getDirection() == aim.getDirection() && frame.transformPosition(center.getLocation()).distanceToSqr(target) <= POINT_TOLERANCE * POINT_TOLERANCE) {
+                    boolean crystalEdge = !end.crystal().isEmpty() && direction.dot(Vec3.atLowerCornerOf(aim.getDirection().getNormal())) < 0;
+                    if (center != null && (center.getDirection() == aim.getDirection() || crystalEdge) && frame.transformPosition(center.getLocation()).distanceToSqr(target) <= POINT_TOLERANCE * POINT_TOLERANCE) {
                         return new AmethystMirrorAimResult(AmethystMirrorAimStatus.READY, rotation, start, turn, target);
                     }
                 }
