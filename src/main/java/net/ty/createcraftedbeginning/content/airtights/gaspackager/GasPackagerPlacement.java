@@ -34,8 +34,7 @@ public final class GasPackagerPlacement {
         Level level = context.getLevel();
         BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
-        Direction look = context.getNearestLookingDirection();
-        Direction facing = player != null && player.isShiftKeyDown() ? look : look.getOpposite();
+        Direction facing = null;
         for (Direction direction : context.getNearestLookingDirections()) {
             BlockPos adjacent = pos.relative(direction);
             if (!level.isLoaded(adjacent)) {
@@ -43,10 +42,16 @@ public final class GasPackagerPlacement {
             }
 
             BlockEntity target = level.getBlockEntity(adjacent);
-            if (target != null && !(target instanceof PackagerBlockEntity) && level.getCapability(ItemHandler.BLOCK, adjacent, null) != null) {
-                facing = direction.getOpposite();
-                break;
+            if (target == null || target instanceof PackagerBlockEntity || level.getCapability(ItemHandler.BLOCK, adjacent, null) == null) {
+                continue;
             }
+
+            facing = direction.getOpposite();
+            break;
+        }
+
+        if (facing == null) {
+            facing = fallbackFacing(context, player);
         }
 
         BlockPos targetPos = pos.relative(facing.getOpposite());
@@ -55,7 +60,18 @@ public final class GasPackagerPlacement {
             return null;
         }
 
-        return baseState.setValue(BlockStateProperties.FACING, facing).setValue(PackagerBlock.POWERED, hasLoadedNeighborSignal(level, pos));
+        boolean powered = false;
+        for (Direction direction : Iterate.directions) {
+            BlockPos adjacent = pos.relative(direction);
+            if (!level.isLoaded(adjacent) || level.getSignal(adjacent, direction) <= 0) {
+                continue;
+            }
+
+            powered = true;
+            break;
+        }
+
+        return baseState.setValue(BlockStateProperties.FACING, facing).setValue(PackagerBlock.POWERED, powered);
     }
 
     @Nullable
@@ -65,54 +81,44 @@ public final class GasPackagerPlacement {
         }
 
         Level level = context.getLevel();
-        BlockPos clickedPos = context.getClickedPos();
+        BlockPos pos = context.getClickedPos();
         Player player = context.getPlayer();
-        boolean isSneaking = player != null && player.isShiftKeyDown();
-        Direction preferredFacing = isSneaking ? null : findConnectedGasDirection(context, level, clickedPos);
-        if (preferredFacing == null) {
-            Direction lookDirection = context.getNearestLookingDirection();
-            preferredFacing = isSneaking ? lookDirection : lookDirection.getOpposite();
+        Direction facing = null;
+        for (Direction direction : context.getNearestLookingDirections()) {
+            BlockPos adjacent = pos.relative(direction);
+            if (!level.isLoaded(adjacent)) {
+                continue;
+            }
+
+            BlockEntity target = level.getBlockEntity(adjacent);
+            Direction targetSide = direction.getOpposite();
+            if (target == null || target instanceof GasPackagerBlockEntity || level.getCapability(GasCapabilities.BLOCK, adjacent, targetSide) == null) {
+                continue;
+            }
+
+            facing = targetSide;
+            break;
         }
 
-        BlockPos targetPos = clickedPos.relative(preferredFacing.getOpposite());
+        if (facing == null) {
+            facing = fallbackFacing(context, player);
+        }
+
+        BlockPos targetPos = pos.relative(facing.getOpposite());
         if (player != null && !(player instanceof FakePlayer) && level.isLoaded(targetPos) && level.getBlockState(targetPos).getBlock() instanceof PortableGasInterfaceBlock) {
             CCBLang.translate("gui.warnings.no_gas_portable_interface").sendStatus(player);
             return null;
         }
 
-        return baseState.setValue(BlockStateProperties.FACING, preferredFacing);
+        return baseState.setValue(BlockStateProperties.FACING, facing);
     }
 
-    private static boolean hasLoadedNeighborSignal(Level level, BlockPos pos) {
-        for (Direction direction : Iterate.directions) {
-            BlockPos adjacent = pos.relative(direction);
-            if (level.isLoaded(adjacent) && level.getSignal(adjacent, direction) > 0) {
-                return true;
-            }
+    private static Direction fallbackFacing(BlockPlaceContext context, @Nullable Player player) {
+        Direction look = context.getNearestLookingDirection();
+        if (player != null && player.isShiftKeyDown()) {
+            return look;
         }
-        return false;
-    }
 
-    @Nullable
-    private static Direction findConnectedGasDirection(BlockPlaceContext context, Level level, BlockPos clickedPos) {
-        for (Direction direction : context.getNearestLookingDirections()) {
-            BlockPos targetPos = clickedPos.relative(direction);
-            if (!level.isLoaded(targetPos)) {
-                continue;
-            }
-
-            BlockEntity targetBlockEntity = level.getBlockEntity(targetPos);
-            if (targetBlockEntity instanceof GasPackagerBlockEntity) {
-                continue;
-            }
-
-            Direction targetSide = direction.getOpposite();
-            if (targetBlockEntity == null || level.getCapability(GasCapabilities.BLOCK, targetPos, targetSide) == null) {
-                continue;
-            }
-
-            return targetSide;
-        }
-        return null;
+        return look.getOpposite();
     }
 }
