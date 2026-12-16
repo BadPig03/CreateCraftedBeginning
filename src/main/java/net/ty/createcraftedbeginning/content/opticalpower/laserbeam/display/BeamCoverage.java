@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import dev.engine_room.flywheel.lib.util.ShadersModHelper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
@@ -47,9 +48,11 @@ import java.util.Map.Entry;
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 final class BeamCoverage {
     private static @Nullable BeamCoverageTarget target;
+    private static @Nullable ShaderPackLayer pending;
 
     private final Map<BlockPos, List<Piece>> sources = new LinkedHashMap<>();
     private final List<Slice> walls = new ArrayList<>();
+    private final boolean shaderPack = ShadersModHelper.isShaderPackInUse();
     private double minY = Double.POSITIVE_INFINITY;
     private double maxY = Double.NEGATIVE_INFINITY;
     private final Vec3 eye;
@@ -71,6 +74,7 @@ final class BeamCoverage {
     }
 
     static void release() {
+        pending = null;
         BeamCoverageTarget previous = target;
         if (previous == null) {
             return;
@@ -88,11 +92,20 @@ final class BeamCoverage {
             return;
         }
 
+        if (ShadersModHelper.isRenderingShadowPass()) {
+            return;
+        }
+
+        ShaderPackLayer layer = pending;
+        pending = null;
         BeamClouds.foreground(null);
         if (target != null) {
             BeamInk.setParticleDepth(null);
         }
         if (stage == Stage.AFTER_LEVEL) {
+            if (layer != null) {
+                layer.composite(Minecraft.getInstance().getMainRenderTarget());
+            }
             return;
         }
 
@@ -111,9 +124,11 @@ final class BeamCoverage {
             return;
         }
 
-        minecraft.renderBuffers().bufferSource().endLastBatch();
+        if (!coverage.shaderPack) {
+            minecraft.renderBuffers().bufferSource().endLastBatch();
+        }
         coverage.draw(minecraft.getMainRenderTarget(), -1);
-        if (minecraft.options.getCloudsType() == CloudStatus.OFF) {
+        if (coverage.shaderPack || minecraft.options.getCloudsType() == CloudStatus.OFF) {
             return;
         }
 
@@ -162,20 +177,39 @@ final class BeamCoverage {
         sources.computeIfAbsent(owner, ignored -> new ArrayList<>()).add(new Piece(owner, skin, bounds, tileBounds, null, new Slice(batch, first, end)));
     }
 
-    void draw(RenderTarget destination, int cloudDepth) {
+    void draw(RenderTarget scene, int cloudDepth) {
         try (CloudDrawState ignored = new CloudDrawState()) {
             RenderSystem.activeTexture(GL13.GL_TEXTURE0);
             RenderSystem.disableScissor();
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.depthMask(true);
-            if (!sources.isEmpty()) {
-                drawBodies(destination, cloudDepth);
+            RenderTarget destination = scene;
+            boolean hasWalls = !walls.isEmpty();
+            if (shaderPack) {
+                destination = BeamClouds.prepareForeground(scene);
+                destination.bindWrite(true);
+                RenderSystem.clearColor(0, 0, 0, 0);
+                RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT, Minecraft.ON_OSX);
+                if (hasWalls) {
+                    destination.copyDepthFrom(scene);
+                }
             }
-            if (walls.isEmpty()) {
+            BeamScissor bounds = sources.isEmpty() ? null : drawBodies(scene, destination, cloudDepth);
+            if (hasWalls) {
+                drawWalls(destination, cloudDepth);
+            }
+            if (!shaderPack) {
                 return;
             }
 
-            drawWalls(destination, cloudDepth);
+            if (hasWalls) {
+                bounds = new BeamScissor(0, 0, scene.width, scene.height);
+            }
+            if (bounds == null) {
+                return;
+            }
+
+            pending = new ShaderPackLayer(scene, destination, bounds);
         }
         finally {
             VertexBuffer.unbind();
@@ -207,7 +241,7 @@ final class BeamCoverage {
         return runs;
     }
 
-    private void drawBodies(RenderTarget destination, int cloudDepth) {
+    private @Nullable BeamScissor drawBodies(RenderTarget scene, RenderTarget destination, int cloudDepth) {
         int width = destination.width;
         int height = destination.height;
         List<Group> families = new ArrayList<>();
@@ -244,7 +278,7 @@ final class BeamCoverage {
             family.regions.add(region);
         }
         if (bounds == null) {
-            return;
+            return null;
         }
 
         List<Group> groups = families;
@@ -266,22 +300,21 @@ final class BeamCoverage {
         }
         ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
         BeamCoverageTarget coverageTarget = target;
-        if (coverageTarget == null || !coverageTarget.matches(destination)) {
+        if (coverageTarget == null || !coverageTarget.matches(scene)) {
             release();
-            coverageTarget = new BeamCoverageTarget(destination, shader);
+            coverageTarget = new BeamCoverageTarget(scene, shader);
             target = coverageTarget;
         }
         Minecraft minecraft = Minecraft.getInstance();
-        boolean captureParticles = destination == minecraft.getMainRenderTarget() && (minecraft.options.particles().get() != ParticleStatus.MINIMAL || ((ParticleEngineAccess) minecraft.particleEngine).ccb$hasRenderableParticles());
-        RenderTarget particleDepth = coverageTarget.begin(destination, groups.size() > 1, captureParticles, bounds);
+        boolean captureParticles = scene == minecraft.getMainRenderTarget() && (minecraft.options.particles().get() != ParticleStatus.MINIMAL || ((ParticleEngineAccess) minecraft.particleEngine).ccb$hasRenderableParticles());
+        RenderTarget particleDepth = coverageTarget.begin(scene, groups.size() > 1, captureParticles, bounds);
         RenderSystem.depthMask(false);
         RenderSystem.clearColor(0, 0, 0, 0);
         drawTile(destination, coverageTarget, shader, bounds, groups);
-        if (particleDepth == null) {
-            return;
+        if (particleDepth != null) {
+            BeamInk.setParticleDepth(particleDepth);
         }
-
-        BeamInk.setParticleDepth(particleDepth);
+        return bounds;
     }
 
     private void drawTile(RenderTarget destination, BeamCoverageTarget coverageTarget, ShaderInstance shader, BeamScissor tile, List<Group> groups) {
@@ -439,6 +472,24 @@ final class BeamCoverage {
             wall.draw(eye, view, projection, shader);
         }
         shader.clear();
+    }
+
+    private record ShaderPackLayer(RenderTarget scene, RenderTarget color, BeamScissor bounds) {
+        private void composite(RenderTarget main) {
+            if (scene != main || color.width != main.width || color.height != main.height) {
+                return;
+            }
+
+            try (CloudDrawState ignored = new CloudDrawState()) {
+                main.bindWrite(true);
+                RenderSystem.enableScissor(bounds.left(), bounds.bottom(), bounds.width(), bounds.height());
+                RenderSystem.disableCull();
+                RenderSystem.enableBlend();
+                RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
+                RenderSystem.blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                color.blitToScreen(main.width, main.height, false);
+            }
+        }
     }
 
     private static final class Group {

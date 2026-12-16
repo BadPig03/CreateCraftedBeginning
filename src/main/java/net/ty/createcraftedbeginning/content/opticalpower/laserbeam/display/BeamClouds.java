@@ -50,8 +50,7 @@ public final class BeamClouds {
             RenderSystem.depthMask(true);
             RenderTarget temporary = prepareTarget(cloudBuffer, main);
             cloudBuffer = temporary;
-            RenderTarget foreground = prepareTarget(foregroundBuffer, main);
-            foregroundBuffer = foreground;
+            RenderTarget foreground = prepareForeground(main);
             temporary.clear(Minecraft.ON_OSX);
             foreground.clear(Minecraft.ON_OSX);
             RenderTarget clouds = fabulousClouds;
@@ -94,6 +93,12 @@ public final class BeamClouds {
 
     static void foreground(@Nullable BeamCoverage beams) {
         frame = beams;
+    }
+
+    static RenderTarget prepareForeground(RenderTarget main) {
+        RenderTarget foreground = prepareTarget(foregroundBuffer, main);
+        foregroundBuffer = foreground;
+        return foreground;
     }
 
     @SubscribeEvent
