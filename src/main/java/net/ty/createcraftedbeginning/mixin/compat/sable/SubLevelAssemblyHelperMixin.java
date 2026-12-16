@@ -35,11 +35,19 @@ public abstract class SubLevelAssemblyHelperMixin {
     @WrapMethod(method = "moveBlocks")
     private static void ccb$moveBlocks$network(ServerLevel level, AssemblyTransform transform, Iterable<BlockPos> positions, Operation<Void> original) {
         List<Move> moves = SableLoadingNetwork.prepareMove(level, transform, positions);
+        ServerLevel destination = transform.getLevel();
+        boolean capturing = destination.captureBlockSnapshots;
+        int firstSnapshot = destination.capturedBlockSnapshots.size();
         try {
             original.call(level, transform, positions);
         }
         finally {
-            SableLoadingNetwork.finishMove(level, transform.getLevel(), moves);
+            destination.captureBlockSnapshots = capturing;
+            int end = destination.capturedBlockSnapshots.size();
+            if (!capturing && end > firstSnapshot) {
+                destination.capturedBlockSnapshots.subList(firstSnapshot, end).clear();
+            }
+            SableLoadingNetwork.finishMove(level, destination, moves);
         }
     }
 

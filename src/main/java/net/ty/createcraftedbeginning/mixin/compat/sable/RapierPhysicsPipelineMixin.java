@@ -1,12 +1,17 @@
 package net.ty.createcraftedbeginning.mixin.compat.sable;
 
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import dev.ryanhcode.sable.api.physics.PhysicsPipeline;
 import dev.ryanhcode.sable.companion.SableCompanion;
+import dev.ryanhcode.sable.physics.chunk.VoxelNeighborhoodState;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
+import dev.ryanhcode.sable.util.LevelAccelerator;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -14,6 +19,7 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.ty.createcraftedbeginning.compat.sable.AmethystMirrorCollisionWorld;
 import net.ty.createcraftedbeginning.compat.sable.AmethystMirrorRapierAccess;
+import net.ty.createcraftedbeginning.compat.sable.LoadedVoxelView;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,6 +31,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -38,10 +45,36 @@ public abstract class RapierPhysicsPipelineMixin implements PhysicsPipeline {
     private ServerLevel level;
     @Unique
     private @Nullable AmethystMirrorCollisionWorld ccb$mirrors;
+    @Unique
+    private LoadedVoxelView ccb$loadedVoxels;
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void ccb$init(ServerLevel level, CallbackInfo callback) {
         ccb$mirrors = new AmethystMirrorCollisionWorld(level);
+        ccb$loadedVoxels = new LoadedVoxelView(level);
+    }
+
+    @ModifyExpressionValue(method = "handleBlockChange", at = @At(value = "INVOKE", target = "Lnet/minecraft/core/Direction;values()[Lnet/minecraft/core/Direction;"))
+    private Direction[] ccb$handleBlockChange$loadedNeighbors(Direction[] directions, @Local(ordinal = 0) BlockPos pos) {
+        if (!LoadedVoxelView.atBorder(pos)) {
+            return directions;
+        }
+
+        int count = 0;
+        for (Direction direction : directions) {
+            if (direction.getAxis().isHorizontal() && !level.isLoaded(pos.relative(direction))) {
+                continue;
+            }
+
+            directions[count++] = direction;
+        }
+
+        return count == directions.length ? directions : Arrays.copyOf(directions, count);
+    }
+
+    @WrapOperation(method = "handleBlockChange", at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/physics/chunk/VoxelNeighborhoodState;getState(Ldev/ryanhcode/sable/util/LevelAccelerator;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/chunk/LevelChunk;)Ldev/ryanhcode/sable/physics/chunk/VoxelNeighborhoodState;"))
+    private VoxelNeighborhoodState ccb$handleBlockChange$neighborhood(LevelAccelerator accelerator, BlockPos pos, @Nullable LevelChunk chunk, Operation<VoxelNeighborhoodState> original) {
+        return original.call(LoadedVoxelView.atBorder(pos) ? ccb$loadedVoxels : accelerator, pos, chunk);
     }
 
     @Inject(method = "prePhysicsTicks", at = @At("HEAD"))
