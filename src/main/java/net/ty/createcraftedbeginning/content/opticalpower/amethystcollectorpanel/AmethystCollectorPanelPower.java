@@ -4,7 +4,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelOutput.Limitation;
@@ -26,13 +25,8 @@ final class AmethystCollectorPanelPower {
     private static final double[][] SKY_SAMPLE_OFFSETS = {{0.5, 0.5}, {0.125, 0.125}, {0.125, 0.875}, {0.875, 0.125}, {0.875, 0.875}};
 
     static AmethystCollectorPanelOutput calculateOutput(Level level, AmethystCollectorPanelRectangle rectangle) {
-        DimensionType dimensionType = level.dimensionType();
-        if (!dimensionType.hasSkyLight()) {
+        if (!level.dimensionType().hasSkyLight()) {
             return new AmethystCollectorPanelOutput(0, Limitation.NO_SKYLIGHT);
-        }
-
-        if (dimensionType.hasFixedTime()) {
-            return new AmethystCollectorPanelOutput(0, Limitation.NIGHT);
         }
 
         double rainBrightness = 1.0 - (double) (level.getRainLevel(1) * 5) / 16.0;
