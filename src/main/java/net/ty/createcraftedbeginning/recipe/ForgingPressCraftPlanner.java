@@ -129,6 +129,10 @@ public final class ForgingPressCraftPlanner {
         return GasRecipePressureSpeed.multiplierAtStart(operationPlan.craftPlan().gasPlan());
     }
 
+    public boolean reservesInput(Level level, ItemStack input) {
+        return getIngredient(0).test(input) && matchesNonConsumableSlot(press.getPressHeadInventory(), getIngredient(1)) && outputsPassFilter(new ForgingPressRecipeOutputs(recipe).preview(level, input, shouldCopyInputComponents(), 1));
+    }
+
     public boolean matches() {
         Level level = press.getLevel();
         return level != null && planOperation(level) != null;
@@ -145,8 +149,6 @@ public final class ForgingPressCraftPlanner {
             return null;
         }
 
-        ItemStack pressHead = pressHeadInventory.getStackInSlot(0);
-        boolean copyInputComponents = !CCBConfig.server().machines.airtightForgingPress.requireSmithingTemplateForComponentCopy.get() || pressHead.getItem() instanceof SmithingTemplateItem;
         IItemHandler additionInventory = press.getAdditionInventory();
         IItemHandler inputInventory = press.getInputInventory();
         Ingredient additionIngredient = getIngredient(2);
@@ -162,6 +164,7 @@ public final class ForgingPressCraftPlanner {
 
         IFluidHandler fluidHandler = press.getFluidCapability();
         GasStorageHandler gasHandler = press.getGasCapability();
+        boolean copyInputComponents = shouldCopyInputComponents();
         CraftPlan craftPlan = findLargestCraftPlan(level, inputStack, copyInputComponents, fluidHandler, gasHandler, maxCrafts);
         if (craftPlan == null) {
             return null;
@@ -194,6 +197,11 @@ public final class ForgingPressCraftPlanner {
             low = crafts + 1;
         }
         return bestPlan;
+    }
+
+    private boolean shouldCopyInputComponents() {
+        ItemStack pressHead = press.getPressHeadInventory().getStackInSlot(0);
+        return !CCBConfig.server().machines.airtightForgingPress.requireSmithingTemplateForComponentCopy.get() || pressHead.getItem() instanceof SmithingTemplateItem;
     }
 
     private Ingredient getIngredient(int index) {

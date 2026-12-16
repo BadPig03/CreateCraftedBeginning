@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightforgingpress;
 
-import com.simibubi.create.content.kinetics.crusher.CrushingRecipe;
+import com.simibubi.create.content.kinetics.crusher.AbstractCrushingRecipe;
+import com.simibubi.create.content.kinetics.millstone.MillingRecipe;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.recipe.RecipeApplier;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -29,12 +30,12 @@ public final class AirtightForgingPressCrushing {
     }
 
     @Internal
-    public static boolean canApply(AirtightForgingPressBlockEntity press, RecipeHolder<CrushingRecipe> recipe) {
+    public static boolean canApply(AirtightForgingPressBlockEntity press, RecipeHolder<? extends AbstractCrushingRecipe> recipe) {
         return findLargestBatch(press, recipe) > 0;
     }
 
     @Internal
-    public static Optional<Plan> prepare(AirtightForgingPressBlockEntity press, RecipeHolder<CrushingRecipe> recipe) {
+    public static Optional<Plan> prepare(AirtightForgingPressBlockEntity press, RecipeHolder<? extends AbstractCrushingRecipe> recipe) {
         Level level = press.getLevel();
         if (level == null) {
             return Optional.empty();
@@ -69,16 +70,24 @@ public final class AirtightForgingPressCrushing {
         return CCBConfig.server().machines.airtightForgingPress.enableAutomaticCrushingRecipes.get() && press.getPressHeadInventory().getStackInSlot(0).is(Items.HEAVY_CORE) && press.getAdditionInventory().isEmpty();
     }
 
-    private static int findLargestBatch(AirtightForgingPressBlockEntity press, RecipeHolder<CrushingRecipe> recipeHolder) {
+    private static int findLargestBatch(AirtightForgingPressBlockEntity press, RecipeHolder<? extends AbstractCrushingRecipe> recipeHolder) {
         Level level = press.getLevel();
-        CrushingRecipe recipe = recipeHolder.value();
-        if (level == null || !canProcess(press) || level.getRecipeManager().byKey(recipeHolder.id()).filter(current -> current.value() == recipe).isEmpty()) {
+        AbstractCrushingRecipe recipe = recipeHolder.value();
+        if (level == null || !canProcess(press)) {
             return 0;
         }
 
         ItemStack input = press.getInputInventory().getStackInSlot(0);
         List<ProcessingOutput> results = recipe.getRollableResults();
         if (input.isEmpty() || !recipe.matches(new SingleRecipeInput(input), level) || results.isEmpty() || !press.testRecipeFilter(results.getFirst().getStack())) {
+            return 0;
+        }
+
+        if (level.getRecipeManager().byKey(recipeHolder.id()).filter(current -> current.value() == recipe).isEmpty()) {
+            return 0;
+        }
+
+        if (recipe instanceof MillingRecipe && !AirtightForgingPressRecipeLookup.canMill(press, level, input)) {
             return 0;
         }
 

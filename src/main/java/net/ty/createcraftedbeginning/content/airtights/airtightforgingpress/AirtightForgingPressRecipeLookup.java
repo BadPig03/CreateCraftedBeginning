@@ -3,7 +3,9 @@ package net.ty.createcraftedbeginning.content.airtights.airtightforgingpress;
 import com.google.common.util.concurrent.UncheckedExecutionException;
 import com.simibubi.create.AllDataComponents;
 import com.simibubi.create.AllRecipeTypes;
+import com.simibubi.create.content.kinetics.crusher.AbstractCrushingRecipe;
 import com.simibubi.create.content.kinetics.crusher.CrushingRecipe;
+import com.simibubi.create.content.kinetics.millstone.MillingRecipe;
 import com.simibubi.create.content.kinetics.press.PressingRecipe;
 import com.simibubi.create.content.processing.sequenced.SequencedAssemblyRecipe;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -11,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.item.crafting.SmithingRecipe;
 import net.minecraft.world.item.crafting.SmithingRecipeInput;
 import net.minecraft.world.level.Level;
@@ -53,7 +56,19 @@ public final class AirtightForgingPressRecipeLookup {
 
     public static boolean isAllowedAutomaticCrushingRecipe(RecipeHolder<? extends Recipe<?>> holder) {
         Recipe<?> recipe = holder.value();
-        return recipe instanceof CrushingRecipe && recipe.getType() == AllRecipeTypes.CRUSHING.getType() && !AllRecipeTypes.shouldIgnoreInAutomation(holder);
+        boolean crushing = recipe instanceof CrushingRecipe && recipe.getType() == AllRecipeTypes.CRUSHING.getType();
+        boolean milling = recipe instanceof MillingRecipe && recipe.getType() == AllRecipeTypes.MILLING.getType();
+        return (crushing || milling) && !AllRecipeTypes.shouldIgnoreInAutomation(holder);
+    }
+
+    public static boolean hasCrushingRecipe(Level level, ItemStack stack) {
+        SingleRecipeInput input = new SingleRecipeInput(stack);
+        for (RecipeHolder<?> holder : getCrushingCandidates(level)) {
+            if (holder.value() instanceof CrushingRecipe recipe && recipe.matches(input, level)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean isAllowedAutomaticSmithingRecipe(RecipeHolder<? extends Recipe<?>> holder) {
@@ -149,18 +164,23 @@ public final class AirtightForgingPressRecipeLookup {
     }
 
     @Internal
-    public static Optional<RecipeHolder<CrushingRecipe>> getMatchingCrushingRecipe(AirtightForgingPressBlockEntity press) {
+    public static Optional<RecipeHolder<AbstractCrushingRecipe>> getMatchingCrushingRecipe(AirtightForgingPressBlockEntity press) {
         Level level = press.getLevel();
         if (level == null || !AirtightForgingPressCrushing.canProcess(press)) {
             return Optional.empty();
         }
 
-        for (RecipeHolder<? extends Recipe<?>> holder : RecipeCandidateCache.get(AUTOMATIC_CRUSHING_RECIPE_CACHE_KEY, level.getRecipeManager(), AirtightForgingPressRecipeLookup::isAllowedAutomaticCrushingRecipe)) {
-            if (!(holder.value() instanceof CrushingRecipe recipe)) {
+        SingleRecipeInput input = new SingleRecipeInput(press.getInputInventory().getStackInSlot(0));
+        if (input.isEmpty()) {
+            return Optional.empty();
+        }
+
+        for (RecipeHolder<?> holder : getCrushingCandidates(level)) {
+            if (!(holder.value() instanceof AbstractCrushingRecipe recipe) || !recipe.matches(input, level)) {
                 continue;
             }
 
-            RecipeHolder<CrushingRecipe> crushingRecipe = new RecipeHolder<>(holder.id(), recipe);
+            RecipeHolder<AbstractCrushingRecipe> crushingRecipe = new RecipeHolder<>(holder.id(), recipe);
             if (!AirtightForgingPressCrushing.canApply(press, crushingRecipe)) {
                 continue;
             }
@@ -168,6 +188,19 @@ public final class AirtightForgingPressRecipeLookup {
             return Optional.of(crushingRecipe);
         }
         return Optional.empty();
+    }
+
+    static boolean canMill(AirtightForgingPressBlockEntity press, Level level, ItemStack input) {
+        if (hasCrushingRecipe(level, input)) {
+            return false;
+        }
+
+        for (RecipeHolder<?> holder : getForgingCandidates(level)) {
+            if (holder.value() instanceof ForgingPressRecipe recipe && new ForgingPressCraftPlanner(press, recipe).reservesInput(level, input)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     static Optional<RecipeHolder<SmithingRecipe>> getMatchingSmithingRecipe(AirtightForgingPressBlockEntity press) {
@@ -192,8 +225,16 @@ public final class AirtightForgingPressRecipeLookup {
         return Optional.empty();
     }
 
+    private static List<RecipeHolder<?>> getCrushingCandidates(Level level) {
+        return RecipeCandidateCache.get(AUTOMATIC_CRUSHING_RECIPE_CACHE_KEY, level.getRecipeManager(), AirtightForgingPressRecipeLookup::isAllowedAutomaticCrushingRecipe);
+    }
+
+    private static List<RecipeHolder<?>> getForgingCandidates(Level level) {
+        return RecipeCandidateCache.get(FORGING_PRESS_RECIPE_CACHE_KEY, level.getRecipeManager(), holder -> holder.value() instanceof ForgingPressRecipe);
+    }
+
     private static Optional<ForgingPressRecipe> findMatchingLinearRecipe(AirtightForgingPressBlockEntity press, Level level) {
-        for (RecipeHolder<? extends Recipe<?>> holder : RecipeCandidateCache.get(FORGING_PRESS_RECIPE_CACHE_KEY, level.getRecipeManager(), recipeHolder -> recipeHolder.value() instanceof ForgingPressRecipe)) {
+        for (RecipeHolder<? extends Recipe<?>> holder : getForgingCandidates(level)) {
             if (!(holder.value() instanceof ForgingPressRecipe forgingRecipe) || !new ForgingPressCraftPlanner(press, forgingRecipe).matches()) {
                 continue;
             }

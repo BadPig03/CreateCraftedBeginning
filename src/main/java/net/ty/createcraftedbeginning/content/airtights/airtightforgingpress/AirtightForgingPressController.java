@@ -1,7 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightforgingpress;
 
 import com.simibubi.create.content.kinetics.base.IRotate.SpeedLevel;
-import com.simibubi.create.content.kinetics.crusher.CrushingRecipe;
+import com.simibubi.create.content.kinetics.crusher.AbstractCrushingRecipe;
 import net.createmod.catnip.math.VecHelper;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -44,7 +44,7 @@ final class AirtightForgingPressController {
     private boolean operating;
     private @Nullable ForgingPressRecipe currentRecipe;
     private @Nullable AirtightForgingPressPressingRecipe currentPressingRecipe;
-    private @Nullable RecipeHolder<CrushingRecipe> currentCrushingRecipe;
+    private @Nullable RecipeHolder<AbstractCrushingRecipe> currentCrushingRecipe;
     private @Nullable SmithingRecipe currentSmithingRecipe;
     private float operatingTicks;
     private float pressureSpeedMultiplier = 1;
@@ -159,7 +159,7 @@ final class AirtightForgingPressController {
         }
 
         if (CCBConfig.server().machines.airtightForgingPress.enableAutomaticCrushingRecipes.get()) {
-            Optional<RecipeHolder<CrushingRecipe>> crushingRecipe = AirtightForgingPressRecipeLookup.getMatchingCrushingRecipe(press);
+            Optional<RecipeHolder<AbstractCrushingRecipe>> crushingRecipe = AirtightForgingPressRecipeLookup.getMatchingCrushingRecipe(press);
             if (crushingRecipe.isPresent()) {
                 currentRecipe = null;
                 currentPressingRecipe = null;
