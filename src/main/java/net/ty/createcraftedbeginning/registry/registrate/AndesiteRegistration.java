@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.registry.registrate;
 
+import com.simibubi.create.content.processing.AssemblyOperatorBlockItem;
 import com.simibubi.create.foundation.data.AssetLookup;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.builders.BlockBuilder;
@@ -23,6 +24,6 @@ public final class AndesiteRegistration {
 
     @Contract(pure = true)
     public static NonNullUnaryOperator<BlockBuilder<BellowsBlock, CreateRegistrate>> bellows() {
-        return builder -> builder.initialProperties(CCBSharedProperties::stone).properties(properties -> properties.noOcclusion().mapColor(MapColor.PODZOL).sound(SoundType.WOOD)).tag(BlockTags.MINEABLE_WITH_AXE, BlockTags.MINEABLE_WITH_PICKAXE).transform(CCBStress.setImpact(2)).blockstate((context, provider) -> provider.horizontalBlock(context.get(), provider.models().getExistingFile(provider.modLoc("block/bellows/block")))).item().model(AssetLookup::customItemModel).build();
+        return builder -> builder.initialProperties(CCBSharedProperties::stone).properties(properties -> properties.noOcclusion().mapColor(MapColor.PODZOL).sound(SoundType.WOOD)).tag(BlockTags.MINEABLE_WITH_AXE, BlockTags.MINEABLE_WITH_PICKAXE).transform(CCBStress.setImpact(2)).blockstate((context, provider) -> provider.horizontalBlock(context.get(), provider.models().getExistingFile(provider.modLoc("block/bellows/block")))).item(AssemblyOperatorBlockItem::new).model(AssetLookup::customItemModel).build();
     }
 }
