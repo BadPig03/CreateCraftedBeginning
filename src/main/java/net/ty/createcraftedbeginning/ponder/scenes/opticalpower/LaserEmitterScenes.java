@@ -102,7 +102,7 @@ public final class LaserEmitterScenes {
         setReceiverPower(scene, receiverPos, 0);
 
         scene.idle(60);
-        scene.overlay().showText(60).text("Increase the range to reach more distant devices without changing the beam's strength").colored(PonderPalette.GREEN).placeNearTarget().pointAt(receiverVec).attachKeyFrame();
+        scene.overlay().showText(60).text("Increase the range to reach more distant devices without changing the beam's strength").colored(PonderPalette.GREEN).pointAt(receiverVec).attachKeyFrame();
         scene.overlay().showControls(panelVec, Pointing.DOWN, 20).scroll();
 
         scene.idle(20);
