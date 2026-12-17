@@ -5,6 +5,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.Pane
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.yision.fluidlogistics.api.factorygauge.FactoryGaugeType;
 import com.yision.fluidlogistics.api.factorygauge.FactoryGauges;
+import com.yision.fluidlogistics.content.logistics.factoryGauge.FactoryGaugeDropPolicy;
 import com.yision.fluidlogistics.content.logistics.factoryGauge.ResourceFactoryGaugeNbt;
 import com.yision.fluidlogistics.content.logistics.factoryGauge.ResourceFactoryPanelBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -18,7 +19,6 @@ import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-
 import java.util.List;
 import java.util.Optional;
 
@@ -41,6 +41,15 @@ public final class FluidLogisticsGaugeCompat {
 
     public static Item createGaugeItem(Properties properties) {
         return FactoryGauges.createItem(GAUGE_ID, properties);
+    }
+
+    @SuppressWarnings("UnstableApiUsage")
+    public static ItemStack resolveResourceGaugeStack(FactoryPanelBehaviour panel, ItemStack original) {
+        if (!(panel instanceof ResourceFactoryPanelBehaviour resource) || !resource.isResourceGauge()) {
+            return original;
+        }
+
+        return FactoryGaugeDropPolicy.stackFor(resource);
     }
 
     static void register(ResourceLocation resourceType) {
