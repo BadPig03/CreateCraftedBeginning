@@ -5,6 +5,7 @@ import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.content.processing.recipe.ProcessingRecipeParams;
 import com.simibubi.create.content.processing.recipe.StandardProcessingRecipe;
 import net.createmod.catnip.lang.Lang;
@@ -63,6 +64,10 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
     @Override
     public List<String> validate() {
         List<String> errors = super.validate();
+        if (ingredients.isEmpty()) {
+            errors.add("Wind Charging recipes must specify one item ingredient; got 0.");
+        }
+
         if (action == WindChargingAction.CHARGE && processingDuration == 0) {
             errors.add("Wind Charging recipes with action 'charge' must specify a non-zero processing_time.");
         }
@@ -71,10 +76,19 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
         }
 
         if (results.isEmpty()) {
+            if (isReturnOnly()) {
+                errors.add("Wind Charging recipes with action 'return_only' must specify one return item; got 0.");
+            }
+
             return errors;
         }
 
-        float chance = results.getFirst().getChance();
+        ProcessingOutput output = results.getFirst();
+        if (isReturnOnly() && output.getStack().isEmpty()) {
+            errors.add("Wind Charging recipes with action 'return_only' must return a non-empty item; got an empty stack.");
+        }
+
+        float chance = output.getChance();
         if (chance != 1) {
             errors.add("Wind Charging recipes must return items deterministically with chance 1; got " + chance + '.');
         }
@@ -94,6 +108,10 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
         return priority;
     }
 
+    public boolean isReturnOnly() {
+        return action == WindChargingAction.RETURN_ONLY;
+    }
+
     public boolean isBadFood() {
         return action == WindChargingAction.CHARGE && processingDuration < 0;
     }
@@ -101,7 +119,8 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
     public enum WindChargingAction implements StringRepresentable {
         CHARGE,
         CLEAR_ILL,
-        CYCLE_CREATIVE;
+        CYCLE_CREATIVE,
+        RETURN_ONLY;
 
         private static final Codec<WindChargingAction> CODEC = StringRepresentable.fromEnum(WindChargingAction::values);
         private static final StreamCodec<RegistryFriendlyByteBuf, WindChargingAction> STREAM_CODEC = StreamCodec.of(FriendlyByteBuf::writeEnum, buffer -> buffer.readEnum(WindChargingAction.class));

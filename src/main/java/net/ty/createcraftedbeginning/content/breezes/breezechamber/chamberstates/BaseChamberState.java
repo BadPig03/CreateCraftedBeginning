@@ -121,6 +121,7 @@ public abstract class BaseChamberState {
         return switch (action) {
             case CHARGE -> insertCharge(chamber, stack, chargingData.time(), forceOverflow, simulate);
             case CLEAR_ILL -> clearIll(chamber, stack, simulate);
+            case RETURN_ONLY -> throw new IllegalStateException("A return-only recipe cannot supply a wind charging effect.");
             case CYCLE_CREATIVE -> {
                 cycleCreative(chamber, simulate);
                 yield InteractionResult.SUCCESS;

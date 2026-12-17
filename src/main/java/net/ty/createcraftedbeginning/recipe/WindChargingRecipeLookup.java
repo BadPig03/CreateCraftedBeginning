@@ -6,6 +6,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipe.WindChargingAction;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -17,35 +18,54 @@ public final class WindChargingRecipeLookup {
     }
 
     public static WindChargingData resolveWindChargingData(Level level, ItemStack itemStack) {
-        RecipeHolder<WindChargingRecipe> bestMatch = null;
-        for (RecipeHolder<WindChargingRecipe> recipeHolder : level.getRecipeManager().<SingleRecipeInput, WindChargingRecipe>getAllRecipesFor(CCBRecipeTypes.WIND_CHARGING.getType())) {
-            WindChargingRecipe recipe = recipeHolder.value();
+        RecipeHolder<WindChargingRecipe> effect = null;
+        RecipeHolder<WindChargingRecipe> remainder = null;
+        for (RecipeHolder<WindChargingRecipe> candidate : level.getRecipeManager().<SingleRecipeInput, WindChargingRecipe>getAllRecipesFor(CCBRecipeTypes.WIND_CHARGING.getType())) {
+            WindChargingRecipe recipe = candidate.value();
             if (!recipe.getIngredient().test(itemStack)) {
                 continue;
             }
 
-            if (bestMatch == null) {
-                bestMatch = recipeHolder;
+            if (recipe.isReturnOnly()) {
+                remainder = preferred(remainder, candidate);
                 continue;
             }
 
-            int priority = Integer.compare(recipe.getPriority(), bestMatch.value().getPriority());
-            if (priority < 0 || priority == 0 && recipeHolder.id().toString().compareTo(bestMatch.id().toString()) >= 0) {
-                continue;
+            effect = preferred(effect, candidate);
+        }
+
+        WindChargingAction action;
+        int time;
+        if (effect == null) {
+            WindChargingData food = new WindChargingFoodValue(itemStack).calculate();
+            if (food.amount() <= 0) {
+                return food;
             }
 
-            bestMatch = recipeHolder;
+            action = food.action();
+            time = food.time();
+        }
+        else {
+            WindChargingRecipe recipe = effect.value();
+            action = recipe.getAction();
+            time = recipe.getProcessingDuration();
         }
 
-        if (bestMatch == null) {
-            return new WindChargingFoodValue(itemStack).calculate();
+        ItemStack result = WindChargingRemainderLookup.resolve(level, itemStack, effect, remainder);
+        return new WindChargingData(action, time, 1, result);
+    }
+
+    private static RecipeHolder<WindChargingRecipe> preferred(@Nullable RecipeHolder<WindChargingRecipe> current, RecipeHolder<WindChargingRecipe> candidate) {
+        if (current == null) {
+            return candidate;
         }
 
-        WindChargingRecipe recipe = bestMatch.value();
-        WindChargingAction action = recipe.getAction();
-        int chargingTime = action == WindChargingAction.CHARGE ? recipe.getProcessingDuration() : 0;
-        ItemStack recipeResult = recipe.getResultItem(level.registryAccess()).copy();
-        return new WindChargingData(action, chargingTime, 1, recipeResult);
+        int priority = Integer.compare(candidate.value().getPriority(), current.value().getPriority());
+        if (priority > 0 || priority == 0 && candidate.id().toString().compareTo(current.id().toString()) < 0) {
+            return candidate;
+        }
+
+        return current;
     }
 
     public record WindChargingData(WindChargingAction action, int time, int amount, ItemStack recipeResult) {

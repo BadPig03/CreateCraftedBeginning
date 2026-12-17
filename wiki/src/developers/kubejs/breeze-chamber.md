@@ -15,9 +15,9 @@ editLink: false
 **功能：**
 
 - 输入为1项物品原料。
-- 每条配方选择1种[投喂效果](#feeding-effect)。
+- 可以设置1种[投喂效果](#feeding-effect)，也可以只指定返还物品。
 - 支持[返还物品与优先级](#recipe-options)设置。
-- 无匹配配方时，使用[默认蓄风时间算法](#default-wind)。
+- 无匹配的效果配方时，使用[默认蓄风时间算法](#default-wind)。
 
 ## 投喂效果 {#feeding-effect}
 
@@ -32,13 +32,14 @@ editLink: false
 
 ## 返还物品与优先级 {#recipe-options}
 
-- 使用`.returnItem(...)`指定返还物品，返还概率必须为1。省略时，沿用原料的默认返还物品。
-- 使用`.priority(...)`设置优先级。必须为$[-2147483648, 2147483647]$内的整数。新配方默认为0。
-- 匹配多条配方时，选优先级最高的一条；优先级相同时，按配方ID排序取第一条。
+- 使用`.returnItem(...)`指定返还物品，返还概率必须为1。单独使用时，不改变投喂条件和投喂效果。
+- 使用`.priority(...)`设置优先级，传入值必须为$[-2147483648, 2147483647]$内的整数。省略此调用时默认为0。
+- 设置投喂效果的配方和只指定返还物品的配方分别匹配。每类取优先级最高的一条；优先级相同时，按配方ID排序取第一条。
+- 返还顺序：投喂效果配方指定的物品→单独指定的返还物品→食用后容器→合成剩余物品。只返还首个匹配项，均不匹配时不返还。
 
 ## 默认蓄风时间算法 {#default-wind}
 
-- 没有匹配的`wind_charging`配方时，带有`#createcraftedbeginning:wind_charging_excluded`标签的物品无法投喂。
+- 没有匹配的效果配方时，带有`#createcraftedbeginning:wind_charging_excluded`标签的物品无法投喂。
 - 默认算法要求物品有食物属性，且食物值$F$大于0。
 - 增减的时长$T$以tick为单位，向上取整，最多为2147483647tick：
 
@@ -95,9 +96,8 @@ $$
 ServerEvents.recipes(event => {
     const ccb = event.recipes.createcraftedbeginning
 
-    // 1建筑工茶饮→增加288tick蓄风时间，返还1玻璃瓶
+    // 1建筑工茶饮→按默认算法计算蓄风时间，返还1玻璃瓶
     ccb.wind_charging('create:builders_tea')
-        .addWind(288)
         .returnItem('minecraft:glass_bottle')
         .priority(10)
         .id('tutorial:wind_builders_tea')

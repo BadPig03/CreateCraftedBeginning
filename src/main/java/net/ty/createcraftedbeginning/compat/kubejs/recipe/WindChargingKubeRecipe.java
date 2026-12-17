@@ -43,7 +43,7 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     private static final RecipeKey<String> ACTION = StringComponent.STRING.instance().otherKey("action").optional(WindChargingAction.CHARGE.getSerializedName()).alwaysWrite().noFunctions();
     private static final RecipeKey<Integer> PRIORITY = NumberComponent.intRange(Integer.MIN_VALUE, Integer.MAX_VALUE).otherKey("priority").optional(0).noFunctions();
 
-    private boolean requiresNamedEffect;
+    private boolean shorthand;
     private boolean effectSelected;
 
     static RecipeSchema schema() {
@@ -67,7 +67,7 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
                 Ingredient input = values.getValue(context, INPUT);
                 WindChargingKubeRecipe recipe = (WindChargingKubeRecipe) context.recipe();
                 recipe.setValue(INGREDIENTS, List.of(input));
-                recipe.requiresNamedEffect = true;
+                recipe.shorthand = true;
             }
         });
     }
@@ -88,8 +88,8 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
 
     @Override
     protected void validateScriptSettings() {
-        if (requiresNamedEffect && !effectSelected) {
-            throw new IllegalArgumentException("Wind charging recipe must select one effect with addWind, subtractWind, clearIll or cycleCreative.");
+        if (shorthand && !effectSelected && !WindChargingAction.RETURN_ONLY.getSerializedName().equals(getValue(ACTION))) {
+            throw new IllegalArgumentException("Wind charging recipe requires addWind, subtractWind, clearIll, cycleCreative or returnItem.");
         }
     }
 
@@ -122,6 +122,10 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
             }
 
             setValue(RETURN_ITEMS, List.of(new ProcessingOutput(stack.copy(), 1)));
+            if (shorthand && !effectSelected) {
+                setValue(ACTION, WindChargingAction.RETURN_ONLY.getSerializedName());
+            }
+
             return this;
         }
         catch (RuntimeException exception) {
@@ -139,7 +143,7 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     }
 
     private WindChargingKubeRecipe selectEffect(WindChargingAction action, int duration) {
-        if (requiresNamedEffect && effectSelected) {
+        if (shorthand && effectSelected) {
             throw invalidRecipe("Wind charging recipe must select only one effect; got action '" + action.getSerializedName() + "' after an effect was already selected.");
         }
 

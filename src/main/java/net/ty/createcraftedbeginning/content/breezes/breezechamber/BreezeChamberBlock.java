@@ -20,7 +20,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.ItemInteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
@@ -90,22 +89,11 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
             return InteractionResultHolder.success(ItemStack.EMPTY);
         }
 
-        ItemStack remainder = insertionResult.getObject();
-        if (remainder.isEmpty()) {
-            FoodProperties foodProperties = inputStack.getItem().getFoodProperties(inputStack, null);
-            if (foodProperties != null) {
-                remainder = foodProperties.usingConvertsTo().map(ItemStack::copy).orElse(ItemStack.EMPTY);
-            }
-            if (remainder.isEmpty()) {
-                remainder = inputStack.hasCraftingRemainingItem() ? inputStack.getCraftingRemainingItem() : ItemStack.EMPTY;
-            }
-        }
-        if (simulate || level.isClientSide) {
-            return InteractionResultHolder.success(remainder);
+        if (!simulate && !level.isClientSide) {
+            inputStack.shrink(1);
         }
 
-        inputStack.shrink(1);
-        return InteractionResultHolder.success(remainder);
+        return insertionResult;
     }
 
     private static ItemInteractionResult setGoggles(BreezeChamberBlockEntity chamber, boolean hasGoggles) {

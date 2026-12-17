@@ -145,6 +145,7 @@ public class CCBJEIPlugin implements IModPlugin {
     }
 
     private static void addAutomaticWindChargingRecipes(List<RecipeHolder<WindChargingRecipe>> recipes) {
+        recipes.removeIf(holder -> holder.value().isReturnOnly());
         List<WindChargingRecipe> overrideRecipes = recipes.stream().map(RecipeHolder::value).toList();
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack itemStack = item.getDefaultInstance();
