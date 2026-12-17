@@ -28,7 +28,6 @@ import net.ty.createcraftedbeginning.registry.registrate.CCBRegistrateProvider;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
-import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -45,9 +44,7 @@ public class CCBRegistrateTags {
     private static void genBlockTags(RegistrateTagsProvider<Block> provider) {
         provider.addTag(CCBBlockTags.GAS_SOURCES.tag).addTag(BlockTags.LEAVES);
         provider.addTag(CCBBlockTags.LASER_TRANSPARENT.tag).addTag(Tags.Blocks.GLASS_BLOCKS).addTag(Tags.Blocks.GLASS_PANES).remove(Tags.Blocks.GLASS_BLOCKS_TINTED);
-        for (int size : List.of(1, 2, 4)) {
-            provider.addTag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(CCBAPI.asResource("gas_drawer_" + size));
-        }
+        provider.addTag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(CCBAPI.asResource("gas_drawer_1")).addOptional(CCBAPI.asResource("gas_drawer_2")).addOptional(CCBAPI.asResource("gas_drawer_4"));
         Arrays.stream(CCBBlockTags.values()).filter(tag -> tag.alwaysDataGen).map(tag -> tag.tag).forEach(provider::addTag);
     }
 
@@ -67,10 +64,7 @@ public class CCBRegistrateTags {
     }
 
     private static void genEntityTags(RegistrateTagsProvider<EntityType<?>> provider) {
-        for (EntityType<?> type : List.of(EntityType.ALLAY, EntityType.ARMADILLO, EntityType.AXOLOTL, EntityType.BAT, EntityType.BEE, EntityType.CAT, EntityType.CHICKEN, EntityType.COD, EntityType.ENDERMITE, EntityType.FOX, EntityType.FROG, EntityType.MAGMA_CUBE, EntityType.OCELOT, EntityType.PARROT, EntityType.PUFFERFISH, EntityType.RABBIT, EntityType.SALMON, EntityType.SHULKER, EntityType.SILVERFISH, EntityType.SLIME, EntityType.TADPOLE, EntityType.TROPICAL_FISH)) {
-            provider.addTag(CCBEntityFlags.AMETHYST_CAGE_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(type).orElseThrow());
-        }
-
+        provider.addTag(CCBEntityFlags.AMETHYST_CAGE_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.ALLAY).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.ARMADILLO).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.AXOLOTL).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BAT).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BEE).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.CAT).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.CHICKEN).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.COD).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.ENDERMITE).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.FOX).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.FROG).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.MAGMA_CUBE).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.OCELOT).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.PARROT).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.PUFFERFISH).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.RABBIT).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.SALMON).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.SHULKER).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.SILVERFISH).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.SLIME).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.TADPOLE).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.TROPICAL_FISH).orElseThrow());
         provider.addTag(EntityTypeTags.IMPACT_PROJECTILES).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get()).orElseThrow());
         provider.addTag(CCBEntityFlags.BREEZE_CHAMBER_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BREEZE).orElseThrow());
         provider.addTag(CCBEntityFlags.IMMUNE_TO_FUNGAL_INFECTION.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BOGGED).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.MOOSHROOM).orElseThrow());
