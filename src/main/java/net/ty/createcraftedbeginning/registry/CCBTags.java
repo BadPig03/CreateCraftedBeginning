@@ -127,6 +127,7 @@ public class CCBTags {
         ICE_CREAMS,
         ICE_CREAM_WITH_FLAVOR,
         GOLDEN_FOODS,
+        WIND_CHARGING_CONTAINERS,
         WIND_CHARGING_EXCLUDED,
         OBSIDIAN_BRICKS,
         CRYING_OBSIDIAN_BRICKS,
@@ -169,7 +170,7 @@ public class CCBTags {
     }
 
     public enum CCBFluidTags {
-        ;
+        WIND_CHARGING_FLUID_EXCLUDED;
 
         public final TagKey<Fluid> tag;
         public final boolean alwaysDataGen;

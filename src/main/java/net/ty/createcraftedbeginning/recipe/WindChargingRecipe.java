@@ -43,11 +43,16 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
 
     @Override
     public boolean matches(SingleRecipeInput input, Level level) {
-        return !input.isEmpty() && getIngredient().test(input.getItem(0));
+        return !isFluidRecipe() && !isReturnOnly() && !ingredients.isEmpty() && !input.isEmpty() && getIngredient().test(input.getItem(0));
     }
 
     @Override
     protected int getMaxInputCount() {
+        return 1;
+    }
+
+    @Override
+    protected int getMaxFluidInputCount() {
         return 1;
     }
 
@@ -64,8 +69,18 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
     @Override
     public List<String> validate() {
         List<String> errors = super.validate();
-        if (ingredients.isEmpty()) {
-            errors.add("Wind Charging recipes must specify one item ingredient; got 0.");
+        if (ingredients.size() + fluidIngredients.size() != 1) {
+            errors.add("Wind Charging recipes must specify one item ingredient or one fluid ingredient; got " + ingredients.size() + " item and " + fluidIngredients.size() + " fluid ingredients.");
+        }
+
+        if (isFluidRecipe()) {
+            if (action != WindChargingAction.CHARGE && action != WindChargingAction.CLEAR_ILL) {
+                errors.add("Wind Charging fluid recipes must use 'charge' or 'clear_ill'; got '" + action.getSerializedName() + "'.");
+            }
+
+            if (!results.isEmpty()) {
+                errors.add("Wind Charging fluid recipes must not return items; got " + results.size() + " item outputs.");
+            }
         }
 
         if (action == WindChargingAction.CHARGE && processingDuration == 0) {
@@ -94,6 +109,10 @@ public class WindChargingRecipe extends StandardProcessingRecipe<SingleRecipeInp
         }
 
         return errors;
+    }
+
+    public boolean isFluidRecipe() {
+        return !fluidIngredients.isEmpty();
     }
 
     public Ingredient getIngredient() {

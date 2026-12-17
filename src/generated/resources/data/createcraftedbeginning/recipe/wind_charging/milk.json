@@ -1,0 +1,12 @@
+{
+  "type": "createcraftedbeginning:wind_charging",
+  "action": "clear_ill",
+  "ingredients": [
+    {
+      "type": "neoforge:tag",
+      "amount": 1000,
+      "tag": "c:milk"
+    }
+  ],
+  "results": []
+}

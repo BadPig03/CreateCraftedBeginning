@@ -3,11 +3,13 @@ package net.ty.createcraftedbeginning.recipe;
 import com.google.common.collect.MapMaker;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressRecipeLookup;
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerRecipeLookup;
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleRecipeLookup;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberRecipeIndex;
 import net.ty.createcraftedbeginning.recipe.trie.AirtightRecipeTrieFinder;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.concurrent.ConcurrentMap;
@@ -50,7 +52,17 @@ public final class CCBRecipeReloads {
     }
 
     public static final class Generation {
+        private @Nullable WindChargingFluidIndex windChargingFluids;
+
         private Generation() {
+        }
+
+        public synchronized WindChargingFluidIndex windChargingFluids(Level level) {
+            if (windChargingFluids == null) {
+                windChargingFluids = new WindChargingFluidIndex(level);
+            }
+
+            return windChargingFluids;
         }
     }
 }

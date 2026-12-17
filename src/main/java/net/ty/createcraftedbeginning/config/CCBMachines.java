@@ -117,6 +117,9 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class BreezeChamber extends ConfigBase {
+        private static final int MAX_FLUID_CAPACITY = 2147483;
+
+        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Chamber input tank. Applies when the block entity is created or loaded.");
         public final ConfigInt gasVolume = i(40, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Breeze Chamber tank. Gas amount at a given pressure scales with this volume.");
         public final ConfigInt maxProcessingPerSecond = i(5120, 1, "max_processing_per_second", "[Unit: GU/s]", "Maximum gas processing rate of a Breeze Chamber. Actual processing also depends on the available wind charge and operating pressure.");
         public final ConfigInt maxWindChargeTicks = i(72000, 20, "max_wind_charge_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum stored duration of positive or negative wind charge in a Breeze Chamber.");

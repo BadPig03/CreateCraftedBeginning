@@ -42,6 +42,7 @@ final class BreezeChamberController {
 
         chamber.getChamberStateInternal().tick(chamber);
         if (!level.isClientSide) {
+            chamber.getFluidTankInternal().feed(level);
             updateAirtightAssemblyDriver();
             updateGasCapabilityState();
             return;

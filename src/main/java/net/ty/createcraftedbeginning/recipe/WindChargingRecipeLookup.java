@@ -22,7 +22,7 @@ public final class WindChargingRecipeLookup {
         RecipeHolder<WindChargingRecipe> remainder = null;
         for (RecipeHolder<WindChargingRecipe> candidate : level.getRecipeManager().<SingleRecipeInput, WindChargingRecipe>getAllRecipesFor(CCBRecipeTypes.WIND_CHARGING.getType())) {
             WindChargingRecipe recipe = candidate.value();
-            if (!recipe.getIngredient().test(itemStack)) {
+            if (recipe.isFluidRecipe() || !recipe.getIngredient().test(itemStack)) {
                 continue;
             }
 
@@ -55,7 +55,7 @@ public final class WindChargingRecipeLookup {
         return new WindChargingData(action, time, 1, result);
     }
 
-    private static RecipeHolder<WindChargingRecipe> preferred(@Nullable RecipeHolder<WindChargingRecipe> current, RecipeHolder<WindChargingRecipe> candidate) {
+    static RecipeHolder<WindChargingRecipe> preferred(@Nullable RecipeHolder<WindChargingRecipe> current, RecipeHolder<WindChargingRecipe> candidate) {
         if (current == null) {
             return candidate;
         }

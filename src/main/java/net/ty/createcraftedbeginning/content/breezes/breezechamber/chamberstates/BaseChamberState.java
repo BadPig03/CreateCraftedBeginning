@@ -36,6 +36,22 @@ public abstract class BaseChamberState {
         this.isCreative = isCreative;
     }
 
+    public static void applyRemainingTime(BreezeChamberBlockEntity chamber, long updatedTime) {
+        int maxWindCapacity = BreezeChamberBlockEntity.getMaxWindCapacity();
+        int clampedTime = (int) BoundedMath.clampMagnitude(updatedTime, maxWindCapacity);
+        if (clampedTime > 0) {
+            chamber.setChamberState(new GaleChamberState(clampedTime, false));
+            return;
+        }
+
+        if (clampedTime < 0) {
+            chamber.setChamberState(new IllChamberState(clampedTime, false));
+            return;
+        }
+
+        chamber.setChamberState(new InactiveChamberState());
+    }
+
     private static void awardFeedingAdvancements(BreezeChamberBlockEntity chamber, ItemStack stack, int chargingTime) {
         Level level = chamber.getLevel();
         if (level == null || level.isClientSide) {
@@ -51,22 +67,6 @@ public abstract class BaseChamberState {
         }
 
         advancementBehaviour.awardPlayer(CCBAdvancements.BAD_APPLE);
-    }
-
-    private static void applyRemainingTime(BreezeChamberBlockEntity chamber, long updatedTime) {
-        int maxWindCapacity = BreezeChamberBlockEntity.getMaxWindCapacity();
-        int clampedTime = (int) BoundedMath.clampMagnitude(updatedTime, maxWindCapacity);
-        if (clampedTime > 0) {
-            chamber.setChamberState(new GaleChamberState(clampedTime, false));
-            return;
-        }
-
-        if (clampedTime < 0) {
-            chamber.setChamberState(new IllChamberState(clampedTime, false));
-            return;
-        }
-
-        chamber.setChamberState(new InactiveChamberState());
     }
 
     private static boolean shouldRejectAutomaticOverflow(int remainingTime, long updatedTime) {

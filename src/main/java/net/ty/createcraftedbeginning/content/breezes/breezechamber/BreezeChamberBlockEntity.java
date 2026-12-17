@@ -19,7 +19,9 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities.FluidHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
@@ -59,6 +61,7 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
 
     private CCBAdvancementBehaviour advancementBehaviour;
     private SmartGasTankBehaviour tankBehaviour;
+    private BreezeChamberFluidTank fluidTank;
     private BaseChamberState currentState;
     private boolean goggles;
     private boolean trainHat;
@@ -78,6 +81,7 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
+        event.registerBlockEntity(FluidHandler.BLOCK, CCBBlockEntities.BREEZE_CHAMBER.get(), (chamber, context) -> chamber.fluidTank.getCapability());
         event.registerBlockEntity(GasCapabilities.BLOCK, CCBBlockEntities.BREEZE_CHAMBER.get(), (chamber, context) -> chamber.isControllerActive() ? null : chamber.tankBehaviour.getCapability());
     }
 
@@ -105,6 +109,8 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
 
         tankBehaviour = SmartGasTankBehaviour.single(this, CCBConfig.server().machines.breezeChamber.gasVolume.get() * GasUnits.LITERS_PER_KILOLITER, GasPressureLimits.SAFE_PRESSURE_PA).forbidInsertion().allowExtraction();
         behaviours.add(tankBehaviour);
+        fluidTank = new BreezeChamberFluidTank(this, CCBConfig.server().machines.breezeChamber.fluidCapacity.get() * FluidType.BUCKET_VOLUME);
+        behaviours.add(fluidTank);
     }
 
     @Override
@@ -244,6 +250,10 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
 
     public LerpedFloat getHeadAngle() {
         return headAngle;
+    }
+
+    BreezeChamberFluidTank getFluidTankInternal() {
+        return fluidTank;
     }
 
     SmartGasTankBehaviour getTankBehaviourInternal() {

@@ -75,6 +75,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreen;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerScreen;
 import net.ty.createcraftedbeginning.recipe.AirflowPrecipitationRecipe;
+import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.ChillingRecipe;
 import net.ty.createcraftedbeginning.recipe.CoolingRecipe;
@@ -146,7 +147,13 @@ public class CCBJEIPlugin implements IModPlugin {
 
     private static void addAutomaticWindChargingRecipes(List<RecipeHolder<WindChargingRecipe>> recipes) {
         recipes.removeIf(holder -> holder.value().isReturnOnly());
-        List<WindChargingRecipe> overrideRecipes = recipes.stream().map(RecipeHolder::value).toList();
+        List<WindChargingRecipe> overrideRecipes = recipes.stream().map(RecipeHolder::value).filter(recipe -> !recipe.isFluidRecipe()).toList();
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null) {
+            recipes.removeIf(holder -> holder.value().isFluidRecipe());
+            recipes.addAll(CCBRecipeReloads.getGeneration(level.getRecipeManager()).windChargingFluids(level).getDisplayRecipes());
+        }
+
         for (Item item : BuiltInRegistries.ITEM) {
             ItemStack itemStack = item.getDefaultInstance();
             if (itemStack.isEmpty() || overrideRecipes.stream().anyMatch(overrideRecipe -> overrideRecipe.getIngredient().test(itemStack))) {

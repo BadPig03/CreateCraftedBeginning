@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.compat.kubejs.recipe;
 
 import com.google.gson.JsonObject;
+import com.mojang.datafixers.util.Either;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import dev.latvian.mods.kubejs.recipe.KubeRecipe;
 import dev.latvian.mods.kubejs.recipe.RecipeKey;
@@ -8,7 +9,6 @@ import dev.latvian.mods.kubejs.recipe.RecipeScriptContext;
 import dev.latvian.mods.kubejs.recipe.RecipeScriptContext.Impl;
 import dev.latvian.mods.kubejs.recipe.RecipeTypeFunction;
 import dev.latvian.mods.kubejs.recipe.component.ComponentValueMap;
-import dev.latvian.mods.kubejs.recipe.component.IngredientComponent;
 import dev.latvian.mods.kubejs.recipe.component.NumberComponent;
 import dev.latvian.mods.kubejs.recipe.component.StringComponent;
 import dev.latvian.mods.kubejs.recipe.schema.KubeRecipeFactory;
@@ -23,6 +23,7 @@ import dev.latvian.mods.rhino.Wrapper;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
+import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.compat.kubejs.KubeJSIntegers;
 import net.ty.createcraftedbeginning.recipe.WindChargingRecipe.WindChargingAction;
@@ -36,8 +37,8 @@ import java.util.Map;
 @MethodsReturnNonnullByDefault
 public final class WindChargingKubeRecipe extends MachineKubeRecipe {
     private static final long MAX_SUBTRACTED_WIND = 2147483648L;
-    private static final RecipeKey<Ingredient> INPUT = IngredientComponent.INGREDIENT.instance().inputKey("input");
-    private static final RecipeKey<List<Ingredient>> INGREDIENTS = IngredientComponent.INGREDIENT.instance().asList().withBounds(IntBounds.of(1, 1)).inputKey("ingredients");
+    private static final RecipeKey<Either<Ingredient, SizedFluidIngredient>> INPUT = CCBRecipeSchemas.ITEM_OR_FLUID_INPUT.inputKey("input");
+    private static final RecipeKey<List<Either<Ingredient, SizedFluidIngredient>>> INGREDIENTS = CCBRecipeSchemas.ITEM_OR_FLUID_INPUT.asList().withBounds(IntBounds.of(1, 1)).inputKey("ingredients");
     private static final RecipeKey<List<ProcessingOutput>> RETURN_ITEMS = CCBRecipeComponents.ITEM_OUTPUT.instance().asList().withBounds(IntBounds.OPTIONAL).outputKey("results").optional(List.of()).alwaysWrite();
     private static final RecipeKey<Integer> DURATION = NumberComponent.intRange(Integer.MIN_VALUE, Integer.MAX_VALUE).otherKey("processing_time").optional(0).noFunctions();
     private static final RecipeKey<String> ACTION = StringComponent.STRING.instance().otherKey("action").optional(WindChargingAction.CHARGE.getSerializedName()).alwaysWrite().noFunctions();
@@ -64,7 +65,7 @@ public final class WindChargingKubeRecipe extends MachineKubeRecipe {
 
             @Override
             public void setValues(RecipeScriptContext context, RecipeSchemaType schemaType, ComponentValueMap values) {
-                Ingredient input = values.getValue(context, INPUT);
+                Either<Ingredient, SizedFluidIngredient> input = values.getValue(context, INPUT);
                 WindChargingKubeRecipe recipe = (WindChargingKubeRecipe) context.recipe();
                 recipe.setValue(INGREDIENTS, List.of(input));
                 recipe.shorthand = true;

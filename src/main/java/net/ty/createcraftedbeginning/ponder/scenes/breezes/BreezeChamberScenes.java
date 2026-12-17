@@ -1,10 +1,15 @@
 package net.ty.createcraftedbeginning.ponder.scenes.breezes;
 
 import com.simibubi.create.AllBlocks;
+import com.simibubi.create.AllFluids;
+import com.simibubi.create.content.fluids.pipes.GlassFluidPipeBlock;
+import com.simibubi.create.content.fluids.pump.PumpBlock;
+import com.simibubi.create.content.fluids.tank.FluidTankBlockEntity;
 import com.simibubi.create.content.kinetics.base.IRotate.SpeedLevel;
 import com.simibubi.create.content.kinetics.deployer.DeployerBlockEntity;
 import com.simibubi.create.content.kinetics.mechanicalArm.ArmBlockEntity.Phase;
 import com.simibubi.create.content.kinetics.motor.CreativeMotorBlock;
+import com.simibubi.create.content.kinetics.simpleRelays.CogWheelBlock;
 import com.simibubi.create.foundation.ponder.CreateSceneBuilder;
 import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
@@ -19,6 +24,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
@@ -48,6 +54,11 @@ public class BreezeChamberScenes {
 
         BlockPos tankPos = util.grid().at(3, 1, 3);
         BlockPos chamberPos = tankPos.above();
+        BlockPos pipePos = tankPos.above().north();
+        BlockPos pumpPos = tankPos.above().north(2);
+        BlockPos honeyPos = tankPos.above().north(3);
+        BlockPos pumpCogPos = tankPos.above(2).north(2).east();
+        BlockPos pumpMotorPos = tankPos.above(2).north().east();
         BlockPos deployerPos = tankPos.above().east(2);
         BlockPos deployerBottomPos = tankPos.east(2);
         BlockPos deployerMotorPos = tankPos.above().east(2).north();
@@ -59,6 +70,9 @@ public class BreezeChamberScenes {
 
         Selection chamberSelection = util.select().position(chamberPos);
         Selection tankSelection = util.select().position(tankPos);
+        Selection supplySelection = util.select().fromTo(pipePos, honeyPos);
+        Selection pumpSelection = util.select().position(pumpPos);
+        Selection pumpPowerSelection = util.select().fromTo(pumpCogPos, pumpMotorPos);
         Selection deployerSelection = util.select().fromTo(deployerPos, deployerBottomPos);
         Selection deployerMotorSelection = util.select().position(deployerMotorPos);
         Selection armSelection = util.select().position(armPos);
@@ -68,6 +82,7 @@ public class BreezeChamberScenes {
 
         Vec3 tankVec = util.vector().centerOf(tankPos);
         Vec3 chamberVec = util.vector().centerOf(chamberPos);
+        Vec3 pipeVec = util.vector().centerOf(pipePos);
         Vec3 depotVec = util.vector().centerOf(breadDepotPos);
         Vec3 chamberInteractionVec = util.vector().topOf(chamberPos).subtract(0, 0.125, 0);
 
@@ -99,7 +114,7 @@ public class BreezeChamberScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, supportObject, supportOutlineArea, 57);
 
         scene.idle(77);
-        scene.overlay().showText(60).text("Foods with positive Wind Charge add to the stored Wind Charge and can put the Breeze into Gale state").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Bread adds Wind Charge. A positive charge puts the Breeze into the Gale state").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(chamberInteractionVec, Pointing.DOWN, 60).rightClick().withItem(breadItem.copy());
 
         scene.idle(7);
@@ -112,20 +127,50 @@ public class BreezeChamberScenes {
         setWindLevel(scene, chamberPos, WindLevel.CALM);
 
         scene.idle(40);
-        scene.overlay().showText(60).text("Foods with negative Wind Charge reduce stored charge and can push the Breeze into Ill state").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Pufferfish reduce Wind Charge. A negative charge puts the Breeze into the Ill state").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(chamberInteractionVec, Pointing.DOWN, 60).rightClick().withItem(pufferFishItem.copy());
 
         scene.idle(7);
         setWindLevel(scene, chamberPos, WindLevel.ILL);
 
         scene.idle(73);
-        scene.overlay().showText(60).text("Milk immediately clears the Ill state and returns the Breeze to Calm").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Use a Milk Bucket or pump in enough Milk to clear the Ill state").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(chamberInteractionVec, Pointing.DOWN, 60).rightClick().withItem(milkBucketItem.copy());
 
         scene.idle(7);
         setWindLevel(scene, chamberPos, WindLevel.CALM);
 
-        scene.idle(73);
+        scene.idle(53);
+        scene.world().setBlock(honeyPos, AllBlocks.FLUID_TANK.getDefaultState(), false);
+        scene.world().modifyBlockEntity(honeyPos, FluidTankBlockEntity.class, tank -> tank.getTankInventory().setFluid(new FluidStack(AllFluids.HONEY.get().getSource(), 8000)));
+        scene.world().setBlock(pumpPos, AllBlocks.MECHANICAL_PUMP.getDefaultState().setValue(PumpBlock.FACING, Direction.SOUTH), false);
+        scene.world().setBlock(pipePos, AllBlocks.GLASS_FLUID_PIPE.getDefaultState().setValue(GlassFluidPipeBlock.AXIS, Axis.Z), false);
+        scene.world().showSection(supplySelection, Direction.SOUTH);
+
+        scene.idle(20);
+        scene.world().setBlock(pumpCogPos, AllBlocks.LARGE_COGWHEEL.getDefaultState().setValue(CogWheelBlock.AXIS, Axis.Z), false);
+        scene.world().setBlock(pumpMotorPos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.NORTH), false);
+        scene.world().showSection(pumpPowerSelection, Direction.DOWN);
+
+        scene.idle(15);
+        scene.world().setKineticSpeed(pumpPowerSelection, -mediumSpeed / 2);
+        scene.world().setKineticSpeed(pumpSelection, mediumSpeed);
+        scene.effects().rotationSpeedIndicator(pumpPos);
+
+        scene.idle(5);
+        scene.world().propagatePipeChange(pumpPos);
+        scene.overlay().showText(60).text("Pump enough Honey into the chamber to add Wind Charge").colored(PonderPalette.INPUT).pointAt(pipeVec).placeNearTarget().attachKeyFrame();
+
+        scene.idle(20);
+        setWindLevel(scene, chamberPos, WindLevel.GALE);
+        scene.effects().indicateSuccess(chamberPos);
+
+        scene.idle(40);
+        scene.world().hideSection(pumpPowerSelection, Direction.UP);
+        scene.world().hideSection(supplySelection, Direction.NORTH);
+
+        scene.idle(20);
+        setWindLevel(scene, chamberPos, WindLevel.CALM);
         scene.world().setBlock(armMotorPos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.DOWN), false);
         scene.world().showSection(armSelection, Direction.DOWN);
 

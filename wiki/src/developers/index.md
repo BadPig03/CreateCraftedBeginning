@@ -25,7 +25,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [气密锻造机](./kubejs/forging-press.md)——使用必需的基底与可选附加原料，搭配独立设置的压头。
 - [气密反应釜](./kubejs/reactor-kettle.md)——混合物品、流体和气体，设置加工时间与温度条件。
 - [气密分离塔](./kubejs/fractionation-tower.md)——混合原料，按层输出分馏或冷凝产物。
-- [旋风人蓄风室投喂](./kubejs/breeze-chamber.md)——设置投喂后的蓄风时间、状态和返还物品。
+- [旋风人蓄风室投喂](./kubejs/breeze-chamber.md)——设置物品和流体的投喂效果。
 - [旋风人蓄风室气体转换](./kubejs/breeze-chamber-gas-conversion.md)——设置劲风时的蓄能配方与萎靡时的消散配方。
 - [旋风人冷却室](./kubejs/breeze-cooler.md)——使用物品或流体补充冷却时间。
 - [气流析出](./kubejs/airflow-precipitation.md)——在气密工作盆中用劲风使气体按批析出产物。

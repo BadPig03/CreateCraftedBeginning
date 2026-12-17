@@ -25,7 +25,7 @@ Use `ServerEvents.recipes(...)` in `kubejs/server_scripts/` to define machine re
 - [Airtight Forging Press](./kubejs/forging-press.md)—use a required base and an optional additional ingredient, with a separately configured press head.
 - [Airtight Reactor Kettle](./kubejs/reactor-kettle.md)—mix items, fluids and gases and set processing time and temperature conditions.
 - [Airtight Fractionation Tower](./kubejs/fractionation-tower.md)—mix inputs and route fractionation or condensation products by layer.
-- [Breeze Chamber Feeding](./kubejs/breeze-chamber.md)—set how feeding affects wind time, state and return items.
+- [Breeze Chamber Feeding](./kubejs/breeze-chamber.md)—set feeding effects for items and fluids.
 - [Breeze Chamber Gas Conversion](./kubejs/breeze-chamber-gas-conversion.md)—set energization recipes for gale state and dissipation recipes for ill state.
 - [Breeze Cooler](./kubejs/breeze-cooler.md)—add cooling time with items or fluids.
 - [Airflow Precipitation](./kubejs/airflow-precipitation.md)—use gale to extract products from batches of gas in an Airtight Basin.
