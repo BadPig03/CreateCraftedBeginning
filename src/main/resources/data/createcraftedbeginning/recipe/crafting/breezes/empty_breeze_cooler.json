@@ -10,7 +10,7 @@
       "tag": "c:plates/iron"
     },
     "B": {
-      "item": "minecraft:chiseled_tuff"
+      "tag": "createcraftedbeginning:tuff_blocks"
     }
   },
   "result": {

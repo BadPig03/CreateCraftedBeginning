@@ -52,6 +52,7 @@ public class CCBRegistrateTags {
     }
 
     private static void genItemTags(RegistrateTagsProvider<Item> provider) {
+        provider.addTag(CCBItemTags.TUFF_BLOCKS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.POLISHED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF_BRICKS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF_BRICKS).orElseThrow());
         provider.addTag(CCBItemTags.AIRTIGHT_SHEET_CATALYSTS.tag).add(BuiltInRegistries.ITEM.getResourceKey(AllItems.SUPER_GLUE.get()).orElseThrow()).addOptional(ResourceLocation.fromNamespaceAndPath("simulated", "honey_glue"));
         provider.addTag(CCBItemTags.END_CASING_RAW_MATERIALS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Blocks.CRYING_OBSIDIAN.asItem()).orElseThrow());
         provider.addTag(CCBItemTags.PRESS_HEAD_TOOLS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.HEAVY_CORE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_BARS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_TRAPDOOR).orElseThrow());

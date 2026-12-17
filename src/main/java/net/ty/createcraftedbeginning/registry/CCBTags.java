@@ -130,6 +130,7 @@ public class CCBTags {
         WIND_CHARGING_EXCLUDED,
         OBSIDIAN_BRICKS,
         CRYING_OBSIDIAN_BRICKS,
+        TUFF_BLOCKS,
         PRESS_HEAD_TOOLS,
         CHUNKS,
         GAS_CANISTER_ENCHANTABLE,
