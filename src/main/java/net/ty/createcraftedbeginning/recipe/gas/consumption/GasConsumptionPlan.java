@@ -89,18 +89,6 @@ public final class GasConsumptionPlan {
         return true;
     }
 
-    double minimumPressureHeadroomPa() {
-        if (drains.isEmpty()) {
-            return GasPressure.VACUUM_PA;
-        }
-
-        double minimumHeadroomPa = Double.POSITIVE_INFINITY;
-        for (TankDrain drain : drains) {
-            minimumHeadroomPa = Math.min(minimumHeadroomPa, drain.pressureHeadroomPa());
-        }
-        return minimumHeadroomPa;
-    }
-
     static final class TankDrain {
         private final int tankIndex;
         private final GasPressureCompartment compartment;
@@ -153,23 +141,6 @@ public final class GasConsumptionPlan {
             GasStack request = gas.copyWithAmount(cumulativeAmount);
             GasStack simulatedDrain = compartment.drain(request, GasAction.SIMULATE);
             return simulatedDrain.getAmount() == cumulativeAmount && GasStack.isSameGasSameComponents(simulatedDrain, gas);
-        }
-
-        private double pressureHeadroomPa() {
-            long baselinePressurePa = Math.max(GasPressure.REFERENCE_PRESSURE_PA, minimumPressurePa);
-            double pressurePa;
-            if (compartment.getPressureModel() == PressureModel.FIXED) {
-                pressurePa = compartment.getPressurePa();
-            }
-            else {
-                pressurePa = GasPressure.pressureExact(compartment.getStoredAmount(), compartment.getVolume());
-            }
-
-            if (Double.isNaN(pressurePa) || pressurePa <= baselinePressurePa) {
-                return GasPressure.VACUUM_PA;
-            }
-
-            return pressurePa - baselinePressurePa;
         }
 
         private GasStack execute() {

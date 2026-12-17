@@ -63,12 +63,6 @@ import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
-    static final int NOZZLE_TIME = 15;
-    static final int NOZZLE_PART_TIME = 15;
-    static final int NOZZLE_IDLE_TIME = 5;
-    static final int PROCESSING_TIME = 60;
-    static final int INJECTION_EXECUTION_TICK = PROCESSING_TIME - NOZZLE_TIME - NOZZLE_PART_TIME - NOZZLE_IDLE_TIME;
-
     private final GasExchangeChamberOperationState operation;
     private final FilterMeshSlot filter;
     private final GasExchangeChamberDisplay display;

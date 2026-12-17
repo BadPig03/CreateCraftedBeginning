@@ -14,7 +14,6 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 import net.ty.createcraftedbeginning.recipe.interfaces.ForgingPressRecipeContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -113,20 +112,6 @@ public final class ForgingPressCraftPlanner {
         }
 
         return extractedStack.getCount();
-    }
-
-    public float getPressureSpeedMultiplier() {
-        Level level = press.getLevel();
-        if (level == null) {
-            return 1;
-        }
-
-        ForgingOperationPlan operationPlan = planOperation(level);
-        if (operationPlan == null) {
-            return 1;
-        }
-
-        return GasRecipePressureSpeed.multiplierAtStart(operationPlan.craftPlan().gasPlan());
     }
 
     public boolean reservesInput(Level level, ItemStack input) {

@@ -31,8 +31,7 @@ final class GasExchangeChamberSerialization {
     void write(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         filter.writeInstalledFilter(compoundTag, provider);
         if (clientPacket || chamber.isVirtual()) {
-            compoundTag.putFloat(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, operation.getProcessingTicks());
-            compoundTag.putFloat(GasExchangeChamberOperationState.COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, operation.getPressureSpeedMultiplier());
+            compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, operation.getProcessingTicks());
             compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_CYCLE, operation.getProcessingCycle());
             compoundTag.putBoolean(COMPOUND_KEY_FILTER_LOCKED, operation.type == OperationType.FAN_PROCESSING);
         }
@@ -42,10 +41,9 @@ final class GasExchangeChamberSerialization {
     void read(CompoundTag compoundTag, Provider provider, boolean clientPacket) {
         boolean virtual = chamber.isVirtual();
         if ((clientPacket || virtual) && compoundTag.contains(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS)) {
-            float processingTicks = NbtValues.getFloatOrDefault(compoundTag, GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, operation.getProcessingTicks());
-            float pressureSpeedMultiplier = NbtValues.getFloatOrDefault(compoundTag, GasExchangeChamberOperationState.COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, 1.0F);
+            int processingTicks = NbtValues.getIntOrDefault(compoundTag, GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, operation.getProcessingTicks());
             int processingCycle = NbtValues.getIntOrDefault(compoundTag, GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_CYCLE, operation.getProcessingCycle());
-            operation.loadProcessingState(processingTicks, pressureSpeedMultiplier, processingCycle, clientPacket && !virtual);
+            operation.loadProcessingState(processingTicks, processingCycle, clientPacket && !virtual);
         }
 
         filter.readInstalledFilter(compoundTag, provider);

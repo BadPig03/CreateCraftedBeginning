@@ -21,7 +21,6 @@ final class AirtightReactorKettleSerialization {
     private static final String COMPOUND_KEY_PROCESSING_TICKS = "ProcessingTicks";
     private static final String COMPOUND_KEY_OPERATION_KINETIC_SPEED = "OperationKineticSpeed";
     private static final String COMPOUND_KEY_PROCESSING_KINETIC_SPEED = "ProcessingKineticSpeed";
-    private static final String COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER = "PressureSpeedMultiplier";
     private static final String COMPOUND_KEY_OPERATION_CYCLE = "OperationCycle";
     private static final String COMPOUND_KEY_PROCESSING_CYCLE = "ProcessingCycle";
 
@@ -46,7 +45,6 @@ final class AirtightReactorKettleSerialization {
         compoundTag.putInt(COMPOUND_KEY_PROCESSING_TICKS, controller.getProcessingTicks());
         compoundTag.putFloat(COMPOUND_KEY_OPERATION_KINETIC_SPEED, controller.getOperationKineticSpeed());
         compoundTag.putFloat(COMPOUND_KEY_PROCESSING_KINETIC_SPEED, controller.getProcessingKineticSpeed());
-        compoundTag.putFloat(COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, controller.getPressureSpeedMultiplier());
         compoundTag.putInt(COMPOUND_KEY_OPERATION_CYCLE, controller.getOperationCycle());
         compoundTag.putInt(COMPOUND_KEY_PROCESSING_CYCLE, controller.getProcessingCycle());
         compoundTag.putBoolean(COMPOUND_KEY_OPERATING, controller.isOperating());
@@ -74,11 +72,10 @@ final class AirtightReactorKettleSerialization {
         int processingTicks = NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_PROCESSING_TICKS, controller.getProcessingTicks());
         float operationKineticSpeed = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_OPERATION_KINETIC_SPEED, controller.getOperationKineticSpeed());
         float processingKineticSpeed = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_PROCESSING_KINETIC_SPEED, controller.getProcessingKineticSpeed());
-        float pressureSpeedMultiplier = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, controller.getPressureSpeedMultiplier());
         int operationCycle = NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_OPERATION_CYCLE, controller.getOperationCycle());
         int processingCycle = NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_PROCESSING_CYCLE, controller.getProcessingCycle());
         boolean isOperating = NbtValues.getBooleanOrDefault(compoundTag, COMPOUND_KEY_OPERATING, controller.isOperating());
         boolean windowsOpen = NbtValues.getBooleanOrDefault(compoundTag, COMPOUND_KEY_OPEN_STATE, controller.getWindowsOpenState());
-        controller.loadOperationState(isOperating, operatingTicks, processingTicks, windowsOpen, operationKineticSpeed, processingKineticSpeed, pressureSpeedMultiplier, operationCycle, processingCycle, clientPacket);
+        controller.loadOperationState(isOperating, operatingTicks, processingTicks, windowsOpen, operationKineticSpeed, processingKineticSpeed, operationCycle, processingCycle, clientPacket);
     }
 }

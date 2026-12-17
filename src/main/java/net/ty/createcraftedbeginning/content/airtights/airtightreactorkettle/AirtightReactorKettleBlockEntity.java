@@ -80,6 +80,8 @@ import java.util.function.LongSupplier;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ReactorKettleRecipeContext, GasStorageReadoutSource, OverpressureReadoutSource {
+    @Internal
+    public static final int MIXER_TRAVEL_TICKS = 12;
     private static final int LAZY_TICK_RATE = 4;
     private static final int MAX_ITEM_SLOT = 27;
 

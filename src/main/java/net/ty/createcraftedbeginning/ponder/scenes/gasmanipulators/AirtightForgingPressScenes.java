@@ -356,13 +356,13 @@ public class AirtightForgingPressScenes {
         scene.idle(8);
         scene.world().modifyBlockEntity(corePos, AirtightForgingPressBlockEntity.class, AirtightForgingPressBlockEntity::startProcessInPonderLevel);
 
-        scene.idle(20);
+        scene.idle(AirtightForgingPressBlockEntity.IMPACT_TICK);
         scene.world().modifyBlockEntity(corePos, AirtightForgingPressBlockEntity.class, press -> {
             press.getInputInventory().extractItem(0, 32, false);
             press.getOutputInventory().setStackInSlot(0, diamondItem.copyWithCount(4));
         });
 
-        scene.idle(52);
+        scene.idle(72 - AirtightForgingPressBlockEntity.IMPACT_TICK);
         scene.overlay().showText(60).text("The installed Press Head Tool remains in place after processing").colored(PonderPalette.BLUE).pointAt(coreVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(65);

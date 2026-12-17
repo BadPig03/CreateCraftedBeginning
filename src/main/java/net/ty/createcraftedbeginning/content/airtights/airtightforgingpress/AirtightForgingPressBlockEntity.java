@@ -75,6 +75,8 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider, ForgingPressRecipeContext, GasStoragePortProvider, GasStorageReadoutSource, OverpressureReadoutSource, GasStorageObservationSource, GoggleItemStorageSource {
+    @Internal
+    public static final int IMPACT_TICK = 12;
     private static final int MAX_INPUT_SLOT = 1;
     private static final int MAX_OUTPUT_SLOT = 8;
     private static final int LAZY_TICK_RATE = 4;

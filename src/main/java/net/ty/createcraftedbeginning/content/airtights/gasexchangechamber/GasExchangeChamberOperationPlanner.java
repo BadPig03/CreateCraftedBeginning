@@ -188,14 +188,6 @@ public final class GasExchangeChamberOperationPlanner {
             return requiredGas <= 0 || gas.getAmount() >= requiredGas;
         }
 
-        float pressureSpeedMultiplier() {
-            if (type == ITEM_RECIPE && recipeGasPlan != null) {
-                return recipeGasPlan.pressureSpeedMultiplier();
-            }
-
-            return 1;
-        }
-
         GasStack gasRequest() {
             if (requiredGas <= 0) {
                 return GasStack.EMPTY;

@@ -47,7 +47,6 @@ import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonFactory;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonItem;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonPackingLimits;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeSlots;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
@@ -597,15 +596,13 @@ public class GasFactoryGaugeScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.INPUT, gasPipeObject, gasPipeArea, 60);
         scene.overlay().showText(60).text("Linked storage feeds the item ingredient onto the belt while gas enters from above").colored(PonderPalette.INPUT).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
 
-        scene.idle(10);
+        scene.idle(27);
         scene.world().flapFunnel(inputFunnelPos, true);
         ElementLink<BeltItemElement> blazePower = scene.world().createItemOnBelt(inputBeltPos, Direction.EAST, blazePowder.copy());
 
         scene.idle(45);
         scene.world().stallBeltItem(blazePower, true);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, tag -> tag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(35);
+        GasExchangeChamberScenes.startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             ItemStack input = blazePowder.copy();
             Level level = chamber.getLevel();

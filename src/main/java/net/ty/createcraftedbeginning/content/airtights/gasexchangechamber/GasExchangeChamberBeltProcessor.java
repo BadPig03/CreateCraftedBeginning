@@ -150,7 +150,7 @@ public final class GasExchangeChamberBeltProcessor {
                 return HOLD;
             }
 
-            if (operation.type == NONE || operation.hasAttemptedExecution() || operation.getProcessingTicks() > GasExchangeChamberBlockEntity.INJECTION_EXECUTION_TICK) {
+            if (operation.type == NONE || operation.hasAttemptedExecution() || operation.getProcessingTicks() > GasExchangeChamberOperationState.RETURN_TICKS) {
                 return HOLD;
             }
 

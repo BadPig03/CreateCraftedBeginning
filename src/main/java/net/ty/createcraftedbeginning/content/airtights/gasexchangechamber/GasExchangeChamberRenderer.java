@@ -17,10 +17,10 @@ import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshRende
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity.NOZZLE_IDLE_TIME;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity.NOZZLE_PART_TIME;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity.NOZZLE_TIME;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity.PROCESSING_TIME;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.CYCLE_TICKS;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.IDLE_TICKS;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.NOZZLE_TICKS;
+import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.TIP_TICKS;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -29,50 +29,14 @@ public class GasExchangeChamberRenderer extends SmartBlockEntityRenderer<GasExch
         super(context);
     }
 
-    @SuppressWarnings("ConstantExpression")
     static float getNozzleSqueeze(float ticks) {
-        if (ticks < 0) {
-            return 0;
-        }
-
-        if (ticks < NOZZLE_TIME) {
-            return Mth.lerp((NOZZLE_TIME - ticks) / NOZZLE_TIME, -0.75F, 0);
-        }
-
-        if (ticks < PROCESSING_TIME - NOZZLE_TIME) {
-            return -0.75F;
-        }
-
-        if (ticks >= PROCESSING_TIME) {
-            return 0;
-        }
-
-        return Mth.lerp((PROCESSING_TIME - ticks) / NOZZLE_TIME, 0, -0.75F);
+        float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS;
+        return 0.75F * -Mth.clamp(travel / NOZZLE_TICKS, 0, 1);
     }
 
-    @SuppressWarnings("ConstantExpression")
     static float getNozzleSqueezePart(float ticks) {
-        int squeezeTime = NOZZLE_PART_TIME - NOZZLE_IDLE_TIME;
-        int squeezeEnd = NOZZLE_TIME + squeezeTime;
-        int releaseStart = PROCESSING_TIME - NOZZLE_TIME - squeezeTime;
-        int releaseEnd = PROCESSING_TIME - NOZZLE_TIME;
-        if (ticks < NOZZLE_TIME) {
-            return 0;
-        }
-
-        if (ticks <= squeezeEnd) {
-            return Mth.lerp((squeezeEnd - ticks) / squeezeTime, -0.2F, 0);
-        }
-
-        if (ticks <= releaseStart) {
-            return -0.2F;
-        }
-
-        if (ticks > releaseEnd) {
-            return 0;
-        }
-
-        return Mth.lerp((releaseEnd - ticks) / squeezeTime, 0, -0.2F);
+        float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS - NOZZLE_TICKS;
+        return 0.2F * -Mth.clamp(travel / TIP_TICKS, 0, 1);
     }
 
     private static void renderPart(PartialModel model, BlockState state, PoseStack poseStack, MultiBufferSource buffer, int light) {

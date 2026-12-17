@@ -969,7 +969,7 @@
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_10": "燃烧的烈焰人燃烧室提供热量，处于冷却状态的旋风人冷却室提供冷量",
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_11": "叠加足够的冷却效果可以达到超低温，从而运行需要超低温的配方",
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_2": "这个配方消耗石头并产生自然空气，同时会返还旋风核心",
-  "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_3": "反应釜内存有气体或配方涉及气体时，窗口会自动关闭",
+  "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_3": "釜内有气体或配方涉及气体时自动关窗",
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_4": "产物通过底部接口抽取",
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_5": "只有能够容纳全部配方产物时，气密反应釜才会开始加工",
   "createcraftedbeginning.ponder.airtight_reactor_kettle_processing.text_6": "多个配方同时匹配时，配方过滤器会按主要产物进行选择",

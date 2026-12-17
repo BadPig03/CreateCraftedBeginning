@@ -23,8 +23,8 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightReactorKettleController {
-    static final int PROCESSING_STARTED = 20;
-    private static final int OPERATING_FINISHED = 40;
+    static final int PROCESSING_STARTED = AirtightReactorKettleBlockEntity.MIXER_TRAVEL_TICKS;
+    private static final int OPERATING_FINISHED = PROCESSING_STARTED * 2;
     private static final int PONDER_PROCESSING_DURATION = 50;
     private final AirtightReactorKettleBlockEntity kettle;
     private final AirtightReactorKettleAnimationState animationState;
@@ -41,7 +41,6 @@ final class AirtightReactorKettleController {
     private int processingTicks = -1;
     private float operationKineticSpeed;
     private float processingKineticSpeed;
-    private float pressureSpeedMultiplier = 1;
     private int operationCycle;
     private int processingCycle;
     private CraftingRecipe currentCraftingRecipe;
@@ -63,14 +62,6 @@ final class AirtightReactorKettleController {
         }
 
         return speed;
-    }
-
-    private static float sanitizePressureSpeedMultiplier(float multiplier) {
-        if (Float.isFinite(multiplier) && multiplier >= 1.0F) {
-            return multiplier;
-        }
-
-        return 1;
     }
 
     void tick() {
@@ -197,10 +188,6 @@ final class AirtightReactorKettleController {
         return processingKineticSpeed;
     }
 
-    float getPressureSpeedMultiplier() {
-        return pressureSpeedMultiplier;
-    }
-
     int getOperationCycle() {
         return operationCycle;
     }
@@ -246,12 +233,12 @@ final class AirtightReactorKettleController {
         boolean isStarting = operatingTicks < PROCESSING_STARTED;
         int animationTick = isStarting ? operatingTicks : OPERATING_FINISHED - operatingTicks;
         float interpolatedTick = isStarting ? animationTick + partialTicks : animationTick - partialTicks;
-        float mixerProgress = interpolatedTick / PROCESSING_STARTED;
+        float mixerProgress = Mth.clamp(interpolatedTick / PROCESSING_STARTED, 0, 1);
         mixerProgress = (2 - Mth.cos(mixerProgress * Mth.PI)) / 2;
         return (mixerProgress - 0.5F) * 0.72F;
     }
 
-    void loadOperationState(boolean operating, int operatingTicks, int processingTicks, boolean windowsOpenState, float operationKineticSpeed, float processingKineticSpeed, float pressureSpeedMultiplier, int operationCycle, int processingCycle, boolean clientPacket) {
+    void loadOperationState(boolean operating, int operatingTicks, int processingTicks, boolean windowsOpenState, float operationKineticSpeed, float processingKineticSpeed, int operationCycle, int processingCycle, boolean clientPacket) {
         if (!clientPacket) {
             resetTransientOperation();
             return;
@@ -265,7 +252,6 @@ final class AirtightReactorKettleController {
             this.processingTicks = processingTicks;
             this.operationKineticSpeed = sanitizeKineticSpeed(operationKineticSpeed);
             this.processingKineticSpeed = sanitizeKineticSpeed(processingKineticSpeed);
-            this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
             this.operationCycle = operationCycle;
             this.processingCycle = processingCycle;
             return;
@@ -275,7 +261,6 @@ final class AirtightReactorKettleController {
             this.processingCycle = processingCycle;
             this.processingTicks = processingTicks;
             this.processingKineticSpeed = sanitizeKineticSpeed(processingKineticSpeed);
-            this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
         }
 
         if (!(this.operatingTicks <= PROCESSING_STARTED && operatingTicks > PROCESSING_STARTED)) {
@@ -413,7 +398,6 @@ final class AirtightReactorKettleController {
         operationRecipeGeneration = CCBRecipeReloads.getGeneration(level.getRecipeManager());
         operationKineticSpeed = sanitizeKineticSpeed(getCurrentKineticSpeed());
         processingKineticSpeed = 0;
-        pressureSpeedMultiplier = 1;
         operationCycle++;
         operating = true;
         operatingTicks = 0;
@@ -424,8 +408,6 @@ final class AirtightReactorKettleController {
         Level level = kettle.getLevel();
         processingKineticSpeed = sanitizeKineticSpeed(getCurrentKineticSpeed());
         float processingSpeed = Mth.abs(processingKineticSpeed);
-        pressureSpeedMultiplier = currentRecipe == null || level instanceof PonderLevel ? 1.0F : new ReactorKettleCraftPlanner(kettle, currentRecipe).getPressureSpeedMultiplier();
-        pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
         processingCycle++;
 
         if (currentRecipe == null) {
@@ -439,8 +421,7 @@ final class AirtightReactorKettleController {
             else {
                 float minimumSpeed = SpeedLevel.FAST.getSpeedValue();
                 float kineticSpeedMultiplier = Math.max(1, processingSpeed / minimumSpeed);
-                float totalSpeedMultiplier = kineticSpeedMultiplier * pressureSpeedMultiplier;
-                processingTicks = recipeDuration <= 0 ? 1 : Mth.clamp(Mth.ceil(recipeDuration / totalSpeedMultiplier), 1, 1000000);
+                processingTicks = recipeDuration <= 0 ? 1 : Mth.clamp(Mth.ceil(recipeDuration / kineticSpeedMultiplier), 1, 1000000);
             }
         }
         kettle.sendData();
@@ -506,7 +487,6 @@ final class AirtightReactorKettleController {
         processingTicks = -1;
         operationKineticSpeed = 0;
         processingKineticSpeed = 0;
-        pressureSpeedMultiplier = 1;
         operationRecipeGeneration = null;
         clearRecipes();
     }

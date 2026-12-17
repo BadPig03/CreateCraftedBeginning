@@ -16,7 +16,6 @@ final class AirtightForgingPressSerialization {
     private static final String COMPOUND_KEY_INPUT_ITEMS = "InputItems";
     private static final String COMPOUND_KEY_OPERATING = "Operating";
     private static final String COMPOUND_KEY_OPERATING_TICKS = "OperatingTicks";
-    private static final String COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER = "PressureSpeedMultiplier";
     private static final String COMPOUND_KEY_OPERATION_SPEED = "OperationSpeed";
     private static final String COMPOUND_KEY_OPERATION_CYCLE = "OperationCycle";
     private static final String COMPOUND_KEY_OUTPUT_ITEMS = "OutputItems";
@@ -43,7 +42,6 @@ final class AirtightForgingPressSerialization {
         }
 
         compoundTag.putFloat(COMPOUND_KEY_OPERATING_TICKS, controller.getOperatingTicks());
-        compoundTag.putFloat(COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, controller.getPressureSpeedMultiplier());
         compoundTag.putFloat(COMPOUND_KEY_OPERATION_SPEED, controller.getOperationSpeed());
         compoundTag.putInt(COMPOUND_KEY_OPERATION_CYCLE, controller.getOperationCycle());
         compoundTag.putBoolean(COMPOUND_KEY_OPERATING, controller.isOperating());
@@ -72,10 +70,9 @@ final class AirtightForgingPressSerialization {
         }
 
         float operatingTicks = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_OPERATING_TICKS, controller.getOperatingTicks());
-        float pressureSpeedMultiplier = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER, controller.getPressureSpeedMultiplier());
         float operationSpeed = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_OPERATION_SPEED, controller.getOperationSpeed());
         int operationCycle = NbtValues.getIntOrDefault(compoundTag, COMPOUND_KEY_OPERATION_CYCLE, controller.getOperationCycle());
         boolean operating = NbtValues.getBooleanOrDefault(compoundTag, COMPOUND_KEY_OPERATING, controller.isOperating());
-        controller.loadOperationState(operating, operatingTicks, pressureSpeedMultiplier, operationSpeed, operationCycle, clientPacket);
+        controller.loadOperationState(operating, operatingTicks, operationSpeed, operationCycle, clientPacket);
     }
 }

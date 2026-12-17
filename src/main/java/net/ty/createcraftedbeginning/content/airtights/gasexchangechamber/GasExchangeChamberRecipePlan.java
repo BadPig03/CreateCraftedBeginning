@@ -14,7 +14,6 @@ import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots.GasTankSnapshot;
 import org.jetbrains.annotations.Nullable;
@@ -25,8 +24,6 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record GasExchangeChamberRecipePlan(GasExchangeRecipe recipe, int batchSize, GasPressureCompartment tank, @Nullable GasConsumptionPlan consumption, long atmospherePa) {
-    private static final long HALF_BONUS_PRESSURE_PA = GasPressure.REFERENCE_PRESSURE_PA / 2;
-
     static Optional<GasExchangeChamberRecipePlan> plan(GasExchangeRecipe recipe, GasPressureCompartment tank, int desiredCount, long atmospherePa) {
         if (recipe instanceof GasExtractionRecipe extraction) {
             int count = extractionCount(extraction, tank, desiredCount, atmospherePa);
@@ -73,15 +70,6 @@ record GasExchangeChamberRecipePlan(GasExchangeRecipe recipe, int batchSize, Gas
         }
 
         return batchSize > 0 && extractionCount((GasExtractionRecipe) recipe, tank, batchSize, atmospherePa) == batchSize;
-    }
-
-    float pressureSpeedMultiplier() {
-        if (consumption != null) {
-            return GasRecipePressureSpeed.multiplierAtStart(consumption);
-        }
-
-        double pressurePa = GasPressure.pressureExact(tank.getStoredAmount(), tank.getVolume());
-        return GasRecipePressureSpeed.multiplierForHeadroom(atmospherePa - pressurePa, HALF_BONUS_PRESSURE_PA);
     }
 
     TransactionParticipant<GasTankSnapshot> gasParticipant(GasExchangeChamberBlockEntity chamber) {

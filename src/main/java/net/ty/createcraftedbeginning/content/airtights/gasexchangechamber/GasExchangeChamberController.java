@@ -62,11 +62,11 @@ final class GasExchangeChamberController {
         }
 
         operation.advanceProcessingTicks();
-        if (!level.isClientSide && operation.type.usesWorldTarget() && !operation.hasAttemptedExecution() && operation.getProcessingTicks() <= GasExchangeChamberBlockEntity.INJECTION_EXECUTION_TICK) {
+        if (!level.isClientSide && operation.type.usesWorldTarget() && !operation.hasAttemptedExecution() && operation.getProcessingTicks() <= GasExchangeChamberOperationState.RETURN_TICKS) {
             operation.markExecutionAttempted();
             executeWorldOperation(level);
         }
-        if (operation.getProcessingTicks() >= 0) {
+        if (operation.isRunning()) {
             return;
         }
 

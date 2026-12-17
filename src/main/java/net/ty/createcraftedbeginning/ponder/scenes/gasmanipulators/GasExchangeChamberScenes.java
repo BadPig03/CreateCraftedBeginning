@@ -117,9 +117,7 @@ public class GasExchangeChamberScenes {
 
         scene.idle(65);
         scene.overlay().showText(60).text("When a matching item is held there, the nozzle injects gas...").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(20);
+        startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             ItemStack input = blazePowder.copyWithCount(16);
             Level level = chamber.getLevel();
@@ -143,7 +141,7 @@ public class GasExchangeChamberScenes {
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 
-        scene.idle(60);
+        scene.idle(80 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.overlay().showText(60).text("...then returns the processed result to the Depot or Belt").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
@@ -154,9 +152,7 @@ public class GasExchangeChamberScenes {
 
         scene.idle(80);
         scene.overlay().showText(60).text("Gas transfers only while the chamber's pressure is higher than the canister's").colored(PonderPalette.RED).pointAt(targetVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(20);
+        startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             GasPressureCompartment tank = getGasTank(chamber);
             GasStack gas = tank.getGasStack();
@@ -171,7 +167,7 @@ public class GasExchangeChamberScenes {
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 
-        scene.idle(40);
+        scene.idle(60 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.markAsFinished();
     }
 
@@ -235,9 +231,7 @@ public class GasExchangeChamberScenes {
         scene.overlay().showText(60).text("Once the chamber extracts 1000GU of Moist Air from the Mud...").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(10);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putFloat(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(35);
+        startExchange(scene, chamberSelection);
         scene.world().removeItemsFromBelt(depotPos);
         scene.world().createItemOnBeltLike(depotPos, Direction.UP, dirt.copy());
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> getGasTank(chamber).fill(moistAir.copy(), GasAction.EXECUTE));
@@ -249,7 +243,7 @@ public class GasExchangeChamberScenes {
 
         scene.effects().indicateSuccess(depotPos);
 
-        scene.idle(35);
+        scene.idle(70 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.overlay().showText(60).text("...a block of Dirt is left on the Depot").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(60);
@@ -325,9 +319,7 @@ public class GasExchangeChamberScenes {
 
         scene.idle(60);
         scene.overlay().showText(60).text("Reproduced Bulk Processing consumes gas for each item processed").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(35);
+        startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             GasPressureCompartment tank = getGasTank(chamber);
             GasStack gas = tank.getGasStack();
@@ -350,7 +342,7 @@ public class GasExchangeChamberScenes {
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 
-        scene.idle(45);
+        scene.idle(80 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.overlay().showText(60).text("When the mesh is idle, right-click the casing with an empty hand to retrieve it").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(filterControlVec, Pointing.RIGHT, 60).rightClick();
 
@@ -414,9 +406,7 @@ public class GasExchangeChamberScenes {
 
         scene.idle(10);
         scene.world().modifyBlockEntity(basinPos, BasinBlockEntity.class, blockEntity -> blockEntity.inputTank.getCapability().fill(new FluidStack(Fluids.LAVA, 1000), FluidAction.EXECUTE));
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(25);
+        startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             Level level = chamber.getLevel();
             if (level == null || !(level.getBlockEntity(basinPos) instanceof BasinBlockEntity basin)) {
@@ -434,7 +424,7 @@ public class GasExchangeChamberScenes {
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(basinPos);
 
-        scene.idle(55);
+        scene.idle(50 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.markAsFinished();
     }
 
@@ -480,19 +470,23 @@ public class GasExchangeChamberScenes {
         scene.overlay().showControls(upperPipeVec, Pointing.DOWN, 60).withItem(energizedEtherealAirCanister.copy());
 
         scene.idle(10);
-        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.putFloat(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, 60));
-
-        scene.idle(35);
+        startExchange(scene, chamberSelection);
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> getGasTank(chamber).drain(5000, GasAction.EXECUTE));
         scene.world().setBlock(targetPos, Blocks.BUDDING_AMETHYST.defaultBlockState(), false);
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 
-        scene.idle(35);
+        scene.idle(70 - GasExchangeChamberOperationState.EXECUTION_TICK);
         scene.overlay().showText(60).text("...the Block of Amethyst turns into Budding Amethyst").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(60);
         scene.markAsFinished();
+    }
+
+    static void startExchange(CreateSceneBuilder scene, Selection chamberSelection) {
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, tag -> tag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, GasExchangeChamberOperationState.CYCLE_TICKS));
+
+        scene.idle(GasExchangeChamberOperationState.EXECUTION_TICK);
     }
 
     private static GasPressureCompartment getGasTank(GasExchangeChamberBlockEntity chamber) {

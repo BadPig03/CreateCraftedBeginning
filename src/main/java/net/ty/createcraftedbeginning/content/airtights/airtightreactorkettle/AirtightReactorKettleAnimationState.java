@@ -41,7 +41,7 @@ final class AirtightReactorKettleAnimationState {
     void updateTargets(boolean moving, int operatingTicks, boolean windowsOpen) {
         float rotationSpeed = BoundedMath.clampMagnitude(kettle.getController().getAnimationKineticSpeed() * 0.5F, 64);
 
-        boolean isProcessing = operatingTicks > 15 && operatingTicks <= AirtightReactorKettleController.PROCESSING_STARTED;
+        boolean isProcessing = operatingTicks > 9 && operatingTicks <= AirtightReactorKettleController.PROCESSING_STARTED;
         float targetIngredientSpeed = 0;
         float targetMixerSpeed = 0;
         if (moving) {

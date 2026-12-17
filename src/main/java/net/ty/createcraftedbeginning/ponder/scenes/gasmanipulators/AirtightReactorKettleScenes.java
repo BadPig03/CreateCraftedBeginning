@@ -325,7 +325,7 @@ public class AirtightReactorKettleScenes {
         scene.idle(7);
         scene.world().modifyBlockEntity(corePos, AirtightReactorKettleBlockEntity.class, AirtightReactorKettleBlockEntity::startProcessInPonderLevel);
 
-        scene.idle(70);
+        scene.idle(AirtightReactorKettleBlockEntity.MIXER_TRAVEL_TICKS + 1 + 50);
         scene.world().setBlock(outputMotorPos, AllBlocks.CREATIVE_MOTOR.getDefaultState().setValue(CreativeMotorBlock.FACING, Direction.NORTH), false);
         scene.world().showSection(outputFunnelSelection, Direction.SOUTH);
 

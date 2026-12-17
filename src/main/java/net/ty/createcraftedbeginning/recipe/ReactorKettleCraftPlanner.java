@@ -11,7 +11,6 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.recipe.ReactorKettleRecipeOutputs.Outputs;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 import net.ty.createcraftedbeginning.recipe.interfaces.ReactorKettleRecipeContext;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -28,10 +27,6 @@ public final class ReactorKettleCraftPlanner {
     public ReactorKettleCraftPlanner(ReactorKettleRecipeContext kettle, ReactorKettleRecipe recipe) {
         this.kettle = kettle;
         this.recipe = recipe;
-    }
-
-    public float getPressureSpeedMultiplier() {
-        return GasConsumptionPlanner.plan(recipe.getGasRequirements(), kettle.getAvailableGases()).map(GasRecipePressureSpeed::multiplierAtStart).orElse(1.0F);
     }
 
     public Optional<Plan> plan() {

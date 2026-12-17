@@ -17,7 +17,6 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
-import net.ty.createcraftedbeginning.recipe.ForgingPressCraftPlanner;
 import net.ty.createcraftedbeginning.recipe.ForgingPressRecipe;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.Nullable;
@@ -25,10 +24,12 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
 
+import static net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressBlockEntity.IMPACT_TICK;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightForgingPressController {
-    private static final int CYCLE_DURATION = 30;
+    private static final int CYCLE_DURATION = IMPACT_TICK * 2;
     @SuppressWarnings("ConstantExpression")
     private static final float PRESS_HEAD_IDLE_OFFSET = -0.625F;
     private static final float PRESS_HEAD_TRAVEL = 0.8125F;
@@ -47,7 +48,6 @@ final class AirtightForgingPressController {
     private @Nullable RecipeHolder<AbstractCrushingRecipe> currentCrushingRecipe;
     private @Nullable SmithingRecipe currentSmithingRecipe;
     private float operatingTicks;
-    private float pressureSpeedMultiplier = 1;
     private float operationSpeed;
     private int operationCycle;
     private @Nullable Generation observedRecipeGeneration;
@@ -58,14 +58,6 @@ final class AirtightForgingPressController {
         observedAutomaticPressingEnabled = CCBConfig.server().machines.airtightForgingPress.enableAutomaticPressingRecipes.get();
         observedAutomaticCrushingEnabled = CCBConfig.server().machines.airtightForgingPress.enableAutomaticCrushingRecipes.get();
         observedAutomaticSmithingEnabled = CCBConfig.server().machines.airtightForgingPress.enableAutomaticSmithingRecipes.get();
-    }
-
-    private static float sanitizePressureSpeedMultiplier(float multiplier) {
-        if (Float.isFinite(multiplier) && multiplier >= 1.0F) {
-            return multiplier;
-        }
-
-        return 1;
     }
 
     private static float sanitizeOperationSpeed(float speed) {
@@ -130,7 +122,12 @@ final class AirtightForgingPressController {
         }
 
         boolean isInactiveClient = level.isClientSide && !press.isVirtual();
-        if (isInactiveClient || operating || getAvailableKineticOperationSpeed() <= 0) {
+        if (isInactiveClient || operating) {
+            return true;
+        }
+
+        float kineticSpeed = getAvailableKineticOperationSpeed();
+        if (kineticSpeed <= 0) {
             return true;
         }
 
@@ -142,7 +139,7 @@ final class AirtightForgingPressController {
             currentPressingRecipe = null;
             currentCrushingRecipe = null;
             currentSmithingRecipe = null;
-            startOperation(level);
+            startOperation(level, kineticSpeed);
             return true;
         }
 
@@ -153,7 +150,7 @@ final class AirtightForgingPressController {
                 currentPressingRecipe = pressingRecipe.get();
                 currentCrushingRecipe = null;
                 currentSmithingRecipe = null;
-                startOperation(level);
+                startOperation(level, kineticSpeed);
                 return true;
             }
         }
@@ -165,7 +162,7 @@ final class AirtightForgingPressController {
                 currentPressingRecipe = null;
                 currentCrushingRecipe = crushingRecipe.get();
                 currentSmithingRecipe = null;
-                startOperation(level);
+                startOperation(level, kineticSpeed);
                 return true;
             }
         }
@@ -177,7 +174,7 @@ final class AirtightForgingPressController {
                 currentPressingRecipe = null;
                 currentCrushingRecipe = null;
                 currentSmithingRecipe = smithingRecipe.get().value();
-                startOperation(level);
+                startOperation(level, kineticSpeed);
                 return true;
             }
         }
@@ -212,9 +209,9 @@ final class AirtightForgingPressController {
 
         float cycleTicks = Mth.clamp(operatingTicks + partialTicks * operationSpeed, 0.0F, CYCLE_DURATION);
         float distance;
-        if (cycleTicks < 20) {
-            float progress = cycleTicks / CYCLE_DURATION * 2;
-            distance = Mth.clamp(Mth.square(progress) * progress, 0.0F, 1.0F);
+        if (cycleTicks < IMPACT_TICK) {
+            float progress = cycleTicks / IMPACT_TICK;
+            distance = Mth.square(progress) * progress;
         }
         else {
             distance = Mth.clamp((CYCLE_DURATION - cycleTicks) / CYCLE_DURATION * 3, 0.0F, 1.0F);
@@ -226,10 +223,6 @@ final class AirtightForgingPressController {
         return operatingTicks;
     }
 
-    float getPressureSpeedMultiplier() {
-        return pressureSpeedMultiplier;
-    }
-
     float getOperationSpeed() {
         return operationSpeed;
     }
@@ -238,7 +231,7 @@ final class AirtightForgingPressController {
         return operationCycle;
     }
 
-    void loadOperationState(boolean operating, float operatingTicks, float pressureSpeedMultiplier, float operationSpeed, int operationCycle, boolean clientPacket) {
+    void loadOperationState(boolean operating, float operatingTicks, float operationSpeed, int operationCycle, boolean clientPacket) {
         if (!clientPacket) {
             resetTransientOperation();
             return;
@@ -251,7 +244,6 @@ final class AirtightForgingPressController {
 
         this.operating = operating;
         this.operatingTicks = operatingTicks;
-        this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
         this.operationSpeed = sanitizeOperationSpeed(operationSpeed);
         this.operationCycle = operationCycle;
     }
@@ -273,7 +265,7 @@ final class AirtightForgingPressController {
         }
 
         Level level = press.getLevel();
-        if (level != null && !level.isClientSide && operatingTicks < CYCLE_DURATION / 2.0F && operationRecipeGeneration != CCBRecipeReloads.getGeneration(level.getRecipeManager())) {
+        if (level != null && !level.isClientSide && operatingTicks < IMPACT_TICK && operationRecipeGeneration != CCBRecipeReloads.getGeneration(level.getRecipeManager())) {
             update(true);
             return;
         }
@@ -301,9 +293,8 @@ final class AirtightForgingPressController {
             return;
         }
 
-        float processingStartTick = CYCLE_DURATION / 2.0F;
-        boolean wasAlreadyProcessing = previousOperatingTicks >= processingStartTick;
-        boolean hasNotReachedProcessing = operatingTicks < processingStartTick;
+        boolean wasAlreadyProcessing = previousOperatingTicks >= IMPACT_TICK;
+        boolean hasNotReachedProcessing = operatingTicks < IMPACT_TICK;
         boolean hasNoRecipe = currentRecipe == null && currentPressingRecipe == null && currentCrushingRecipe == null && currentSmithingRecipe == null;
         if (wasAlreadyProcessing || hasNotReachedProcessing || hasNoRecipe) {
             return;
@@ -359,31 +350,13 @@ final class AirtightForgingPressController {
         return Mth.clamp(absoluteSpeed / minimumSpeed, 1, 16);
     }
 
-    private float getStartingOperationSpeed(float startingSpeedMultiplier) {
-        float kineticOperationSpeed = getAvailableKineticOperationSpeed();
-        if (kineticOperationSpeed <= 0) {
-            return 0;
-        }
-
-        return Mth.clamp(kineticOperationSpeed * sanitizePressureSpeedMultiplier(startingSpeedMultiplier), 1, 16);
-    }
-
-    private void startOperation(Level level) {
+    private void startOperation(Level level, float kineticSpeed) {
         operationRecipeGeneration = CCBRecipeReloads.getGeneration(level.getRecipeManager());
-        pressureSpeedMultiplier = getStartingPressureSpeedMultiplier();
-        operationSpeed = getStartingOperationSpeed(pressureSpeedMultiplier);
+        operationSpeed = kineticSpeed;
         operationCycle++;
         operating = true;
         operatingTicks = 0;
         press.sendData();
-    }
-
-    private float getStartingPressureSpeedMultiplier() {
-        if (press.getLevel() instanceof PonderLevel || currentRecipe == null) {
-            return 1;
-        }
-
-        return new ForgingPressCraftPlanner(press, currentRecipe).getPressureSpeedMultiplier();
     }
 
     private void update(boolean scheduleUpdate) {
@@ -400,7 +373,6 @@ final class AirtightForgingPressController {
     private void resetTransientOperation() {
         operating = false;
         operatingTicks = 0;
-        pressureSpeedMultiplier = 1;
         operationSpeed = 0;
         operationRecipeGeneration = null;
         clearRecipes();

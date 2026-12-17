@@ -52,12 +52,12 @@ final class GasExchangeChamberDisplay {
     }
 
     float getRenderedProcessingTicks(float partialTicks) {
-        float processingTicks = operation.getProcessingTicks();
+        int processingTicks = operation.getProcessingTicks();
         if (processingTicks < 0) {
             return -1;
         }
 
-        float previousProcessingTicks = operation.getPreviousProcessingTicks();
+        int previousProcessingTicks = operation.getPreviousProcessingTicks();
         if (previousProcessingTicks < 0) {
             return processingTicks;
         }

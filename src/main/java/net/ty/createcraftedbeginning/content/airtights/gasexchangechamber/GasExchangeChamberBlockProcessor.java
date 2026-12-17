@@ -11,7 +11,6 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
-import net.ty.createcraftedbeginning.recipe.gas.consumption.GasRecipePressureSpeed;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
@@ -53,13 +52,12 @@ final class GasExchangeChamberBlockProcessor {
             return;
         }
 
-        Optional<GasConsumptionPlan> consumption = GasConsumptionPlanner.plan(rule.gas(), tank);
-        if (consumption.isEmpty()) {
+        if (GasConsumptionPlanner.plan(rule.gas(), tank).isEmpty()) {
             return;
         }
 
         BlockPlan plan = new BlockPlan(pos.immutable(), input, output, rule, gas.copyWithAmount(rule.gas().amount()));
-        operation.startBlockProcessing(plan, GasRecipePressureSpeed.multiplierAtStart(consumption.get()), level.getRecipeManager());
+        operation.startBlockProcessing(plan, level.getRecipeManager());
         chamber.setChanged();
         chamber.notifyUpdate();
     }

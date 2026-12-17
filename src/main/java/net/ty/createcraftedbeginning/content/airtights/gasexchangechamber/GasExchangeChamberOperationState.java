@@ -22,13 +22,19 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public final class GasExchangeChamberOperationState {
     @Internal
     public static final String COMPOUND_KEY_PROCESSING_TICKS = "ProcessingTicks";
-    static final String COMPOUND_KEY_PRESSURE_SPEED_MULTIPLIER = "PressureSpeedMultiplier";
+    @Internal
+    public static final int CYCLE_TICKS = 18;
+    static final int IDLE_TICKS = 1;
+    static final int NOZZLE_TICKS = 4;
+    static final int TIP_TICKS = 2;
+    static final int RETURN_TICKS = IDLE_TICKS + NOZZLE_TICKS + TIP_TICKS;
+    @Internal
+    public static final int EXECUTION_TICK = CYCLE_TICKS - RETURN_TICKS;
     static final String COMPOUND_KEY_PROCESSING_CYCLE = "ProcessingCycle";
 
     OperationType type = OperationType.NONE;
-    private float processingTicks = -1;
-    private float previousProcessingTicks = -1;
-    private float pressureSpeedMultiplier = 1;
+    private int processingTicks = -1;
+    private int previousProcessingTicks = -1;
     private int processingCycle;
     private boolean executionAttempted;
     private @Nullable GasExchangeRecipe recipe;
@@ -36,30 +42,21 @@ public final class GasExchangeChamberOperationState {
     private @Nullable BlockPlan blockPlan;
     private ItemStack assemblyInput = ItemStack.EMPTY;
 
-    private static float sanitizePressureSpeedMultiplier(float multiplier) {
-        if (Float.isFinite(multiplier) && multiplier >= 1.0F) {
-            return multiplier;
-        }
-
-        return 1;
-    }
-
     @Internal
-    public void startProcessing(OperationType type, float pressureSpeedMultiplier, @Nullable GasExchangeRecipe recipe, RecipeManager recipeManager) {
+    public void startProcessing(OperationType type, @Nullable GasExchangeRecipe recipe, RecipeManager recipeManager) {
         processingCycle++;
         this.type = type;
-        this.pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(pressureSpeedMultiplier);
         this.recipe = recipe;
         assemblyInput = ItemStack.EMPTY;
         blockPlan = null;
         recipeGeneration = recipe == null ? null : CCBRecipeReloads.getGeneration(recipeManager);
-        processingTicks = GasExchangeChamberBlockEntity.PROCESSING_TIME + GasExchangeChamberBlockEntity.NOZZLE_IDLE_TIME;
+        processingTicks = CYCLE_TICKS;
         previousProcessingTicks = processingTicks;
         executionAttempted = false;
     }
 
-    void startBlockProcessing(BlockPlan plan, float speed, RecipeManager recipeManager) {
-        startProcessing(OperationType.BLOCK_INJECTION, speed, null, recipeManager);
+    void startBlockProcessing(BlockPlan plan, RecipeManager recipeManager) {
+        startProcessing(OperationType.BLOCK_INJECTION, null, recipeManager);
         blockPlan = plan;
         recipeGeneration = CCBRecipeReloads.getGeneration(recipeManager);
     }
@@ -71,7 +68,7 @@ public final class GasExchangeChamberOperationState {
     void startBeltProcessing(BeltPlan plan, RecipeManager recipeManager) {
         RecipeMatch match = plan.recipeMatch();
         GasExchangeChamberRecipePlan gasPlan = plan.recipeGasPlan();
-        startProcessing(plan.type(), plan.pressureSpeedMultiplier(), gasPlan == null ? null : gasPlan.recipe(), recipeManager);
+        startProcessing(plan.type(), gasPlan == null ? null : gasPlan.recipe(), recipeManager);
         if (match == null || !match.sequencedAssembly()) {
             return;
         }
@@ -87,16 +84,12 @@ public final class GasExchangeChamberOperationState {
         return new RecipeMatch(injection, !assemblyInput.isEmpty());
     }
 
-    float getProcessingTicks() {
+    int getProcessingTicks() {
         return processingTicks;
     }
 
-    float getPreviousProcessingTicks() {
+    int getPreviousProcessingTicks() {
         return previousProcessingTicks;
-    }
-
-    float getPressureSpeedMultiplier() {
-        return pressureSpeedMultiplier;
     }
 
     int getProcessingCycle() {
@@ -115,14 +108,13 @@ public final class GasExchangeChamberOperationState {
         return recipeGeneration == null || recipeGeneration == CCBRecipeReloads.getGeneration(recipeManager);
     }
 
-    void loadProcessingState(float syncedTicks, float syncedSpeedMultiplier, int syncedCycle, boolean clientPacket) {
-        boolean sameRunningCycle = processingTicks >= 0 && syncedTicks >= 0 && processingCycle == syncedCycle;
+    void loadProcessingState(int syncedTicks, int syncedCycle, boolean clientPacket) {
+        boolean sameRunningCycle = processingTicks > 0 && syncedTicks > 0 && processingCycle == syncedCycle;
         if (clientPacket && sameRunningCycle) {
             return;
         }
 
         processingCycle = syncedCycle;
-        pressureSpeedMultiplier = sanitizePressureSpeedMultiplier(syncedSpeedMultiplier);
         processingTicks = syncedTicks;
         previousProcessingTicks = syncedTicks;
     }
@@ -132,11 +124,11 @@ public final class GasExchangeChamberOperationState {
     }
 
     void advanceProcessingTicks() {
-        processingTicks -= pressureSpeedMultiplier;
+        processingTicks--;
     }
 
     boolean isRunning() {
-        return processingTicks >= 0;
+        return processingTicks > 0;
     }
 
     boolean hasAttemptedExecution() {
@@ -151,7 +143,6 @@ public final class GasExchangeChamberOperationState {
         type = OperationType.NONE;
         processingTicks = -1;
         previousProcessingTicks = -1;
-        pressureSpeedMultiplier = 1;
         executionAttempted = false;
         recipe = null;
         recipeGeneration = null;
