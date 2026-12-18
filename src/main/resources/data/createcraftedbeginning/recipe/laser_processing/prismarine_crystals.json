@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "minecraft:sea_lantern"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:prismarine_crystals",
+      "count": 5
+    }
+  ],
+  "minimum_flux": 10,
+  "processing_time": 40
+}

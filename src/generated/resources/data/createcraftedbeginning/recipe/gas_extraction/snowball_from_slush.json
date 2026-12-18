@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 500,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "createcraftedbeginning:slush"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:snowball"
+    }
+  ]
+}

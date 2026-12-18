@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 500,
+      "ingredient": {
+        "gas": "createcraftedbeginning:moist_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:dried_kelp"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:kelp"
+    }
+  ]
+}

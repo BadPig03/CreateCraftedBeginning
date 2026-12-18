@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:obsidian_bricks"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:chiseled_obsidian_bricks",
+      "count": 1
+    }
+  ],
+  "minimum_flux": 10,
+  "processing_time": 40
+}

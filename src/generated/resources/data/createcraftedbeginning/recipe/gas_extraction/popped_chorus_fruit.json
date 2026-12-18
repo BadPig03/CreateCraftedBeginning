@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 250,
+      "id": "createcraftedbeginning:ethereal_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:chorus_fruit"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:popped_chorus_fruit"
+    }
+  ]
+}

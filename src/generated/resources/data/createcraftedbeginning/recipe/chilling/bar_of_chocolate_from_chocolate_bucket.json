@@ -1,0 +1,17 @@
+{
+  "type": "createcraftedbeginning:chilling",
+  "ingredients": [
+    {
+      "item": "create:chocolate_bucket"
+    }
+  ],
+  "results": [
+    {
+      "count": 4,
+      "id": "create:bar_of_chocolate"
+    },
+    {
+      "id": "minecraft:bucket"
+    }
+  ]
+}

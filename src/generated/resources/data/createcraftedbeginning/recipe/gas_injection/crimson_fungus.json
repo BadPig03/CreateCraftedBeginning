@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 250,
+      "ingredient": {
+        "gas": "createcraftedbeginning:energized_ethereal_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:warped_fungus"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:crimson_fungus"
+    }
+  ]
+}

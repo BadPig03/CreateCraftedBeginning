@@ -5,9 +5,7 @@
       "item": "minecraft:quartz"
     },
     {
-      "type": "neoforge:single",
-      "amount": 1000,
-      "fluid": "createcraftedbeginning:amethyst_suspension"
+      "item": "createcraftedbeginning:powdered_amethyst_block"
     }
   ],
   "results": [

@@ -1,0 +1,34 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "ingredients": [
+    {
+      "item": "minecraft:wet_sponge"
+    }
+  ],
+  "layer_outputs": [
+    {
+      "item": {
+        "count": 1,
+        "id": "minecraft:sponge"
+      },
+      "layer": 1
+    },
+    {
+      "fluid": {
+        "amount": 750,
+        "id": "minecraft:water"
+      },
+      "layer": 2
+    },
+    {
+      "gas": {
+        "amount": 500,
+        "id": "createcraftedbeginning:moist_air"
+      },
+      "layer": 3
+    }
+  ],
+  "processing_time": 120,
+  "results": [],
+  "temperature": "heated"
+}

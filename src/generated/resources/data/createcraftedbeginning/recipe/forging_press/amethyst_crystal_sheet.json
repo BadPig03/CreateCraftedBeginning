@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:forging_press",
+  "ingredients": [
+    {
+      "item": "minecraft:quartz"
+    },
+    {
+      "item": "minecraft:iron_trapdoor"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 750,
+      "fluid": "createcraftedbeginning:amethyst_suspension"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:amethyst_crystal_sheet"
+    }
+  ]
+}

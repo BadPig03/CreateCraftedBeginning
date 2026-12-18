@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 1000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:spore_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:industrial_iron_bricks"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:mossy_industrial_iron_bricks"
+    }
+  ]
+}

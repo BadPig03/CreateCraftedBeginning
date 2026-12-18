@@ -1,0 +1,18 @@
+{
+  "type": "createcraftedbeginning:chilled_compacting",
+  "ingredients": [
+    {
+      "item": "minecraft:wet_sponge"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "minecraft:sponge"
+    },
+    {
+      "amount": 1000,
+      "id": "createcraftedbeginning:slush"
+    }
+  ]
+}

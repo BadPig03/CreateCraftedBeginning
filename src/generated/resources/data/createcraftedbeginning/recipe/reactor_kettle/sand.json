@@ -1,0 +1,30 @@
+{
+  "type": "createcraftedbeginning:reactor_kettle",
+  "gas_ingredients": [
+    {
+      "amount": 1000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:natural_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:gravel"
+    },
+    {
+      "type": "neoforge:tag",
+      "amount": 250,
+      "tag": "c:water"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:sand"
+    },
+    {
+      "chance": 0.25,
+      "id": "minecraft:flint"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "type": "createcraftedbeginning:cooling",
+  "ingredients": [
+    {
+      "type": "neoforge:intersection",
+      "children": [
+        {
+          "tag": "createcraftedbeginning:ice_creams"
+        },
+        {
+          "type": "neoforge:compound",
+          "children": [
+            {
+              "item": "createcraftedbeginning:milk_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:honey_ice_cream"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "processing_time": 600,
+  "results": []
+}

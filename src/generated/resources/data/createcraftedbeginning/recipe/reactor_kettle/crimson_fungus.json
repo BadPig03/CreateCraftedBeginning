@@ -1,0 +1,25 @@
+{
+  "type": "createcraftedbeginning:reactor_kettle",
+  "gas_ingredients": [
+    {
+      "amount": 1000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:spore_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:crimson_fungus"
+    },
+    {
+      "item": "minecraft:netherrack"
+    }
+  ],
+  "results": [
+    {
+      "count": 2,
+      "id": "minecraft:crimson_fungus"
+    }
+  ]
+}

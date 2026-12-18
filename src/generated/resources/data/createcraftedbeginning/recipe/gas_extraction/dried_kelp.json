@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 250,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:kelp"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:dried_kelp"
+    }
+  ]
+}

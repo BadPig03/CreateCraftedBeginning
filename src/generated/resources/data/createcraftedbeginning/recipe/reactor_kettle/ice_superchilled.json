@@ -9,11 +9,10 @@
   ],
   "results": [
     {
-      "chance": 0.75,
       "id": "minecraft:packed_ice"
     },
     {
-      "chance": 0.25,
+      "chance": 0.125,
       "id": "minecraft:blue_ice"
     }
   ],

@@ -1,0 +1,13 @@
+{
+  "type": "createcraftedbeginning:chilling",
+  "ingredients": [
+    {
+      "item": "create:scorchia"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:scoria"
+    }
+  ]
+}

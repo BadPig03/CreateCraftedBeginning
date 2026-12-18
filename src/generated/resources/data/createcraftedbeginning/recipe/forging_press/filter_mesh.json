@@ -1,0 +1,20 @@
+{
+  "type": "createcraftedbeginning:forging_press",
+  "ingredients": [
+    {
+      "item": "create:andesite_alloy"
+    },
+    {
+      "item": "minecraft:iron_bars"
+    },
+    {
+      "tag": "c:strings"
+    }
+  ],
+  "results": [
+    {
+      "count": 2,
+      "id": "createcraftedbeginning:filter_mesh"
+    }
+  ]
+}

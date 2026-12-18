@@ -1,0 +1,10 @@
+{
+  "type": "createcraftedbeginning:cooling",
+  "ingredients": [
+    {
+      "item": "minecraft:snowball"
+    }
+  ],
+  "processing_time": 20,
+  "results": []
+}

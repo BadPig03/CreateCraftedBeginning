@@ -1,0 +1,43 @@
+{
+  "type": "createcraftedbeginning:chilled_mixing",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:ice_cream_cone"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "createcraftedbeginning:slush"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    },
+    {
+      "item": "minecraft:gold_nugget"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "createcraftedbeginning:golden_ice_cream"
+    }
+  ]
+}

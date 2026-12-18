@@ -1,0 +1,31 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "gas_ingredients": [
+    {
+      "amount": 200,
+      "ingredient": {
+        "gas": "createcraftedbeginning:steam"
+      }
+    }
+  ],
+  "ingredients": [],
+  "layer_outputs": [
+    {
+      "fluid": {
+        "amount": 750,
+        "id": "minecraft:water"
+      },
+      "layer": 1
+    },
+    {
+      "fluid": {
+        "amount": 250,
+        "id": "createcraftedbeginning:slush"
+      },
+      "layer": 2
+    }
+  ],
+  "processing_time": 180,
+  "results": [],
+  "temperature": "superchilled"
+}

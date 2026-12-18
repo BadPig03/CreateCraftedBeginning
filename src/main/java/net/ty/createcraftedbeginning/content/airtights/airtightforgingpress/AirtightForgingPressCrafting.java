@@ -169,7 +169,7 @@ public final class AirtightForgingPressCrafting {
         }
 
         ItemStack input = consumptionPlan.expectedInputStack();
-        if (consumptionPlan.inputAmount() <= 0 || !input.is(Items.CHARCOAL) && !input.is(Items.COAL)) {
+        if (consumptionPlan.inputAmount() <= 0 || !input.is(Items.CHARCOAL) && !input.is(Items.COAL) && !input.is(Items.COAL_BLOCK)) {
             return true;
         }
 

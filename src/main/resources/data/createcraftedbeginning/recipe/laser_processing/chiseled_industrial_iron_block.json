@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:exposed_chiseled_industrial_iron_block"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:chiseled_industrial_iron_block",
+      "count": 1
+    }
+  ],
+  "minimum_flux": 4,
+  "processing_time": 20
+}

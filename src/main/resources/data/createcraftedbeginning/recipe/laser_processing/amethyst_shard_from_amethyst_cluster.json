@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "minecraft:amethyst_cluster"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:amethyst_shard",
+      "count": 7
+    }
+  ],
+  "minimum_flux": 10,
+  "processing_time": 40
+}

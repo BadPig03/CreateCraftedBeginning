@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:chilling",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:powdered_crying_obsidian"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:powdered_obsidian"
+    },
+    {
+      "id": "createcraftedbeginning:powdered_amethyst"
+    }
+  ]
+}

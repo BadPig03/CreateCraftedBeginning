@@ -1,0 +1,18 @@
+{
+  "type": "createcraftedbeginning:airflow_precipitation",
+  "gas_ingredients": [
+    {
+      "amount": 1000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:ultrawarm_air"
+      }
+    }
+  ],
+  "ingredients": [],
+  "processing_time": 60,
+  "results": [
+    {
+      "id": "minecraft:blackstone"
+    }
+  ]
+}

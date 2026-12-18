@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 500,
+      "ingredient": {
+        "gas": "createcraftedbeginning:ethereal_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:popped_chorus_fruit"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:chorus_fruit"
+    }
+  ]
+}

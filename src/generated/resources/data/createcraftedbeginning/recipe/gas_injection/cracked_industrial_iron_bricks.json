@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 250,
+      "ingredient": {
+        "gas": "createcraftedbeginning:energized_ultrawarm_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:industrial_iron_bricks"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:cracked_industrial_iron_bricks"
+    }
+  ]
+}

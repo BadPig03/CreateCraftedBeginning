@@ -1,0 +1,18 @@
+{
+  "type": "createcraftedbeginning:cooling",
+  "ingredients": [
+    {
+      "type": "neoforge:intersection",
+      "children": [
+        {
+          "tag": "createcraftedbeginning:ice_creams"
+        },
+        {
+          "item": "createcraftedbeginning:golden_ice_cream"
+        }
+      ]
+    }
+  ],
+  "processing_time": 4800,
+  "results": []
+}

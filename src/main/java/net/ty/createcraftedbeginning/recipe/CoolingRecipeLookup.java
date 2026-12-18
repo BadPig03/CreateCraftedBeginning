@@ -1,12 +1,15 @@
 package net.ty.createcraftedbeginning.recipe;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
+import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -14,7 +17,17 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CoolingRecipeLookup {
+    private static final ResourceLocation SNOWBALL_RECIPE = CCBAPI.asResource("cooling/snowball");
+
     private CoolingRecipeLookup() {
+    }
+
+    public static int getCoolingTime(RecipeHolder<CoolingRecipe> holder) {
+        if (SNOWBALL_RECIPE.equals(holder.id()) && !holder.value().isFluidIngredients()) {
+            return BreezeCoolerBlockEntity.getSnowballCoolingTime();
+        }
+
+        return holder.value().getProcessingDuration();
     }
 
     public static CoolingData findCoolingData(Level level, @Nullable ItemStack itemStack, @Nullable FluidStack fluidStack) {
@@ -34,7 +47,7 @@ public final class CoolingRecipeLookup {
                     continue;
                 }
 
-                return new CoolingData(recipe.getProcessingDuration(), 1);
+                return new CoolingData(getCoolingTime(recipeHolder), 1);
             }
 
             SizedFluidIngredient ingredient = recipe.getFluidIngredient();

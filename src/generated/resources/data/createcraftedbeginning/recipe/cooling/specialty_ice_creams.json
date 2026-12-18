@@ -1,0 +1,29 @@
+{
+  "type": "createcraftedbeginning:cooling",
+  "ingredients": [
+    {
+      "type": "neoforge:intersection",
+      "children": [
+        {
+          "tag": "createcraftedbeginning:ice_creams"
+        },
+        {
+          "type": "neoforge:compound",
+          "children": [
+            {
+              "item": "createcraftedbeginning:chocolate_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:builders_tea_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:amethyst_ice_cream"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "processing_time": 1200,
+  "results": []
+}

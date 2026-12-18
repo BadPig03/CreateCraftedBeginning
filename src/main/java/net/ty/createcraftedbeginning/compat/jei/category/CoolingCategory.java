@@ -12,10 +12,12 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.item.crafting.RecipeHolder;
 import net.ty.createcraftedbeginning.compat.jei.CCBJEITextures;
 import net.ty.createcraftedbeginning.compat.jei.category.animations.AnimatedBreezeCooler;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.recipe.CoolingRecipe;
+import net.ty.createcraftedbeginning.recipe.CoolingRecipeLookup;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
@@ -30,24 +32,36 @@ public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
         super(info);
     }
 
-    private static MutableComponent getProcessingTime(CoolingRecipe recipe) {
-        if (!recipe.isFluidIngredients() && recipe.isCreativeIceCream()) {
+    private static MutableComponent getProcessingTime(RecipeHolder<CoolingRecipe> holder) {
+        if (holder.value().isCreativeIceCream()) {
             return Component.translatable("createcraftedbeginning.generic.infinity_mark");
         }
 
-        return CCBLang.secondsWithGameTicks(recipe.getProcessingDuration(), 20).component();
+        int ticks = CoolingRecipeLookup.getCoolingTime(holder);
+        if (ticks == 0) {
+            return CCBLang.translateDirect("gui.option_disabled");
+        }
+        if (ticks % 20 != 0) {
+            return CCBLang.translateDirect("gui.ticks", ticks);
+        }
+
+        return CCBLang.secondsWithGameTicks(ticks, 20).component();
+    }
+
+    @Override
+    public void draw(RecipeHolder<CoolingRecipe> holder, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+        super.draw(holder, slots, graphics, mouseX, mouseY);
+        Font font = Minecraft.getInstance().font;
+        MutableComponent time = getProcessingTime(holder);
+        int textX = background.getWidth() / 2 - font.width(time) / 2 - 12;
+        graphics.drawString(font, time, textX, 22, COLOR, false);
     }
 
     @Override
     public void draw(CoolingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
-        Font font = Minecraft.getInstance().font;
         AllGuiTextures.JEI_SHADOW.render(graphics, 122, 37);
         AllGuiTextures.JEI_LONG_ARROW.render(graphics, 42, 30);
         CCBJEITextures.JEI_COOLING_BACKGROUND.render(graphics, 16, 8);
-
-        MutableComponent time = getProcessingTime(recipe);
-        int textX = background.getWidth() / 2 - font.width(time) / 2 - 12;
-        graphics.drawString(font, time, textX, 22, COLOR, false);
         cooler.draw(graphics, background.getWidth() / 2 + 44, 18);
     }
 

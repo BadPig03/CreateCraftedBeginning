@@ -1,0 +1,29 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "create:honey"
+    }
+  ],
+  "layer_outputs": [
+    {
+      "item": {
+        "count": 12,
+        "id": "minecraft:sugar"
+      },
+      "layer": 1
+    },
+    {
+      "fluid": {
+        "amount": 200,
+        "id": "minecraft:water"
+      },
+      "layer": 2
+    }
+  ],
+  "processing_time": 160,
+  "results": [],
+  "temperature": "heated"
+}

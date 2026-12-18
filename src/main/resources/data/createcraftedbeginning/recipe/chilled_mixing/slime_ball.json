@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:chilled_mixing",
+  "ingredients": [
+    {
+      "item": "create:dough"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "create:honey"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "minecraft:slime_ball"
+    }
+  ]
+}

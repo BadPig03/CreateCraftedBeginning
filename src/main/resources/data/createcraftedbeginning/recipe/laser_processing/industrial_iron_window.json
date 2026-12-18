@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "create:weathered_iron_window"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:industrial_iron_window",
+      "count": 1
+    }
+  ],
+  "minimum_flux": 4,
+  "processing_time": 20
+}

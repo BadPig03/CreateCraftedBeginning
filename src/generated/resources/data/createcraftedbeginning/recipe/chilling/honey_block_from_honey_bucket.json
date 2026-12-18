@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:chilling",
+  "ingredients": [
+    {
+      "item": "create:honey_bucket"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:honey_block"
+    },
+    {
+      "id": "minecraft:bucket"
+    }
+  ]
+}

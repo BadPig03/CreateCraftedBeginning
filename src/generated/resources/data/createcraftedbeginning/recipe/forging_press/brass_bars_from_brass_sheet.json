@@ -1,0 +1,17 @@
+{
+  "type": "createcraftedbeginning:forging_press",
+  "ingredients": [
+    {
+      "tag": "c:plates/brass"
+    },
+    {
+      "item": "minecraft:iron_bars"
+    }
+  ],
+  "results": [
+    {
+      "count": 4,
+      "id": "create:brass_bars"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 500,
+      "id": "createcraftedbeginning:sculk_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:sculk"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:sculk_vein"
+    }
+  ]
+}

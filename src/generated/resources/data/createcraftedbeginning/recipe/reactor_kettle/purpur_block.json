@@ -1,0 +1,24 @@
+{
+  "type": "createcraftedbeginning:reactor_kettle",
+  "gas_ingredients": [
+    {
+      "amount": 1000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:ethereal_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:end_stone"
+    },
+    {
+      "item": "createcraftedbeginning:chorus_flower_powder"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:purpur_block"
+    }
+  ]
+}

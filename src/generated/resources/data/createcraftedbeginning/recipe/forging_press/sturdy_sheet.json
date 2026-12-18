@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:forging_press",
+  "ingredients": [
+    {
+      "tag": "c:dusts/obsidian"
+    },
+    {
+      "item": "minecraft:heavy_core"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "minecraft:lava"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:sturdy_sheet"
+    }
+  ]
+}

@@ -131,13 +131,14 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class BreezeCooler extends ConfigBase {
+        public static final int DEFAULT_COOLING_TICKS_PER_SNOWBALL = 20;
         private static final int MAX_FLUID_CAPACITY = 2147483;
 
         public final ConfigBool allowSpawnerCapture = b(true, "allow_spawner_capture", "Allow an Empty Breeze Cooler to capture a Breeze from a spawner or trial spawner.");
         public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Cooler input tank. Applies when the block entity is created or loaded.");
         public final ConfigInt destructionTemperatureKelvin = i(1300, 1, "destruction_temperature_kelvin", "[Unit: K]", "Fluid temperature at or above which a non-creative Breeze Cooler is destroyed.");
         public final ConfigInt maxCoolingTicks = i(72000, 20, "max_cooling_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum stored cooling duration in a Breeze Cooler. This controls cooling time, not fluid capacity.");
-        public final ConfigInt coolingTicksPerSnowball = i(20, 0, "cooling_ticks_per_snowball", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Cooling duration added when a snowball hits a Breeze Cooler. Set to 0 to disable cooling with snowballs.");
+        public final ConfigInt coolingTicksPerSnowball = i(DEFAULT_COOLING_TICKS_PER_SNOWBALL, 0, "cooling_ticks_per_snowball", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Cooling duration per snowball fed to a Breeze Cooler or thrown at it. Set to 0 to disable both.");
 
         @Override
         public String getName() {

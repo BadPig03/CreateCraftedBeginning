@@ -1,0 +1,19 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 2500,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:rain_flare"
+    }
+  ],
+  "results": [
+    {
+      "id": "createcraftedbeginning:unfilled_weather_flare"
+    }
+  ]
+}

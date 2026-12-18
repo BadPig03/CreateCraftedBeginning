@@ -1,0 +1,31 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "gas_ingredients": [
+    {
+      "amount": 10000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:sculk_air"
+      }
+    }
+  ],
+  "ingredients": [],
+  "layer_outputs": [
+    {
+      "gas": {
+        "amount": 9000,
+        "id": "createcraftedbeginning:natural_air"
+      },
+      "layer": 1
+    },
+    {
+      "item": {
+        "count": 2,
+        "id": "minecraft:sculk_vein"
+      },
+      "layer": 2
+    }
+  ],
+  "processing_time": 160,
+  "results": [],
+  "temperature": "chilled"
+}

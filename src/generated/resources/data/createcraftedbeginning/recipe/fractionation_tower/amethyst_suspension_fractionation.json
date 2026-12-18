@@ -1,0 +1,36 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "createcraftedbeginning:amethyst_suspension"
+    }
+  ],
+  "layer_outputs": [
+    {
+      "item": {
+        "count": 4,
+        "id": "createcraftedbeginning:powdered_amethyst"
+      },
+      "layer": 1
+    },
+    {
+      "fluid": {
+        "amount": 750,
+        "id": "minecraft:water"
+      },
+      "layer": 2
+    },
+    {
+      "gas": {
+        "amount": 500,
+        "id": "createcraftedbeginning:moist_air"
+      },
+      "layer": 3
+    }
+  ],
+  "processing_time": 200,
+  "results": [],
+  "temperature": "heated"
+}

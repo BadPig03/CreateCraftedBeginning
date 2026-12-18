@@ -1,0 +1,24 @@
+{
+  "type": "createcraftedbeginning:chilled_mixing",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:ice_cream_cone"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "createcraftedbeginning:slush"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "minecraft:milk"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "createcraftedbeginning:milk_ice_cream"
+    }
+  ]
+}

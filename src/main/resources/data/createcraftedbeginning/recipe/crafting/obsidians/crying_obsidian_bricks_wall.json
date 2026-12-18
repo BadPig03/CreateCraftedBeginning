@@ -7,10 +7,11 @@
     }
   },
   "pattern": [
+    "###",
     "###"
   ],
   "result": {
     "count": 6,
-    "id": "createcraftedbeginning:crying_obsidian_bricks_slab"
+    "id": "createcraftedbeginning:crying_obsidian_bricks_wall"
   }
 }

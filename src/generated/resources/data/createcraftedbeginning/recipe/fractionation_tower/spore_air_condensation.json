@@ -1,0 +1,38 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "gas_ingredients": [
+    {
+      "amount": 10000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:spore_air"
+      }
+    }
+  ],
+  "ingredients": [],
+  "layer_outputs": [
+    {
+      "gas": {
+        "amount": 9000,
+        "id": "createcraftedbeginning:natural_air"
+      },
+      "layer": 1
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "minecraft:brown_mushroom"
+      },
+      "layer": 2
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "minecraft:red_mushroom"
+      },
+      "layer": 3
+    }
+  ],
+  "processing_time": 160,
+  "results": [],
+  "temperature": "chilled"
+}

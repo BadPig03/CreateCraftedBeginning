@@ -1,0 +1,16 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "create:rose_quartz_block"
+    }
+  ],
+  "results": [
+    {
+      "id": "create:rose_quartz_tiles",
+      "count": 1
+    }
+  ],
+  "minimum_flux": 4,
+  "processing_time": 20
+}

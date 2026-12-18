@@ -1,0 +1,30 @@
+{
+  "type": "createcraftedbeginning:fractionation_tower",
+  "ingredients": [
+    {
+      "item": "minecraft:magma_cream"
+    },
+    {
+      "item": "minecraft:magma_cream"
+    }
+  ],
+  "layer_outputs": [
+    {
+      "item": {
+        "count": 2,
+        "id": "minecraft:slime_ball"
+      },
+      "layer": 1
+    },
+    {
+      "item": {
+        "count": 1,
+        "id": "minecraft:blaze_powder"
+      },
+      "layer": 2
+    }
+  ],
+  "processing_time": 200,
+  "results": [],
+  "temperature": "superheated"
+}

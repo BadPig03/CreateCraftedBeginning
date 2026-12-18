@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:gas_injection",
+  "gas_ingredients": [
+    {
+      "amount": 2000,
+      "ingredient": {
+        "gas": "createcraftedbeginning:sculk_air"
+      }
+    }
+  ],
+  "ingredients": [
+    {
+      "item": "minecraft:sculk_vein"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:sculk"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "type": "createcraftedbeginning:chilled_compacting",
+  "ingredients": [
+    {
+      "item": "minecraft:mud"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "minecraft:dirt"
+    },
+    {
+      "amount": 250,
+      "id": "createcraftedbeginning:slush"
+    }
+  ]
+}

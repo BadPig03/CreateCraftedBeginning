@@ -1,0 +1,15 @@
+{
+  "type": "createcraftedbeginning:laser_processing",
+  "ingredients": [
+    {
+      "item": "minecraft:quartz_block"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:quartz",
+      "count": 4
+    }
+  ],
+  "processing_time": 20
+}

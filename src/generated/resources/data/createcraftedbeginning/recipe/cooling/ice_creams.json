@@ -2,9 +2,42 @@
   "type": "createcraftedbeginning:cooling",
   "ingredients": [
     {
-      "tag": "createcraftedbeginning:ice_creams"
+      "type": "neoforge:difference",
+      "base": {
+        "tag": "createcraftedbeginning:ice_creams"
+      },
+      "subtracted": [
+        {
+          "type": "neoforge:compound",
+          "children": [
+            {
+              "item": "createcraftedbeginning:milk_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:honey_ice_cream"
+            }
+          ]
+        },
+        {
+          "type": "neoforge:compound",
+          "children": [
+            {
+              "item": "createcraftedbeginning:chocolate_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:builders_tea_ice_cream"
+            },
+            {
+              "item": "createcraftedbeginning:amethyst_ice_cream"
+            }
+          ]
+        },
+        {
+          "item": "createcraftedbeginning:golden_ice_cream"
+        }
+      ]
     }
   ],
-  "processing_time": 400,
+  "processing_time": 300,
   "results": []
 }

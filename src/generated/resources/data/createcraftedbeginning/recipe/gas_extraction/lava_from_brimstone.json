@@ -1,0 +1,22 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 250,
+      "id": "createcraftedbeginning:ultrawarm_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "createcraftedbeginning:brimstone"
+    }
+  ],
+  "results": [
+    {
+      "amount": 250,
+      "id": "minecraft:lava"
+    }
+  ]
+}

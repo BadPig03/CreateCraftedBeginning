@@ -1,0 +1,22 @@
+{
+  "type": "createcraftedbeginning:gas_extraction",
+  "gas_results": [
+    {
+      "amount": 250,
+      "id": "createcraftedbeginning:moist_air"
+    }
+  ],
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 500,
+      "fluid": "create:honey"
+    }
+  ],
+  "results": [
+    {
+      "count": 5,
+      "id": "minecraft:sugar"
+    }
+  ]
+}

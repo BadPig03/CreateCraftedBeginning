@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:chilled_compacting",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "createcraftedbeginning:brimstone"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 100,
+      "fluid": "create:honey"
+    }
+  ],
+  "processing_time": 100,
+  "results": [
+    {
+      "id": "create:ochrum"
+    }
+  ]
+}
