@@ -9,7 +9,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -24,15 +23,12 @@ import java.util.List;
 public enum MagnetUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    public static final double BASE_GAS_MULTIPLIER = 1.5;
-
     private static final ResourceLocation ID = CCBAPI.asResource("magnet");
     private static final Couple<Integer> OFFSET = Couple.create(141, 78);
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        double multiplier = BASE_GAS_MULTIPLIER * CCBConfig.server().equipment.airtightHandheldDrill.magnetGasMultiplier.get();
-        return List.of(CCBLang.translateDirect("gui.gas_consumption.multiplier", multiplier));
+        return List.of();
     }
 
     @Override

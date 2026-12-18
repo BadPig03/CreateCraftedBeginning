@@ -23,11 +23,9 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.ExperienceConversionUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HandheldDrillContainerProtectionButton;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HarvestOptimizationUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.LiquidReplacementUpgrade;
-import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.MagnetUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -71,8 +69,7 @@ public final class AirtightHandheldDrillMining {
             paid = step.consumption().execute(step.rawCost(), harvest::execute);
         }
         else if (plan != null) {
-            double rawCost = AirtightHandheldDrillFuel.calculateRawGasConsumption(plan.baseConsumption(), plan.fuel().gasType());
-            paid = plan.consumption().execute(rawCost, harvest::execute);
+            paid = plan.consumption().execute(plan.costAt(basePos), harvest::execute);
         }
         else {
             return false;
@@ -125,11 +122,11 @@ public final class AirtightHandheldDrillMining {
             return -2;
         }
 
-        if (AirtightHandheldDrillFuel.findAffordableDrillFuel(player, drill, context).isEmpty()) {
+        if (AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.breakSpeedPos().size()).isEmpty()) {
             return -1;
         }
 
-        if (isInstantBreakable(basePos, level)) {
+        if (context.instantDestructionPos().contains(basePos)) {
             return 1;
         }
 
@@ -173,26 +170,20 @@ public final class AirtightHandheldDrillMining {
             targets.put(pos, level.getBlockState(pos));
         }
 
-        Optional<AffordableFuel> affordableFuel = AirtightHandheldDrillFuel.findAffordableDrillFuel(player, drill, context);
+        Optional<AffordableFuel> affordableFuel = AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.breakSpeedPos().size());
         if (affordableFuel.isEmpty()) {
             AirtightHandheldDrillFuel.displayInsufficientGasWarning(player);
             return null;
         }
 
         AffordableFuel selectedFuel = affordableFuel.get();
-        boolean areaMining = baseState.getDestroySpeed(level, basePos) != 0 || context.destructionPos().stream().allMatch(pos -> isInstantBreakable(pos, level));
-
-        boolean silkTouch = HarvestOptimizationUpgrade.INSTANCE.canApply(drill);
-        boolean magnet = MagnetUpgrade.INSTANCE.canApply(drill);
-        boolean experienceConversion = ExperienceConversionUpgrade.INSTANCE.canApply(drill);
-        boolean liquidReplacement = LiquidReplacementUpgrade.INSTANCE.canApply(drill);
-        double baseConsumption = AirtightHandheldDrillFuel.calculateGasConsumptionForBlock(level, basePos, silkTouch, magnet, experienceConversion, liquidReplacement);
-        return new MiningPlan(context, targets, selectedFuel, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, baseConsumption, silkTouch, magnet, experienceConversion, liquidReplacement);
+        boolean areaMining = !context.instantDestructionPos().contains(basePos) || context.breakSpeedPos().isEmpty();
+        double blockCost = AirtightHandheldDrillFuel.getBlockCost(selectedFuel.gasType());
+        return new MiningPlan(context, targets, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, blockCost, LiquidReplacementUpgrade.INSTANCE.canApply(drill));
     }
 
     private static void mineAreaBlocks(ItemStack drill, ServerLevel level, BlockPos basePos, ServerPlayer player, MiningPlan plan) {
         AirtightHandheldDrillMiningContext context = plan.context();
-        AffordableFuel selectedFuel = plan.fuel();
         boolean liquidReplacement = plan.liquidReplacement();
         int successfulBreakCount = 1;
         int additionalTargetCount = Math.max(0, context.destructionPos().size() - 1);
@@ -213,9 +204,7 @@ public final class AirtightHandheldDrillMining {
 
             boolean showBreakParticles = shouldSpawnAdditionalBreakParticles(additionalTargetIndex, additionalTargetCount);
             additionalTargetIndex++;
-            double targetBlockConsumption = AirtightHandheldDrillFuel.calculateGasConsumptionForBlock(level, targetPos, plan.silkTouch(), plan.magnet(), plan.experienceConversion(), liquidReplacement);
-            double rawCost = AirtightHandheldDrillFuel.calculateRawGasConsumption(targetBlockConsumption, selectedFuel.gasType());
-            if (!destroyAdditionalBlock(level, targetPos, player, liquidReplacement, showBreakParticles, new MiningStep(player, level, drill, expected, targetPos.immutable(), plan.consumption(), rawCost))) {
+            if (!destroyAdditionalBlock(level, targetPos, player, liquidReplacement, showBreakParticles, new MiningStep(player, level, drill, expected, targetPos.immutable(), plan.consumption(), plan.costAt(targetPos)))) {
                 if (plan.consumption().hasFailed()) {
                     break;
                 }
@@ -235,10 +224,6 @@ public final class AirtightHandheldDrillMining {
         }
 
         CCBAdvancements.MINI_TUNNEL_BORER.awardTo(player);
-    }
-
-    private static boolean isInstantBreakable(BlockPos basePos, Level level) {
-        return level.getBlockState(basePos).getDestroySpeed(level, basePos) == 0;
     }
 
     private static float calculateMiningHardnessMultiplier(AirtightHandheldDrillMiningContext context) {
@@ -331,6 +316,13 @@ public final class AirtightHandheldDrillMining {
         }
     }
 
-    private record MiningPlan(AirtightHandheldDrillMiningContext context, Map<BlockPos, BlockState> targets, AffordableFuel fuel, AirtightHandheldDrillConsumption consumption, boolean areaMining, double baseConsumption, boolean silkTouch, boolean magnet, boolean experienceConversion, boolean liquidReplacement) {
+    private record MiningPlan(AirtightHandheldDrillMiningContext context, Map<BlockPos, BlockState> targets, AirtightHandheldDrillConsumption consumption, boolean areaMining, double blockCost, boolean liquidReplacement) {
+        private double costAt(BlockPos pos) {
+            if (context.instantDestructionPos().contains(pos)) {
+                return 0;
+            }
+
+            return blockCost;
+        }
     }
 }

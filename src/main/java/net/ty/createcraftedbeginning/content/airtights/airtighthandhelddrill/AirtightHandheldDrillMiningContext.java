@@ -125,7 +125,7 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
             return context;
         }
 
-        return AirtightHandheldDrillFuel.limitToAffordableTargets(player, drill, context);
+        return AirtightHandheldDrillFuel.limitToAffordableTargets(player, context);
     }
 
     static @Nullable FilterItemStack getFilter(ItemStack drill) {
@@ -194,14 +194,15 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
         return Collections.unmodifiableSet(positions);
     }
 
-    AirtightHandheldDrillMiningContext withTargetLimit(int blockLimit) {
+    AirtightHandheldDrillMiningContext withBillableBlockLimit(int blockLimit) {
         Set<BlockPos> limitedPositions = new LinkedHashSet<>();
         Set<BlockPos> limitedLiquids = new LinkedHashSet<>();
         Set<BlockPos> limitedInstantDestruction = new LinkedHashSet<>();
         Set<BlockPos> limitedBreakSpeed = new LinkedHashSet<>();
         float limitedHardness = 0;
         for (BlockPos pos : destructionPos) {
-            if (limitedPositions.size() >= blockLimit) {
+            boolean billable = breakSpeedPos.contains(pos);
+            if (billable && limitedBreakSpeed.size() >= blockLimit && !limitedPositions.isEmpty()) {
                 break;
             }
 
@@ -212,7 +213,7 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
             if (instantDestructionPos.contains(pos)) {
                 limitedInstantDestruction.add(pos);
             }
-            if (!breakSpeedPos.contains(pos)) {
+            if (!billable) {
                 continue;
             }
 

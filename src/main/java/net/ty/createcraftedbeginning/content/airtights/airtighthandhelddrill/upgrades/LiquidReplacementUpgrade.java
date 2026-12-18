@@ -9,7 +9,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
@@ -31,8 +30,7 @@ public enum LiquidReplacementUpgrade implements AirtightUpgrade {
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        double multiplier = CCBConfig.server().equipment.airtightHandheldDrill.liquidReplacementGasMultiplier.get();
-        return List.of(CCBLang.translateDirect("gui.gas_consumption.multiplier", multiplier));
+        return List.of();
     }
 
     @Override
