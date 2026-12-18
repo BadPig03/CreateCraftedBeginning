@@ -197,7 +197,8 @@ public class CCBTags {
     public enum CCBEntityFlags {
         AMETHYST_CAGE_CAPTURABLE,
         BREEZE_CHAMBER_CAPTURABLE,
-        IMMUNE_TO_FUNGAL_INFECTION;
+        IMMUNE_TO_FUNGAL_INFECTION,
+        LASER_TRANSPARENT;
 
         public final TagKey<EntityType<?>> tag;
         public final boolean alwaysDataGen;

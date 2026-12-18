@@ -9,6 +9,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.BoxEntry;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
+import net.ty.createcraftedbeginning.registry.CCBTags.CCBEntityFlags;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -59,11 +60,19 @@ final class EntityBeamPath {
         return new Blockage(new StraightLaserHit(nearest, center, Stop.ENTITY, null), target);
     }
 
+    private static boolean canBlock(Entity entity) {
+        return entity.isAlive() && !entity.isSpectator() && !(entity instanceof AbstractContraptionEntity) && !CCBEntityFlags.LASER_TRANSPARENT.matches(entity);
+    }
+
     @Nullable Blockage sample(ServerLevel level) {
-        return first(area -> level.getEntities((Entity) null, area, entity -> entity.isAlive() && !entity.isSpectator() && !(entity instanceof AbstractContraptionEntity)));
+        return first(area -> level.getEntities((Entity) null, area, EntityBeamPath::canBlock));
     }
 
     @Nullable Blockage reclip(Entity blocker) {
+        if (!canBlock(blocker)) {
+            return null;
+        }
+
         List<Entity> candidates = List.of(blocker);
         AABB box = blocker.getBoundingBox();
         return first(area -> {

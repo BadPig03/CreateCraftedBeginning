@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.datagen.tag;
 
+import com.simibubi.create.AllEntityTypes;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.providers.ProviderType;
@@ -33,6 +34,7 @@ import java.util.Arrays;
 @MethodsReturnNonnullByDefault
 public class CCBRegistrateTags {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
+    private static final ResourceLocation HONEY_GLUE = ResourceLocation.fromNamespaceAndPath("simulated", "honey_glue");
 
     public static void addGenerators() {
         CCB_REGISTRATE.addDataGenerator(ProviderType.BLOCK_TAGS, CCBRegistrateTags::genBlockTags);
@@ -50,7 +52,7 @@ public class CCBRegistrateTags {
 
     private static void genItemTags(RegistrateTagsProvider<Item> provider) {
         provider.addTag(CCBItemTags.TUFF_BLOCKS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.POLISHED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF_BRICKS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF_BRICKS).orElseThrow());
-        provider.addTag(CCBItemTags.AIRTIGHT_SHEET_CATALYSTS.tag).add(BuiltInRegistries.ITEM.getResourceKey(AllItems.SUPER_GLUE.get()).orElseThrow()).addOptional(ResourceLocation.fromNamespaceAndPath("simulated", "honey_glue"));
+        provider.addTag(CCBItemTags.AIRTIGHT_SHEET_CATALYSTS.tag).add(BuiltInRegistries.ITEM.getResourceKey(AllItems.SUPER_GLUE.get()).orElseThrow()).addOptional(HONEY_GLUE);
         provider.addTag(CCBItemTags.END_CASING_RAW_MATERIALS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Blocks.CRYING_OBSIDIAN.asItem()).orElseThrow());
         provider.addTag(CCBItemTags.PRESS_HEAD_TOOLS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.HEAVY_CORE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_BARS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_TRAPDOOR).orElseThrow());
         provider.addTag(CCBItemTags.WIND_CHARGING_CONTAINERS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.GLASS_BOTTLE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.BOWL).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.BUCKET).orElseThrow());
@@ -69,6 +71,7 @@ public class CCBRegistrateTags {
         provider.addTag(EntityTypeTags.IMPACT_PROJECTILES).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get()).orElseThrow());
         provider.addTag(CCBEntityFlags.BREEZE_CHAMBER_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BREEZE).orElseThrow());
         provider.addTag(CCBEntityFlags.IMMUNE_TO_FUNGAL_INFECTION.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BOGGED).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.MOOSHROOM).orElseThrow());
+        provider.addTag(CCBEntityFlags.LASER_TRANSPARENT.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(AllEntityTypes.SUPER_GLUE.get()).orElseThrow()).addOptional(HONEY_GLUE);
         Arrays.stream(CCBEntityFlags.values()).filter(tag -> tag.alwaysDataGen).map(tag -> tag.tag).forEach(provider::addTag);
     }
 }

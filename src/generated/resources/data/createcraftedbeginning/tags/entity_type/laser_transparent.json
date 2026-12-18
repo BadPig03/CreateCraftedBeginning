@@ -1,0 +1,9 @@
+{
+  "values": [
+    "create:super_glue",
+    {
+      "id": "simulated:honey_glue",
+      "required": false
+    }
+  ]
+}

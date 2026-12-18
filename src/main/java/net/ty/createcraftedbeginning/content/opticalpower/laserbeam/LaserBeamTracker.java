@@ -255,7 +255,7 @@ public final class LaserBeamTracker {
         if (damage) {
             blockage = path.sample(level);
         }
-        else if (blocker != null && blocker.isAlive() && !blocker.isSpectator()) {
+        else if (blocker != null) {
             blockage = path.reclip(blocker);
         }
         if (blockage == null) {
