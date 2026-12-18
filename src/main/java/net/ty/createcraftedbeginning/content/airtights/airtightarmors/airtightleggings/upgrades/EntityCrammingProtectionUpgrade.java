@@ -1,13 +1,14 @@
-package net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades;
+package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades;
 
+import com.simibubi.create.AllItems;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -19,11 +20,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum HandheldDrillAerogelProtectionButton implements AirtightUpgrade {
+public enum EntityCrammingProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("handheld_drill_aerogel_protection");
-    private static final Couple<Integer> OFFSET = Couple.create(94, 114);
+    private static final ResourceLocation ID = CCBAPI.asResource("entity_cramming_protection");
+    private static final Couple<Integer> OFFSET = Couple.create(132, 31);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
@@ -32,12 +33,12 @@ public enum HandheldDrillAerogelProtectionButton implements AirtightUpgrade {
 
     @Override
     public boolean canApply(Player player) {
-        return false;
+        return isActive(player, player.getItemBySlot(EquipmentSlot.LEGS));
     }
 
     @Override
     public boolean meetsConditions(Player player, ItemStack item) {
-        return LiquidReplacementUpgrade.INSTANCE.canApply(item);
+        return true;
     }
 
     @Override
@@ -47,17 +48,17 @@ public enum HandheldDrillAerogelProtectionButton implements AirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.AEROGEL_PROTECTION;
+        return AirtightUpgradeIcon.ENTITY_CRAMMING_PROTECTION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_handheld_drill.aerogel_protection.description");
+        return CCBLang.translateDirect("gui.airtight_leggings.entity_cramming_protection_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_handheld_drill.aerogel_protection");
+        return CCBLang.translateDirect("gui.airtight_leggings.entity_cramming_protection_upgrade");
     }
 
     @Override
@@ -67,7 +68,7 @@ public enum HandheldDrillAerogelProtectionButton implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.BARRIER;
+        return AllItems.STURDY_SHEET.asItem();
     }
 
     @Override
@@ -80,21 +81,7 @@ public enum HandheldDrillAerogelProtectionButton implements AirtightUpgrade {
     }
 
     @Override
-    public boolean startsEnabled() {
-        return true;
-    }
-
-    @Override
-    public boolean startsInstalled() {
-        return true;
-    }
-
-    @Override
     public boolean isActive(Player player, ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_HANDHELD_DRILL) && AirtightUpgrade.super.isActive(player, item);
-    }
-
-    public boolean canApply(ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_HANDHELD_DRILL) && isEnabled(item) && LiquidReplacementUpgrade.INSTANCE.canApply(item);
+        return item.is(CCBItems.AIRTIGHT_LEGGINGS) && AirtightUpgrade.super.isActive(player, item);
     }
 }

@@ -92,7 +92,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
     @Override
     protected void init() {
         setWindowSize(Math.max(background.getWidth(), PLAYER_INVENTORY.getWidth()), background.getHeight() + 4 + PLAYER_INVENTORY.getHeight());
-        setWindowOffset(-13, -4);
+        setWindowOffset(-30, Math.max(-4, (imageHeight - height) / 2));
         super.init();
     }
 
@@ -143,7 +143,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
         IconButton confirmButton = new IconButton(leftPos + background.getWidth() - 31, topPos + background.getHeight() - 24, AllIcons.I_CONFIRM).withCallback(this::onClose);
         addRenderableWidget(confirmButton);
 
-        disableUpgradeButton = new IconButton(leftPos + 151, topPos + 35, CCBIcons.I_FINISHED).setActive(false);
+        disableUpgradeButton = new IconButton(leftPos + 131, topPos + 55, CCBIcons.I_FINISHED).setActive(false);
         disableUpgradeButton.visible = false;
         addRenderableWidget(disableUpgradeButton);
 

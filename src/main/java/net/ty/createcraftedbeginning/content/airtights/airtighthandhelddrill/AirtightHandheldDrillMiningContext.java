@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -24,7 +23,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upg
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HandheldDrillFilterButton;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.LiquidReplacementUpgrade;
 import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
-import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
@@ -133,17 +131,12 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
             return null;
         }
 
-        ItemContainerContents upgradeInventory = drill.get(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY);
-        if (upgradeInventory == null || upgradeInventory.getSlots() <= AirtightHandheldDrillMenu.FILTER_SLOT_INDEX) {
-            return null;
-        }
-
-        ItemStack filterStack = upgradeInventory.getStackInSlot(AirtightHandheldDrillMenu.FILTER_SLOT_INDEX);
+        ItemStack filterStack = AirtightHandheldDrillSettings.getFilterSample(drill);
         if (filterStack.isEmpty()) {
             return null;
         }
 
-        return FilterItemStack.of(filterStack.copy());
+        return FilterItemStack.of(filterStack);
     }
 
     static boolean isProtected(Level level, BlockPos blockPos, BlockState blockState, @Nullable FilterItemStack filter, @Nullable Map<BlockState, Boolean> filterMatches, boolean shouldBreakContainers) {
@@ -160,19 +153,7 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
         return level.mayInteract(player, pos) && (gameMode == null || !player.blockActionRestricted(level, pos, gameMode));
     }
 
-    private static @Nullable GameType getGameMode(Level level, Player player) {
-        if (player instanceof ServerPlayer serverPlayer) {
-            return serverPlayer.gameMode.getGameModeForPlayer();
-        }
-
-        if (!level.isClientSide()) {
-            return null;
-        }
-
-        return ClientContextBridge.getGameMode(player);
-    }
-
-    private static boolean matchesFilter(Level level, BlockState state, FilterItemStack filter) {
+    static boolean matchesFilter(Level level, BlockState state, FilterItemStack filter) {
         Block block = state.getBlock();
         if (!(block instanceof LiquidBlock) && filter.test(level, new ItemStack(block.asItem()))) {
             return true;
@@ -188,6 +169,18 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
             fluid = flowingFluid.getSource();
         }
         return filter.test(level, new FluidStack(fluid, FluidType.BUCKET_VOLUME));
+    }
+
+    private static @Nullable GameType getGameMode(Level level, Player player) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            return serverPlayer.gameMode.getGameModeForPlayer();
+        }
+
+        if (!level.isClientSide()) {
+            return null;
+        }
+
+        return ClientContextBridge.getGameMode(player);
     }
 
     private static @UnmodifiableView Set<BlockPos> immutableView(Set<BlockPos> positions) {

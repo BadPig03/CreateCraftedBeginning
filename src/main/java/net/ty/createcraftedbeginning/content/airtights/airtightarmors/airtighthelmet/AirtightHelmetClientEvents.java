@@ -14,7 +14,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ViewportEvent.RenderFog;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.VisionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.VisionEnhancementUpgrade;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -44,7 +44,7 @@ public final class AirtightHelmetClientEvents {
             return;
         }
 
-        if (!(camera.getEntity() instanceof Player player) || player.isSpectator() || !VisionUpgrade.INSTANCE.canApply(player)) {
+        if (!(camera.getEntity() instanceof Player player) || player.isSpectator() || !VisionEnhancementUpgrade.INSTANCE.canApply(player)) {
             return;
         }
 

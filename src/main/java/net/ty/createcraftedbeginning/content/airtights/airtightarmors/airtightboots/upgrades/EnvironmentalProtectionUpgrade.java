@@ -8,11 +8,11 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,11 +20,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum FallProtectionUpgrade implements AirtightUpgrade {
+public enum EnvironmentalProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("fall_protection");
-    private static final Couple<Integer> OFFSET = Couple.create(132, 55);
+    private static final ResourceLocation ID = CCBAPI.asResource("environmental_protection");
+    private static final Couple<Integer> OFFSET = Couple.create(132, 31);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
@@ -48,17 +48,17 @@ public enum FallProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.FALL_PROTECTION;
+        return AirtightUpgradeIcon.ENVIRONMENTAL_PROTECTION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_boots.fall_protection_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_boots.environmental_protection_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_boots.fall_protection_upgrade");
+        return CCBLang.translateDirect("gui.airtight_boots.environmental_protection_upgrade");
     }
 
     @Override
@@ -68,7 +68,7 @@ public enum FallProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.SLIME_BLOCK;
+        return CCBBlocks.AEROGEL_BLOCK.asItem();
     }
 
     @Override

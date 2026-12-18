@@ -9,7 +9,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface AirtightArmorsHandler {
-    /** Tests whether the helmet's effect protection can counter this effect instance. The test must not change the effect. */
+    /** Tests whether the helmet's Negative Effect Protection Upgrade can block this effect instance. The test must not change the effect. */
     boolean canCureEffect(MobEffectInstance effectInstance);
 
     /**

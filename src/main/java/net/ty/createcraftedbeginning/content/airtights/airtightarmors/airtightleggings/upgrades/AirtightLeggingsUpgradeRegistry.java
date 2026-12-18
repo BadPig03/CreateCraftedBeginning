@@ -44,6 +44,6 @@ public final class AirtightLeggingsUpgradeRegistry {
     }
 
     public static void registerUpgrades() {
-        REGISTRY.registerAll(ProjectileDeflectionUpgrade.INSTANCE, QuickSwimmingUpgrade.INSTANCE, SwiftSneakUpgrade.INSTANCE, CrammingProtectionUpgrade.INSTANCE, BlastResistanceUpgrade.INSTANCE, LeggingsResistanceUpgrade.INSTANCE);
+        REGISTRY.registerAll(ProjectileDeflectionUpgrade.INSTANCE, QuickSwimmingUpgrade.INSTANCE, SwiftSneakUpgrade.INSTANCE, EntityCrammingProtectionUpgrade.INSTANCE, BlastProtectionUpgrade.INSTANCE, LeggingsResistanceUpgrade.INSTANCE);
     }
 }

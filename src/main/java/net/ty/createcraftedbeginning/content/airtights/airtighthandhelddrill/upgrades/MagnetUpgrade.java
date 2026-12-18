@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades;
 
+import com.simibubi.create.AllBlocks;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -7,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -24,7 +24,7 @@ public enum MagnetUpgrade implements AirtightUpgrade {
     INSTANCE;
 
     private static final ResourceLocation ID = CCBAPI.asResource("magnet");
-    private static final Couple<Integer> OFFSET = Couple.create(141, 78);
+    private static final Couple<Integer> OFFSET = Couple.create(188, 42);
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
@@ -68,7 +68,7 @@ public enum MagnetUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.HOPPER;
+        return AllBlocks.BRASS_FUNNEL.asItem();
     }
 
     @Override

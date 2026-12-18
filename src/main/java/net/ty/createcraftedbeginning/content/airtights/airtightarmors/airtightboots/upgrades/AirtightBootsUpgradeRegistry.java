@@ -40,6 +40,6 @@ public final class AirtightBootsUpgradeRegistry {
     }
 
     public static void registerUpgrades() {
-        REGISTRY.registerAll(MovementEfficiencyUpgrade.INSTANCE, JumpStrengthUpgrade.INSTANCE, StepHeightUpgrade.INSTANCE, EnvironmentalDamageProtectionUpgrade.INSTANCE, FallProtectionUpgrade.INSTANCE, BootsResistanceUpgrade.INSTANCE);
+        REGISTRY.registerAll(MovementEfficiencyUpgrade.INSTANCE, JumpEnhancementUpgrade.INSTANCE, StompUpgrade.INSTANCE, EnvironmentalProtectionUpgrade.INSTANCE, FallDamageProtectionUpgrade.INSTANCE, BootsResistanceUpgrade.INSTANCE);
     }
 }

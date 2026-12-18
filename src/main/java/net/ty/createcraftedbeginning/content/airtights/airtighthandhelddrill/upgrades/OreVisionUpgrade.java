@@ -1,18 +1,19 @@
-package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades;
+package net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades;
 
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillSettings;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
+import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -20,25 +21,27 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum JumpStrengthUpgrade implements AirtightUpgrade {
+public enum OreVisionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("jump_strength");
-    private static final Couple<Integer> OFFSET = Couple.create(36, 55);
+    public static final int RADIUS = 24;
+
+    private static final ResourceLocation ID = CCBAPI.asResource("ore_vision");
+    private static final Couple<Integer> OFFSET = Couple.create(206, 74);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
-        return List.of();
+        return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
     }
 
     @Override
     public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.FEET));
+        return isActive(player, player.getMainHandItem());
     }
 
     @Override
     public boolean meetsConditions(Player player, ItemStack item) {
-        return true;
+        return !player.isSpectator() && player.getMainHandItem() == item && !AirtightHandheldDrillSettings.getFilterSample(item).isEmpty();
     }
 
     @Override
@@ -48,17 +51,17 @@ public enum JumpStrengthUpgrade implements AirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.JUMP_STRENGTH;
+        return AirtightUpgradeIcon.ORE_VISION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_boots.jump_strength_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_handheld_drill.ore_vision.description", RADIUS);
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_boots.jump_strength_upgrade");
+        return CCBLang.translateDirect("gui.airtight_handheld_drill.ore_vision");
     }
 
     @Override
@@ -67,8 +70,13 @@ public enum JumpStrengthUpgrade implements AirtightUpgrade {
     }
 
     @Override
+    public AirtightUpgradePowerMode getPowerMode() {
+        return AirtightUpgradePowerMode.SUPPLY_REQUIRED;
+    }
+
+    @Override
     public Item getDefaultUpgradeItem() {
-        return Items.RABBIT_FOOT;
+        return CCBBlocks.AMETHYST_CONVEX_LENS_BLOCK.asItem();
     }
 
     @Override
@@ -82,10 +90,6 @@ public enum JumpStrengthUpgrade implements AirtightUpgrade {
 
     @Override
     public boolean isActive(Player player, ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_BOOTS) && AirtightUpgrade.super.isActive(player, item);
-    }
-
-    public boolean canApply(ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_BOOTS) && isEnabled(item);
+        return item.is(CCBItems.AIRTIGHT_HANDHELD_DRILL) && AirtightUpgrade.super.isActive(player, item);
     }
 }

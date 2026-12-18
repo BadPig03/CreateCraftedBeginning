@@ -44,11 +44,11 @@ public class CCBIcons extends AllIcons {
     public static final CCBIcons I_EXPERIENCE_CONVERSION = next();
     public static final CCBIcons I_LIQUID_REPLACEMENT = next();
     public static final CCBIcons I_AEROGEL_PROTECTION = next();
-    public static final CCBIcons I_EFFECTS_PROTECTION = newRow();
+    public static final CCBIcons I_NEGATIVE_EFFECT_PROTECTION = newRow();
     public static final CCBIcons I_WATER_BREATHING = next();
     public static final CCBIcons I_GOGGLES = next();
-    public static final CCBIcons I_VISION = next();
-    public static final CCBIcons I_SPECTRAL = next();
+    public static final CCBIcons I_VISION_ENHANCEMENT = next();
+    public static final CCBIcons I_ORE_VISION = next();
     public static final CCBIcons I_RESISTANCE = next();
     public static final CCBIcons I_ELYTRA = next();
     public static final CCBIcons I_CREATIVE_FLIGHT = next();
@@ -58,13 +58,14 @@ public class CCBIcons extends AllIcons {
     public static final CCBIcons I_PROJECTILE_DEFLECTION = next();
     public static final CCBIcons I_QUICK_SWIMMING = next();
     public static final CCBIcons I_SWIFT_SNEAK = next();
-    public static final CCBIcons I_CRAMMING_PROTECTION = next();
-    public static final CCBIcons I_BLAST_RESISTANCE = next();
+    public static final CCBIcons I_ENTITY_CRAMMING_PROTECTION = next();
+    public static final CCBIcons I_BLAST_PROTECTION = next();
     public static final CCBIcons I_MOVEMENT_EFFICIENCY = newRow();
-    public static final CCBIcons I_JUMP_STRENGTH = next();
-    public static final CCBIcons I_STEP_HEIGHT = next();
-    public static final CCBIcons I_ENVIRONMENTAL_DAMAGE_PROTECTION = next();
-    public static final CCBIcons I_FALL_PROTECTION = next();
+    public static final CCBIcons I_JUMP_ENHANCEMENT = next();
+    public static final CCBIcons I_ENVIRONMENTAL_PROTECTION = next(2);
+    public static final CCBIcons I_FALL_DAMAGE_PROTECTION = next();
+    public static final CCBIcons I_AUTO_FEEDING = next();
+    public static final CCBIcons I_STOMP = next();
     public static final CCBIcons I_LOADER_DETAILS = newRow();
     public static final CCBIcons I_LOADER_BEAM = next();
 
@@ -88,25 +89,26 @@ public class CCBIcons extends AllIcons {
             case LIQUID_REPLACEMENT -> I_LIQUID_REPLACEMENT;
             case CONTAINER_PROTECTION -> I_CONTAINER_PROTECTION;
             case AEROGEL_PROTECTION -> I_AEROGEL_PROTECTION;
-            case EFFECTS_PROTECTION -> I_EFFECTS_PROTECTION;
+            case ORE_VISION -> I_ORE_VISION;
+            case NEGATIVE_EFFECT_PROTECTION -> I_NEGATIVE_EFFECT_PROTECTION;
             case RESISTANCE -> I_RESISTANCE;
             case GOGGLES -> I_GOGGLES;
-            case VISION -> I_VISION;
+            case VISION_ENHANCEMENT -> I_VISION_ENHANCEMENT;
             case WATER_BREATHING -> I_WATER_BREATHING;
-            case SPECTRAL -> I_SPECTRAL;
+            case AUTO_FEEDING -> I_AUTO_FEEDING;
             case ELYTRA -> I_ELYTRA;
             case HASTE -> I_HASTE;
             case INVISIBILITY -> I_INVISIBILITY;
             case REGENERATION -> I_REGENERATION;
             case CREATIVE_FLIGHT -> I_CREATIVE_FLIGHT;
-            case ENVIRONMENTAL_DAMAGE_PROTECTION -> I_ENVIRONMENTAL_DAMAGE_PROTECTION;
-            case STEP_HEIGHT -> I_STEP_HEIGHT;
-            case JUMP_STRENGTH -> I_JUMP_STRENGTH;
-            case FALL_PROTECTION -> I_FALL_PROTECTION;
+            case ENVIRONMENTAL_PROTECTION -> I_ENVIRONMENTAL_PROTECTION;
+            case STOMP -> I_STOMP;
+            case JUMP_ENHANCEMENT -> I_JUMP_ENHANCEMENT;
+            case FALL_DAMAGE_PROTECTION -> I_FALL_DAMAGE_PROTECTION;
             case MOVEMENT_EFFICIENCY -> I_MOVEMENT_EFFICIENCY;
-            case CRAMMING_PROTECTION -> I_CRAMMING_PROTECTION;
+            case ENTITY_CRAMMING_PROTECTION -> I_ENTITY_CRAMMING_PROTECTION;
             case QUICK_SWIMMING -> I_QUICK_SWIMMING;
-            case BLAST_RESISTANCE -> I_BLAST_RESISTANCE;
+            case BLAST_PROTECTION -> I_BLAST_PROTECTION;
             case SWIFT_SNEAK -> I_SWIFT_SNEAK;
             case PROJECTILE_DEFLECTION -> I_PROJECTILE_DEFLECTION;
         };
@@ -119,7 +121,12 @@ public class CCBIcons extends AllIcons {
 
     @Contract(" -> new")
     private static CCBIcons next() {
-        return new CCBIcons(++ccbX, ccbY);
+        return next(1);
+    }
+
+    private static CCBIcons next(int columns) {
+        ccbX += columns;
+        return new CCBIcons(ccbX, ccbY);
     }
 
     @OnlyIn(Dist.CLIENT)

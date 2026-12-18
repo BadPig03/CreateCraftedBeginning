@@ -20,11 +20,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum StepHeightUpgrade implements AirtightUpgrade {
+public enum FallDamageProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("step_height");
-    private static final Couple<Integer> OFFSET = Couple.create(36, 79);
+    private static final ResourceLocation ID = CCBAPI.asResource("fall_damage_protection");
+    private static final Couple<Integer> OFFSET = Couple.create(132, 55);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
@@ -43,22 +43,22 @@ public enum StepHeightUpgrade implements AirtightUpgrade {
 
     @Override
     public boolean isRightIndicator() {
-        return false;
+        return true;
     }
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.STEP_HEIGHT;
+        return AirtightUpgradeIcon.FALL_DAMAGE_PROTECTION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_boots.step_height_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_boots.fall_damage_protection_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_boots.step_height_upgrade");
+        return CCBLang.translateDirect("gui.airtight_boots.fall_damage_protection_upgrade");
     }
 
     @Override
@@ -68,7 +68,7 @@ public enum StepHeightUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.WIND_CHARGE;
+        return Items.SLIME_BLOCK;
     }
 
     @Override
@@ -83,9 +83,5 @@ public enum StepHeightUpgrade implements AirtightUpgrade {
     @Override
     public boolean isActive(Player player, ItemStack item) {
         return item.is(CCBItems.AIRTIGHT_BOOTS) && AirtightUpgrade.super.isActive(player, item);
-    }
-
-    public boolean canApply(ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_BOOTS) && isEnabled(item);
     }
 }

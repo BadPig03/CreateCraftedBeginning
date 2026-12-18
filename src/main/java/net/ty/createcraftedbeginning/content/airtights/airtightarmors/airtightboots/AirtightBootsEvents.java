@@ -9,8 +9,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.EnvironmentalDamageProtectionUpgrade;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.FallProtectionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.EnvironmentalProtectionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.FallDamageProtectionUpgrade;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -29,12 +29,12 @@ public class AirtightBootsEvents {
 
         DamageSource source = event.getSource();
         boolean isEnvironmentalDamage = source.is(DamageTypeTags.PANIC_ENVIRONMENTAL_CAUSES) || source.is(DamageTypes.SWEET_BERRY_BUSH);
-        if (isEnvironmentalDamage && EnvironmentalDamageProtectionUpgrade.INSTANCE.canApply(player)) {
+        if (isEnvironmentalDamage && EnvironmentalProtectionUpgrade.INSTANCE.canApply(player)) {
             event.setCanceled(true);
             return;
         }
 
-        if (!source.is(DamageTypeTags.IS_FALL) || !FallProtectionUpgrade.INSTANCE.canApply(player)) {
+        if (!source.is(DamageTypeTags.IS_FALL) || !FallDamageProtectionUpgrade.INSTANCE.canApply(player)) {
             return;
         }
 

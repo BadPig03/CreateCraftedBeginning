@@ -22,9 +22,8 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.AirtightArmorTooltip;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.AirtightBaseArmorItem;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.JumpStrengthUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.JumpEnhancementUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.MovementEfficiencyUpgrade;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades.StepHeightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableMenu;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -49,15 +48,11 @@ public class AirtightBootsItem extends AirtightBaseArmorItem implements MenuProv
         if (MovementEfficiencyUpgrade.INSTANCE.canApply(boots)) {
             modifiers = modifiers.withModifierAdded(Attributes.MOVEMENT_EFFICIENCY, new AttributeModifier(ID, 1, Operation.ADD_VALUE), EquipmentSlotGroup.FEET).withModifierAdded(Attributes.WATER_MOVEMENT_EFFICIENCY, new AttributeModifier(ID, 1, Operation.ADD_VALUE), EquipmentSlotGroup.FEET);
         }
-        if (JumpStrengthUpgrade.INSTANCE.canApply(boots)) {
-            modifiers = modifiers.withModifierAdded(Attributes.JUMP_STRENGTH, new AttributeModifier(ID, 1, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.FEET).withModifierAdded(Attributes.SAFE_FALL_DISTANCE, new AttributeModifier(ID, 1, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.FEET);
-        }
-        if (!StepHeightUpgrade.INSTANCE.canApply(boots)) {
+        if (!JumpEnhancementUpgrade.INSTANCE.canApply(boots)) {
             return modifiers;
         }
 
-        modifiers = modifiers.withModifierAdded(Attributes.STEP_HEIGHT, new AttributeModifier(ID, 1.4, Operation.ADD_VALUE), EquipmentSlotGroup.FEET);
-        return modifiers;
+        return modifiers.withModifierAdded(Attributes.JUMP_STRENGTH, new AttributeModifier(ID, 1, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.FEET).withModifierAdded(Attributes.SAFE_FALL_DISTANCE, new AttributeModifier(ID, 1, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.FEET);
     }
 
     @Override

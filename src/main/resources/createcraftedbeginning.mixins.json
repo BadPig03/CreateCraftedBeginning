@@ -75,6 +75,7 @@
     "common.minecraft.PlayerMixin",
     "common.minecraft.ServerEntityMixin",
     "common.minecraft.ServerPlayerGameModeMixin",
+    "common.minecraft.ServerPlayerMixin",
     "common.minecraft.ShapesMixin",
     "common.minecraft.TagsProviderMixin",
     "common.minecraft.GameEventDispatcherMixin",

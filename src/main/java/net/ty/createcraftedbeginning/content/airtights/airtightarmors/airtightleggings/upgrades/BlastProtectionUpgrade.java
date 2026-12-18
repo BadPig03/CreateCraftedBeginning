@@ -20,11 +20,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum CrammingProtectionUpgrade implements AirtightUpgrade {
+public enum BlastProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("cramming_protection");
-    private static final Couple<Integer> OFFSET = Couple.create(132, 31);
+    private static final ResourceLocation ID = CCBAPI.asResource("blast_protection");
+    private static final Couple<Integer> OFFSET = Couple.create(132, 55);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
@@ -48,17 +48,17 @@ public enum CrammingProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.CRAMMING_PROTECTION;
+        return AirtightUpgradeIcon.BLAST_PROTECTION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_leggings.cramming_protection_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_leggings.blast_protection_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_leggings.cramming_protection_upgrade");
+        return CCBLang.translateDirect("gui.airtight_leggings.blast_protection_upgrade");
     }
 
     @Override
@@ -68,7 +68,7 @@ public enum CrammingProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.MINECART;
+        return Items.RESPAWN_ANCHOR;
     }
 
     @Override
@@ -83,5 +83,9 @@ public enum CrammingProtectionUpgrade implements AirtightUpgrade {
     @Override
     public boolean isActive(Player player, ItemStack item) {
         return item.is(CCBItems.AIRTIGHT_LEGGINGS) && AirtightUpgrade.super.isActive(player, item);
+    }
+
+    public boolean canApply(ItemStack item) {
+        return item.is(CCBItems.AIRTIGHT_LEGGINGS) && isEnabled(item);
     }
 }

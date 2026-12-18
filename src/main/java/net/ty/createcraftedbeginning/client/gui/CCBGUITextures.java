@@ -26,7 +26,22 @@ public enum CCBGUITextures implements ScreenElement, TextureSheetSegment {
     CHUNK_STABILIZER_DETAILS("chunk_stabilizer_map", 0, 0, 204, 146),
     CHUNK_STABILIZER_COLOR("chunk_stabilizer_color", 0, 0, 166, 84),
     ARMORS("armors", 0, 0, 190, 138),
-    HANDHELD_DRILL("handheld_drill", 0, 0, 215, 138),
+    HANDHELD_DRILL("handheld_drill", 0, 0, 249, 138) {
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public void render(GuiGraphics graphics, int x, int y) {
+            graphics.blit(location, x, y, 0, 0, 110, 138);
+            for (int column = 110; column < 238; column += 32) {
+                graphics.blit(location, x + column, y, 110, 0, 32, 138);
+                graphics.blit(location, x + column, y + 70, 110, 40, 32, 28);
+            }
+            graphics.blit(location, x + 238, y, 204, 0, 11, 138);
+            graphics.blit(location, x + 210, y + 108, 176, 108, 39, 30);
+            graphics.blit(location, x + 124, y + 44, 144, 24, 28, 34);
+            graphics.blit(location, x + 166, y + 34, 119, 70, 58, 28);
+            graphics.blit(location, x + 166, y + 66, 119, 70, 58, 28);
+        }
+    },
     GAS_CANISTER_PACK("gas_canister_pack", 0, 0, 196, 144),
     GAS_CANISTER_PACK_CANISTER("gas_canister_pack", 0, 144, 16, 38),
     GAS_CANISTER_PACK_CREATIVE_CANISTER("gas_canister_pack", 16, 144, 16, 38),

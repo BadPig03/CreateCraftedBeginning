@@ -24,10 +24,10 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum VisionUpgrade implements TickingAirtightUpgrade {
+public enum VisionEnhancementUpgrade implements TickingAirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("vision");
+    private static final ResourceLocation ID = CCBAPI.asResource("vision_enhancement");
     private static final Couple<Integer> OFFSET = Couple.create(132, 31);
 
     private static final int EFFECT_DURATION = 260;
@@ -60,17 +60,17 @@ public enum VisionUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.VISION;
+        return AirtightUpgradeIcon.VISION_ENHANCEMENT;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_helmet.vision_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_helmet.vision_enhancement_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_helmet.vision_upgrade");
+        return CCBLang.translateDirect("gui.airtight_helmet.vision_enhancement_upgrade");
     }
 
     @Override
@@ -85,7 +85,7 @@ public enum VisionUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public int getGasConsumptionPerSecond(Player player, ItemStack item) {
-        return CCBConfig.server().equipment.airtightHelmet.visionGasPerSecond.get();
+        return CCBConfig.server().equipment.airtightHelmet.visionEnhancementGasPerSecond.get();
     }
 
     @Override

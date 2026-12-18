@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.EventHooks;
-import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.HandheldDrillAerogelProtectionButton;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.AerogelProtectionUpgrade;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -29,7 +29,7 @@ final class HandheldDrillAerogelProtection {
     }
 
     static void apply(ServerPlayer player, ItemStack drill, Set<BlockPos> miningPositions) {
-        if (!HandheldDrillAerogelProtectionButton.INSTANCE.canApply(drill)) {
+        if (!AerogelProtectionUpgrade.INSTANCE.isActive(player, drill)) {
             return;
         }
 

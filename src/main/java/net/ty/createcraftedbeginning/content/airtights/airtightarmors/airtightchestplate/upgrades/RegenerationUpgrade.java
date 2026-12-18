@@ -10,7 +10,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -97,7 +96,7 @@ enum RegenerationUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.ENCHANTED_GOLDEN_APPLE;
+        return CCBItems.GOLDEN_ICE_CREAM.asItem();
     }
 
     @Override

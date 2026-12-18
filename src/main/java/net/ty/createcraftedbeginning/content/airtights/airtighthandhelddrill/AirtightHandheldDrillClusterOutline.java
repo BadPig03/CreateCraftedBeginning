@@ -76,6 +76,13 @@ final class AirtightHandheldDrillClusterOutline extends Outline {
         subLevelId = source == null ? null : source.id();
     }
 
+    static Matrix4f createLinearTransformMatrix(CoordinateTransform transform, Vec3 localOrigin, Vec3 worldOrigin) {
+        Vec3 axisX = transform.transformPosition(localOrigin.add(1, 0, 0)).subtract(worldOrigin);
+        Vec3 axisY = transform.transformPosition(localOrigin.add(0, 1, 0)).subtract(worldOrigin);
+        Vec3 axisZ = transform.transformPosition(localOrigin.add(0, 0, 1)).subtract(worldOrigin);
+        return new Matrix4f((float) axisX.x, (float) axisX.y, (float) axisX.z, 0, (float) axisY.x, (float) axisY.y, (float) axisY.z, 0, (float) axisZ.x, (float) axisZ.y, (float) axisZ.z, 0, 0, 0, 0, 1);
+    }
+
     private static Vec3 axisVector(Axis axis) {
         return switch (axis) {
             case X -> new Vec3(1, 0, 0);
@@ -95,13 +102,6 @@ final class AirtightHandheldDrillClusterOutline extends Outline {
 
     private static Vector3f setPosition(Vector3f target, Vec3 position) {
         return target.set((float) position.x, (float) position.y, (float) position.z);
-    }
-
-    private static Matrix4f createLinearTransformMatrix(CoordinateTransform transform, Vec3 localOrigin, Vec3 worldOrigin) {
-        Vec3 axisX = transform.transformPosition(localOrigin.add(1, 0, 0)).subtract(worldOrigin);
-        Vec3 axisY = transform.transformPosition(localOrigin.add(0, 1, 0)).subtract(worldOrigin);
-        Vec3 axisZ = transform.transformPosition(localOrigin.add(0, 0, 1)).subtract(worldOrigin);
-        return new Matrix4f((float) axisX.x, (float) axisX.y, (float) axisX.z, 0, (float) axisY.x, (float) axisY.y, (float) axisY.z, 0, (float) axisZ.x, (float) axisZ.y, (float) axisZ.z, 0, 0, 0, 0, 1);
     }
 
     @Override

@@ -2,52 +2,49 @@ package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighth
 
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
-import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
+import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.GlobalAirtightUpgradesConsumptionManager;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.TickingAirtightUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerConsumers.AffordableFuel;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
+import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-enum SpectralUpgrade implements TickingAirtightUpgrade {
+enum AutoFeedingUpgrade implements TickingAirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("spectral");
+    private static final ResourceLocation ID = CCBAPI.asResource("auto_feeding");
     private static final Couple<Integer> OFFSET = Couple.create(132, 55);
 
-    private static final int RADIUS = 24;
-    private static final int SCAN_INTERVAL = 20;
-    private static final int EFFECT_DURATION = 60;
-    private static final int REFRESH_THRESHOLD = 20;
-
-    private static List<LivingEntity> getNearbyEntities(Player player) {
-        BlockPos origin = player.getOnPos();
-        AABB scanBounds = new AABB(origin).inflate(RADIUS);
-        return player.level().getEntitiesOfClass(LivingEntity.class, scanBounds, target -> !(target instanceof Player) && target.isAlive() && !target.isRemoved() && origin.closerToCenterThan(target.position(), RADIUS));
-    }
+    private static final int FEEDING_INTERVAL = 20;
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
+        int gasCost = CCBConfig.server().equipment.airtightHelmet.gasPerFeeding.get();
+        if (gasCost == 0) {
+            return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
+        }
+
+        return List.of(CCBLang.translateDirect("gui.gas_consumption_per_feeding", gasCost));
     }
 
     @Override
@@ -57,7 +54,7 @@ enum SpectralUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public boolean meetsConditions(Player player, ItemStack item) {
-        return true;
+        return player.isAlive() && !player.isSpectator() && player.getFoodData().needsFood() && !player.hasEffect(MobEffects.SATURATION);
     }
 
     @Override
@@ -67,17 +64,17 @@ enum SpectralUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.SPECTRAL;
+        return AirtightUpgradeIcon.AUTO_FEEDING;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_helmet.spectral_upgrade.description", RADIUS);
+        return CCBLang.translateDirect("gui.airtight_helmet.auto_feeding_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_helmet.spectral_upgrade");
+        return CCBLang.translateDirect("gui.airtight_helmet.auto_feeding_upgrade");
     }
 
     @Override
@@ -87,12 +84,12 @@ enum SpectralUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public AirtightUpgradePowerMode getPowerMode() {
-        return AirtightUpgradePowerMode.SUPPLY_REQUIRED;
+        return AirtightUpgradePowerMode.ON_DEMAND;
     }
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.SPECTRAL_ARROW;
+        return CCBItems.CHOCOLATE_ICE_CREAM.get();
     }
 
     @Override
@@ -102,14 +99,13 @@ enum SpectralUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public void applyEffect(Player player) {
-        for (LivingEntity target : getNearbyEntities(player)) {
-            MobEffectInstance glowingEffect = target.getEffect(MobEffects.GLOWING);
-            if (glowingEffect != null && (glowingEffect.getAmplifier() != 0 || !glowingEffect.endsWithin(REFRESH_THRESHOLD))) {
-                continue;
-            }
-
-            target.addEffect(new MobEffectInstance(MobEffects.GLOWING, EFFECT_DURATION, 0));
+        int gasCost = CCBConfig.server().equipment.airtightHelmet.gasPerFeeding.get();
+        Optional<AffordableFuel> fuel = GlobalAirtightUpgradesConsumptionManager.findAffordableFuel(player, this, EquipmentSlot.HEAD, gasCost, handler -> true);
+        if (fuel.isEmpty()) {
+            return;
         }
+
+        CanisterContainerConsumers.executeWithFuel(player, fuel.get(), () -> player.addEffect(new MobEffectInstance(MobEffects.SATURATION, 1, 0, false, false)));
     }
 
     @Override
@@ -119,7 +115,7 @@ enum SpectralUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public boolean shouldApplyEffect(Player player, ItemStack item) {
-        return Mth.isMultipleOf(player.tickCount, SCAN_INTERVAL);
+        return Mth.isMultipleOf(player.tickCount, FEEDING_INTERVAL);
     }
 
     @Override

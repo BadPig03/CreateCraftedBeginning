@@ -7,6 +7,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.DrillOreVisionRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamClouds;
@@ -25,6 +26,7 @@ public abstract class LevelRendererMixin {
     @SuppressWarnings("DataFlowIssue")
     @Inject(method = "setBlockDirty(Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/block/state/BlockState;)V", at = @At("TAIL"))
     private void ccb$setBlockDirty(BlockPos pos, BlockState oldState, BlockState newState, CallbackInfo callback) {
+        DrillOreVisionRenderer.blockChanged(pos);
         if (oldState.getBlock() instanceof AmethystCollectorPanelBlock == newState.getBlock() instanceof AmethystCollectorPanelBlock) {
             return;
         }

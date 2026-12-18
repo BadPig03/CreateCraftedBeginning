@@ -26,7 +26,7 @@ public enum HarvestOptimizationUpgrade implements AirtightUpgrade {
     public static final int FORTUNE_LEVEL = 3;
 
     private static final ResourceLocation ID = CCBAPI.asResource("harvest_optimization");
-    private static final Couple<Integer> OFFSET = Couple.create(123, 78);
+    private static final Couple<Integer> OFFSET = Couple.create(170, 42);
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {

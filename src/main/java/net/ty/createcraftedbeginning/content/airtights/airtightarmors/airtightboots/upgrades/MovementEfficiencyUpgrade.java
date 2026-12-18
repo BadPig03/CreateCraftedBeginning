@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades;
 
+import com.simibubi.create.AllItems;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -8,7 +9,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -68,7 +68,7 @@ public enum MovementEfficiencyUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.SADDLE;
+        return AllItems.BELT_CONNECTOR.asItem();
     }
 
     @Override

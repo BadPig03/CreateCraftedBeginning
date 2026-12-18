@@ -29,13 +29,13 @@ import java.util.Optional;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum EffectsProtectionUpgrade implements AirtightUpgrade {
+public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
     private static final float BASE_GAS_MULTIPLIER = 0.5F;
     private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 16777216;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("effects_protection");
+    private static final ResourceLocation ID = CCBAPI.asResource("negative_effect_protection");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);
 
     @Override
@@ -44,7 +44,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
-        return List.of(CCBLang.translateDirect("gui.airtight_helmet.effects_protection_upgrade.gas_cost"));
+        return List.of(CCBLang.translateDirect("gui.airtight_helmet.negative_effect_protection_upgrade.gas_cost"));
     }
 
     @Override
@@ -64,17 +64,17 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.EFFECTS_PROTECTION;
+        return AirtightUpgradeIcon.NEGATIVE_EFFECT_PROTECTION;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_helmet.effects_protection_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_helmet.negative_effect_protection_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_helmet.effects_protection_upgrade");
+        return CCBLang.translateDirect("gui.airtight_helmet.negative_effect_protection_upgrade");
     }
 
     @Override
@@ -103,7 +103,7 @@ public enum EffectsProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public float getGasConsumptionMultiplier(Player player) {
-        return BASE_GAS_MULTIPLIER * CCBConfig.server().equipment.airtightHelmet.effectsProtectionGasMultiplier.getF();
+        return BASE_GAS_MULTIPLIER * CCBConfig.server().equipment.airtightHelmet.negativeEffectProtectionGasMultiplier.getF();
     }
 
     @Override

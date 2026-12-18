@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades;
 
+import com.simibubi.create.AllBlocks;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -7,7 +8,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -26,7 +26,7 @@ public enum LiquidReplacementUpgrade implements AirtightUpgrade {
     public static final int HARDNESS_DIVISOR = 10;
 
     private static final ResourceLocation ID = CCBAPI.asResource("liquid_replacement");
-    private static final Couple<Integer> OFFSET = Couple.create(177, 78);
+    private static final Couple<Integer> OFFSET = Couple.create(170, 74);
 
     @Override
     public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
@@ -70,7 +70,7 @@ public enum LiquidReplacementUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.SPONGE;
+        return AllBlocks.MECHANICAL_PUMP.asItem();
     }
 
     @Override

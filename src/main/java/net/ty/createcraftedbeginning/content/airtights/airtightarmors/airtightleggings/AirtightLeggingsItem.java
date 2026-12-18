@@ -27,7 +27,7 @@ import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.AirtightArmorTooltip;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.AirtightBaseArmorItem;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.BlastResistanceUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.BlastProtectionUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.SwiftSneakUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradableMenu;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
@@ -62,7 +62,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
     @Override
     public int getEnchantmentLevel(ItemStack leggings, Holder<Enchantment> enchantment) {
         int existingLevel = super.getEnchantmentLevel(leggings, enchantment);
-        if (enchantment.is(Enchantments.BLAST_PROTECTION) && BlastResistanceUpgrade.INSTANCE.canApply(leggings)) {
+        if (enchantment.is(Enchantments.BLAST_PROTECTION) && BlastProtectionUpgrade.INSTANCE.canApply(leggings)) {
             return Math.max(BLAST_PROTECTION_LEVEL, existingLevel);
         }
 
@@ -72,7 +72,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
     @Override
     public ItemEnchantments getAllEnchantments(ItemStack leggings, RegistryLookup<Enchantment> lookup) {
         ItemEnchantments enchantments = super.getAllEnchantments(leggings, lookup);
-        if (!BlastResistanceUpgrade.INSTANCE.canApply(leggings)) {
+        if (!BlastProtectionUpgrade.INSTANCE.canApply(leggings)) {
             return enchantments;
         }
 

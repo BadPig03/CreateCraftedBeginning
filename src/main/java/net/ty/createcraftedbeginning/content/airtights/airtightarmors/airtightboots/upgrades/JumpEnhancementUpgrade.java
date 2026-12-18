@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightboots.upgrades;
 
+import com.simibubi.create.AllBlocks;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
@@ -8,7 +9,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeIcon;
@@ -20,11 +20,11 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public enum EnvironmentalDamageProtectionUpgrade implements AirtightUpgrade {
+public enum JumpEnhancementUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final ResourceLocation ID = CCBAPI.asResource("environmental_damage_protection");
-    private static final Couple<Integer> OFFSET = Couple.create(132, 31);
+    private static final ResourceLocation ID = CCBAPI.asResource("jump_enhancement");
+    private static final Couple<Integer> OFFSET = Couple.create(36, 55);
 
     @Override
     public List<Component> getComponents(Player player, ItemStack item) {
@@ -43,22 +43,22 @@ public enum EnvironmentalDamageProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public boolean isRightIndicator() {
-        return true;
+        return false;
     }
 
     @Override
     public AirtightUpgradeIcon getIcon() {
-        return AirtightUpgradeIcon.ENVIRONMENTAL_DAMAGE_PROTECTION;
+        return AirtightUpgradeIcon.JUMP_ENHANCEMENT;
     }
 
     @Override
     public Component getDescription() {
-        return CCBLang.translateDirect("gui.airtight_boots.environmental_damage_protection_upgrade.description");
+        return CCBLang.translateDirect("gui.airtight_boots.jump_enhancement_upgrade.description");
     }
 
     @Override
     public Component getTitle() {
-        return CCBLang.translateDirect("gui.airtight_boots.environmental_damage_protection_upgrade");
+        return CCBLang.translateDirect("gui.airtight_boots.jump_enhancement_upgrade");
     }
 
     @Override
@@ -68,7 +68,7 @@ public enum EnvironmentalDamageProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.ARMADILLO_SCUTE;
+        return AllBlocks.PISTON_EXTENSION_POLE.asItem();
     }
 
     @Override
@@ -83,5 +83,9 @@ public enum EnvironmentalDamageProtectionUpgrade implements AirtightUpgrade {
     @Override
     public boolean isActive(Player player, ItemStack item) {
         return item.is(CCBItems.AIRTIGHT_BOOTS) && AirtightUpgrade.super.isActive(player, item);
+    }
+
+    public boolean canApply(ItemStack item) {
+        return item.is(CCBItems.AIRTIGHT_BOOTS) && isEnabled(item);
     }
 }

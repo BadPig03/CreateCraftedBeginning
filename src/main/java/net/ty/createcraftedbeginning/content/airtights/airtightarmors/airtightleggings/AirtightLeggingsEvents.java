@@ -14,7 +14,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.AirtightLeggingsUpgradeRegistry;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.CrammingProtectionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.EntityCrammingProtectionUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightleggings.upgrades.ProjectileDeflectionUpgrade;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
@@ -43,7 +43,7 @@ public class AirtightLeggingsEvents {
 
     @SubscribeEvent
     public static void onPlayerIncomingDamage(LivingIncomingDamageEvent event) {
-        if (!(event.getEntity() instanceof Player player) || !event.getSource().is(DamageTypes.CRAMMING) || !CrammingProtectionUpgrade.INSTANCE.canApply(player)) {
+        if (!(event.getEntity() instanceof Player player) || !event.getSource().is(DamageTypes.CRAMMING) || !EntityCrammingProtectionUpgrade.INSTANCE.canApply(player)) {
             return;
         }
 

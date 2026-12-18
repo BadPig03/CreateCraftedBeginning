@@ -7,6 +7,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.neoforge.fluids.FluidUtil;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.AirtightHandheldDrillMiningTemplates;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.templates.BaseTemplate;
@@ -34,6 +35,15 @@ public final class AirtightHandheldDrillSettings {
 
     public static DrillMiningDirection getMiningDirection(ItemStack drill) {
         return drill.getOrDefault(CCBDataComponents.DRILL_MINING_DIRECTION, DrillMiningDirection.NORTH);
+    }
+
+    public static ItemStack getFilterSample(ItemStack drill) {
+        ItemContainerContents inventory = drill.get(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY);
+        if (inventory == null || inventory.getSlots() <= AirtightHandheldDrillMenu.FILTER_SLOT_INDEX) {
+            return ItemStack.EMPTY;
+        }
+
+        return inventory.getStackInSlot(AirtightHandheldDrillMenu.FILTER_SLOT_INDEX).copy();
     }
 
     static AirtightHandheldDrillMiningTemplates getMiningTemplate(ItemStack drill) {

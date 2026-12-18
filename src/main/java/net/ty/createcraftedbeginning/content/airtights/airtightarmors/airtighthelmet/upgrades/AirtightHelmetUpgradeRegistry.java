@@ -44,6 +44,6 @@ public final class AirtightHelmetUpgradeRegistry {
     }
 
     public static void registerUpgrades() {
-        REGISTRY.registerAll(EffectsProtectionUpgrade.INSTANCE, WaterBreathingUpgrade.INSTANCE, GogglesUpgrade.INSTANCE, VisionUpgrade.INSTANCE, SpectralUpgrade.INSTANCE, HelmetResistanceUpgrade.INSTANCE);
+        REGISTRY.registerAll(NegativeEffectProtectionUpgrade.INSTANCE, WaterBreathingUpgrade.INSTANCE, GogglesUpgrade.INSTANCE, VisionEnhancementUpgrade.INSTANCE, AutoFeedingUpgrade.INSTANCE, HelmetResistanceUpgrade.INSTANCE);
     }
 }

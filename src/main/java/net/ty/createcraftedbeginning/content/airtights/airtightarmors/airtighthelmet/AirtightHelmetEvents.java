@@ -4,6 +4,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingBreatheEvent;
@@ -12,7 +13,7 @@ import net.neoforged.neoforge.event.entity.living.MobEffectEvent.Applicable.Resu
 import net.neoforged.neoforge.event.tick.PlayerTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.AirtightHelmetUpgradeRegistry;
-import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.EffectsProtectionUpgrade;
+import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.NegativeEffectProtectionUpgrade;
 import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades.WaterBreathingUpgrade;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
@@ -27,7 +28,7 @@ public class AirtightHelmetEvents {
 
     @SubscribeEvent
     public static void onMobEffectApplicable(Applicable event) {
-        if (!(event.getEntity() instanceof Player player) || !EffectsProtectionUpgrade.INSTANCE.tryBlockEffect(player, event.getEffectInstance())) {
+        if (!(event.getEntity() instanceof Player player) || !NegativeEffectProtectionUpgrade.INSTANCE.tryBlockEffect(player, event.getEffectInstance())) {
             return;
         }
 
@@ -44,7 +45,7 @@ public class AirtightHelmetEvents {
         event.setCanBreathe(true);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public static void onPlayerTick(Post event) {
         Player player = event.getEntity();
         ItemStack helmet = player.getItemBySlot(EquipmentSlot.HEAD);
