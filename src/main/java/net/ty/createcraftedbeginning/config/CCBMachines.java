@@ -17,6 +17,7 @@ public final class CCBMachines extends ConfigBase {
     public final AirtightReactorKettle airtightReactorKettle = nested(0, AirtightReactorKettle::new, "Airtight Reactor Kettle");
     public final AirtightTank airtightTank = nested(0, AirtightTank::new, "Airtight Tank");
     public final BreezeChamber breezeChamber = nested(0, BreezeChamber::new, "Breeze Chamber");
+    public final MagmaCubeBurner magmaCubeBurner = nested(0, MagmaCubeBurner::new, "Magma Cube Burner");
     public final BreezeCooler breezeCooler = nested(0, BreezeCooler::new, "Breeze Cooler");
     public final GasExchangeChamber gasExchangeChamber = nested(0, GasExchangeChamber::new, "Gas Exchange Chamber");
     public final GasPackager gasPackager = nested(0, GasPackager::new, "Gas Packager");
@@ -143,6 +144,20 @@ public final class CCBMachines extends ConfigBase {
         @Override
         public String getName() {
             return "breeze_cooler";
+        }
+    }
+
+    public static final class MagmaCubeBurner extends ConfigBase {
+        private static final int MAX_FLUID_CAPACITY = 2147483;
+
+        public final ConfigBool allowSpawnerCapture = b(true, "allow_spawner_capture", "Allow an Empty Magma Cube Burner to capture a Magma Cube from a spawner. Live capture is unaffected.");
+        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of a Magma Cube Burner. Applies when created or loaded.");
+        public final ConfigInt maxBurnTicks = i(72000, 5000, "max_burn_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum Burning time, including the 5000-tick residual heat reserve.");
+        public final ConfigInt maxSuperheatTicks = i(36000, 20, "max_superheat_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum Blazing time, independent of the Burning timer.");
+
+        @Override
+        public String getName() {
+            return "magma_cube_burner";
         }
     }
 

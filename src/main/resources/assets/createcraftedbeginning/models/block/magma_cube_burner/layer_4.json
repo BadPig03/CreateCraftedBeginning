@@ -1,0 +1,24 @@
+{
+	"format_version": "1.9.0",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"render_type": "minecraft:cutout_mipped",
+	"textures": {
+		"0": "createcraftedbeginning:block/magma_cube_burner/burning",
+		"particle": "createcraftedbeginning:block/magma_cube_burner/burning"
+	},
+	"elements": [
+		{
+			"from": [4, 7, 4],
+			"to": [12, 8, 12],
+			"faces": {
+				"north": {"uv": [2, 8.75, 4, 9], "texture": "#0"},
+				"east": {"uv": [0, 8.75, 2, 9], "texture": "#0"},
+				"south": {"uv": [6, 8.75, 8, 9], "texture": "#0"},
+				"west": {"uv": [4, 8.75, 6, 9], "texture": "#0"},
+				"up": {"uv": [4, 8.75, 2, 6.75], "texture": "#0"},
+				"down": {"uv": [6, 6.75, 4, 8.75], "texture": "#0"}
+			}
+		}
+	]
+}

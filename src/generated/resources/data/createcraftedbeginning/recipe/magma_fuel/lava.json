@@ -1,0 +1,13 @@
+{
+  "type": "createcraftedbeginning:magma_fuel",
+  "heat_requirement": "heated",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "minecraft:lava"
+    }
+  ],
+  "processing_time": 20000,
+  "results": []
+}

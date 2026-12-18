@@ -77,6 +77,8 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerRe
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerVisual;
 import net.ty.createcraftedbeginning.content.fluids.CCBFluidClientExtensions;
 import net.ty.createcraftedbeginning.content.fluids.TintedFluidType;
+import net.ty.createcraftedbeginning.content.magmacubeburner.animation.MagmaCubeBurnerRenderer;
+import net.ty.createcraftedbeginning.content.magmacubeburner.animation.MagmaCubeBurnerVisual;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntityRenderer;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelClientExtensions;
@@ -172,6 +174,7 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_BASIN.get(), AirtightBasinRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.GAS_EXCHANGE_CHAMBER.get(), GasExchangeChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.PORTABLE_GAS_INTERFACE.get(), PortableGasInterfaceRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.MAGMA_CUBE_BURNER.get(), MagmaCubeBurnerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_COOLER.get(), BreezeCoolerRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.BREEZE_CHAMBER.get(), BreezeChamberRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIRTIGHT_ENGINE.get(), AirtightEngineRenderer::new);
@@ -217,6 +220,7 @@ public final class CCBClientRegistrations {
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE.get()).factory(AirtightReactorKettleVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_REACTOR_KETTLE_STRUCTURAL_COG.get()).factory(AirtightReactorKettleStructuralCogVisual::new).skipVanillaRender(cog -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BREEZE_CHAMBER.get()).factory(BreezeChamberVisual::new).skipVanillaRender(chamber -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.MAGMA_CUBE_BURNER.get()).factory(MagmaCubeBurnerVisual::new).skipVanillaRender(burner -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BREEZE_COOLER.get()).factory(BreezeCoolerVisual::new).skipVanillaRender(cooler -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_EXCHANGE_CHAMBER.get()).factory(GasExchangeChamberVisual::new).neverSkipVanillaRender().apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.GAS_PACKAGER.get()).factory(GasPackagerVisual::new).neverSkipVanillaRender().apply();

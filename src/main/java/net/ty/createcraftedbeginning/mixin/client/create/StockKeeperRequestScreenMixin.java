@@ -17,6 +17,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
@@ -25,6 +26,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestSteps;
 import net.ty.createcraftedbeginning.client.stockkeeper.GasRequestTooltips;
 import net.ty.createcraftedbeginning.client.stockkeeper.StockKeeperCrafting;
@@ -34,6 +36,7 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasCraftableB
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasOrderChanges;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasOrderChanges.Change;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -53,6 +56,8 @@ import java.util.List;
 public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContainerScreen<StockKeeperRequestMenu> {
     @Unique
     private WeakReference<BreezeCoolerBlockEntity> ccb$breeze = new WeakReference<>(null);
+    @Unique
+    private WeakReference<MagmaCubeBurnerBlockEntity> ccb$magma = new WeakReference<>(null);
     @Shadow
     private StockTickerBlockEntity blockEntity;
     @Shadow
@@ -113,8 +118,20 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
             return;
         }
 
+        BlockPos tickerPos = blockEntity.getBlockPos();
         for (Direction side : Iterate.horizontalDirections) {
-            if (!(level.getBlockEntity(blockEntity.getBlockPos().relative(side)) instanceof BreezeCoolerBlockEntity breeze)) {
+            BlockPos pos = tickerPos.relative(side);
+            if (!level.isLoaded(pos)) {
+                continue;
+            }
+
+            BlockEntity keeper = level.getBlockEntity(pos);
+            if (keeper instanceof MagmaCubeBurnerBlockEntity magma) {
+                ccb$magma = new WeakReference<>(magma);
+                return;
+            }
+
+            if (!(keeper instanceof BreezeCoolerBlockEntity breeze)) {
                 continue;
             }
 
@@ -129,19 +146,27 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
             return;
         }
 
+        BlazeBurnerBlockEntity burner = blaze.get();
+        boolean hasBlaze = burner != null && !burner.isRemoved();
+        MagmaCubeBurnerBlockEntity magma = ccb$magma.get();
+        if (magma != null && !magma.isRemoved()) {
+            StockKeeperRequestRendering.renderMagma(graphics, minecraft.level, magma, hasBlaze, getGuiLeft(), getGuiTop(), windowHeight);
+            return;
+        }
+
         BreezeCoolerBlockEntity breeze = ccb$breeze.get();
         if (breeze == null || breeze.isRemoved()) {
             return;
         }
 
-        BlazeBurnerBlockEntity burner = blaze.get();
-        StockKeeperRequestRendering.renderBreeze(graphics, minecraft.level, breeze, burner != null && !burner.isRemoved(), getGuiLeft(), getGuiTop(), windowHeight);
+        StockKeeperRequestRendering.renderBreeze(graphics, minecraft.level, breeze, hasBlaze, getGuiLeft(), getGuiTop(), windowHeight);
     }
 
     @WrapOperation(method = "containerTick", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;closeContainer()V"))
     private void ccb$containerTick(Player player, Operation<Void> original) {
         BreezeCoolerBlockEntity breeze = ccb$breeze.get();
-        if (breeze != null && !breeze.isRemoved()) {
+        MagmaCubeBurnerBlockEntity magma = ccb$magma.get();
+        if (breeze != null && !breeze.isRemoved() || magma != null && !magma.isRemoved()) {
             return;
         }
 

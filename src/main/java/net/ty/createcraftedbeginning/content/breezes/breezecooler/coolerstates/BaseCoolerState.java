@@ -17,6 +17,7 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBl
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity.CoolantType;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerController.CoolingSyncMode;
+import net.ty.createcraftedbeginning.foundation.block.AutomaticFuelLimit;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.recipe.CoolingRecipeLookup.CoolingData;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
@@ -42,9 +43,7 @@ public abstract class BaseCoolerState {
     }
 
     protected static boolean shouldRejectAutomaticOverflow(int remainingTime, long newTime) {
-        long currentTimeMagnitude = Math.abs((long) remainingTime);
-        long newTimeMagnitude = Math.abs(newTime);
-        return newTimeMagnitude > BreezeCoolerBlockEntity.getOverflowThreshold() && newTimeMagnitude >= currentTimeMagnitude;
+        return !AutomaticFuelLimit.accepts(remainingTime, newTime, BreezeCoolerBlockEntity.getMaxCoolantCapacity());
     }
 
     public int getRemainingTime() {

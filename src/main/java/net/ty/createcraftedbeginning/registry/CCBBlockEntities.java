@@ -45,6 +45,7 @@ import net.ty.createcraftedbeginning.content.crates.andesitecrate.AndesiteCrateB
 import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlockEntity;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlockEntity;
@@ -88,6 +89,7 @@ public class CCBBlockEntities {
 
     public static final BlockEntityEntry<BreezeCoolerBlockEntity> BREEZE_COOLER = CCB_REGISTRATE.blockEntity("breeze_cooler", BreezeCoolerBlockEntity::new).validBlock(CCBBlocks.BREEZE_COOLER_BLOCK).register();
     public static final BlockEntityEntry<BreezeChamberBlockEntity> BREEZE_CHAMBER = CCB_REGISTRATE.blockEntity("breeze_chamber", BreezeChamberBlockEntity::new).validBlock(CCBBlocks.BREEZE_CHAMBER_BLOCK).register();
+    public static final BlockEntityEntry<MagmaCubeBurnerBlockEntity> MAGMA_CUBE_BURNER = CCB_REGISTRATE.blockEntity("magma_cube_burner", MagmaCubeBurnerBlockEntity::new).validBlock(CCBBlocks.MAGMA_CUBE_BURNER).register();
 
     public static final BlockEntityEntry<AirtightEngineBlockEntity> AIRTIGHT_ENGINE = CCB_REGISTRATE.blockEntity("airtight_engine", AirtightEngineBlockEntity::new).validBlock(CCBBlocks.AIRTIGHT_ENGINE_BLOCK).register();
     public static final BlockEntityEntry<TankSteamEngineBlockEntity> TANK_STEAM_ENGINE = CCB_REGISTRATE.blockEntity("tank_steam_engine", TankSteamEngineBlockEntity::new).validBlock(CCBBlocks.TANK_STEAM_ENGINE).register();

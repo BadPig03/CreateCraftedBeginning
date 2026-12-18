@@ -1,9 +1,7 @@
 package net.ty.createcraftedbeginning.content.breezes.breezecooler;
 
-import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -57,17 +55,7 @@ final class BreezeCoolerDisplay {
         }
 
         IFluidHandler fluidTank = cooler.getTankInventory();
-        FluidStack storedFluid = fluidTank.getFluidInTank(0);
-        tooltip.add(CommonComponents.EMPTY);
-        LangBuilder millibuckets = CCBLang.translate("gui.unit.milli_buckets");
-        CCBLang.translate("gui.fluid_container.capacity").style(ChatFormatting.GRAY).forGoggles(tooltip);
-        if (storedFluid.isEmpty()) {
-            CCBLang.number(fluidTank.getTankCapacity(0)).space().add(millibuckets).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
-        }
-        else {
-            CCBLang.fluidName(storedFluid).style(ChatFormatting.WHITE).forGoggles(tooltip, 1);
-            CCBLang.number(storedFluid.getAmount()).space().add(millibuckets).style(ChatFormatting.GOLD).text(ChatFormatting.GRAY, " / ").add(CCBLang.number(fluidTank.getTankCapacity(0)).space().add(millibuckets).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, 1);
-        }
+        GoggleTooltip.addFluidCapacity(tooltip, fluidTank.getFluidInTank(0), fluidTank.getTankCapacity(0));
         return true;
     }
 

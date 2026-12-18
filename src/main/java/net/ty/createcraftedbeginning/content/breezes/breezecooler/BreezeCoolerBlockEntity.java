@@ -14,6 +14,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -86,7 +87,7 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
     }
 
     public static int getOverflowThreshold() {
-        return (int) Math.max(1, (long) getMaxCoolantCapacity() * 3 / 4);
+        return (int) ((3L * getMaxCoolantCapacity() + 3) / 4);
     }
 
     public static void setClientTicker(Consumer<BreezeCoolerBlockEntity> ticker) {
@@ -267,7 +268,7 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
         BreezeCoolerAnimation.tick(this, targetAngle);
     }
 
-    boolean tryUpdateCoolantByItem(ItemStack itemStack, boolean forceOverflow, boolean simulate) {
+    InteractionResult tryUpdateCoolantByItem(ItemStack itemStack, boolean forceOverflow, boolean simulate) {
         return controller.tryUpdateCoolantByItem(itemStack, forceOverflow, simulate);
     }
 

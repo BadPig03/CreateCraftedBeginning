@@ -51,6 +51,7 @@ public final class CCBJEICompat {
     }
 
     public static void registerMysteriousItemConversions() {
+        MysteriousItemConversionCategory.RECIPES.add(ConversionRecipe.create(new ItemStack(CCBBlocks.EMPTY_MAGMA_CUBE_BURNER), new ItemStack(CCBBlocks.MAGMA_CUBE_BURNER)));
         MysteriousItemConversionCategory.RECIPES.add(ConversionRecipe.create(new ItemStack(CCBBlocks.EMPTY_BREEZE_COOLER_BLOCK), new ItemStack(CCBBlocks.BREEZE_COOLER_BLOCK)));
     }
 }

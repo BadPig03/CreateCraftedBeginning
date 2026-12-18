@@ -97,7 +97,7 @@ public final class JadeGoggleTooltip {
         if (!tooltip.get(JadePlugin.GAS_PIPE_TELEMETRY_TOOLTIP).isEmpty()) {
             hiddenSections.add(Section.PIPE_TELEMETRY);
         }
-        if (!tooltip.get(BreezeChamberProvider.INSTANCE.getUid()).isEmpty() || !tooltip.get(BreezeCoolerProvider.INSTANCE.getUid()).isEmpty()) {
+        if (!tooltip.get(BreezeChamberProvider.INSTANCE.getUid()).isEmpty() || !tooltip.get(BreezeCoolerProvider.INSTANCE.getUid()).isEmpty() || !tooltip.get(MagmaCubeBurnerProvider.INSTANCE.getUid()).isEmpty()) {
             hiddenSections.add(Section.BREEZE_TIME);
         }
         if (!grouped && !tooltip.get(JadeIds.UNIVERSAL_FLUID_STORAGE).isEmpty()) {

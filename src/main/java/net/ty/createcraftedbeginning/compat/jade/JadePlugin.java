@@ -7,6 +7,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.compat.jade.MagmaCubeBurnerProvider.FuelTank;
 import net.ty.createcraftedbeginning.compat.jade.ProcessingStorage.Fluids;
 import net.ty.createcraftedbeginning.compat.jade.ProcessingStorage.Items;
 import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBasinBlockEntity;
@@ -17,6 +18,8 @@ import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamber
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlock;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
 import snownee.jade.api.IWailaClientRegistration;
 import snownee.jade.api.IWailaCommonRegistration;
 import snownee.jade.api.IWailaPlugin;
@@ -40,12 +43,14 @@ public class JadePlugin implements IWailaPlugin {
         registration.registerFluidStorage(Fluids.INSTANCE, AirtightBasinBlockEntity.class);
         registration.registerFluidStorage(Fluids.INSTANCE, AirtightReactorKettleBlockEntity.class);
         registration.registerFluidStorage(Fluids.INSTANCE, AirtightFractionationTowerBlockEntity.class);
+        registration.registerFluidStorage(FuelTank.INSTANCE, MagmaCubeBurnerBlockEntity.class);
         registration.registerEntityDataProvider(GasStorageContraptionTooltipProvider.INSTANCE, AbstractContraptionEntity.class);
         registration.registerBlockDataProvider(GasStorageTooltipProvider.INSTANCE, BlockEntity.class);
         registration.registerBlockDataProvider(GasPipeTelemetryTooltipProvider.INSTANCE, BlockEntity.class);
 
         registration.registerBlockDataProvider(BreezeChamberProvider.INSTANCE, BreezeChamberBlockEntity.class);
         registration.registerBlockDataProvider(BreezeCoolerProvider.INSTANCE, BreezeCoolerBlockEntity.class);
+        registration.registerBlockDataProvider(MagmaCubeBurnerProvider.INSTANCE, MagmaCubeBurnerBlockEntity.class);
     }
 
     @Override
@@ -62,6 +67,7 @@ public class JadePlugin implements IWailaPlugin {
         registration.registerBlockComponent(GasPipeTelemetryTooltipProvider.INSTANCE, Block.class);
 
         registration.registerBlockComponent(BreezeChamberProvider.INSTANCE, BreezeChamberBlock.class);
+        registration.registerBlockComponent(MagmaCubeBurnerProvider.INSTANCE, MagmaCubeBurnerBlock.class);
         registration.registerBlockComponent(BreezeCoolerProvider.INSTANCE, BreezeCoolerBlock.class);
     }
 

@@ -17,6 +17,7 @@ import net.ty.createcraftedbeginning.datagen.recipe.CCBForgingPressRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBFractionationTowerRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBGasExtractionRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBGasInjectionRecipes;
+import net.ty.createcraftedbeginning.datagen.recipe.CCBMagmaFuelRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBReactorKettleRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBWindChargingRecipes;
 import net.ty.createcraftedbeginning.recipe.gas.processing.GasProcessingRecipeGen;
@@ -38,6 +39,7 @@ public class CCBRecipeProvider extends RecipeProvider {
 
     public static void registerAllProcessing(DataGenerator generator, PackOutput output, CompletableFuture<Provider> registries) {
         PROCESSING_GENERATORS.add(new CCBChillingRecipes(output, registries));
+        PROCESSING_GENERATORS.add(new CCBMagmaFuelRecipes(output, registries));
         PROCESSING_GENERATORS.add(new CCBCoolingRecipes(output, registries));
         PROCESSING_GENERATORS.add(new CCBWindChargingRecipes(output, registries));
         generator.addProvider(true, new DataProvider() {

@@ -9,6 +9,8 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.ponder.scenes.EmptyMagmaCubeBurnerScenes;
+import net.ty.createcraftedbeginning.ponder.scenes.MagmaCubeBurnerScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.andesite.FilterMeshScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.breezes.BreezeChamberScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.breezes.BreezeCoolerScenes;
@@ -86,6 +88,8 @@ public class CCBPonderScenes {
         entryHelper.forComponents(CCBBlocks.HORIZONTAL_AIRTIGHT_TANK_BLOCK).addStoryBoard("horizontal_airtight_tank_storage_story_board", AirtightTankScenes::horizontalStorage, CCBPonderTags.GAS_CONTAINERS_TAG_ID).addStoryBoard("horizontal_airtight_tank_size_story_board", AirtightTankScenes::horizontalSize, CCBPonderTags.GAS_CONTAINERS_TAG_ID);
         entryHelper.forComponents(CCBBlocks.CREATIVE_AIRTIGHT_TANK_BLOCK).addStoryBoard("creative_airtight_tank_storage_story_board", CreativeAirtightTankScenes::storage, CCBPonderTags.GAS_CONTAINERS_TAG_ID).addStoryBoard("creative_airtight_tank_size_story_board", CreativeAirtightTankScenes::size, CCBPonderTags.GAS_CONTAINERS_TAG_ID);
 
+        entryHelper.forComponents(CCBBlocks.EMPTY_MAGMA_CUBE_BURNER).addStoryBoard("empty_magma_cube_burner_story_board", EmptyMagmaCubeBurnerScenes::scene);
+        entryHelper.forComponents(CCBBlocks.MAGMA_CUBE_BURNER).addStoryBoard("magma_cube_burner_feeding_story_board", MagmaCubeBurnerScenes::feeding, AllCreatePonderTags.ARM_TARGETS).addStoryBoard("magma_cube_burner_basin_story_board", MagmaCubeBurnerScenes::basin, AllCreatePonderTags.KINETIC_APPLIANCES).addStoryBoard("magma_cube_burner_bulk_processing_story_board", MagmaCubeBurnerScenes::bulkProcessing, AllCreatePonderTags.KINETIC_APPLIANCES);
         entryHelper.forComponents(CCBBlocks.EMPTY_BREEZE_COOLER_BLOCK).addStoryBoard("empty_breeze_cooler_story_board", EmptyBreezeCoolerScenes::scene, CCBPonderTags.BREEZES_TAG_ID);
         entryHelper.forComponents(CCBBlocks.BREEZE_COOLER_BLOCK).addStoryBoard("breeze_cooler_feeding_story_board", BreezeCoolerScenes::feeding, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("breeze_cooler_basin_story_board", BreezeCoolerScenes::basin, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("breeze_cooler_bulk_chilling_story_board", BreezeCoolerScenes::bulkChilling, CCBPonderTags.BREEZES_TAG_ID, AllCreatePonderTags.KINETIC_APPLIANCES);
         entryHelper.forComponents(CCBBlocks.BREEZE_CHAMBER_BLOCK).addStoryBoard("breeze_chamber_feeding_story_board", BreezeChamberScenes::feeding, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("breeze_chamber_processing_story_board", BreezeChamberScenes::processing, CCBPonderTags.BREEZES_TAG_ID).addStoryBoard("airtight_engine_setting_up_story_board", BreezeChamberScenes::assemblyDriver, CCBPonderTags.BREEZES_TAG_ID);

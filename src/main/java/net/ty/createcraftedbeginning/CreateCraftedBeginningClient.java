@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.client.Minecraft;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
@@ -17,6 +18,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.Airtigh
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillRenderHandler;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.client.BreezeChamberClientAnimation;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.client.BreezeCoolerClientAnimation;
+import net.ty.createcraftedbeginning.content.magmacubeburner.animation.MagmaCubeBurnerMovement;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorClient;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.ChunkStabilizerClient;
 import net.ty.createcraftedbeginning.platform.client.ClientContextBridge;
@@ -47,6 +49,7 @@ public class CreateCraftedBeginningClient {
 
         BreezeChamberClientAnimation.initialize();
         BreezeCoolerClientAnimation.initialize();
+        MagmaCubeBurnerMovement.setCameraEntityProvider(context -> Minecraft.getInstance().cameraEntity);
         AmethystSoundSuppressorClient.initialize();
         ChunkStabilizerClient.initialize();
 

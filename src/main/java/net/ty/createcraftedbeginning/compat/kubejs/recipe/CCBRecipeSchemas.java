@@ -54,6 +54,7 @@ public final class CCBRecipeSchemas {
         registry.register(CCBRecipeTypes.FORGING_PRESS.getId(), ForgingPressKubeRecipe.schema());
         registry.register(CCBRecipeTypes.CHILLED_COMPACTING.getId(), new RecipeSchema(CHILLED_BASIN_OUTPUTS, CHILLED_BASIN_INPUTS).factory(MACHINE).constructor(chilledBasinConstructor()));
         registry.register(CCBRecipeTypes.CHILLED_MIXING.getId(), ChilledMixingKubeRecipe.schema());
+        registry.register(CCBRecipeTypes.MAGMA_FUEL.getId(), MagmaFuelKubeRecipe.schema());
         registry.register(CCBRecipeTypes.COOLING.getId(), CoolingKubeRecipe.schema());
         registry.register(CCBRecipeTypes.DISSIPATION.getId(), gasConversionSchema());
         registry.register(CCBRecipeTypes.ENERGIZATION.getId(), gasConversionSchema());

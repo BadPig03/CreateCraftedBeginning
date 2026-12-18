@@ -34,6 +34,7 @@ import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.Gas;
@@ -54,6 +55,7 @@ import net.ty.createcraftedbeginning.compat.jei.category.ForgingPressCrushingCat
 import net.ty.createcraftedbeginning.compat.jei.category.FractionationTowerCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.GasExchangeCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.LaserProcessingCategory;
+import net.ty.createcraftedbeginning.compat.jei.category.MagmaFuelCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.ReactorKettleCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.WindChargingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackHelper;
@@ -194,6 +196,7 @@ public class CCBJEIPlugin implements IModPlugin {
     @Override
     public void registerCategories(IRecipeCategoryRegistration registration) {
         loadCategories();
+        registration.addRecipeCategories(new MagmaFuelCategory());
         registration.addRecipeCategories(allCategories.toArray(IRecipeCategory[]::new));
     }
 
@@ -201,11 +204,16 @@ public class CCBJEIPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         allCategories.forEach(category -> category.registerRecipes(registration));
         FilterMeshRecipes.registerRecipes(registration);
+        Level level = Minecraft.getInstance().level;
+        if (level != null) {
+            registration.addRecipes(MagmaFuelCategory.TYPE, MagmaFuelCategory.recipes(level));
+        }
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         allCategories.forEach(category -> category.registerCatalysts(registration));
+        registration.addRecipeCatalyst(CCBBlocks.MAGMA_CUBE_BURNER.asStack(), MagmaFuelCategory.TYPE);
         FilterMeshRecipes.registerFanProcessingCatalyst(registration, CCBBlocks.BELLOWS_BLOCK.asStack());
     }
 

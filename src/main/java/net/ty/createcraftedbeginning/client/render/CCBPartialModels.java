@@ -4,6 +4,8 @@ import com.simibubi.create.AllPartialModels;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
 import net.createmod.catnip.data.Iterate;
 import net.createmod.catnip.lang.Lang;
+import net.createmod.catnip.render.SpriteShiftEntry;
+import net.createmod.catnip.render.SpriteShifter;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
 import net.ty.createcraftedbeginning.api.CCBAPI;
@@ -12,11 +14,19 @@ import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipe
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CCBPartialModels {
+    public static final PartialModel MAGMA_CAGE = block("magma_cube_burner/block");
+    public static final PartialModel MAGMA_UNLIT = block("magma_cube_burner/unlit");
+    public static final PartialModel MAGMA_CORE = block("magma_cube_burner/core");
+    public static final List<PartialModel> MAGMA_LAYERS = IntStream.rangeClosed(1, 8).mapToObj(layer -> block("magma_cube_burner/layer_" + layer)).toList();
+    public static final SpriteShiftEntry MAGMA_BLAZING = SpriteShifter.get(CCBAPI.asResource("block/magma_cube_burner/burning"), CCBAPI.asResource("block/magma_cube_burner/blazing"));
+
     public static final PartialModel BELLOWS_NORTH_PLATE = block("bellows/north_plate");
     public static final PartialModel BELLOWS_SOUTH_PLATE = block("bellows/south_plate");
     public static final PartialModel BELLOWS_FOLDS = block("bellows/folds");

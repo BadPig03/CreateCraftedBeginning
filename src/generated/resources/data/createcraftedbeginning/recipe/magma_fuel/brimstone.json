@@ -1,0 +1,13 @@
+{
+  "type": "createcraftedbeginning:magma_fuel",
+  "heat_requirement": "superheated",
+  "ingredients": [
+    {
+      "type": "neoforge:single",
+      "amount": 1000,
+      "fluid": "createcraftedbeginning:brimstone"
+    }
+  ],
+  "processing_time": 32000,
+  "results": []
+}

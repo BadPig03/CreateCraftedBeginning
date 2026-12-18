@@ -23,8 +23,11 @@ import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestFor
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock.FrostLevel;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerRenderer;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
+import net.ty.createcraftedbeginning.content.magmacubeburner.animation.MagmaCubeBurnerRenderer;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -106,8 +109,31 @@ public final class StockKeeperRequestRendering {
         }
     }
 
-    @SuppressWarnings("ConstantExpression")
+    public static void renderMagma(GuiGraphics graphics, Level level, MagmaCubeBurnerBlockEntity magma, boolean hasBlaze, int left, int top, int windowHeight) {
+        renderKeeper(graphics, hasBlaze, left, top, windowHeight, pose -> MagmaCubeBurnerRenderer.renderKeeper(pose, graphics.bufferSource(), level, magma));
+    }
+
     public static void renderBreeze(GuiGraphics graphics, Level level, BreezeCoolerBlockEntity breeze, boolean hasBlaze, int left, int top, int windowHeight) {
+        renderKeeper(graphics, hasBlaze, left, top, windowHeight, pose -> {
+            BlockState state = breeze.getBlockState();
+            BufferSource buffers = graphics.bufferSource();
+            float horizontalAngle = AngleHelper.rad(270);
+            FrostLevel frostLevel = breeze.getFrostLevelForRender();
+            boolean isChilled = frostLevel.isAtLeast(FrostLevel.CHILLED);
+            CachedBuffers.partial(CCBPartialModels.BREEZE_COOLER_BLOCK, state).rotateCentered(horizontalAngle + Mth.PI, Direction.UP).light(LightTexture.FULL_BRIGHT).renderInto(pose, buffers.getBuffer(RenderType.cutoutMipped()));
+            PartialModel hatModel = null;
+            if (breeze.hasTrainHat()) {
+                hatModel = CCBPartialModels.BREEZE_TRAIN_HAT;
+            }
+            else if (breeze.isStockKeeper()) {
+                hatModel = CCBPartialModels.BREEZE_LOGISTICS_HAT;
+            }
+            BreezeCoolerRenderer.renderShared(pose, null, buffers, level, state, frostLevel, breeze.getHeadAnimation().getValue(AnimationTickHolder.getPartialTicks()) * 0.175F, horizontalAngle, breeze.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, breeze.hashCode(), LightTexture.FULL_BRIGHT, null);
+        });
+    }
+
+    @SuppressWarnings("ConstantExpression")
+    private static void renderKeeper(GuiGraphics graphics, boolean hasBlaze, int left, int top, int windowHeight, Consumer<PoseStack> draw) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
         try {
@@ -122,20 +148,7 @@ public final class StockKeeperRequestRendering {
 
             Lighting.setupForEntityInInventory();
             try {
-                BlockState state = breeze.getBlockState();
-                BufferSource buffers = graphics.bufferSource();
-                float horizontalAngle = AngleHelper.rad(270);
-                FrostLevel frostLevel = breeze.getFrostLevelForRender();
-                boolean isChilled = frostLevel.isAtLeast(FrostLevel.CHILLED);
-                CachedBuffers.partial(CCBPartialModels.BREEZE_COOLER_BLOCK, state).rotateCentered(horizontalAngle + Mth.PI, Direction.UP).light(LightTexture.FULL_BRIGHT).renderInto(pose, buffers.getBuffer(RenderType.cutoutMipped()));
-                PartialModel hatModel = null;
-                if (breeze.hasTrainHat()) {
-                    hatModel = CCBPartialModels.BREEZE_TRAIN_HAT;
-                }
-                else if (breeze.isStockKeeper()) {
-                    hatModel = CCBPartialModels.BREEZE_LOGISTICS_HAT;
-                }
-                BreezeCoolerRenderer.renderShared(pose, null, buffers, level, state, frostLevel, breeze.getHeadAnimation().getValue(AnimationTickHolder.getPartialTicks()) * 0.175F, horizontalAngle, breeze.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, breeze.hashCode(), LightTexture.FULL_BRIGHT, null);
+                draw.accept(pose);
             }
             finally {
                 Lighting.setupFor3DItems();

@@ -66,6 +66,8 @@ import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlock;
 import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrateBlock;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlock;
 import net.ty.createcraftedbeginning.content.end.endcasing.EndCasingBlock;
+import net.ty.createcraftedbeginning.content.magmacubeburner.EmptyMagmaCubeBurnerBlock;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorPanelBlock;
@@ -94,6 +96,7 @@ import net.ty.createcraftedbeginning.registry.registrate.GasPipeRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.GasStorageRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.IndustrialIronDoorRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.IndustrialIronRegistration;
+import net.ty.createcraftedbeginning.registry.registrate.MagmaCubeBurnerRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.ObsidianRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.OpticalRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.ScaffoldingRegistration;
@@ -188,6 +191,7 @@ public class CCBBlocks {
     public static final BlockEntry<Block> CRYING_OBSIDIAN_BRICKS_Z = CCB_REGISTRATE.block("crying_obsidian_bricks_z", Block::new).transform(ObsidianRegistration.cryingObsidianAlikeBlocks("crying_obsidian_bricks_z_letter")).transform(ObsidianRegistration.cryingObsidianLetterProperties()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
 
     public static final BlockEntry<EmptyBreezeCoolerBlock> EMPTY_BREEZE_COOLER_BLOCK = CCB_REGISTRATE.block("empty_breeze_cooler", EmptyBreezeCoolerBlock::new).transform(BreezeRegistration.emptyBreezeCooler()).transform(BreezeRegistration.breezeProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
+    public static final BlockEntry<EmptyMagmaCubeBurnerBlock> EMPTY_MAGMA_CUBE_BURNER = CCB_REGISTRATE.block("empty_magma_cube_burner", EmptyMagmaCubeBurnerBlock::new).transform(MagmaCubeBurnerRegistration.empty()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<Block> END_ALLOY_BLOCK = CCB_REGISTRATE.block("end_alloy_block", Block::new).transform(EndRegistration.endAlloyBlock()).transform(EndRegistration.endAlloyBlockProperties()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
     public static final BlockEntry<EndCasingBlock> END_CASING_BLOCK = CCB_REGISTRATE.block("end_casing", EndCasingBlock::new).transform(EndRegistration.endCasing()).transform(EndRegistration.endCasingProperties()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
     public static final BlockEntry<ExperienceCrystalBlock> EXPERIENCE_CLUSTER = CCB_REGISTRATE.block("experience_cluster", properties -> new ExperienceCrystalBlock(ExperienceCrystalBlock.MATURE_STAGE, properties)).transform(OpticalRegistration.experienceCrystal(() -> Blocks.AMETHYST_CLUSTER, true)).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
@@ -214,6 +218,7 @@ public class CCBBlocks {
     public static final BlockEntry<ExperienceCrystalBlock> LARGE_EXPERIENCE_BUD = CCB_REGISTRATE.block("large_experience_bud", properties -> new ExperienceCrystalBlock(ExperienceCrystalBlock.LARGE_STAGE, properties)).transform(OpticalRegistration.experienceCrystal(() -> Blocks.LARGE_AMETHYST_BUD, false)).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
     public static final BlockEntry<LaserEmitterBlock> LASER_EMITTER_BLOCK = CCB_REGISTRATE.block("laser_emitter", LaserEmitterBlock::new).transform(OpticalRegistration.laserEmitter()).transform(OpticalRegistration.opticalComponentProperties()).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
 
+    public static final BlockEntry<MagmaCubeBurnerBlock> MAGMA_CUBE_BURNER = CCB_REGISTRATE.block("magma_cube_burner", MagmaCubeBurnerBlock::new).transform(MagmaCubeBurnerRegistration.burner()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<ExperienceCrystalBlock> MEDIUM_EXPERIENCE_BUD = CCB_REGISTRATE.block("medium_experience_bud", properties -> new ExperienceCrystalBlock(ExperienceCrystalBlock.MEDIUM_STAGE, properties)).transform(OpticalRegistration.experienceCrystal(() -> Blocks.MEDIUM_AMETHYST_BUD, false)).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
     public static final BlockEntry<Block> MOSSY_INDUSTRIAL_IRON_BRICKS = CCB_REGISTRATE.block("mossy_industrial_iron_bricks", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
 

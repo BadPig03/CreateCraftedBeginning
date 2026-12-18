@@ -13,6 +13,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.Air
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerInteractionPoint.GasPackagerType;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberInteractionPoint.BreezeChamberType;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerInteractionPoint.BreezeCoolerType;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerInteractionPoint.MagmaCubeBurnerType;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageInteractionPointType;
 import org.jetbrains.annotations.NotNull;
 
@@ -24,6 +25,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class CCBArmInteractionPointTypes {
     private static final DeferredRegister<ArmInteractionPointType> TYPES = DeferredRegister.create(CreateBuiltInRegistries.ARM_INTERACTION_POINT_TYPE, CCBAPI.MOD_ID);
 
+    private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> MAGMA_CUBE_BURNER = register("magma_cube_burner", new MagmaCubeBurnerType());
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> BREEZE_COOLER = register("breeze_cooler", new BreezeCoolerType());
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> BREEZE_CHAMBER = register("breeze_chamber", new BreezeChamberType());
     private static final DeferredHolder<ArmInteractionPointType, ? extends ArmInteractionPointType> AIRTIGHT_REACTOR_KETTLE = register("airtight_reactor_kettle", new ReactorKettleType());

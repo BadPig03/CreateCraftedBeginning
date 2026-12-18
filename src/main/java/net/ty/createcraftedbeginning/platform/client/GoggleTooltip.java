@@ -4,11 +4,14 @@ import com.simibubi.create.content.kinetics.base.IRotate.SpeedLevel;
 import com.simibubi.create.foundation.item.TooltipHelper;
 import com.simibubi.create.foundation.utility.CreateLang;
 import net.createmod.catnip.lang.FontHelper.Palette;
+import net.createmod.catnip.lang.LangBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.Block;
+import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import org.jetbrains.annotations.Nullable;
 
@@ -35,6 +38,19 @@ public final class GoggleTooltip extends ArrayList<Component> {
         }
 
         CCBLang.translate(key, args).forGoggles(tooltip);
+    }
+
+    public static void addFluidCapacity(List<Component> tooltip, FluidStack storedFluid, int capacity) {
+        tooltip.add(CommonComponents.EMPTY);
+        LangBuilder millibuckets = CCBLang.translate("gui.unit.milli_buckets");
+        CCBLang.translate("gui.fluid_container.capacity").style(ChatFormatting.GRAY).forGoggles(tooltip);
+        if (storedFluid.isEmpty()) {
+            CCBLang.number(capacity).space().add(millibuckets).style(ChatFormatting.GOLD).forGoggles(tooltip, 1);
+            return;
+        }
+
+        CCBLang.fluidName(storedFluid).style(ChatFormatting.WHITE).forGoggles(tooltip, 1);
+        CCBLang.number(storedFluid.getAmount()).space().add(millibuckets).style(ChatFormatting.GOLD).text(ChatFormatting.GRAY, " / ").add(CCBLang.number(capacity).space().add(millibuckets).style(ChatFormatting.DARK_GRAY)).forGoggles(tooltip, 1);
     }
 
     public static boolean addKineticWarning(List<Component> tooltip, boolean overstressed, float speed, SpeedLevel minimum, Block block) {

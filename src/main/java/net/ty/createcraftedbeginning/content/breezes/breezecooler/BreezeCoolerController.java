@@ -1,13 +1,9 @@
 package net.ty.createcraftedbeginning.content.breezes.breezecooler;
 
-import com.simibubi.create.AllBlocks;
-import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
-import net.createmod.catnip.data.Iterate;
 import net.createmod.ponder.api.level.PonderLevel;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -16,10 +12,10 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBl
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity.CoolantType;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.coolerstates.CreativeCoolerState;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.coolerstates.InactiveCoolerState;
+import net.ty.createcraftedbeginning.foundation.block.StockKeeperInteraction;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBTags.CCBItemTags;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -34,26 +30,6 @@ public final class BreezeCoolerController {
 
     BreezeCoolerController(BreezeCoolerBlockEntity cooler) {
         this.cooler = cooler;
-    }
-
-    static @Nullable StockTickerBlockEntity findStockTicker(@Nullable Level level, BlockPos pos) {
-        if (level == null) {
-            return null;
-        }
-
-        for (Direction direction : Iterate.horizontalDirections) {
-            BlockPos neighbor = pos.relative(direction);
-            if (!level.isLoaded(neighbor) || !AllBlocks.STOCK_TICKER.has(level.getBlockState(neighbor))) {
-                continue;
-            }
-
-            if (!(level.getBlockEntity(neighbor) instanceof StockTickerBlockEntity ticker)) {
-                continue;
-            }
-
-            return ticker;
-        }
-        return null;
     }
 
     void tick() {
@@ -75,7 +51,7 @@ public final class BreezeCoolerController {
     }
 
     void lazyTick() {
-        stockKeeper = findStockTicker(cooler.getLevel(), cooler.getBlockPos()) != null;
+        stockKeeper = StockKeeperInteraction.hasTicker(cooler.getLevel(), cooler.getBlockPos());
     }
 
     void onLoad() {
@@ -103,34 +79,30 @@ public final class BreezeCoolerController {
         cooler.notifyUpdate();
     }
 
-    boolean tryUpdateCoolantByItem(ItemStack stack, boolean forceOverflow, boolean simulate) {
+    InteractionResult tryUpdateCoolantByItem(ItemStack stack, boolean forceOverflow, boolean simulate) {
         Level level = cooler.getLevel();
         boolean isClientPrediction = level != null && level.isClientSide && !cooler.isVirtual();
         if (stack.is(CCBItems.CREATIVE_ICE_CREAM)) {
             if (simulate || isClientPrediction) {
-                return true;
+                return InteractionResult.SUCCESS;
             }
 
             CoolantType nextCoolantType = CreativeCoolerState.getNextCoolantType(cooler.getCurrentState().getCoolantType());
             cooler.setCoolerState(nextCoolantType == CoolantType.NONE ? new InactiveCoolerState() : new CreativeCoolerState(nextCoolantType));
             cooler.spawnParticleBurst();
             cooler.playSound();
-            return true;
+            return InteractionResult.SUCCESS;
         }
 
         InteractionResult insertResult = cooler.getCurrentState().onItemInsert(cooler, stack, forceOverflow, simulate || isClientPrediction);
-        if (insertResult != InteractionResult.SUCCESS) {
-            return false;
-        }
-
-        if (simulate || isClientPrediction) {
-            return true;
+        if (insertResult != InteractionResult.SUCCESS || simulate || isClientPrediction) {
+            return insertResult;
         }
 
         if (level != null && !level.isClientSide && stack.is(CCBItemTags.ICE_CREAMS.tag)) {
             cooler.getAdvancementBehaviour().awardPlayer(CCBAdvancements.FROZEN_AMBROSIA);
         }
-        return true;
+        return InteractionResult.SUCCESS;
     }
 
     void onCoolingTimeChanged(CoolingSyncMode syncMode) {

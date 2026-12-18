@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "createcraftedbeginning:block/magma_cube_burner/block",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "createcraftedbeginning:block/magma_cube_burner/block"
+    },
+    "facing=south": {
+      "model": "createcraftedbeginning:block/magma_cube_burner/block",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "createcraftedbeginning:block/magma_cube_burner/block",
+      "y": 270
+    }
+  }
+}

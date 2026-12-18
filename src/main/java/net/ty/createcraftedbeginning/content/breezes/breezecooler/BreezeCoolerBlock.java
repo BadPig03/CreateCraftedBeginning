@@ -3,8 +3,6 @@ package net.ty.createcraftedbeginning.content.breezes.breezecooler;
 import com.mojang.serialization.MapCodec;
 import com.simibubi.create.AllItems;
 import com.simibubi.create.content.equipment.wrench.IWrenchable;
-import com.simibubi.create.content.logistics.stockTicker.StockTickerBlockEntity;
-import com.simibubi.create.content.logistics.stockTicker.StockTickerInteractionHandler;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.createmod.catnip.lang.Lang;
@@ -51,6 +49,7 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
+import net.ty.createcraftedbeginning.foundation.block.StockKeeperInteraction;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Contract;
@@ -71,16 +70,13 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
     }
 
     static InteractionResultHolder<ItemStack> tryInsert(BlockState state, Level level, BlockPos pos, ItemStack stack, boolean doNotConsume, boolean forceOverflow, boolean simulate) {
-        if (!state.hasBlockEntity()) {
-            return InteractionResultHolder.fail(ItemStack.EMPTY);
+        if (!state.hasBlockEntity() || !(level.getBlockEntity(pos) instanceof BreezeCoolerBlockEntity cooler)) {
+            return InteractionResultHolder.pass(ItemStack.EMPTY);
         }
 
-        if (!(level.getBlockEntity(pos) instanceof BreezeCoolerBlockEntity cooler)) {
-            return InteractionResultHolder.fail(ItemStack.EMPTY);
-        }
-
-        if (!cooler.tryUpdateCoolantByItem(stack, forceOverflow, simulate)) {
-            return InteractionResultHolder.fail(ItemStack.EMPTY);
+        InteractionResult result = cooler.tryUpdateCoolantByItem(stack, forceOverflow, simulate);
+        if (result != InteractionResult.SUCCESS) {
+            return new InteractionResultHolder<>(result, ItemStack.EMPTY);
         }
 
         if (doNotConsume) {
@@ -97,6 +93,7 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
         else {
             returnedContainer = ItemStack.EMPTY;
         }
+
         if (simulate || level.isClientSide) {
             return InteractionResultHolder.success(returnedContainer);
         }
@@ -151,9 +148,8 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
             return onBlockEntityUseItemOn(level, pos, cooler -> setGoggles(cooler, true));
         }
 
-        StockTickerBlockEntity stockTicker = BreezeCoolerController.findStockTicker(level, pos);
-        if (stockTicker != null) {
-            StockTickerInteractionHandler.interactWithLogisticsManagerAt(player, level, stockTicker.getBlockPos());
+        boolean automatic = player instanceof FakePlayer;
+        if (!automatic && StockKeeperInteraction.tryInteract(player, level, pos)) {
             return ItemInteractionResult.SUCCESS;
         }
 
@@ -162,12 +158,19 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
         }
 
         boolean doNotConsume = player.isCreative();
-        boolean forceOverflow = !(player instanceof FakePlayer);
-        InteractionResultHolder<ItemStack> insertResult = tryInsert(state, level, pos, stack, doNotConsume, forceOverflow, false);
-        ItemInteractionResult interactionResult = insertResult.getResult() == InteractionResult.SUCCESS ? ItemInteractionResult.SUCCESS : ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        InteractionResultHolder<ItemStack> insertResult = tryInsert(state, level, pos, stack, doNotConsume, !automatic, false);
+        InteractionResult result = insertResult.getResult();
+        if (result == InteractionResult.FAIL) {
+            return ItemInteractionResult.CONSUME;
+        }
+
+        if (result != InteractionResult.SUCCESS) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
         ItemStack leftover = insertResult.getObject();
         if (level.isClientSide || doNotConsume || leftover.isEmpty()) {
-            return interactionResult;
+            return ItemInteractionResult.SUCCESS;
         }
 
         if (stack.isEmpty()) {
@@ -176,7 +179,7 @@ public class BreezeCoolerBlock extends HorizontalDirectionalBlock implements IBE
         else if (!player.getInventory().add(leftover)) {
             player.drop(leftover, false);
         }
-        return interactionResult;
+        return ItemInteractionResult.SUCCESS;
     }
 
     @Override

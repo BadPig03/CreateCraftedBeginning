@@ -34,13 +34,13 @@ public class InactiveCoolerState extends BaseCoolerState {
     public InteractionResult onItemInsert(BreezeCoolerBlockEntity cooler, ItemStack stack, boolean forceOverflow, boolean simulate) {
         Level level = cooler.getLevel();
         if (level == null) {
-            return InteractionResult.FAIL;
+            return InteractionResult.PASS;
         }
 
         CoolingData coolingData = CoolingRecipeLookup.findCoolingData(level, stack, null);
         int coolingTime = coolingData.time();
         if (coolingTime <= 0) {
-            return InteractionResult.FAIL;
+            return InteractionResult.PASS;
         }
 
         long newRemainingTime = (long) remainingTime + coolingTime;

@@ -50,6 +50,7 @@ import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbine
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.CratesBlockEntity;
+import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntity;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -76,6 +77,7 @@ public class CCBCommonEvents {
         CratesBlockEntity.registerCapabilities(event, CCBBlockEntities.ANDESITE_CRATE.get());
         CratesBlockEntity.registerCapabilities(event, CCBBlockEntities.BRASS_CRATE.get());
         BreezeChamberBlockEntity.registerCapabilities(event);
+        MagmaCubeBurnerBlockEntity.registerCapabilities(event);
         BreezeCoolerBlockEntity.registerCapabilities(event);
         CratesBlockEntity.registerCapabilities(event, CCBBlockEntities.CARDBOARD_CRATE.get());
         CreativeAirtightTankBlockEntity.registerCapabilities(event);
