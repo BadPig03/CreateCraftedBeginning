@@ -17,6 +17,7 @@ import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.FluidType;
+import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -146,8 +147,13 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         transaction.add(ResourceTransaction.participant(() -> tank.fill(produced, GasAction.SIMULATE) == produced.getAmount(), tank::snapshot, () -> tank.fill(produced, GasAction.EXECUTE) == produced.getAmount(), state -> MachineResourceSnapshots.restoreGas(tank, state)));
     }
 
-    boolean hasGas() {
-        return !inputGas.getPrimaryHandler().isEmpty() || !outputGas.getPrimaryHandler().isEmpty();
+    Gas getDisplayedGas() {
+        Gas product = outputGas.getPrimaryHandler().getGasType();
+        if (product.isEmpty()) {
+            return inputGas.getPrimaryHandler().getGasType();
+        }
+
+        return product;
     }
 
     void settleRemoval(ServerLevel level, boolean moving) {

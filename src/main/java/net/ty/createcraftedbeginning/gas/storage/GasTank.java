@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.storage;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
@@ -289,6 +290,10 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
 
     public boolean isEmpty() {
         return gas.isEmpty();
+    }
+
+    public Gas getGasType() {
+        return gas.getGasType();
     }
 
     public long getRemainingAmount() {

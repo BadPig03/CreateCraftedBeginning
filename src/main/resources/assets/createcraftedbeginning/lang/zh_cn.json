@@ -1139,7 +1139,7 @@
   "createcraftedbeginning.ponder.breeze_chamber_assembly_driver.text_4": "劲风蓄风室的等级可叠加，蓄风越足等级越高",
   "createcraftedbeginning.ponder.airflow_precipitation.header": "使用气密工作盆进行气流析出",
   "createcraftedbeginning.ponder.airflow_precipitation.text_1": "气体可从气密工作盆的侧面输入",
-  "createcraftedbeginning.ponder.airflow_precipitation.text_2": "盆内存有气体时，气凝胶会封住盆口",
+  "createcraftedbeginning.ponder.airflow_precipitation.text_2": "盆内风弹的外观随气体种类变化",
   "createcraftedbeginning.ponder.airflow_precipitation.text_3": "蓄风室只有在劲风下才能使气体析出产物",
   "createcraftedbeginning.ponder.airflow_precipitation.text_4": "析出的物品或流体会留在工作盆中",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.header": "投喂旋风人蓄风室",

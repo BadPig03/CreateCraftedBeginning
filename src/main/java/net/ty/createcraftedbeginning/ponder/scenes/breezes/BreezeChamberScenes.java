@@ -347,7 +347,7 @@ public class BreezeChamberScenes {
 
         Vec3 inletVec = util.vector().blockSurface(basinPos, Direction.EAST);
         Vec3 pipeVec = util.vector().topOf(pipeEndPos);
-        Vec3 rimVec = util.vector().topOf(basinPos).add(0, -0.0625, 0);
+        Vec3 chargeVec = util.vector().topOf(basinPos).add(0, -0.1875, 0);
         Vec3 chamberVec = util.vector().centerOf(chamberPos);
         Vec3 feedVec = util.vector().topOf(chamberPos);
         Vec3 outletVec = util.vector().blockSurface(basinPos, Direction.WEST);
@@ -374,7 +374,7 @@ public class BreezeChamberScenes {
         scene.overlay().showText(60).text("Gas can enter an Airtight Basin from the side").colored(PonderPalette.INPUT).pointAt(inletVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
-        scene.overlay().showText(60).text("An aerogel film seals the opening while the basin contains gas").pointAt(rimVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The Wind Charge changes appearance with the gas in the basin").pointAt(chargeVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(60);
         scene.world().showSection(chamberSelection, Direction.DOWN);

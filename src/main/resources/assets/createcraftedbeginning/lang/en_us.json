@@ -1242,7 +1242,7 @@
   "createcraftedbeginning.ponder.breeze_chamber_assembly_driver.text_4": "Gale chambers stack their contributions; well-charged chambers contribute more",
   "createcraftedbeginning.ponder.airflow_precipitation.header": "Airflow Precipitation in an Airtight Basin",
   "createcraftedbeginning.ponder.airflow_precipitation.text_1": "Gas can enter an Airtight Basin from the side",
-  "createcraftedbeginning.ponder.airflow_precipitation.text_2": "An aerogel film seals the opening while the basin contains gas",
+  "createcraftedbeginning.ponder.airflow_precipitation.text_2": "The Wind Charge changes appearance with the gas in the basin",
   "createcraftedbeginning.ponder.airflow_precipitation.text_3": "Only a Breeze Chamber in Gale state can precipitate products from the gas below",
   "createcraftedbeginning.ponder.airflow_precipitation.text_4": "The resulting item or fluid stays in the basin",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.header": "Feeding Breeze Chambers",
