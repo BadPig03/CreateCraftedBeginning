@@ -1,8 +1,13 @@
 {
   "values": [
     "create:super_glue",
+    "create:seat",
     {
       "id": "simulated:honey_glue",
+      "required": false
+    },
+    {
+      "id": "aeronautics:gust",
       "required": false
     }
   ]

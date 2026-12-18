@@ -71,7 +71,7 @@ public class CCBRegistrateTags {
         provider.addTag(EntityTypeTags.IMPACT_PROJECTILES).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get()).orElseThrow());
         provider.addTag(CCBEntityFlags.BREEZE_CHAMBER_CAPTURABLE.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BREEZE).orElseThrow());
         provider.addTag(CCBEntityFlags.IMMUNE_TO_FUNGAL_INFECTION.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.BOGGED).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(EntityType.MOOSHROOM).orElseThrow());
-        provider.addTag(CCBEntityFlags.LASER_TRANSPARENT.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(AllEntityTypes.SUPER_GLUE.get()).orElseThrow()).addOptional(HONEY_GLUE);
+        provider.addTag(CCBEntityFlags.LASER_TRANSPARENT.tag).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(AllEntityTypes.SUPER_GLUE.get()).orElseThrow()).add(BuiltInRegistries.ENTITY_TYPE.getResourceKey(AllEntityTypes.SEAT.get()).orElseThrow()).addOptional(HONEY_GLUE).addOptional(ResourceLocation.fromNamespaceAndPath("aeronautics", "gust"));
         Arrays.stream(CCBEntityFlags.values()).filter(tag -> tag.alwaysDataGen).map(tag -> tag.tag).forEach(provider::addTag);
     }
 }
