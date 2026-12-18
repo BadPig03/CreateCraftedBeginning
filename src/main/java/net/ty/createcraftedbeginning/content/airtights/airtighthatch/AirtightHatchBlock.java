@@ -57,6 +57,7 @@ import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.NotNull;
@@ -86,7 +87,11 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
 
         BlockState targetState = level.getBlockState(targetPos);
         Direction targetFace = facing.getOpposite();
-        if (!canSupportCenter(level, targetPos, targetFace) || !(targetState.getBlock() instanceof GasConnectable component) || !component.canConnectOnFace(targetPos, targetState, targetFace)) {
+        if (!CCBBlocks.AIRTIGHT_BASIN_BLOCK.has(targetState) && !canSupportCenter(level, targetPos, targetFace)) {
+            return Attachment.INVALID;
+        }
+
+        if (!(targetState.getBlock() instanceof GasConnectable component) || !component.canConnectOnFace(targetPos, targetState, targetFace)) {
             return Attachment.INVALID;
         }
 
