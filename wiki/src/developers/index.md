@@ -42,7 +42,7 @@ description: Create Crafted Beginning的KubeJS接口与整合包定制文档。
 - [特斯拉涡轮机](./kubejs/tesla-turbine.md)——设置气体随喷嘴气室压力变化的等级上限。
 - [温控器](./kubejs/thermoregulator.md)——设置方块提供的加热或冷却值。
 - [气密伸缩臂](./kubejs/airtight-extend-arm.md)——按气体设置耗气倍率、交互范围和击退加成。
-- [气密盔甲](./kubejs/airtight-armor.md)——按气体设置各部位耗气倍率、鞘翅助推和效果防护。
+- [气密盔甲](./kubejs/airtight-armor.md)——按气体设置各部位耗气倍率、鞘翅助推和负面效果防护。
 - [气密手持钻](./kubejs/airtight-handheld-drill.md)——按气体设置伤害加成、耗气倍率、命中效果和附加提示。
 - [升级材料](./kubejs/upgrade-materials.md)——查看或更换气密盔甲和气密手持钻的升级材料。
 - [气密加农炮](./kubejs/airtight-cannon.md)——按气体设置风弹的伤害、耗气、外观和效果。

@@ -35,11 +35,11 @@ Change the item needed to install an upgrade on Airtight Armor or the Airtight H
 
 | Upgrade | Upgrade ID and Default Material |
 | --- | --- |
-| Effects Protection Upgrade | `createcraftedbeginning:effects_protection`<br>Material: `minecraft:milk_bucket` |
+| Negative Effect Protection Upgrade | `createcraftedbeginning:negative_effect_protection`<br>Material: `minecraft:milk_bucket` |
 | Water Breathing Upgrade | `createcraftedbeginning:water_breathing`<br>Material: `create:copper_diving_helmet` |
 | Goggles Upgrade | `createcraftedbeginning:goggles`<br>Material: `create:goggles` |
-| Vision Upgrade | `createcraftedbeginning:vision`<br>Material: `createcraftedbeginning:amethyst_crystal_sheet` |
-| Spectral Upgrade | `createcraftedbeginning:spectral`<br>Material: `minecraft:spectral_arrow` |
+| Vision Enhancement Upgrade | `createcraftedbeginning:vision_enhancement`<br>Material: `createcraftedbeginning:amethyst_crystal_sheet` |
+| Auto-Feeding Upgrade | `createcraftedbeginning:auto_feeding`<br>Material: `createcraftedbeginning:chocolate_ice_cream` |
 | Resistance Upgrade | `createcraftedbeginning:helmet_resistance`<br>Material: `minecraft:netherite_helmet` |
 
 ### Airtight Chestplate {#airtight-chestplate}
@@ -49,7 +49,7 @@ Change the item needed to install an upgrade on Airtight Armor or the Airtight H
 | Elytra Upgrade | `createcraftedbeginning:elytra`<br>Material: `minecraft:elytra` |
 | Creative Flight Upgrade | `createcraftedbeginning:creative_flight`<br>Material: `createcraftedbeginning:gas_canister_pack` |
 | Invisibility Upgrade | `createcraftedbeginning:invisibility`<br>Material: `create:cardboard_chestplate` |
-| Regeneration Upgrade | `createcraftedbeginning:regeneration`<br>Material: `minecraft:enchanted_golden_apple` |
+| Regeneration Upgrade | `createcraftedbeginning:regeneration`<br>Material: `createcraftedbeginning:golden_ice_cream` |
 | Haste Upgrade | `createcraftedbeginning:haste`<br>Material: `create:mechanical_drill` |
 | Resistance Upgrade | `createcraftedbeginning:chestplate_resistance`<br>Material: `minecraft:netherite_chestplate` |
 
@@ -58,21 +58,21 @@ Change the item needed to install an upgrade on Airtight Armor or the Airtight H
 | Upgrade | Upgrade ID and Default Material |
 | --- | --- |
 | Projectile Deflection Upgrade | `createcraftedbeginning:projectile_deflection`<br>Material: `minecraft:shield` |
-| Quick Swimming Upgrade | `createcraftedbeginning:quick_swimming`<br>Material: `minecraft:axolotl_bucket` |
-| Swift Sneak Upgrade | `createcraftedbeginning:swift_sneak`<br>Material: `minecraft:soul_sand` |
-| Cramming Protection Upgrade | `createcraftedbeginning:cramming_protection`<br>Material: `minecraft:minecart` |
-| Blast Resistance Upgrade | `createcraftedbeginning:blast_resistance`<br>Material: `minecraft:respawn_anchor` |
+| Quick Swimming Upgrade | `createcraftedbeginning:quick_swimming`<br>Material: `create:propeller` |
+| Swift Sneak Upgrade | `createcraftedbeginning:swift_sneak`<br>Material: `createcraftedbeginning:amethyst_sound_suppressor` |
+| Entity Cramming Protection Upgrade | `createcraftedbeginning:entity_cramming_protection`<br>Material: `create:sturdy_sheet` |
+| Blast Protection Upgrade | `createcraftedbeginning:blast_protection`<br>Material: `minecraft:respawn_anchor` |
 | Resistance Upgrade | `createcraftedbeginning:leggings_resistance`<br>Material: `minecraft:netherite_leggings` |
 
 ### Airtight Boots {#airtight-boots}
 
 | Upgrade | Upgrade ID and Default Material |
 | --- | --- |
-| Environmental Damage Protection Upgrade | `createcraftedbeginning:environmental_damage_protection`<br>Material: `minecraft:armadillo_scute` |
-| Fall Protection Upgrade | `createcraftedbeginning:fall_protection`<br>Material: `minecraft:slime_block` |
-| Jump Strength Upgrade | `createcraftedbeginning:jump_strength`<br>Material: `minecraft:rabbit_foot` |
-| Movement Efficiency Upgrade | `createcraftedbeginning:movement_efficiency`<br>Material: `minecraft:saddle` |
-| Step Height Upgrade | `createcraftedbeginning:step_height`<br>Material: `minecraft:wind_charge` |
+| Environmental Protection Upgrade | `createcraftedbeginning:environmental_protection`<br>Material: `createcraftedbeginning:aerogel_block` |
+| Fall Damage Protection Upgrade | `createcraftedbeginning:fall_damage_protection`<br>Material: `minecraft:slime_block` |
+| Jump Enhancement Upgrade | `createcraftedbeginning:jump_enhancement`<br>Material: `create:piston_extension_pole` |
+| Movement Efficiency Upgrade | `createcraftedbeginning:movement_efficiency`<br>Material: `create:belt_connector` |
+| Stomp Upgrade | `createcraftedbeginning:stomp`<br>Material: `create:mechanical_press` |
 | Resistance Upgrade | `createcraftedbeginning:boots_resistance`<br>Material: `minecraft:netherite_boots` |
 
 ### Airtight Handheld Drill {#airtight-handheld-drill}
@@ -80,17 +80,19 @@ Change the item needed to install an upgrade on Airtight Armor or the Airtight H
 | Upgrade | Upgrade ID and Default Material |
 | --- | --- |
 | Harvest Optimization Upgrade | `createcraftedbeginning:harvest_optimization`<br>Material: `create:precision_mechanism` |
-| Magnet Upgrade | `createcraftedbeginning:magnet`<br>Material: `minecraft:hopper` |
-| Experience Conversion Upgrade | `createcraftedbeginning:experience_conversion`<br>Material: `minecraft:echo_shard` |
-| Liquid Replacement Upgrade | `createcraftedbeginning:liquid_replacement`<br>Material: `minecraft:sponge` |
+| Magnet Upgrade | `createcraftedbeginning:magnet`<br>Material: `create:brass_funnel` |
+| Experience Conversion Upgrade | `createcraftedbeginning:experience_conversion`<br>Material: `createcraftedbeginning:experience_cluster` |
+| Liquid Replacement Upgrade | `createcraftedbeginning:liquid_replacement`<br>Material: `create:mechanical_pump` |
+| Aerogel Protection Upgrade | `createcraftedbeginning:aerogel_protection`<br>Material: `createcraftedbeginning:aerogel_block` |
+| Ore Vision Upgrade | `createcraftedbeginning:ore_vision`<br>Material: `createcraftedbeginning:amethyst_convex_lens` |
 
-Filter Mode, Break Containers, Outline Display, Attack Mode, and Aerogel Protection Layer come with the drill and require no installation materials.
+Filter Mode, Container Breaking, Outline Display, and Attack Mode come with the drill and require no installation materials.
 
 ## Examples {#examples}
 
 ```js
 CCBEvents.airtightUpgradeMaterials(event => {
-    // Use an iron block instead of a hopper to install the Airtight Handheld Drill's Magnet Upgrade.
+    // Use an iron block instead of a Brass Funnel to install the Airtight Handheld Drill's Magnet Upgrade.
     event.set('createcraftedbeginning:magnet', 'minecraft:iron_block')
 })
 ```

@@ -42,7 +42,7 @@ Register Block Gas Injection and Amethyst Capture Cage handlers in `kubejs/serve
 - [Tesla Turbine](./kubejs/tesla-turbine.md)—set how a gas's level limit changes with nozzle chamber pressure.
 - [Thermoregulator](./kubejs/thermoregulator.md)—set how much heat or cold a block contributes.
 - [Airtight Extend Arm](./kubejs/airtight-extend-arm.md)—configure gas consumption, interaction range bonuses, and attack knockback for each gas.
-- [Airtight Armor](./kubejs/airtight-armor.md)—configure gas consumption by piece, elytra boost, and effect protection.
+- [Airtight Armor](./kubejs/airtight-armor.md)—configure gas consumption by piece, elytra boost, and negative effect protection.
 - [Airtight Handheld Drill](./kubejs/airtight-handheld-drill.md)—configure bonus damage, gas consumption, hit effects, and tooltip additions for each gas.
 - [Upgrade Materials](./kubejs/upgrade-materials.md)—look up or change the materials needed for Airtight Armor and Airtight Handheld Drill upgrades.
 - [Airtight Cannon](./kubejs/airtight-cannon.md)—configure wind charge damage, gas consumption, appearance, and effects per gas.
