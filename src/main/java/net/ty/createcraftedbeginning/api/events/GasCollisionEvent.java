@@ -14,9 +14,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 /**
  * Posted on {@link NeoForge#EVENT_BUS} when incoming gas differs from the gas at a pipe inlet
- * in type or data components. The attempted transfer moves no gas, whether or not the event is canceled.
+ * in type or data components. No gas is transferred, even if the event is canceled.
  *
- * <p>Cancel the event to keep the block at the collision position. Otherwise the collision destroys
+ * <p>Cancel the event to keep the block at the collision position. Otherwise, the collision destroys
  * the block with drops enabled, then places the replacement selected by {@link #setState(BlockState)},
  * if any. A {@code null} replacement (the default) skips placement, not destruction.</p>
  */
