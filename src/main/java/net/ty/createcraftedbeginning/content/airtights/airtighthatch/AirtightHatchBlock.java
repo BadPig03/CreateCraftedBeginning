@@ -52,12 +52,13 @@ import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.canister.AirtightHatchCanisters;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
+import net.ty.createcraftedbeginning.compat.CCBCompatMods;
+import net.ty.createcraftedbeginning.compat.functionalstorage.FunctionalStorageCompat;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.gas.interaction.GasInteractionFeedback;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
-import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.NotNull;
@@ -87,15 +88,12 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
 
         BlockState targetState = level.getBlockState(targetPos);
         Direction targetFace = facing.getOpposite();
-        if (!CCBBlocks.AIRTIGHT_BASIN_BLOCK.has(targetState) && !canSupportCenter(level, targetPos, targetFace)) {
-            return Attachment.INVALID;
+        Block targetBlock = targetState.getBlock();
+        if (targetBlock instanceof GasConnectable component) {
+            return Attachment.fromSupport(component.canAttachAirtightHatch(level, targetPos, targetState, targetFace));
         }
 
-        if (!(targetState.getBlock() instanceof GasConnectable component) || !component.canConnectOnFace(targetPos, targetState, targetFace)) {
-            return Attachment.INVALID;
-        }
-
-        return Attachment.VALID;
+        return Attachment.fromSupport(CCBCompatMods.FUNCTIONAL_STORAGE.isLoaded() && FunctionalStorageCompat.supportsAirtightHatch(targetBlock) && canSupportCenter(level, targetPos, targetFace));
     }
 
     private static boolean attachmentLoaded(LevelReader level, BlockPos target) {
@@ -370,7 +368,15 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
     enum Attachment {
         UNLOADED,
         INVALID,
-        VALID
+        VALID;
+
+        private static Attachment fromSupport(boolean supported) {
+            if (!supported) {
+                return INVALID;
+            }
+
+            return VALID;
+        }
     }
 
     public enum CanisterType implements StringRepresentable {

@@ -52,7 +52,7 @@ public final class GasPlacementHelper {
                 continue;
             }
 
-            if (!(adjacentBlock instanceof GasConnectable connectable && connectable.canConnectOnFace(adjacentPos, adjacentState, oppositeDirection)) && !GasCapabilities.hasBlockHandler(level, adjacentPos, oppositeDirection)) {
+            if (!GasConnectable.hasFixedPort(adjacentPos, adjacentState, oppositeDirection) && !GasCapabilities.hasBlockHandler(level, adjacentPos, oppositeDirection)) {
                 continue;
             }
 

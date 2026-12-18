@@ -1,7 +1,9 @@
 package net.ty.createcraftedbeginning.compat.functionalstorage;
 
+import com.buuz135.functionalstorage.FunctionalStorage;
 import com.hrznstudio.titanium.nbthandler.NBTManager;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.world.level.block.Block;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.compat.functionalstorage.registry.CCBFunctionalStorageBlockEntities;
 import net.ty.createcraftedbeginning.compat.functionalstorage.registry.CCBFunctionalStorageBlocks;
@@ -23,5 +25,9 @@ public final class FunctionalStorageCompat {
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         GasDrawerBlockEntity.registerCapabilities(event);
         ControllerGasHandler.registerCapabilities(event);
+    }
+
+    public static boolean supportsAirtightHatch(Block block) {
+        return block instanceof GasDrawerBlock || block == FunctionalStorage.DRAWER_CONTROLLER.block().get() || block == FunctionalStorage.FRAMED_DRAWER_CONTROLLER.block().get() || block == FunctionalStorage.CONTROLLER_EXTENSION.block().get() || block == FunctionalStorage.FRAMED_CONTROLLER_EXTENSION.block().get();
     }
 }

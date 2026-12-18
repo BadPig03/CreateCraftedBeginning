@@ -8,6 +8,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
@@ -26,6 +27,11 @@ public final class AirtightBasinBlock extends BasinBlock implements GasConnectab
     @Override
     public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
         return localFace.getAxis().isHorizontal();
+    }
+
+    @Override
+    public boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
+        return canConnectOnFace(pos, state, face);
     }
 
     @Override

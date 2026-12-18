@@ -42,6 +42,7 @@ import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbine
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -50,7 +51,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<TeslaTurbineNozzleBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
+public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<TeslaTurbineNozzleBlockEntity>, SimpleWaterloggedBlock, IWrenchable, GasConnectable {
     public static final BooleanProperty CLOCKWISE = BooleanProperty.create("clockwise");
 
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
@@ -127,6 +128,21 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
         }
 
         return new MountCheck(port, false);
+    }
+
+    @Override
+    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+        return localFace == currentState.getValue(FACING);
+    }
+
+    @Override
+    public boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
+        return face.getAxis().isHorizontal() && canConnectOnFace(pos, state, face);
+    }
+
+    @Override
+    public boolean requiresLiveGasHandler() {
+        return true;
     }
 
     @Override
