@@ -49,6 +49,8 @@ public class CCBPartialModels {
     public static final PartialModel AIRTIGHT_TANK_GAUGE_NEEDLE = block("airtight_meters/tank_gauge_needle");
     public static final PartialModel AIRTIGHT_ENGINE_COGS = block("airtight_engine/block_cogs");
     public static final PartialModel AIRTIGHT_ENGINE_PISTON = block("airtight_engine/block_piston");
+    public static final PartialModel STEAM_ENGINE_SHARED_LINKAGE = block("tank_steam_engine/shared_linkage");
+    public static final PartialModel STEAM_ENGINE_CRANK_PIN = block("tank_steam_engine/crank_pin");
 
     public static final PartialModel AIRTIGHT_FRACTIONATION_TOWER_JEI_PREVIEW = block("airtight_fractionation_tower/jei_preview");
 

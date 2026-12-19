@@ -1,0 +1,21 @@
+{
+  "textures": {
+    "brass": "create:block/cam_linkage",
+    "particle": "#brass"
+  },
+  "elements": [
+    {
+      "from": [6, -1.25, 4.75],
+      "to": [10, 5.25, 11.25],
+      "rotation": {"origin": [8, 2, 8], "axis": "x", "angle": 45},
+      "faces": {
+        "down": {"uv": [8.5, 11, 10.5, 14], "texture": "#brass"},
+        "up": {"uv": [8.5, 11, 10.5, 14], "texture": "#brass"},
+        "north": {"uv": [10.5, 9, 14.5, 11], "rotation": 90, "texture": "#brass"},
+        "south": {"uv": [10.5, 9, 14.5, 11], "rotation": 270, "texture": "#brass"},
+        "west": {"uv": [1, 6.5, 4, 9.5], "texture": "#brass"},
+        "east": {"uv": [1, 6.5, 4, 9.5], "texture": "#brass"}
+      }
+    }
+  ]
+}

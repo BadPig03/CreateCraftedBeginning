@@ -20,20 +20,33 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineMotion.Linkage;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class TankSteamEngineRenderer extends SafeBlockEntityRenderer<TankSteamEngineBlockEntity> {
+    private static final float CRANK_RADIUS = 0.375f;
+    private static final float ROD_LENGTH = 0.875f;
+
     public TankSteamEngineRenderer(Context ignoredContext) {
     }
 
     private static SuperByteBuffer transformed(PartialModel model, BlockState blockState, Direction facing, boolean roll90) {
-        return CachedBuffers.partial(model, blockState).center().rotateYDegrees(AngleHelper.horizontalAngle(facing)).rotateXDegrees(AngleHelper.verticalAngle(facing) + 90).rotateYDegrees(roll90 ? -90 : 0).uncenter();
+        SuperByteBuffer buffer = CachedBuffers.partial(model, blockState).center().rotateYDegrees(AngleHelper.horizontalAngle(facing)).rotateXDegrees(AngleHelper.verticalAngle(facing) + 90);
+        if (roll90) {
+            buffer.rotateYDegrees(-90);
+        }
+
+        return buffer.uncenter();
     }
 
-    @SuppressWarnings("ConstantExpression")
+    private static SuperByteBuffer crank(PartialModel model, BlockState state, Direction facing, boolean roll90, float angle) {
+        return transformed(model, state, facing, roll90).translate(0, 2, 0).center().rotateX(-(angle + Mth.HALF_PI)).uncenter();
+    }
+
     @Override
     protected void renderSafe(TankSteamEngineBlockEntity be, float partialTicks, PoseStack ms, MultiBufferSource buffer, int light, int overlay) {
         Level level = be.getLevel();
@@ -54,17 +67,26 @@ public final class TankSteamEngineRenderer extends SafeBlockEntityRenderer<TankS
             return;
         }
 
-        float angle = TankSteamEngineMotion.getPistonAngle(shaft, axis, facing);
+        Linkage linkage = Linkage.resolve(level, target, axis, facing);
+        float angle = TankSteamEngineMotion.getPistonAngle(shaft, axis, facing, linkage);
         boolean roll90 = facingAxis.isHorizontal() && axis == Axis.Y || facingAxis.isVertical() && axis == Axis.Z;
-        float pistonOffset = 0.375F * Mth.sin(angle);
-        float cosine = Mth.cos(angle);
-        float piston = pistonOffset - Mth.sqrt(Mth.square(0.875F) - Mth.square(0.375F) * Mth.square(cosine));
-        float distance = Mth.sqrt(Mth.square(piston - pistonOffset));
-        float linkageAngle = (float) Math.acos(distance / 0.875F) * (cosine >= 0 ? 1.0F : -1.0F);
+        float transverse = CRANK_RADIUS * Mth.cos(angle);
+        float piston = 1.25f + CRANK_RADIUS * Mth.sin(angle) - Mth.sqrt(Mth.square(ROD_LENGTH) - Mth.square(transverse));
+        float linkageAngle = (float) Math.asin(transverse / ROD_LENGTH);
+        PartialModel rod = linkage == Linkage.SINGLE ? AllPartialModels.ENGINE_LINKAGE : CCBPartialModels.STEAM_ENGINE_SHARED_LINKAGE;
         VertexConsumer vb = buffer.getBuffer(RenderType.solid());
-        transformed(AllPartialModels.ENGINE_PISTON, blockState, facing, roll90).translate(0, piston + 1.25F, 0).light(light).renderInto(ms, vb);
-        transformed(AllPartialModels.ENGINE_LINKAGE, blockState, facing, roll90).center().translate(0, 1, 0).uncenter().translate(0, piston + 1.25F, 0).translate(0, 0.25F, 0.5F).rotateX(linkageAngle).translate(0, -0.25F, -0.5F).light(light).renderInto(ms, vb);
-        transformed(AllPartialModels.ENGINE_CONNECTOR, blockState, facing, roll90).translate(0, 2, 0).center().rotateX(-(angle + Mth.HALF_PI)).uncenter().light(light).renderInto(ms, vb);
+        transformed(AllPartialModels.ENGINE_PISTON, blockState, facing, roll90).translate(0, piston, 0).light(light).renderInto(ms, vb);
+        transformed(rod, blockState, facing, roll90).translate(0, piston + 1.25f, 0.5f).rotateX(linkageAngle).translate(0, -0.25f, -0.5f).light(light).renderInto(ms, vb);
+        if (linkage == Linkage.ROD_ONLY) {
+            return;
+        }
+
+        crank(AllPartialModels.ENGINE_CONNECTOR, blockState, facing, roll90, angle).light(light).renderInto(ms, vb);
+        if (linkage == Linkage.SINGLE) {
+            return;
+        }
+
+        crank(CCBPartialModels.STEAM_ENGINE_CRANK_PIN, blockState, facing, roll90, angle).light(light).renderInto(ms, vb);
     }
 
     @Override

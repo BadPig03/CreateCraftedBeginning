@@ -19,12 +19,16 @@ public final class SteamPowerCycle {
     }
 
     public static long costForCapacity(float capacity) {
-        float engineCapacity = ENGINE_BASE_RPM * (float) BlockStressValues.getCapacity(CCBBlocks.TANK_STEAM_ENGINE.get());
+        float engineCapacity = getEngineCapacity();
         if (!Float.isFinite(engineCapacity) || engineCapacity <= 0 || !Float.isFinite(capacity) || capacity <= 0) {
             return Long.MAX_VALUE;
         }
 
         double cost = capacity * ENGINE_CREDIT_PER_TICK / engineCapacity;
         return (long) Math.ceil(cost);
+    }
+
+    static float getEngineCapacity() {
+        return ENGINE_BASE_RPM * (float) BlockStressValues.getCapacity(CCBBlocks.TANK_STEAM_ENGINE.get());
     }
 }

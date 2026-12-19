@@ -1,0 +1,41 @@
+{
+  "textures": {
+    "metal": "create:block/cam_linkage",
+    "particle": "#metal"
+  },
+  "elements": [
+    {
+      "from": [5.75, 1, 4.25],
+      "to": [10.25, 7, 11.75],
+      "faces": {
+        "down": {"uv": [10.5, 14, 14.5, 16], "texture": "#metal", "rotation": 90},
+        "up": {"uv": [10.5, 9, 14.5, 11], "texture": "#metal", "rotation": 270},
+        "north": {"uv": [8.5, 11, 10.5, 14], "texture": "#metal"},
+        "south": {"uv": [8.5, 11, 10.5, 14], "texture": "#metal"},
+        "west": {"uv": [10.5, 11, 14.5, 14], "texture": "#metal"},
+        "east": {"uv": [10.5, 11, 14.5, 14], "texture": "#metal"}
+      }
+    },
+    {
+      "from": [6, 7, 6],
+      "to": [10, 9, 10],
+      "faces": {
+        "up": {"uv": [11.5, 2, 13.5, 4], "texture": "#metal"},
+        "north": {"uv": [1.5, 2, 3.5, 3], "texture": "#metal"},
+        "south": {"uv": [1.5, 2, 3.5, 3], "texture": "#metal"},
+        "west": {"uv": [1.5, 2, 3.5, 3], "texture": "#metal"},
+        "east": {"uv": [1.5, 2, 3.5, 3], "texture": "#metal"}
+      }
+    },
+    {
+      "from": [6.25, 9, 6.5],
+      "to": [9.75, 16, 9.5],
+      "faces": {
+        "north": {"uv": [1.5, 2.5, 3.5, 6], "texture": "#metal"},
+        "south": {"uv": [1.5, 2.5, 3.5, 6], "texture": "#metal"},
+        "west": {"uv": [1.5, 2.5, 3.5, 6], "texture": "#metal"},
+        "east": {"uv": [1.5, 2.5, 3.5, 6], "texture": "#metal"}
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.steampiston;
 import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.contraptions.bearing.WindmillBearingBlockEntity.RotationDirection;
+import com.simibubi.create.content.kinetics.simpleRelays.ShaftBlock;
 import com.simibubi.create.content.kinetics.steamEngine.SteamEngineBlock;
 import com.simibubi.create.content.kinetics.steamEngine.SteamEngineValueBox;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
@@ -48,6 +49,7 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
     @Override
     public void addBehaviours(List<BlockEntityBehaviour> behaviours) {
         direction = new ScrollOptionBehaviour<>(RotationDirection.class, CreateLang.translateDirect("contraptions.windmill.rotation_direction"), this, new SteamEngineValueBox());
+        direction.withCallback(ignored -> onDirectionChanged());
         behaviours.add(direction);
         advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.THERMAL_CYCLE);
         behaviours.add(advancementBehaviour);
@@ -82,7 +84,7 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
         BlockPos target = SteamEngineBlock.getShaftPos(getBlockState(), worldPosition);
-        return level != null && level.isLoaded(target) && level.getBlockEntity(target) instanceof SteamDriveShaftBlockEntity shaft && shaft.isPoweredBy(worldPosition) && shaft.addToEngineTooltip(tooltip, sneaking);
+        return level != null && level.isLoaded(target) && level.getBlockEntity(target) instanceof SteamDriveShaftBlockEntity shaft && shaft.isPoweredBy(worldPosition) && TankSteamEngineTooltip.addCapacity(tooltip);
     }
 
     @Override
@@ -106,19 +108,28 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
         advancementBehaviour.awardPlayer(CCBAdvancements.THERMAL_CYCLE);
     }
 
-    int powerTick(Axis shaftAxis, boolean wasDriving) {
-        BlockState state = getBlockState();
-        Direction facing = SteamEngineBlock.getFacing(state);
+    boolean consumeSteam(boolean wasDriving) {
+        Direction facing = SteamEngineBlock.getFacing(getBlockState());
         BlockPos support = worldPosition.relative(facing.getOpposite());
         if (level == null || !level.isLoaded(support) || !(level.getBlockEntity(support) instanceof AirtightTankBlockEntity part)) {
-            return 0;
+            return false;
         }
 
         AirtightTankBlockEntity tank = part.getControllerBE();
-        if (tank == null || !fuel.consumeForTick(tank.getTankInventory(), wasDriving)) {
-            return 0;
+        return tank != null && fuel.consumeForTick(tank.getTankInventory(), wasDriving);
+    }
+
+    void alignToShaft(Axis axis, int sign) {
+        if (shaftDirection(axis) == sign) {
+            return;
         }
 
+        direction.setValue(1 - direction.getValue());
+    }
+
+    int shaftDirection(Axis shaftAxis) {
+        BlockState state = getBlockState();
+        Direction facing = SteamEngineBlock.getFacing(state);
         if (facing.getAxis() == Axis.Y) {
             facing = state.getValue(SteamEngineBlock.FACING);
         }
@@ -133,6 +144,25 @@ public final class TankSteamEngineBlockEntity extends SmartBlockEntity implement
         }
 
         return sign;
+    }
+
+    private void onDirectionChanged() {
+        if (level == null || level.isClientSide) {
+            return;
+        }
+
+        BlockState state = getBlockState();
+        BlockPos target = SteamEngineBlock.getShaftPos(state, worldPosition);
+        if (!level.isLoaded(target) || !(level.getBlockEntity(target) instanceof SteamDriveShaftBlockEntity shaft)) {
+            return;
+        }
+
+        Axis axis = shaft.getBlockState().getValue(ShaftBlock.AXIS);
+        if (SteamEngineBlock.getFacing(state).getAxis() == axis) {
+            return;
+        }
+
+        shaft.requestDirection(axis, shaftDirection(axis));
     }
 
     @OnlyIn(Dist.CLIENT)
