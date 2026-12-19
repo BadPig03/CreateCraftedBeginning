@@ -1,6 +1,7 @@
 {
   "values": [
     "createcraftedbeginning:industrial_iron_door",
+    "createcraftedbeginning:exposed_industrial_iron_door",
     "createcraftedbeginning:weathered_industrial_iron_door"
   ]
 }

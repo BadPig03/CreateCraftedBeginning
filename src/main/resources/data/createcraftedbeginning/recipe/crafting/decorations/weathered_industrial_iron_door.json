@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "tag": "minecraft:wooden_doors"
+    },
+    {
+      "item": "create:weathered_iron_block"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcraftedbeginning:weathered_industrial_iron_door"
+  }
+}

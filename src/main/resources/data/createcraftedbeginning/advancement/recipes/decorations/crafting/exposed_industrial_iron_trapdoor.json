@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_exposed_industrial_iron_block": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "createcraftedbeginning:exposed_industrial_iron_block"
+          }
+        ]
+      }
+    },
+    "has_the_recipe": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "createcraftedbeginning:crafting/decorations/exposed_industrial_iron_trapdoor"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_exposed_industrial_iron_block",
+      "has_the_recipe"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createcraftedbeginning:crafting/decorations/exposed_industrial_iron_trapdoor"
+    ]
+  }
+}

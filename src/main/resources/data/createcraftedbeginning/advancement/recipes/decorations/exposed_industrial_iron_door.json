@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_industrial_iron_door": {
+      "conditions": {
+        "items": [
+          {
+            "items": "#createcraftedbeginning:industrial_iron_door_stonecutting"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "createcraftedbeginning:stonecutting/exposed_industrial_iron_door"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_industrial_iron_door"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createcraftedbeginning:stonecutting/exposed_industrial_iron_door"
+    ]
+  }
+}

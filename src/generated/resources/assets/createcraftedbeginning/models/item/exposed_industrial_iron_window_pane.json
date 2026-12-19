@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "createcraftedbeginning:block/industrial_iron/exposed_industrial_iron_window"
+  }
+}

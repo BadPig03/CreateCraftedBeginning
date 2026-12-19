@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "createcraftedbeginning:industrial_iron_door_stonecutting"
+    },
+    "subtracted": {
+      "item": "createcraftedbeginning:industrial_iron_door"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "createcraftedbeginning:industrial_iron_door"
+  }
+}

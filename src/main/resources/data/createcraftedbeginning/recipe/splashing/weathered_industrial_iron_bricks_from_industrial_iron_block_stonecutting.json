@@ -1,7 +1,13 @@
 {
   "type": "minecraft:stonecutting",
   "ingredient": {
-    "item": "create:industrial_iron_block"
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "createcraftedbeginning:industrial_iron_stonecutting"
+    },
+    "subtracted": {
+      "item": "createcraftedbeginning:weathered_industrial_iron_bricks"
+    }
   },
   "result": {
     "count": 1,

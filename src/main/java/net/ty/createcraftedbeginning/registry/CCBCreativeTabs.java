@@ -102,11 +102,10 @@ public class CCBCreativeTabs {
                 List<ItemStack> stacks = new ArrayList<>(items.size());
                 items.stream().map(ItemStack::new).forEach(stacks::add);
                 if (section == CCBCreativeTabSection.CANISTERS) {
-                    List<ItemStack> variants = GasCanisterDisplayVariants.createCanisterVariants();
-                    variants.forEach(stack -> itemSections.put(stack.getItem(), section));
-                    stacks.addAll(variants);
+                    stacks.addAll(GasCanisterDisplayVariants.createCanisterVariants());
                 }
 
+                stacks.forEach(stack -> itemSections.put(stack.getItem(), section));
                 stacksBySection.put(section, stacks);
             }
 

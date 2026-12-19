@@ -14,7 +14,7 @@
     "has_the_recipe": {
       "trigger": "minecraft:recipe_unlocked",
       "conditions": {
-        "recipe": "createcraftedbeginning:crafting/industrial_iron_door"
+        "recipe": "createcraftedbeginning:crafting/decorations/industrial_iron_door"
       }
     }
   },
@@ -26,7 +26,7 @@
   ],
   "rewards": {
     "recipes": [
-      "createcraftedbeginning:crafting/industrial_iron_door"
+      "createcraftedbeginning:crafting/decorations/industrial_iron_door"
     ]
   }
 }

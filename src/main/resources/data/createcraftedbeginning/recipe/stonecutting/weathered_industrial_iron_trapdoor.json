@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:stonecutting",
+  "ingredient": {
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "createcraftedbeginning:industrial_iron_trapdoor_stonecutting"
+    },
+    "subtracted": {
+      "item": "createcraftedbeginning:weathered_industrial_iron_trapdoor"
+    }
+  },
+  "result": {
+    "count": 1,
+    "id": "createcraftedbeginning:weathered_industrial_iron_trapdoor"
+  }
+}

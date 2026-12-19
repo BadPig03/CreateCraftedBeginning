@@ -4,6 +4,8 @@ import com.simibubi.create.AllBlocks;
 import com.simibubi.create.api.behaviour.interaction.MovingInteractionBehaviour;
 import com.simibubi.create.api.behaviour.movement.MovementBehaviour;
 import com.simibubi.create.content.decoration.MetalScaffoldingBlock;
+import com.simibubi.create.content.decoration.palettes.ConnectedGlassPaneBlock;
+import com.simibubi.create.content.decoration.palettes.WindowBlock;
 import com.simibubi.create.foundation.data.BlockStateGen;
 import com.simibubi.create.foundation.data.CreateRegistrate;
 import com.tterrag.registrate.util.entry.BlockEntry;
@@ -96,6 +98,7 @@ import net.ty.createcraftedbeginning.registry.registrate.GasPipeRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.GasStorageRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.IndustrialIronDoorRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.IndustrialIronRegistration;
+import net.ty.createcraftedbeginning.registry.registrate.IndustrialIronWindowRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.MagmaCubeBurnerRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.ObsidianRegistration;
 import net.ty.createcraftedbeginning.registry.registrate.OpticalRegistration;
@@ -198,7 +201,11 @@ public class CCBBlocks {
     public static final BlockEntry<Block> EXPOSED_CHISELED_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_chiseled_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<Block> EXPOSED_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<Block> EXPOSED_INDUSTRIAL_IRON_BRICKS = CCB_REGISTRATE.block("exposed_industrial_iron_bricks", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
+    public static final BlockEntry<DoorBlock> EXPOSED_INDUSTRIAL_IRON_DOOR = CCB_REGISTRATE.block("exposed_industrial_iron_door", properties -> new DoorBlock(IndustrialIronDoorRegistration.INDUSTRIAL_IRON, properties)).transform(IndustrialIronDoorRegistration.industrialIronDoor("exposed_door")).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<RotatedPillarBlock> EXPOSED_INDUSTRIAL_IRON_PILLAR = CCB_REGISTRATE.block("exposed_industrial_iron_pillar", RotatedPillarBlock::new).transform(IndustrialIronRegistration.industrialIronPillar(() -> CCBSpriteShifts.EXPOSED_INDUSTRIAL_IRON_PILLAR)).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
+    public static final BlockEntry<TrapDoorBlock> EXPOSED_INDUSTRIAL_IRON_TRAPDOOR = CCB_REGISTRATE.block("exposed_industrial_iron_trapdoor", properties -> new TrapDoorBlock(IndustrialIronDoorRegistration.INDUSTRIAL_IRON, properties)).transform(IndustrialIronDoorRegistration.industrialIronTrapdoor("exposed_door")).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
+    public static final BlockEntry<WindowBlock> EXPOSED_INDUSTRIAL_IRON_WINDOW = CCB_REGISTRATE.block("exposed_industrial_iron_window", properties -> new WindowBlock(properties, false)).transform(IndustrialIronWindowRegistration.window()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
+    public static final BlockEntry<ConnectedGlassPaneBlock> EXPOSED_INDUSTRIAL_IRON_WINDOW_PANE = CCB_REGISTRATE.block("exposed_industrial_iron_window_pane", ConnectedGlassPaneBlock::new).transform(IndustrialIronWindowRegistration.windowPane()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<Block> EXPOSED_SMOOTH_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_smooth_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
 
     public static final BlockEntry<GasCanisterBlock> GAS_CANISTER_BLOCK = CCB_REGISTRATE.block("gas_canister", GasCanisterBlock::new).transform(GasStorageRegistration.gasCanister()).transform(AirtightBlockProperties.airtightMetal()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();

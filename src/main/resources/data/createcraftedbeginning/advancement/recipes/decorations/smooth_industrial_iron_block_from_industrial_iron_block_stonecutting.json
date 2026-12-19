@@ -5,7 +5,7 @@
       "conditions": {
         "items": [
           {
-            "items": "create:industrial_iron_block"
+            "items": "#createcraftedbeginning:industrial_iron_stonecutting"
           }
         ]
       },
