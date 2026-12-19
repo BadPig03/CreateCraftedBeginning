@@ -65,31 +65,35 @@ public final class ObsidianRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> obsidianBlockProperties() {
-        return builder -> builder.initialProperties(CCBSharedProperties::obsidian).tag(BlockTags.MINEABLE_WITH_PICKAXE);
+        return builder -> applyObsidian(builder, CCBSharedProperties::obsidian);
     }
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> cryingObsidianBlockProperties() {
-        return builder -> builder.initialProperties(CCBSharedProperties::cryingObsidian).tag(BlockTags.MINEABLE_WITH_PICKAXE);
+        return builder -> applyObsidian(builder, CCBSharedProperties::cryingObsidian);
     }
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> cryingObsidianLetterProperties() {
-        return builder -> builder.initialProperties(CCBSharedProperties::cryingObsidian).tag(BlockTags.MINEABLE_WITH_PICKAXE).tag(BlockTags.ENCHANTMENT_POWER_PROVIDER);
+        return builder -> applyObsidian(builder, CCBSharedProperties::cryingObsidian).tag(BlockTags.ENCHANTMENT_POWER_PROVIDER);
     }
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> obsidianSlabProperties(NonNullSupplier<? extends Block> reference) {
-        return builder -> builder.initialProperties(reference).tag(BlockTags.MINEABLE_WITH_PICKAXE).tag(BlockTags.SLABS);
+        return builder -> applyObsidian(builder, reference).tag(BlockTags.SLABS);
     }
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> obsidianStairsProperties(NonNullSupplier<? extends Block> reference) {
-        return builder -> builder.initialProperties(reference).tag(BlockTags.MINEABLE_WITH_PICKAXE).tag(BlockTags.STAIRS);
+        return builder -> applyObsidian(builder, reference).tag(BlockTags.STAIRS);
     }
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> obsidianWallProperties(NonNullSupplier<? extends Block> reference) {
-        return builder -> builder.initialProperties(reference).properties(Properties::forceSolidOn).tag(BlockTags.MINEABLE_WITH_PICKAXE).tag(BlockTags.WALLS);
+        return builder -> applyObsidian(builder, reference).properties(Properties::forceSolidOn).tag(BlockTags.WALLS);
+    }
+
+    private static <B extends Block> BlockBuilder<B, CreateRegistrate> applyObsidian(BlockBuilder<B, CreateRegistrate> builder, NonNullSupplier<? extends Block> reference) {
+        return builder.initialProperties(reference).tag(BlockTags.MINEABLE_WITH_PICKAXE, BlockTags.NEEDS_DIAMOND_TOOL);
     }
 }

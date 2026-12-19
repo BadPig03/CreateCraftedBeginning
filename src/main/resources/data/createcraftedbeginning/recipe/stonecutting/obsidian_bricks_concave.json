@@ -1,7 +1,13 @@
 {
   "type": "minecraft:stonecutting",
   "ingredient": {
-    "tag": "createcraftedbeginning:obsidian_bricks"
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "createcraftedbeginning:obsidian_bricks"
+    },
+    "subtracted": {
+      "item": "createcraftedbeginning:obsidian_bricks_concave"
+    }
   },
   "result": {
     "count": 1,

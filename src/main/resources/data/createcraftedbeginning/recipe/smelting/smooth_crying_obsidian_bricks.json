@@ -4,7 +4,7 @@
   "cookingtime": 200,
   "experience": 0.1,
   "ingredient": {
-    "item": "minecraft:crying_obsidian"
+    "tag": "c:obsidians/crying"
   },
   "result": {
     "id": "createcraftedbeginning:smooth_crying_obsidian_bricks"

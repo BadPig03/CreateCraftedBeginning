@@ -1,7 +1,13 @@
 {
   "type": "minecraft:stonecutting",
   "ingredient": {
-    "tag": "createcraftedbeginning:crying_obsidian_bricks"
+    "type": "neoforge:difference",
+    "base": {
+      "tag": "createcraftedbeginning:crying_obsidian_bricks"
+    },
+    "subtracted": {
+      "item": "createcraftedbeginning:crying_obsidian_bricks_p"
+    }
   },
   "result": {
     "count": 1,

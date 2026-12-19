@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_obsidian_chunk": {
+      "conditions": {
+        "items": [
+          {
+            "items": "createcraftedbeginning:obsidian_chunk"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "createcraftedbeginning:smelting/obsidian_brick"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_obsidian_chunk"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createcraftedbeginning:smelting/obsidian_brick"
+    ]
+  }
+}

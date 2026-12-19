@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_obsidian_bricks_slab": {
+      "conditions": {
+        "items": [
+          {
+            "items": "createcraftedbeginning:obsidian_bricks_slab"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipe": "createcraftedbeginning:crafting/obsidians/chiseled_obsidian_bricks"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_obsidian_bricks_slab"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "createcraftedbeginning:crafting/obsidians/chiseled_obsidian_bricks"
+    ]
+  }
+}
