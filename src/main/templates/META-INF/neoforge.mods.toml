@@ -70,6 +70,20 @@ config="createcraftedbeginning.mixins.json"
     side = "BOTH"
 
 [[dependencies.createcraftedbeginning]]
+    modId = "sable_drydock"
+    type = "incompatible"
+    ordering = "NONE"
+    side = "BOTH"
+    reason = "These mods are incompatible."
+
+[[dependencies.createcraftedbeginning]]
+    modId = "malachite_sable_scale"
+    type = "incompatible"
+    ordering = "NONE"
+    side = "BOTH"
+    reason = "These mods are incompatible."
+
+[[dependencies.createcraftedbeginning]]
     modId = "aeronautics"
     type = "optional"
     versionRange = "[${aeronautics_version},)"
