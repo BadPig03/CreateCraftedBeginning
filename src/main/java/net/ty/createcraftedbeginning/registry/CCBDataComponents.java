@@ -13,6 +13,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.neoforge.fluids.SimpleFluidContent;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
@@ -52,6 +53,7 @@ public class CCBDataComponents {
 
     public static final DataComponentType<Integer> FILTER_MESH_COLOR = register("filter_mesh_color", builder -> builder.persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT));
     public static final DataComponentType<ResourceLocation> FILTER_MESH_FAN_PROCESSING_TYPE = register("filter_mesh_fan_processing_type", builder -> builder.persistent(ResourceLocation.CODEC).networkSynchronized(ResourceLocation.STREAM_CODEC));
+    public static final DataComponentType<SimpleFluidContent> FLUID_SAMPLE = register("fluid_sample", builder -> builder.persistent(SimpleFluidContent.CODEC).networkSynchronized(SimpleFluidContent.STREAM_CODEC));
 
     public static final DataComponentType<GasStack> BALLOON_GAS = register("balloon_gas", builder -> builder.persistent(GasStack.CODEC).networkSynchronized(GasStack.STREAM_CODEC));
     public static final DataComponentType<BalloonContents> BALLOON_MIXTURE = register("balloon_mixture", builder -> builder.persistent(BalloonContents.MIXED_CODEC).networkSynchronized(BalloonContents.MIXED_STREAM_CODEC));

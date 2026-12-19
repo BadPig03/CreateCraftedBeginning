@@ -69,7 +69,7 @@ final class CCBCreativeTabOrder {
             }
             case MISCELLANEOUS -> {
                 take(remaining, ordered, CCBItems.ICE_CREAM_CONE, CCBItems.ICE_CREAM, CCBItems.MILK_ICE_CREAM, CCBItems.BUILDERS_TEA_ICE_CREAM, CCBItems.AMETHYST_ICE_CREAM, CCBItems.HONEY_ICE_CREAM, CCBItems.CHOCOLATE_ICE_CREAM, CCBItems.GOLDEN_ICE_CREAM, CCBItems.CREATIVE_ICE_CREAM);
-                take(remaining, ordered, CCBBlocks.BELLOWS_BLOCK, CCBItems.FILTER_MESH, CCBBlocks.EMPTY_MAGMA_CUBE_BURNER, CCBBlocks.MAGMA_CUBE_BURNER);
+                take(remaining, ordered, CCBBlocks.BELLOWS_BLOCK, CCBItems.FILTER_MESH, CCBItems.TEST_PAPER, CCBBlocks.EMPTY_MAGMA_CUBE_BURNER, CCBBlocks.MAGMA_CUBE_BURNER);
                 take(remaining, ordered, CCBBlocks.ANDESITE_CRATE_BLOCK, CCBBlocks.BRASS_CRATE_BLOCK, CCBBlocks.STURDY_CRATE_BLOCK, CCBBlocks.CARDBOARD_CRATE_BLOCK);
                 take(remaining, ordered, CCBBlocks.AEROGEL_BLOCK, CCBBlocks.AIR_VENT_BLOCK, CCBFluids.BRIMSTONE.getBucket().orElseThrow());
             }

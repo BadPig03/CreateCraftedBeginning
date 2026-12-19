@@ -35,6 +35,7 @@ import net.ty.createcraftedbeginning.content.airtights.weatherflares.SunnyFlareI
 import net.ty.createcraftedbeginning.content.airtights.weatherflares.ThunderstormFlareItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.breezes.BreezeCoreItem;
+import net.ty.createcraftedbeginning.content.fluids.testpaper.TestPaperItem;
 import net.ty.createcraftedbeginning.content.icecreams.AmethystIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.CreativeIceCreamItem;
 import net.ty.createcraftedbeginning.content.icecreams.HoneyIceCreamItem;
@@ -160,6 +161,7 @@ public class CCBItems {
     public static final ItemEntry<SunnyFlareItem> SUNNY_FLARE = CCB_REGISTRATE.item("sunny_flare", SunnyFlareItem::new).transform(WeatherFlareRegistration.weatherFlare()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
 
     public static final ItemEntry<Item> TESLA_TURBINE_ROTOR = CCB_REGISTRATE.item("tesla_turbine_rotor", Item::new).properties(properties -> properties.stacksTo(16).rarity(Rarity.UNCOMMON).fireResistant()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
+    public static final ItemEntry<TestPaperItem> TEST_PAPER = CCB_REGISTRATE.item("test_paper", TestPaperItem::new).transform(CCBItemModelTransformer.existing()).transform(CCBItemPropertiesTransformer.stack1()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final ItemEntry<ThunderstormFlareItem> THUNDERSTORM_FLARE = CCB_REGISTRATE.item("thunderstorm_flare", ThunderstormFlareItem::new).transform(WeatherFlareRegistration.weatherFlare()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
 
     public static final ItemEntry<AirtightCannonWindChargeItem> ULTRAWARM_WIND_CHARGE = CCB_REGISTRATE.item("ultrawarm_wind_charge", properties -> new AirtightCannonWindChargeItem(properties, CCBGases.ULTRAWARM_AIR)).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();

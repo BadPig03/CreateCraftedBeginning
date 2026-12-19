@@ -95,6 +95,7 @@ public class CCBClientEvents {
 
     @SubscribeEvent
     public static void onRegisterItemColors(Item event) {
+        event.register(TestPaperColor::get, CCBItems.TEST_PAPER.get());
         event.register((stack, tintIndex) -> stack.getOrDefault(CCBDataComponents.GAS_VIRTUAL_ITEM_COLOR, 0xFFFFFFFF), CCBItems.GAS_VIRTUAL_ITEM.get());
         event.register((stack, tintIndex) -> {
             if (tintIndex != 0) {
