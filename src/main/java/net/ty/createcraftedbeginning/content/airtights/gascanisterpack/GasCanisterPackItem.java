@@ -58,7 +58,7 @@ public class GasCanisterPackItem extends Item implements MenuProvider, GasFilter
 
     private static void onCanisterTransferred(Player player, SoundEvent sound) {
         CanisterContainerSuppliers.invalidateCache(player);
-        player.playSound(sound, 0.8F, 0.8F + player.getRandom().nextFloat() * 0.4F);
+        player.playSound(sound, 0.8f, 0.8f + player.getRandom().nextFloat() * 0.4f);
     }
 
     @Override

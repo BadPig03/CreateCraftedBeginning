@@ -110,7 +110,7 @@ public class GasRepackagerScenes {
         long steamAmount = Math.max(1, localPackingLimit / 3);
         long sideAmount = Math.max(1, localPackingLimit / 4);
 
-        float slowSpeed = 6.4F;
+        float slowSpeed = 6.4f;
 
         ItemStack main0 = BalloonFactory.createOrdered(new GasStack(CCBGases.NATURAL_AIR.get(), naturalFragmentAmount), "Gas Depot", MAIN_ORDER_ID, 0, false, 0, false, null);
         ItemStack main1 = BalloonFactory.createOrdered(new GasStack(CCBGases.NATURAL_AIR.get(), naturalFragmentAmount), "Gas Depot", MAIN_ORDER_ID, 0, false, 1, true, null);
@@ -166,8 +166,8 @@ public class GasRepackagerScenes {
         scene.world().showSection(outputFunnelSelection, Direction.SOUTH);
 
         scene.idle(15);
-        scene.world().setKineticSpeed(beltSelection, 7.5F * slowSpeed);
-        scene.world().setKineticSpeed(motorSelection, 7.5F * slowSpeed);
+        scene.world().setKineticSpeed(beltSelection, 7.5f * slowSpeed);
+        scene.world().setKineticSpeed(motorSelection, 7.5f * slowSpeed);
         scene.effects().rotationSpeedIndicator(motorPos);
 
         scene.idle(25);

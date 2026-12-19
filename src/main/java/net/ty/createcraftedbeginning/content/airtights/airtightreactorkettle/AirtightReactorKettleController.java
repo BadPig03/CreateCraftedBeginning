@@ -227,7 +227,7 @@ final class AirtightReactorKettleController {
         }
 
         if (operatingTicks == PROCESSING_STARTED) {
-            return 0.72F;
+            return 0.72f;
         }
 
         boolean isStarting = operatingTicks < PROCESSING_STARTED;
@@ -235,7 +235,7 @@ final class AirtightReactorKettleController {
         float interpolatedTick = isStarting ? animationTick + partialTicks : animationTick - partialTicks;
         float mixerProgress = Mth.clamp(interpolatedTick / PROCESSING_STARTED, 0, 1);
         mixerProgress = (2 - Mth.cos(mixerProgress * Mth.PI)) / 2;
-        return (mixerProgress - 0.5F) * 0.72F;
+        return (mixerProgress - 0.5f) * 0.72f;
     }
 
     void loadOperationState(boolean operating, int operatingTicks, int processingTicks, boolean windowsOpenState, float operationKineticSpeed, float processingKineticSpeed, int operationCycle, int processingCycle, boolean clientPacket) {
@@ -429,7 +429,7 @@ final class AirtightReactorKettleController {
             return;
         }
 
-        level.playSound(null, kettle.getBlockPos(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, SoundSource.BLOCKS, 0.75F, processingSpeed < 64 ? 0.75F : 1.5F);
+        level.playSound(null, kettle.getBlockPos(), SoundEvents.BUBBLE_COLUMN_WHIRLPOOL_AMBIENT, SoundSource.BLOCKS, 0.75f, processingSpeed < 64 ? 0.75f : 1.5f);
     }
 
     private void finishProcessing() {

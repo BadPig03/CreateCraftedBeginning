@@ -40,7 +40,7 @@ public class PortableGasInterfaceRenderer extends SafeBlockEntityRenderer<Portab
     }
 
     static float middleOffset(float extension) {
-        return extension * 0.5F + 0.375F;
+        return extension * 0.5f + 0.375f;
     }
 
     static float xRotation(Direction facing) {

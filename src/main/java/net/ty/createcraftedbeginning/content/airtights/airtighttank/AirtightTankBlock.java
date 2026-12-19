@@ -134,7 +134,7 @@ public class AirtightTankBlock extends Block implements IBE<AirtightTankBlockEnt
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return true;
     }
 }

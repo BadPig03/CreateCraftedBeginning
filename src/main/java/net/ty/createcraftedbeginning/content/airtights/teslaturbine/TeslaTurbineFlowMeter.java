@@ -24,7 +24,7 @@ import java.util.Arrays;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class TeslaTurbineFlowMeter {
-    private static final float MIN_GAS_SUPPLY_THRESHOLD = 0.01F;
+    private static final float MIN_GAS_SUPPLY_THRESHOLD = 0.01f;
     private static final int FLOW_SAMPLE_COUNT = 10;
     private static final int FLOW_SAMPLE_RATE = 5;
     static final int FLOW_PER_SUPPLY_LEVEL = 64;

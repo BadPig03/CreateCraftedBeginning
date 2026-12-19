@@ -47,6 +47,6 @@ final class SmartAirtightPipeFilterSlot extends ValueBoxTransform {
 
     @Override
     public float getScale() {
-        return super.getScale() * 1.02F;
+        return super.getScale() * 1.02f;
     }
 }

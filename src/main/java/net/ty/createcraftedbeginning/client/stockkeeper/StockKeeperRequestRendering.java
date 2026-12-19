@@ -128,11 +128,10 @@ public final class StockKeeperRequestRendering {
             else if (breeze.isStockKeeper()) {
                 hatModel = CCBPartialModels.BREEZE_LOGISTICS_HAT;
             }
-            BreezeCoolerRenderer.renderShared(pose, null, buffers, level, state, frostLevel, breeze.getHeadAnimation().getValue(AnimationTickHolder.getPartialTicks()) * 0.175F, horizontalAngle, breeze.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, breeze.hashCode(), LightTexture.FULL_BRIGHT, null);
+            BreezeCoolerRenderer.renderShared(pose, null, buffers, level, state, frostLevel, breeze.getHeadAnimation().getValue(AnimationTickHolder.getPartialTicks()) * 0.175f, horizontalAngle, breeze.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, breeze.hashCode(), LightTexture.FULL_BRIGHT, null);
         });
     }
 
-    @SuppressWarnings("ConstantExpression")
     private static void renderKeeper(GuiGraphics graphics, boolean hasBlaze, int left, int top, int windowHeight, Consumer<PoseStack> draw) {
         PoseStack pose = graphics.pose();
         pose.pushPose();
@@ -142,7 +141,7 @@ public final class StockKeeperRequestRendering {
             }
 
             pose.translate(left - 35, top + windowHeight - 43, 0);
-            pose.mulPose(Axis.XP.rotationDegrees(-22.5F));
+            pose.mulPose(Axis.XP.rotationDegrees(-22.5f));
             pose.mulPose(Axis.YP.rotationDegrees(-45));
             pose.scale(48, -48, 48);
 

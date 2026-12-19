@@ -94,7 +94,7 @@ public class BalloonItem extends PackageItem {
             return 1;
         }
 
-        return balloonItem.style.riggingOffset() / 16.0F;
+        return balloonItem.style.riggingOffset() / 16.0f;
     }
 
     public static float getBoxDistance(ItemStack balloon) {
@@ -102,7 +102,7 @@ public class BalloonItem extends PackageItem {
             return 1;
         }
 
-        return 0.6875F + (balloonItem.style.width() - 12) / 32.0F;
+        return 0.6875f + (balloonItem.style.width() - 12) / 32.0f;
     }
 
     static long getGasAmount(ItemStack stack) {
@@ -131,7 +131,7 @@ public class BalloonItem extends PackageItem {
         Vec3 point = context.getClickLocation();
         Direction face = context.getClickedFace();
         if (face == Direction.DOWN) {
-            return point.subtract(0, height + 0.25F, 0);
+            return point.subtract(0, height + 0.25f, 0);
         }
 
         if (face.getAxis().isHorizontal()) {
@@ -241,7 +241,7 @@ public class BalloonItem extends PackageItem {
             return;
         }
 
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.5F);
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5f, 0.5f);
         if (!player.getAbilities().instabuild) {
             stack.shrink(1);
         }

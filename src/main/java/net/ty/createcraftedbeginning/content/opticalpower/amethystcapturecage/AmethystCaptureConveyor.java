@@ -127,7 +127,7 @@ final class AmethystCaptureConveyor extends DirectBeltInputBehaviour {
             return 0;
         }
 
-        return 0.5F * Math.clamp((time - arrival + partialTick) / ARRIVAL_TICKS, 0, 1) - 0.5F;
+        return 0.5f * Math.clamp((time - arrival + partialTick) / ARRIVAL_TICKS, 0, 1) - 0.5f;
     }
 
     private ItemStack receive(TransportedItemStack transported, Direction side, boolean simulate) {

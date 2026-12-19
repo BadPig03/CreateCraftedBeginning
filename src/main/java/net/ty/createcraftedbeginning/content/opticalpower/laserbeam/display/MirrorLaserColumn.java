@@ -126,10 +126,6 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
     }
 
     record Span(Vec3 start, Vec3 end, Vec3 transverse, double travel, BeamBoundary boundary, boolean reflected) {
-        Span(Vec3 start, Vec3 end, Vec3 transverse) {
-            this(start, end, transverse, 0, new BeamBoundary(BeamTip.NONE), false);
-        }
-
         byte tip() {
             return boundary.tip();
         }

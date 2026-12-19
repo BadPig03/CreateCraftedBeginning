@@ -300,7 +300,6 @@ public class AirtightReactorKettleBlockEntity extends SmartBlockEntity implement
         return AirtightReactorKettleRecipeFilter.matches(this, recipe);
     }
 
-    @Override
     public boolean commitRecipeCraft(int[] itemAmounts, int[] fluidAmounts, GasConsumptionPlan gasPlan, List<ItemStack> outputItems, List<FluidStack> outputFluids, List<GasStack> outputGases) {
         return commitCraft(createCraftPlan(itemAmounts, fluidAmounts, gasPlan, outputItems, outputFluids, outputGases));
     }

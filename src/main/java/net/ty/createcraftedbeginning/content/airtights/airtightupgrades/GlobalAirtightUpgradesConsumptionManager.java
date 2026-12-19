@@ -59,12 +59,8 @@ public final class GlobalAirtightUpgradesConsumptionManager {
                 return -1;
             }
 
-            return getRawGasConsumption(player, upgrade, equipmentSlot, decimalValue(gasConsumption), armorHandler);
+            return getRawGasConsumption(upgrade, equipmentSlot, decimalValue(gasConsumption), armorHandler);
         });
-    }
-
-    public static boolean canConsumeGas(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float gasConsumption, Predicate<AirtightArmorsHandler> armorHandlerPredicate) {
-        return findAffordableFuel(player, upgrade, equipmentSlot, gasConsumption, armorHandlerPredicate).isPresent();
     }
 
     public static boolean tryConsumeGas(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, float gasConsumption) {
@@ -175,8 +171,8 @@ public final class GlobalAirtightUpgradesConsumptionManager {
         return Double.parseDouble(Float.toString(amount));
     }
 
-    private static double getRawGasConsumption(Player player, AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, double baseConsumption, AirtightArmorsHandler armorHandler) {
-        double rawGasConsumption = baseConsumption * decimalValue(armorHandler.getConsumptionMultiplier(equipmentSlot)) * decimalValue(upgrade.getGasConsumptionMultiplier(player));
+    private static double getRawGasConsumption(AirtightUpgrade upgrade, EquipmentSlot equipmentSlot, double baseConsumption, AirtightArmorsHandler armorHandler) {
+        double rawGasConsumption = baseConsumption * decimalValue(armorHandler.getConsumptionMultiplier(equipmentSlot)) * decimalValue(upgrade.getGasConsumptionMultiplier());
         if (!GasConsumptionMath.isNonNegativeFinite(rawGasConsumption)) {
             return -1;
         }
@@ -243,7 +239,7 @@ public final class GlobalAirtightUpgradesConsumptionManager {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             double totalGasConsumption = 0;
             for (RequestedUpgrade requestedUpgrade : requestedUpgrades) {
-                double rawGasConsumption = getRawGasConsumption(player, requestedUpgrade.upgrade(), requestedUpgrade.equipmentSlot(), requestedUpgrade.gasConsumption(), armorHandler);
+                double rawGasConsumption = getRawGasConsumption(requestedUpgrade.upgrade(), requestedUpgrade.equipmentSlot(), requestedUpgrade.gasConsumption(), armorHandler);
                 if (rawGasConsumption < 0) {
                     return -1;
                 }

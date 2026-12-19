@@ -127,7 +127,7 @@ public class AirtightCheckValveBlock extends AxisGasPipeBlock implements IBE<Air
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return currentState.getValue(AXIS) == localFace.getAxis();
     }
 }

@@ -22,7 +22,7 @@ import java.util.TreeSet;
 @MethodsReturnNonnullByDefault
 final class PipeOutletFairness {
     private final Region region;
-    private final LinkedHashMap<GasStack, Service> services = new LinkedHashMap<>(4, 0.75F, true);
+    private final LinkedHashMap<GasStack, Service> services = new LinkedHashMap<>(4, 0.75f, true);
     private final long graceTicks;
     private @Nullable GasStack recentGas;
     private @Nullable Service recentService;

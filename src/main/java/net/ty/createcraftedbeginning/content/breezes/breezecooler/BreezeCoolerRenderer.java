@@ -32,7 +32,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerBlockEntity> {
-    static final float ACTIVE_MODEL_THRESHOLD = 0.125F;
+    static final float ACTIVE_MODEL_THRESHOLD = 0.125f;
 
     public BreezeCoolerRenderer(Context context) {
         super(context);
@@ -41,7 +41,7 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
     public static void renderShared(PoseStack poseStack, @Nullable PoseStack modelTransform, MultiBufferSource bufferSource, Level level, BlockState blockState, FrostLevel frostLevel, float animation, float horizontalAngle, boolean shouldDrawGoggles, @Nullable PartialModel hatModel, boolean shouldDrawWind, float windSpeed, int animationSeed, int light, @Nullable Matrix4f matrixWorld) {
         boolean active = frostLevel.isAtLeast(FrostLevel.CHILLED);
         float renderTime = AnimationTickHolder.getRenderTime(level);
-        float headY = Mth.sin((renderTime + animationSeed % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75F;
+        float headY = Mth.sin((renderTime + animationSeed % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75f;
 
         PartialModel breezeModel = getBreezeModel(frostLevel, animation > ACTIVE_MODEL_THRESHOLD);
         RenderType cutoutMipped = RenderType.cutoutMipped();
@@ -70,10 +70,10 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
             }
             hatBuffer.translate(0, headY, 0);
             if (breezeModel == CCBPartialModels.BREEZE_RIMING) {
-                hatBuffer.translateY(0.5F).center().scale(0.75F).uncenter();
+                hatBuffer.translateY(0.5f).center().scale(0.75f).uncenter();
             }
             else {
-                hatBuffer.translateY(0.75F);
+                hatBuffer.translateY(0.75f);
             }
             hatBuffer.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5, 0, 0.5);
             LitModelBuffer.render(hatBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
@@ -125,6 +125,6 @@ public class BreezeCoolerRenderer extends SmartBlockEntityRenderer<BreezeCoolerB
         else if (cooler.isStockKeeper()) {
             hatModel = CCBPartialModels.BREEZE_LOGISTICS_HAT;
         }
-        renderShared(poseStack, null, bufferSource, level, cooler.getBlockState(), frostLevel, cooler.getHeadAnimation().getValue(partialTicks) * 0.175F, AngleHelper.rad(cooler.getHeadAngle().getValue(partialTicks)), cooler.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, cooler.hashCode(), light, null);
+        renderShared(poseStack, null, bufferSource, level, cooler.getBlockState(), frostLevel, cooler.getHeadAnimation().getValue(partialTicks) * 0.175f, AngleHelper.rad(cooler.getHeadAngle().getValue(partialTicks)), cooler.hasGoggles(), hatModel, isChilled, isChilled ? 24 : 0, cooler.hashCode(), light, null);
     }
 }

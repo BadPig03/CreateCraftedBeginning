@@ -36,6 +36,6 @@ public class CCBArmorMaterials {
 
     private static Holder<ArmorMaterial> register(int[] defense, Holder<SoundEvent> equipSound, Supplier<Ingredient> repairIngredient, List<Layer> layers) {
         EnumMap<Type, Integer> defenseBySlot = Arrays.stream(Type.values()).collect(Collectors.toMap(type -> type, type -> defense[type.ordinal()], (existingDefense, replacementDefense) -> replacementDefense, () -> new EnumMap<>(Type.class)));
-        return MATERIALS.register("airtight", () -> new ArmorMaterial(defenseBySlot, 15, equipSound, repairIngredient, layers, 6, 0.25F));
+        return MATERIALS.register("airtight", () -> new ArmorMaterial(defenseBySlot, 15, equipSound, repairIngredient, layers, 6, 0.25f));
     }
 }

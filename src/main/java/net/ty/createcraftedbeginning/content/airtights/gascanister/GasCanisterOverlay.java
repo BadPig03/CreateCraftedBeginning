@@ -175,7 +175,7 @@ public enum GasCanisterOverlay implements Layer {
             else {
                 long stored = gas.getAmount();
                 long capacity = source.maxAmount();
-                int color = Color.mixColors(CanisterDisplayColors.COLOR_RED, CanisterDisplayColors.COLOR_WHITE, Mth.clamp(2.0F * stored / capacity, 0.0F, 1.0F));
+                int color = Color.mixColors(CanisterDisplayColors.COLOR_RED, CanisterDisplayColors.COLOR_WHITE, Mth.clamp(2.0f * stored / capacity, 0.0f, 1.0f));
                 amount = GasUnitFormat.amount(stored).color(color).component();
                 displayedAmount = amount.copy().append(CCBLang.text(" / ").style(ChatFormatting.WHITE).component()).append(GasUnitFormat.amount(capacity).style(ChatFormatting.GRAY).component());
             }

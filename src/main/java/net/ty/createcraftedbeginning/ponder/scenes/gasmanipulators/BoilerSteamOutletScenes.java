@@ -41,7 +41,7 @@ public class BoilerSteamOutletScenes {
 
         scene.title("boiler_steam_outlet", "Extracting Steam from Boilers");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.setSceneOffsetY(-1);
         scene.showBasePlate();
 

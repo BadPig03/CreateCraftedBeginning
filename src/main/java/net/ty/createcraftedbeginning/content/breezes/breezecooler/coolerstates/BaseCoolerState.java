@@ -123,8 +123,8 @@ public abstract class BaseCoolerState {
 
             ItemStack emptyCooler = new ItemStack(CCBBlocks.EMPTY_BREEZE_COOLER_BLOCK.get());
             Containers.dropItemStack(level, coolerPos.getX() + 0.5, coolerPos.getY() + 0.5, coolerPos.getZ() + 0.5, emptyCooler);
-            level.playSound(null, coolerPos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.25F, 1);
-            level.playSound(null, coolerPos, SoundEvents.BREEZE_DEATH, SoundSource.BLOCKS, 0.25F, 1);
+            level.playSound(null, coolerPos, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.25f, 1);
+            level.playSound(null, coolerPos, SoundEvents.BREEZE_DEATH, SoundSource.BLOCKS, 0.25f, 1);
             cooler.getAdvancementBehaviour().awardPlayer(CCBAdvancements.A_MURDER);
             return false;
         }

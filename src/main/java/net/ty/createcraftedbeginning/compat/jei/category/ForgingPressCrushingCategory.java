@@ -6,8 +6,6 @@ import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
@@ -57,7 +55,7 @@ public final class ForgingPressCrushingCategory extends CCBRecipeCategory<Abstra
     }
 
     @Override
-    protected void draw(AbstractCrushingRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(AbstractCrushingRecipe recipe, GuiGraphics graphics) {
         CCBJEITextures.JEI_PRESS_HEAD_TOOL.render(graphics, 24, 43);
         AllGuiTextures.JEI_SHADOW.render(graphics, 66, 66);
         AllGuiTextures.JEI_LONG_ARROW.render(graphics, background.getWidth() / 2 - 35, 86);
@@ -65,7 +63,7 @@ public final class ForgingPressCrushingCategory extends CCBRecipeCategory<Abstra
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, AbstractCrushingRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, AbstractCrushingRecipe recipe) {
         List<ItemStack> inputs = getDisplayInputs(recipe);
         if (inputs.isEmpty()) {
             return;

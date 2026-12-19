@@ -2,8 +2,6 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -29,14 +27,14 @@ public class EnergizationCategory extends CCBRecipeCategory<EnergizationRecipe> 
     }
 
     @Override
-    public void draw(EnergizationRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(EnergizationRecipe recipe, GuiGraphics graphics) {
         AllGuiTextures.JEI_SHADOW.render(graphics, 61, 41);
         AllGuiTextures.JEI_LONG_ARROW.render(graphics, 52, 54);
         chamber.draw(graphics, background.getWidth() / 2 - 17, 24);
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, EnergizationRecipe recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, EnergizationRecipe recipe) {
         GasRecipeRequirement gasRequirement = recipe.getGasRequirement();
         List<GasStack> gasStacks = Arrays.stream(gasRequirement.getGases()).map(GasStack::copy).toList();
         GasStack outputGas = recipe.getGasResult();

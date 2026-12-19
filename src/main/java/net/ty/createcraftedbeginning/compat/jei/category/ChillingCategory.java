@@ -9,8 +9,6 @@ import com.simibubi.create.compat.jei.category.animations.AnimatedKinetics;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,9 +38,8 @@ public class ChillingCategory extends CCBRecipeCategory<ChillingRecipe> {
         return () -> fanStack;
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
-    protected void draw(ChillingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(ChillingRecipe recipe, GuiGraphics graphics) {
         AllGuiTextures shadow = AllGuiTextures.JEI_SHADOW;
         shadow.render(graphics, 46, 29);
         shadow.render(graphics, 65, 39);
@@ -53,8 +50,8 @@ public class ChillingCategory extends CCBRecipeCategory<ChillingRecipe> {
         poseStack.pushPose();
         try {
             poseStack.translate(56, 33, 0);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-12.5F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(22.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-12.5f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
 
             float angle = AnimatedKinetics.getCurrentAngle();
             AnimatedKinetics.defaultBlockElement(AllPartialModels.ENCASED_FAN_INNER).rotateBlock(180, 0, angle * 16).scale(SCALE).render(graphics);
@@ -69,7 +66,7 @@ public class ChillingCategory extends CCBRecipeCategory<ChillingRecipe> {
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, ChillingRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, ChillingRecipe recipe) {
         List<ProcessingOutput> outputs = recipe.getRollableResults();
         boolean hasManyOutputs = outputs.size() > 9;
         int xOffset = 1 - Math.min(3, outputs.size());

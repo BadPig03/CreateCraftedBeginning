@@ -52,8 +52,8 @@ public class WeatherFlareProjectileEntity extends AbstractHurtingProjectile impl
     private static final double MIN_DELTA_MOVEMENT_LENGTH_SQR = MIN_DELTA_MOVEMENT_LENGTH * MIN_DELTA_MOVEMENT_LENGTH;
     private static final double MIN_WEATHER_DURATION_RATIO = 0.01;
     private static final int MAX_WEATHER_DURATION_RATIO = 16;
-    private static final float DEFAULT_SIZE = 0.25F;
-    private static final float INERTIA = 0.95F;
+    private static final float DEFAULT_SIZE = 0.25f;
+    private static final float INERTIA = 0.95f;
     private static final int BLOCKS_PER_DURATION = 32;
     private static final int RECOVERY_RETRY_INTERVAL = 20;
     private static final EntityDataAccessor<Boolean> RECOVERING = SynchedEntityData.defineId(WeatherFlareProjectileEntity.class, EntityDataSerializers.BOOLEAN);

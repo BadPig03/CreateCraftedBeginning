@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.gas.visual;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -11,5 +10,5 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @FunctionalInterface
 public interface CreativeGasContainer {
-    boolean isCreative(Level level, BlockState blockState, BlockPos blockPos);
+    boolean isCreative(Level level, BlockState blockState);
 }

@@ -49,14 +49,14 @@ final class AirtightExtendArmItemRenderer extends CustomRenderedItemModelRendere
 
         poseStack.pushPose();
         poseStack.translate(0, 0, -0.625 - extensionProgress * 1.125);
-        poseStack.scale(1 - extensionProgress * 0.125F, 1 - extensionProgress * 0.125F, 1 + extensionProgress * 9);
+        poseStack.scale(1 - extensionProgress * 0.125f, 1 - extensionProgress * 0.125f, 1 + extensionProgress * 9);
         renderer.renderSolid(SPRING.get(), light);
         poseStack.popPose();
 
         for (int springIndex = 0; springIndex < 4; springIndex++) {
             poseStack.pushPose();
             poseStack.translate(0, 0, -0.7375 + 0.075 * springIndex - extensionProgress * 0.5625 * (3.5 - springIndex));
-            poseStack.scale(1 - extensionProgress * 0.125F, 1 - extensionProgress * 0.125F, 1 + extensionProgress * 1.5F);
+            poseStack.scale(1 - extensionProgress * 0.125f, 1 - extensionProgress * 0.125f, 1 + extensionProgress * 1.5f);
             renderer.renderSolid(SPRING_CAP.get(), light);
             poseStack.popPose();
         }

@@ -110,7 +110,6 @@ import static net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSecti
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@SuppressWarnings("unused")
 public class CCBBlocks {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
 

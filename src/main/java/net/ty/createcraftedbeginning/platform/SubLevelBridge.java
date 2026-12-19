@@ -117,8 +117,8 @@ public final class SubLevelBridge {
         return service.createEntityArea(level, origin, localBounds);
     }
 
-    public static EntityArea createEntityArea(Level level, CoordinateTransform transform, AABB localBounds) {
-        return service.createEntityArea(level, transform, localBounds);
+    public static EntityArea createEntityArea(CoordinateTransform transform, AABB localBounds) {
+        return service.createEntityArea(transform, localBounds);
     }
 
     public static <T> @Nullable T findAt(Level level, BlockPos origin, BlockPos sample, Function<BlockPos, @Nullable T> query) {
@@ -286,7 +286,7 @@ public final class SubLevelBridge {
             return (entity, entityBounds) -> localBounds.intersects(entityBounds);
         }
 
-        default EntityArea createEntityArea(Level level, CoordinateTransform transform, AABB localBounds) {
+        default EntityArea createEntityArea(CoordinateTransform transform, AABB localBounds) {
             Vec3 first = transform.transformPosition(new Vec3(localBounds.minX, localBounds.minY, localBounds.minZ));
             Vec3 second = transform.transformPosition(new Vec3(localBounds.maxX, localBounds.maxY, localBounds.maxZ));
             AABB worldBounds = new AABB(first, second);

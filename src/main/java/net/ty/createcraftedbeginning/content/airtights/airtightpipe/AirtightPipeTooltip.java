@@ -63,7 +63,7 @@ final class AirtightPipeTooltip {
 
             BlockState adjacent = level.getBlockState(neighbor);
             Direction opposite = direction.getOpposite();
-            boolean connectable = GasConnectable.hasFixedPort(neighbor, adjacent, opposite) || GasCapabilities.hasBlockHandler(level, neighbor, opposite);
+            boolean connectable = GasConnectable.hasFixedPort(adjacent, opposite) || GasCapabilities.hasBlockHandler(level, neighbor, opposite);
             if (!connectable) {
                 continue;
             }

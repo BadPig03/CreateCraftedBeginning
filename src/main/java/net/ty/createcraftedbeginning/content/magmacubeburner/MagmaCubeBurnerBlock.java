@@ -111,7 +111,7 @@ public final class MagmaCubeBurnerBlock extends HorizontalDirectionalBlock imple
             return;
         }
 
-        level.playLocalSound(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, SoundEvents.MAGMA_CUBE_SQUISH_SMALL, SoundSource.BLOCKS, 0.1F, random.nextFloat() * 0.7F + 0.6F, false);
+        level.playLocalSound(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f, SoundEvents.MAGMA_CUBE_SQUISH_SMALL, SoundSource.BLOCKS, 0.1f, random.nextFloat() * 0.7f + 0.6f, false);
     }
 
     @Override

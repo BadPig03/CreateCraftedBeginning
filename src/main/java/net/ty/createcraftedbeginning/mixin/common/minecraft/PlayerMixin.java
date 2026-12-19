@@ -57,6 +57,6 @@ public abstract class PlayerMixin implements AirVentCrawlingAccess {
             return;
         }
 
-        callback.setReturnValue(0.0F);
+        callback.setReturnValue(0.0f);
     }
 }

@@ -7,7 +7,6 @@ import net.minecraft.data.CachedOutput;
 import net.minecraft.data.DataGenerator;
 import net.minecraft.data.DataProvider;
 import net.minecraft.data.PackOutput;
-import net.minecraft.data.recipes.RecipeProvider;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBAirflowPrecipitationRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBChillingRecipes;
 import net.ty.createcraftedbeginning.datagen.recipe.CCBCoolingRecipes;
@@ -29,12 +28,11 @@ import java.util.concurrent.CompletableFuture;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class CCBRecipeProvider extends RecipeProvider {
+public final class CCBRecipeProvider {
     private static final List<BaseRecipeProvider> PROCESSING_GENERATORS = new ArrayList<>();
     private static final List<GasProcessingRecipeGen<?, ?, ?>> GAS_PROCESSING_GENERATORS = new ArrayList<>();
 
-    public CCBRecipeProvider(PackOutput output, CompletableFuture<Provider> registries) {
-        super(output, registries);
+    private CCBRecipeProvider() {
     }
 
     public static void registerAllProcessing(DataGenerator generator, PackOutput output, CompletableFuture<Provider> registries) {

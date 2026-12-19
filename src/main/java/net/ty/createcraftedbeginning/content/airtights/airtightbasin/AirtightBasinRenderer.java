@@ -66,7 +66,7 @@ public final class AirtightBasinRenderer extends BasinRenderer {
             float rotation = animationTick * VANILLA_ROTATION_SPEED * Mth.DEG_TO_RAD;
             core.yRot = -rotation;
             wind.yRot = rotation;
-            VertexConsumer vertices = buffers.getBuffer(RenderType.breezeWind(VANILLA_TEXTURE, animationTick * 0.03F % 1, 0));
+            VertexConsumer vertices = buffers.getBuffer(RenderType.breezeWind(VANILLA_TEXTURE, animationTick * 0.03f % 1, 0));
             vanillaCharge.render(poseStack, vertices, light, OverlayTexture.NO_OVERLAY);
         }
         finally {

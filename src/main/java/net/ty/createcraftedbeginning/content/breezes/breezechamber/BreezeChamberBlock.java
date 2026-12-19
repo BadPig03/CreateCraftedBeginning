@@ -236,7 +236,7 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
             return;
         }
 
-        level.playLocalSound(pos.getX() + 0.5F, pos.getY() + 0.5F, pos.getZ() + 0.5F, SoundEvents.BREEZE_IDLE_GROUND, SoundSource.BLOCKS, 0.1F, random.nextFloat() * 0.7F + 0.6F, false);
+        level.playLocalSound(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f, SoundEvents.BREEZE_IDLE_GROUND, SoundSource.BLOCKS, 0.1f, random.nextFloat() * 0.7f + 0.6f, false);
     }
 
     @Override
@@ -272,7 +272,7 @@ public class BreezeChamberBlock extends HorizontalDirectionalBlock implements IB
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return true;
     }
 

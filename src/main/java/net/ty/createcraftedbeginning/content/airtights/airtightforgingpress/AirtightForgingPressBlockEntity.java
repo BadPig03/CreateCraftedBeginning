@@ -318,7 +318,6 @@ public class AirtightForgingPressBlockEntity extends SmartBlockEntity implements
         return crafting.createConsumptionPlan(expectedProcessingStack, processingAmount, expectedInputStack, inputAmount, fluidAmounts, gasPlan);
     }
 
-    @Override
     public synchronized boolean commitCraft(ConsumptionPlan consumptionPlan, OutputPlan outputPlan) {
         return crafting.commitCraft(consumptionPlan, outputPlan);
     }

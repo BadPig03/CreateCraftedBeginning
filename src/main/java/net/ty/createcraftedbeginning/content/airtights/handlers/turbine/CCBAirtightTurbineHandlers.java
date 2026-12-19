@@ -14,7 +14,7 @@ public class CCBAirtightTurbineHandlers {
         AirtightTurbineHandlers.register(CCBGases.NATURAL_AIR.get().getResourceLocation(), 1, 4);
         AirtightTurbineHandlers.register(CCBGases.ENERGIZED_NATURAL_AIR.get().getResourceLocation(), 2, 8);
 
-        AirtightTurbineHandlers.register(CCBGases.ULTRAWARM_AIR.get().getResourceLocation(), 1.5F, 6);
+        AirtightTurbineHandlers.register(CCBGases.ULTRAWARM_AIR.get().getResourceLocation(), 1.5f, 6);
         AirtightTurbineHandlers.register(CCBGases.ENERGIZED_ULTRAWARM_AIR.get().getResourceLocation(), 3, 12);
 
         AirtightTurbineHandlers.register(CCBGases.ETHEREAL_AIR.get().getResourceLocation(), 2, 8);

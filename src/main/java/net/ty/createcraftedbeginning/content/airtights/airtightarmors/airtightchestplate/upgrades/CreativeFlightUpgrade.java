@@ -5,7 +5,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -34,18 +33,13 @@ public enum CreativeFlightUpgrade implements TickingAirtightUpgrade {
     private static final int REFRESH_THRESHOLD = 20;
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
         int gasCost = CCBConfig.server().equipment.airtightChestplate.creativeFlightGasPerSecond.get();
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.airtight_chestplate.creative_flight_upgrade.gas_cost.flying", gasCost));
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     @Override
@@ -84,7 +78,7 @@ public enum CreativeFlightUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public int getGasConsumptionPerSecond(Player player, ItemStack item) {
+    public int getGasConsumptionPerSecond(Player player) {
         if (!player.getAbilities().flying) {
             return 0;
         }
@@ -113,7 +107,7 @@ public enum CreativeFlightUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public boolean shouldApplyEffect(Player player, ItemStack item) {
+    public boolean shouldApplyEffect(Player player) {
         MobEffectInstance flightEffect = player.getEffect(CCBMobEffects.JETPACK_FLIGHT);
         return flightEffect == null || flightEffect.getAmplifier() == 0 && flightEffect.endsWithin(REFRESH_THRESHOLD);
     }

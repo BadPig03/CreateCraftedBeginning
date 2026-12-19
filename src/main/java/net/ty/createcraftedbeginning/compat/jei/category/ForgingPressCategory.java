@@ -5,7 +5,6 @@ import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -166,7 +165,7 @@ public class ForgingPressCategory extends CCBRecipeCategory<ForgingPressRecipe> 
     }
 
     @Override
-    protected void draw(ForgingPressRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(ForgingPressRecipe recipe, GuiGraphics graphics) {
         NonNullList<SizedFluidIngredient> fluidIngredients = recipe.getFluidIngredients();
         List<GasRecipeRequirement> gasRequirements = recipe.getGasRequirements();
         int inputCount = recipe.getIngredients().size() + fluidIngredients.size() + gasRequirements.size();
@@ -182,7 +181,7 @@ public class ForgingPressCategory extends CCBRecipeCategory<ForgingPressRecipe> 
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, ForgingPressRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, ForgingPressRecipe recipe) {
         NonNullList<Ingredient> ingredients = recipe.getIngredients();
         NonNullList<SizedFluidIngredient> fluidIngredients = recipe.getFluidIngredients();
         List<GasRecipeRequirement> gasRequirements = recipe.getGasRequirements();

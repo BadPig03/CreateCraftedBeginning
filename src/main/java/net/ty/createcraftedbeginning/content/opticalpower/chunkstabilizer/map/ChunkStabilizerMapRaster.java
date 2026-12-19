@@ -26,15 +26,15 @@ final class ChunkStabilizerMapRaster {
     private static final int MAX_MAP_COLOR_ID = 63;
     private static final int NO_BIOME_COLOR = 0;
     private static final int MAX_SLOPE = 4;
-    private static final float MIN_SHADE = 0.72F;
-    private static final float MAX_SHADE = 1.22F;
-    private static final float SLOPE_STRENGTH = 0.045F;
-    private static final float FOLIAGE_BRIGHTNESS = 0.8F;
-    private static final float GRASS_BRIGHTNESS = 0.95F;
+    private static final float MIN_SHADE = 0.72f;
+    private static final float MAX_SHADE = 1.22f;
+    private static final float SLOPE_STRENGTH = 0.045f;
+    private static final float FOLIAGE_BRIGHTNESS = 0.8f;
+    private static final float GRASS_BRIGHTNESS = 0.95f;
     private static final float WATER_ABSORPTION_DEPTH = 4;
-    private static final float WATER_SURFACE_OPACITY = 0.35F;
-    private static final float WATER_DEPTH_OPACITY = 0.55F;
-    private static final float WATER_MAX_DARKENING = 0.25F;
+    private static final float WATER_SURFACE_OPACITY = 0.35f;
+    private static final float WATER_DEPTH_OPACITY = 0.55f;
+    private static final float WATER_MAX_DARKENING = 0.25f;
     private static final int WATER_DARKENING_DEPTH = 8;
 
     private ChunkStabilizerMapRaster() {

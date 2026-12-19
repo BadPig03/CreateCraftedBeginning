@@ -5,8 +5,6 @@ import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
@@ -53,14 +51,14 @@ public final class LaserProcessingCategory extends CCBRecipeCategory<LaserProces
     }
 
     @Override
-    protected void draw(LaserProcessingRecipe recipe, IRecipeSlotsView slots, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(LaserProcessingRecipe recipe, GuiGraphics graphics) {
         AllGuiTextures.JEI_SHADOW.render(graphics, 62, 57);
         AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 126, 29);
         LaserProcessingDisplay.draw(graphics, getWidth() / 2, BEAM_CENTER_Y, 16);
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, LaserProcessingRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, LaserProcessingRecipe recipe) {
         LaserFluxSlot.add(builder, recipe, getWidth() / 2, BEAM_CENTER_Y);
         builder.addSlot(RecipeIngredientRole.INPUT, 27, 51).setBackground(getRenderedSlot(), -1, -1).addIngredients(recipe.getIngredients().getFirst());
         ProcessingOutput output = recipe.getRollableResults().getFirst();

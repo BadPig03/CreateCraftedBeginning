@@ -28,7 +28,7 @@ public final class SteamScaldEffect extends MobEffect {
             return true;
         }
 
-        float damage = Math.min(amplifier / 2.0F + 1, health - MIN_REMAINING_HEALTH);
+        float damage = Math.min(amplifier / 2.0f + 1, health - MIN_REMAINING_HEALTH);
         livingEntity.hurt(livingEntity.damageSources().inFire(), damage);
         return true;
     }

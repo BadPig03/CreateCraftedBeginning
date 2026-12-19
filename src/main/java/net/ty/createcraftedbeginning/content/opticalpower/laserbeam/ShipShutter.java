@@ -65,8 +65,7 @@ final class ShipShutter implements Target {
         return Math.abs(axis.x) * dx + Math.abs(axis.y) * dy + Math.abs(axis.z) * dz;
     }
 
-    @Override
-    public AABB bounds() {
+    AABB bounds() {
         return bounds;
     }
 

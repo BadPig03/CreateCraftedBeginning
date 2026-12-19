@@ -72,7 +72,7 @@ public final class GasFilteringRenderer {
             boolean isSlotHit = slotTransform.testHit(level, hitPos, blockState, localHitPosition);
             ValueBox filterBox = new ItemValueBox(filterLabel, new AABB(Vec3.ZERO, Vec3.ZERO).inflate(0.25), hitPos, behaviour.getFilter(), Component.empty());
             filterBox.passive(!isSlotHit || behaviour.bypassesInput(heldItem));
-            Outliner.getInstance().showOutline(Pair.of("filter" + behaviour.netId(), hitPos), filterBox.transform(slotTransform)).lineWidth(0.015625F).withFaceTexture(isSlotHit ? AllSpecialTextures.THIN_CHECKERED : null).highlightFace(hitResult.getDirection());
+            Outliner.getInstance().showOutline(Pair.of("filter" + behaviour.netId(), hitPos), filterBox.transform(slotTransform)).lineWidth(0.015625f).withFaceTexture(isSlotHit ? AllSpecialTextures.THIN_CHECKERED : null).highlightFace(hitResult.getDirection());
             if (!isSlotHit) {
                 continue;
             }

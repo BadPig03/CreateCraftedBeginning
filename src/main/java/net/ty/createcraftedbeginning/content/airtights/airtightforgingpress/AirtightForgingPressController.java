@@ -30,9 +30,8 @@ import static net.ty.createcraftedbeginning.content.airtights.airtightforgingpre
 @MethodsReturnNonnullByDefault
 final class AirtightForgingPressController {
     private static final int CYCLE_DURATION = IMPACT_TICK * 2;
-    @SuppressWarnings("ConstantExpression")
-    private static final float PRESS_HEAD_IDLE_OFFSET = -0.625F;
-    private static final float PRESS_HEAD_TRAVEL = 0.8125F;
+    private static final float PRESS_HEAD_IDLE_OFFSET = -0.625f;
+    private static final float PRESS_HEAD_TRAVEL = 0.8125f;
 
     private final AirtightForgingPressBlockEntity press;
 
@@ -207,14 +206,14 @@ final class AirtightForgingPressController {
             return PRESS_HEAD_IDLE_OFFSET;
         }
 
-        float cycleTicks = Mth.clamp(operatingTicks + partialTicks * operationSpeed, 0.0F, CYCLE_DURATION);
+        float cycleTicks = Mth.clamp(operatingTicks + partialTicks * operationSpeed, 0.0f, CYCLE_DURATION);
         float distance;
         if (cycleTicks < IMPACT_TICK) {
             float progress = cycleTicks / IMPACT_TICK;
             distance = Mth.square(progress) * progress;
         }
         else {
-            distance = Mth.clamp((CYCLE_DURATION - cycleTicks) / CYCLE_DURATION * 3, 0.0F, 1.0F);
+            distance = Mth.clamp((CYCLE_DURATION - cycleTicks) / CYCLE_DURATION * 3, 0.0f, 1.0f);
         }
         return PRESS_HEAD_IDLE_OFFSET + distance * PRESS_HEAD_TRAVEL;
     }
@@ -288,7 +287,7 @@ final class AirtightForgingPressController {
         }
 
         float previousOperatingTicks = operatingTicks;
-        operatingTicks = Mth.clamp(operatingTicks + operationSpeed, 0.0F, CYCLE_DURATION);
+        operatingTicks = Mth.clamp(operatingTicks + operationSpeed, 0.0f, CYCLE_DURATION);
         if (level == null || level.isClientSide) {
             return;
         }

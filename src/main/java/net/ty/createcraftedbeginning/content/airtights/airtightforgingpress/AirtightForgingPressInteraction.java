@@ -59,7 +59,7 @@ final class AirtightForgingPressInteraction {
 
             ItemHandlerHelper.giveItemToPlayer(player, pressHeadStack);
             pressHeadInventory.setStackInSlot(0, ItemStack.EMPTY);
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
 
@@ -75,7 +75,7 @@ final class AirtightForgingPressInteraction {
         }
 
         swapMaterial(pressHeadInventory, player, hand, remainingStack);
-        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
         return ItemInteractionResult.SUCCESS;
     }
 
@@ -106,7 +106,7 @@ final class AirtightForgingPressInteraction {
             }
 
             if (returnedAnyItems) {
-                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+                level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
             }
             return ItemInteractionResult.SUCCESS;
         }
@@ -123,7 +123,7 @@ final class AirtightForgingPressInteraction {
         ItemStack remainingStack = ItemHandlerHelper.insertItemStacked(inputInventory, stack, false);
         if (ItemStack.matches(stack, remainingStack)) {
             swapMaterial(inputInventory, player, hand, remainingStack);
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
 
@@ -161,7 +161,7 @@ final class AirtightForgingPressInteraction {
 
             ItemHandlerHelper.giveItemToPlayer(player, processingStack);
             processingInventory.setStackInSlot(0, ItemStack.EMPTY);
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
 
@@ -177,7 +177,7 @@ final class AirtightForgingPressInteraction {
         ItemStack remainingStack = ItemHandlerHelper.insertItemStacked(processingInventory, stack, false);
         if (ItemStack.matches(stack, remainingStack)) {
             swapMaterial(processingInventory, player, hand, remainingStack);
-            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+            level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
             return ItemInteractionResult.SUCCESS;
         }
 

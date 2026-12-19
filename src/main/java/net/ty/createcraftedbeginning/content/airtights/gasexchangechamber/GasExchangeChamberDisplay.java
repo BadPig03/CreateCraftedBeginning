@@ -88,7 +88,7 @@ final class GasExchangeChamberDisplay {
         }
 
         for (int particleIndex = 0; particleIndex < particleCount; particleIndex++) {
-            Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125F);
+            Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125f);
             velocity = new Vec3(velocity.x, Math.abs(velocity.y), velocity.z);
             level.addAlwaysVisibleParticle(particle, cloudPos.x, cloudPos.y, cloudPos.z, velocity.x, velocity.y, velocity.z);
         }

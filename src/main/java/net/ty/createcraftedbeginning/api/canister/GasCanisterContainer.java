@@ -25,7 +25,6 @@ public interface GasCanisterContainer {
 
     boolean isEmpty();
 
-    @SuppressWarnings("unused")
     boolean isFull();
 
     boolean isGasValid(int tank, GasStack stack);

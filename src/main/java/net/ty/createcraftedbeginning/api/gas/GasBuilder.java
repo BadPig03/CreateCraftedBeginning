@@ -29,10 +29,6 @@ public class GasBuilder {
         return new GasBuilder().texture(null);
     }
 
-    public static GasBuilder builder(ResourceLocation texture) {
-        return new GasBuilder().texture(texture);
-    }
-
     public GasBuilder texture(@Nullable ResourceLocation texture) {
         this.texture = texture == null ? DEFAULT_TEXTURE : texture;
         return this;

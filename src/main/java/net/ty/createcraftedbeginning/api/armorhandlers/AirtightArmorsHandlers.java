@@ -6,7 +6,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.Gas;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureHandlerRegistry;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
@@ -27,14 +26,6 @@ public final class AirtightArmorsHandlers {
      */
     public static AirtightArmorsHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
-    }
-
-    public static AirtightArmorsHandler resolve(GasStack gasStack, long sourcePressurePa) throws IllegalArgumentException {
-        return resolve(gasStack.getGasType(), GameplayPressureProfiles.resolve(sourcePressurePa));
-    }
-
-    public static AirtightArmorsHandler resolve(GasStack gasStack, GameplayPressureProfile profile) throws IllegalArgumentException {
-        return resolve(gasStack.getGasType(), profile);
     }
 
     public static AirtightArmorsHandler resolve(Gas gasType, long sourcePressurePa) throws IllegalArgumentException {

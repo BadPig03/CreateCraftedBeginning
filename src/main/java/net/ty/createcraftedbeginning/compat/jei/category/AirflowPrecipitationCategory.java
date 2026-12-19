@@ -3,8 +3,6 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -35,7 +33,7 @@ public class AirflowPrecipitationCategory extends CCBRecipeCategory<AirflowPreci
     }
 
     @Override
-    protected void draw(AirflowPrecipitationRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(AirflowPrecipitationRecipe recipe, GuiGraphics graphics) {
         AllGuiTextures.JEI_SHADOW.render(graphics, 61, 54);
         if (recipe.getRollableResults().size() + recipe.getFluidResults().size() > 1) {
             AllGuiTextures.JEI_ARROW.render(graphics, 59, 77);
@@ -47,7 +45,7 @@ public class AirflowPrecipitationCategory extends CCBRecipeCategory<AirflowPreci
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, AirflowPrecipitationRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, AirflowPrecipitationRecipe recipe) {
         GasRecipeRequirement gasRequirement = recipe.getGasRequirement();
         long consumed = recipe.hasPrecipitate() ? gasRequirement.amount() : 0;
         List<GasStack> gasStacks = Arrays.stream(gasRequirement.getGases()).map(stack -> stack.copyWithAmount(Math.max(1, consumed))).toList();

@@ -65,7 +65,7 @@ public abstract class AirtightArmorScreen<T extends AirtightArmorMenu> extends A
             VerticalIndicator indicator = new VerticalIndicator(indicatorX, topPos + offsetY, rightAligned);
             upgradeIndicators.put(upgrade, indicator);
 
-            ScreenButtonConfig config = new ScreenButtonConfig(button, upgrade.getTitle(), upgrade.getDescription(), () -> button.green, () -> !menu.getStatus(upgrade).isInstalled() && button.active, () -> upgrade.getComponents(menu.player, menu.contentHolder.copy()), () -> upgrade.getUpgradeItem(menu.player.level()));
+            ScreenButtonConfig config = new ScreenButtonConfig(button, upgrade.getTitle(), upgrade.getDescription(), () -> button.green, () -> !menu.getStatus(upgrade).isInstalled() && button.active, () -> upgrade.getComponents(menu.player), () -> upgrade.getUpgradeItem(menu.player.level()));
             buttonConfigsMap.put(upgrade, config);
             addRenderableWidgets(button, indicator);
         });

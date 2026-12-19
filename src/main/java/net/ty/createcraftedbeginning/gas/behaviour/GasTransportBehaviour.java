@@ -64,7 +64,7 @@ public abstract class GasTransportBehaviour extends BlockEntityBehaviour {
         }
 
         Direction localFace = directionFromPipe.getOpposite();
-        return GasConnectable.hasFixedPort(pos, state, localFace) || state.getDestroySpeed(level, pos) != -1 && (state.canBeReplaced() || CCBBlockTags.GAS_SOURCES.matches(state)) || GasCapabilities.hasBlockHandler(level, pos, localFace);
+        return GasConnectable.hasFixedPort(state, localFace) || state.getDestroySpeed(level, pos) != -1 && (state.canBeReplaced() || CCBBlockTags.GAS_SOURCES.matches(state)) || GasCapabilities.hasBlockHandler(level, pos, localFace);
     }
 
     private static Throwable recordRemovalFailure(@Nullable Throwable first, Throwable failure) {

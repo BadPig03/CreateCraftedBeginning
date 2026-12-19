@@ -151,10 +151,6 @@ record LensLaserColumn(Direction facing, List<Span> spans) implements LaserColum
     }
 
     record Span(double start, double end, double startWidth, double endWidth, BeamBoundary boundary) {
-        Span(double start, double end, double startWidth, double endWidth, byte tip) {
-            this(start, end, startWidth, endWidth, new BeamBoundary(tip));
-        }
-
         boolean cap() {
             return boundary.tip() == BeamTip.IMPACT;
         }

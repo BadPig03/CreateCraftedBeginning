@@ -53,7 +53,6 @@ public final class MagmaCubeBurnerRenderer extends SmartBlockEntityRenderer<Magm
         render(matrices.getViewProjection(), matrices.getModel(), buffers, level, context.state, angle, goggles, false, driver, context.localPos.hashCode(), LevelRenderer.getLightColor(world, context.localPos), matrices.getWorld());
     }
 
-    @SuppressWarnings("ConstantExpression")
     private static void render(PoseStack pose, @Nullable PoseStack transform, MultiBufferSource buffers, Level level, BlockState state, float angle, boolean goggles, boolean keeper, boolean driver, int seed, int light, @Nullable Matrix4f world) {
         float time = MagmaCubeBurnerPose.getAnimationTime(level, seed);
         HeatLevel heat = state.getValue(BlazeBurnerBlock.HEAT_LEVEL);
@@ -66,9 +65,9 @@ public final class MagmaCubeBurnerRenderer extends SmartBlockEntityRenderer<Magm
             if (transform != null) {
                 part.transform(transform);
             }
-            part.translate(0.5F, y, 0.5F).rotateY(angle).scale(width, height, width);
+            part.translate(0.5f, y, 0.5f).rotateY(angle).scale(width, height, width);
             if (index != MagmaCubeBurnerPose.HAT) {
-                part.translate(-0.5F, 0, -0.5F);
+                part.translate(-0.5f, 0, -0.5f);
             }
             LitModelBuffer.render(part, pose, buffers, RenderType.cutoutMipped(), level, light, world);
         });

@@ -29,11 +29,11 @@ final class BreezeChamberEffects {
         }
 
         if (isIllCharge) {
-            level.playSound(null, chamber.getBlockPos(), SoundEvents.BREEZE_HURT, SoundSource.BLOCKS, 0.125F + level.random.nextFloat() * 0.125F, 0.75F - level.random.nextFloat() * 0.25F);
+            level.playSound(null, chamber.getBlockPos(), SoundEvents.BREEZE_HURT, SoundSource.BLOCKS, 0.125f + level.random.nextFloat() * 0.125f, 0.75f - level.random.nextFloat() * 0.25f);
             return;
         }
 
-        level.playSound(null, chamber.getBlockPos(), SoundEvents.BREEZE_SHOOT, SoundSource.BLOCKS, 0.125F + level.random.nextFloat() * 0.125F, 0.75F - level.random.nextFloat() * 0.25F);
+        level.playSound(null, chamber.getBlockPos(), SoundEvents.BREEZE_SHOOT, SoundSource.BLOCKS, 0.125f + level.random.nextFloat() * 0.125f, 0.75f - level.random.nextFloat() * 0.25f);
     }
 
     void spawnParticleBurst(boolean isIllCharge) {
@@ -47,7 +47,7 @@ final class BreezeChamberEffects {
         int particleCount = isIllCharge ? 5 : 20;
         ParticleOptions particleOptions = CCBParticleTypes.BREEZE_CLOUD.getParticleOptions();
         for (int particleIndex = 0; particleIndex < particleCount; particleIndex++) {
-            Vec3 particleDirection = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5F).multiply(1, 0.25, 1).normalize();
+            Vec3 particleDirection = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5f).multiply(1, 0.25, 1).normalize();
             Vec3 particlePos = center.add(particleDirection.scale(0.5 + random.nextDouble() * 0.125)).add(0, 0.125, 0);
             Vec3 particleMotion = particleDirection.scale(0.03125);
             level.addParticle(particleOptions, particlePos.x, particlePos.y, particlePos.z, particleMotion.x, particleMotion.y, particleMotion.z);
@@ -68,13 +68,13 @@ final class BreezeChamberEffects {
         }
 
         Vec3 center = VecHelper.getCenterOf(chamber.getBlockPos());
-        Vec3 particlePos = center.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125F).multiply(1, 0, 1));
+        Vec3 particlePos = center.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125f).multiply(1, 0, 1));
         ParticleOptions particleOptions = CCBParticleTypes.BREEZE_CLOUD.getParticleOptions();
         if (random.nextInt(particleChanceBound * 2) == 0) {
             level.addParticle(particleOptions, particlePos.x, particlePos.y, particlePos.z, 0, 0, 0);
         }
         double upwardMotion = random.nextDouble() * 0.0125;
-        Vec3 galeParticlePos = center.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5F).multiply(1, 0.25, 1).normalize().scale(0.5 + random.nextDouble() * 0.125)).add(0, 0.5, 0);
+        Vec3 galeParticlePos = center.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5f).multiply(1, 0.25, 1).normalize().scale(0.5 + random.nextDouble() * 0.125)).add(0, 0.5, 0);
         if (!windLevel.isActive()) {
             return;
         }

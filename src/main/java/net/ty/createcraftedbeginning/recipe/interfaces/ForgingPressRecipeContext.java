@@ -38,8 +38,6 @@ public interface ForgingPressRecipeContext {
 
     ConsumptionPlan createConsumptionPlan(ItemStack expectedProcessingStack, int processingAmount, ItemStack expectedInputStack, int inputAmount, int[] fluidAmounts, GasConsumptionPlan gasPlan);
 
-    boolean commitCraft(ConsumptionPlan consumptionPlan, OutputPlan outputPlan);
-
     record OutputPlan(List<ItemStack> expectedSlots, List<ItemStack> finalSlots) {
         public OutputPlan {
             expectedSlots = copyStacks(expectedSlots);

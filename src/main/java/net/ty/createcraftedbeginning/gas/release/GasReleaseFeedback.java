@@ -14,11 +14,11 @@ import java.util.OptionalLong;
 public record GasReleaseFeedback(float pressureScale, float soundVolume, float soundPitch) {
     private static final double LOG_2 = Math.log(2);
     private static final double MAX_PRESSURE_STEPS = 5;
-    private static final float PRESSURE_SCALE_PER_STEP = 0.25F;
-    private static final float MIN_PRESSURE_SCALE = 0.75F;
-    private static final float BASE_SOUND_PITCH = 1.05F;
-    private static final float SOUND_PITCH_PER_SCALE = 0.2F;
-    private static final float MIN_SOUND_PITCH = 0.8F;
+    private static final float PRESSURE_SCALE_PER_STEP = 0.25f;
+    private static final float MIN_PRESSURE_SCALE = 0.75f;
+    private static final float BASE_SOUND_PITCH = 1.05f;
+    private static final float SOUND_PITCH_PER_SCALE = 0.2f;
+    private static final float MIN_SOUND_PITCH = 0.8f;
 
     public GasReleaseFeedback {
         if (!Float.isFinite(pressureScale) || pressureScale < 0) {

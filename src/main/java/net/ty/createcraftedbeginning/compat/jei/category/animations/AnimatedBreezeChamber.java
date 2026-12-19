@@ -21,15 +21,14 @@ public class AnimatedBreezeChamber extends AnimatedKinetics {
         this.illState = illState;
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();
         try {
             poseStack.translate(xOffset, yOffset, 192);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(22.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
             blockElement(CCBBlocks.BREEZE_CHAMBER_BLOCK.getDefaultState()).atLocal(0, 1, 0).scale(SCALE).render(graphics);
             if (illState.isDefault()) {
                 blockElement(CCBPartialModels.BREEZE_CALM).rotateBlock(0, 180, 0).atLocal(0, 1.125, 0).scale(SCALE).render(graphics);

@@ -51,10 +51,6 @@ public final class GasConsumptionPlan {
         }
     }
 
-    public boolean isEmpty() {
-        return drains.isEmpty();
-    }
-
     public long[] tankAmounts() {
         return tankAmounts.clone();
     }

@@ -44,7 +44,7 @@ public final class AirflowPrecipitationLookup {
         }
 
         RecipeManager manager = level.getRecipeManager();
-        Map<GasStack, List<PrecipitationBatch>> cache = CANDIDATE_CACHES.computeIfAbsent(manager, ignored -> new LinkedHashMap<>(16, 0.75F, true));
+        Map<GasStack, List<PrecipitationBatch>> cache = CANDIDATE_CACHES.computeIfAbsent(manager, ignored -> new LinkedHashMap<>(16, 0.75f, true));
         List<PrecipitationBatch> candidates = cache.computeIfAbsent(gasStack.copyWithAmount(1), gas -> {
             List<PrecipitationBatch> matches = new ArrayList<>();
             for (RecipeHolder<AirflowPrecipitationRecipe> holder : manager.<SingleRecipeInput, AirflowPrecipitationRecipe>getAllRecipesFor(CCBRecipeTypes.AIRFLOW_PRECIPITATION.getType()).stream().sorted(Comparator.comparing(RecipeHolder::id)).toList()) {

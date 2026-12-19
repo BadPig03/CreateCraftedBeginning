@@ -33,17 +33,12 @@ public enum ChestplateResistanceUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(132, 79);
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        if (getGasConsumptionMultiplier(player) == 0) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
+        if (getGasConsumptionMultiplier() == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.gas_consumption.damage_amount"));
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     @Override
@@ -96,7 +91,7 @@ public enum ChestplateResistanceUpgrade implements AirtightUpgrade {
     }
 
     @Override
-    public float getGasConsumptionMultiplier(Player player) {
+    public float getGasConsumptionMultiplier() {
         return BASE_GAS_MULTIPLIER * CCBConfig.server().equipment.airtightChestplate.resistanceGasMultiplier.getF();
     }
 

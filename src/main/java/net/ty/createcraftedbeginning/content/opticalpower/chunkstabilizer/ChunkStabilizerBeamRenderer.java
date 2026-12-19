@@ -62,7 +62,7 @@ final class ChunkStabilizerBeamRenderer {
     }
 
     static void renderBeam(PoseStack pose, MultiBufferSource buffers, long time, float partialTick, int color) {
-        BeaconRenderer.renderBeaconBeam(pose, buffers, TEXTURE, partialTick, 1, time, -HEIGHT, HEIGHT * 2, color, 0.12F, 0.2F);
+        BeaconRenderer.renderBeaconBeam(pose, buffers, TEXTURE, partialTick, 1, time, -HEIGHT, HEIGHT * 2, color, 0.12f, 0.2f);
     }
 
     static void collectMovingRequest(List<ChunkStabilizerBeamRequest> requests, Vec3 position, int color) {

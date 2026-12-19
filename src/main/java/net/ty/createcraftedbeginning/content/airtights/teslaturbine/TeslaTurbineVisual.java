@@ -110,7 +110,7 @@ public class TeslaTurbineVisual extends KineticBlockEntityVisual<TeslaTurbineBlo
         }
 
         Direction positiveAxis = Direction.get(AxisDirection.POSITIVE, axis);
-        float rotorSpacing = 14.0F / (rotorCount + 1);
+        float rotorSpacing = 14.0f / (rotorCount + 1);
         for (int rotorIndex = 0; rotorIndex < rotorCount; rotorIndex++) {
             float rotorOffset = (rotorSpacing * (rotorIndex + 1) - 7) / 16;
             RotatingInstance rotor = createRotatingInstance(CCBPartialModels.TESLA_TURBINE_ROTOR).nudge(positiveAxis.getStepX() * rotorOffset, positiveAxis.getStepY() * rotorOffset, positiveAxis.getStepZ() * rotorOffset);

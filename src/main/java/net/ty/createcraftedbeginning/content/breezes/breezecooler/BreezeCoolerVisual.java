@@ -94,7 +94,7 @@ public class BreezeCoolerVisual extends AbstractBlockEntityVisual<BreezeCoolerBl
     }
 
     private void animate(float partialTicks) {
-        float animation = blockEntity.getHeadAnimation().getValue(partialTicks) * 0.175F;
+        float animation = blockEntity.getHeadAnimation().getValue(partialTicks) * 0.175f;
         boolean isActive = animation > BreezeCoolerRenderer.ACTIVE_MODEL_THRESHOLD;
         FrostLevel currentFrostLevel = blockEntity.getFrostLevelForRender();
         boolean active = currentFrostLevel.isAtLeast(FrostLevel.CHILLED);
@@ -154,20 +154,20 @@ public class BreezeCoolerVisual extends AbstractBlockEntityVisual<BreezeCoolerBl
         }
 
         float renderTime = AnimationTickHolder.getRenderTime(level);
-        float headY = Mth.sin((renderTime + blockEntity.hashCode() % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75F;
+        float headY = Mth.sin((renderTime + blockEntity.hashCode() % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75f;
         BlockPos visualPos = getVisualPosition();
         float horizontalAngle = AngleHelper.rad(blockEntity.getHeadAngle().getValue(partialTicks));
         head.setIdentityTransform().translate(visualPos).translateY(headY).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
         if (goggles != null) {
-            goggles.setIdentityTransform().translate(visualPos).translateY(headY + 0.5F).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
+            goggles.setIdentityTransform().translate(visualPos).translateY(headY + 0.5f).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
         }
         if (hat != null) {
             hat.setIdentityTransform().translate(visualPos).translateY(headY);
             if (active) {
-                hat.translateY(0.75F);
+                hat.translateY(0.75f);
             }
             else {
-                hat.translateY(0.5F).translate(Translate.CENTER).scale(0.75F).translateBack(Translate.CENTER);
+                hat.translateY(0.5f).translate(Translate.CENTER).scale(0.75f).translateBack(Translate.CENTER);
             }
             hat.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5, 0, 0.5);
             hat.setChanged();

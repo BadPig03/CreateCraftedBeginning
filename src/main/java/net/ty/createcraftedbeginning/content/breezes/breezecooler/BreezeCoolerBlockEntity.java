@@ -86,10 +86,6 @@ public class BreezeCoolerBlockEntity extends SmartBlockEntity implements IHaveGo
         return Math.max(1, CCBConfig.server().machines.breezeCooler.maxCoolingTicks.get());
     }
 
-    public static int getOverflowThreshold() {
-        return (int) ((3L * getMaxCoolantCapacity() + 3) / 4);
-    }
-
     public static void setClientTicker(Consumer<BreezeCoolerBlockEntity> ticker) {
         clientTicker = ticker;
     }

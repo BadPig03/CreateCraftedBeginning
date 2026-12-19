@@ -64,8 +64,7 @@ public abstract class GasIngredient implements Predicate<GasStack> {
 
         return DataResult.success(list);
     });
-    public static final Codec<GasIngredient> CODEC = codec(true);
-    public static final Codec<GasIngredient> CODEC_NON_EMPTY = codec(false);
+    public static final Codec<GasIngredient> CODEC_NON_EMPTY = nonEmptyCodec();
     @Nullable
     private GasStack[] stacks;
 
@@ -130,8 +129,8 @@ public abstract class GasIngredient implements Predicate<GasStack> {
         });
     }
 
-    private static Codec<GasIngredient> codec(boolean allowEmpty) {
-        Codec<List<GasIngredient>> listCodec = Codec.lazyInitialized(() -> allowEmpty ? LIST_CODEC : LIST_CODEC_NON_EMPTY);
+    private static Codec<GasIngredient> nonEmptyCodec() {
+        Codec<List<GasIngredient>> listCodec = Codec.lazyInitialized(() -> LIST_CODEC_NON_EMPTY);
         return Codec.either(listCodec, MAP_CODEC_CODEC).xmap(either -> either.map(CompoundGasIngredient::of, value -> value), ingredient -> {
             if (ingredient instanceof CompoundGasIngredient compound) {
                 return Either.left(compound.children());

@@ -121,6 +121,6 @@ public class AirtightEngineVisual extends KineticBlockEntityVisual<AirtightEngin
             piston.rotateX(Mth.PI);
         }
         piston.translateBack(Translate.CENTER);
-        piston.translate(0, 0.2F * -Mth.sin(blockEntity.getPistonPhase(partialTick)) - 0.2F, 0).setChanged();
+        piston.translate(0, 0.2f * -Mth.sin(blockEntity.getPistonPhase(partialTick)) - 0.2f, 0).setChanged();
     }
 }

@@ -35,7 +35,7 @@ public class AirtightCannonWindChargeItem extends Item {
             shoot(level, player);
         }
 
-        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WIND_CHARGE_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.WIND_CHARGE_THROW, SoundSource.NEUTRAL, 0.5f, 0.4f / (level.getRandom().nextFloat() * 0.4f + 0.8f));
         player.getCooldowns().addCooldown(this, COOLDOWN);
         player.awardStat(Stats.ITEM_USED.get(this));
         windChargeStack.consume(1, player);
@@ -52,7 +52,7 @@ public class AirtightCannonWindChargeItem extends Item {
         windCharge.setOwner(player);
         windCharge.setDeltaMovement(launchMotion);
         windCharge.setMultiplier(1);
-        windCharge.setKnockback(0.1F);
+        windCharge.setKnockback(0.1f);
 
         level.addFreshEntity(windCharge);
     }

@@ -27,11 +27,10 @@ public enum EntityCrammingProtectionUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(132, 31);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.LEGS));
     }

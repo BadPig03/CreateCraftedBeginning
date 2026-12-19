@@ -33,7 +33,7 @@ public final class AmethystLoadingNetworkScenes {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         scene.title("amethyst_loading_network", "Linking and Managing Stabilizers");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.85F);
+        scene.scaleSceneView(0.85f);
         scene.showBasePlate();
 
         BlockPos firstLoaderPos = util.grid().at(5, 1, 4);

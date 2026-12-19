@@ -21,7 +21,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@SuppressWarnings("unused")
 public interface CCBEvents {
     EventGroup GROUP = EventGroup.of("CCBEvents");
 

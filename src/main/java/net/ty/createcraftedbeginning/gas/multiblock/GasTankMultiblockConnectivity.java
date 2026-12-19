@@ -180,7 +180,7 @@ public final class GasTankMultiblockConnectivity {
 
         splitMultiblock(tankPart, cache, null, false);
         if (tankPart.hasTank()) {
-            tankPart.setTankBlockCount(0, bestPartCount);
+            tankPart.setTankBlockCount(bestPartCount);
         }
 
         tryFormMultiblockOfWidth(tankPart, bestWidth, cache, false);
@@ -364,7 +364,6 @@ public final class GasTankMultiblockConnectivity {
         double splitOverpressureStress = getOverpressureStress(tankPart);
         BlockPos origin = asBlockEntity(tankPart).getBlockPos();
         Axis axis = tankPart.getMainConnectionAxis();
-        boolean controllerRemoved = origin.equals(removedPos);
         List<GasTankMultiblockPart> remainingParts = new ArrayList<>(Mth.square(width) * height);
         for (int lengthOffset = 0; lengthOffset < height; lengthOffset++) {
             for (int xOffset = 0; xOffset < width; xOffset++) {
@@ -408,7 +407,7 @@ public final class GasTankMultiblockConnectivity {
             GasPressureCompartment tank = tankPart.getTank(0);
             finiteTank = tank.getPressureModel() == PressureModel.VARIABLE;
             sourcePressurePa = tank.getPressurePa();
-            splitGas = tankPart.prepareTankStateForSplit(0, controllerRemoved);
+            splitGas = tankPart.prepareTankStateForSplit(0);
             if (tankPhysicallyRemoved && finiteTank && removedPos != null) {
                 GasStack releasedGas = extractRemovedTankShare(splitGas, remainingTankCount);
                 if (!level.isClientSide && !releasedGas.isEmpty()) {

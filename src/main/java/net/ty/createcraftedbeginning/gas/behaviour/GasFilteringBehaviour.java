@@ -226,7 +226,7 @@ public class GasFilteringBehaviour extends BlockEntityBehaviour implements Value
             inventory.placeItemBackInInventory(previous.copy());
         }
 
-        level.playSound(null, getPos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.25F, 0.1F);
+        level.playSound(null, getPos(), SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 0.25f, 0.1f);
     }
 
     @Override

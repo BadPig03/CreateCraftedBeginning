@@ -4,7 +4,6 @@ import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.neoforge.NeoForgeTypes;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.Minecraft;
@@ -58,7 +57,7 @@ public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
     }
 
     @Override
-    public void draw(CoolingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(CoolingRecipe recipe, GuiGraphics graphics) {
         AllGuiTextures.JEI_SHADOW.render(graphics, 122, 37);
         AllGuiTextures.JEI_LONG_ARROW.render(graphics, 42, 30);
         CCBJEITextures.JEI_COOLING_BACKGROUND.render(graphics, 16, 8);
@@ -66,7 +65,7 @@ public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, CoolingRecipe recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, CoolingRecipe recipe) {
         if (recipe.isFluidIngredients()) {
             builder.addSlot(RecipeIngredientRole.INPUT, 16, 27).setFluidRenderer(1000, false, 16, 16).setBackground(getRenderedSlot(), -1, -1).addIngredients(NeoForgeTypes.FLUID_STACK, Arrays.asList(recipe.getFluidIngredient().getFluids()));
             return;

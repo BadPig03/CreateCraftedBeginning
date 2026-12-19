@@ -9,10 +9,10 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface TickingAirtightUpgrade extends AirtightUpgrade {
-    boolean shouldApplyEffect(Player player, ItemStack item);
+    boolean shouldApplyEffect(Player player);
 
     default void tick(Player player, ItemStack item) {
-        if (!isActive(player, item) || !shouldApplyEffect(player, item)) {
+        if (!isActive(player, item) || !shouldApplyEffect(player)) {
             return;
         }
 

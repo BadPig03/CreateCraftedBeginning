@@ -20,7 +20,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class PhotothermalChamberRenderer extends SafeBlockEntityRenderer<PhotothermalChamberBlockEntity> {
-    private static final float SURFACE_OFFSET = 0.0005F;
+    private static final float SURFACE_OFFSET = 0.0005f;
 
     public PhotothermalChamberRenderer(Context ignoredContext) {
     }

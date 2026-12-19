@@ -58,7 +58,6 @@ import static net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSecti
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@SuppressWarnings("unused")
 public class CCBItems {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
 
@@ -74,7 +73,7 @@ public class CCBItems {
     public static final ItemEntry<Item> AIRTIGHT_SHEET = CCB_REGISTRATE.item("airtight_sheet", Item::new).transform(CCBItemPropertiesTransformer.fireResistant()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<AmethystCaptureCageItem> AMETHYST_CAPTURE_CAGE = CCB_REGISTRATE.item("amethyst_capture_cage", properties -> new AmethystCaptureCageItem(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get(), properties)).model(AssetLookup::customItemModel).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
     public static final ItemEntry<Item> AMETHYST_CRYSTAL_SHEET = CCB_REGISTRATE.item("amethyst_crystal_sheet", Item::new).transform(CCBItemPropertiesTransformer.tags(CCBItemTags.PLATES_AMETHYST_CRYSTAL.tag)).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
-    public static final ItemEntry<AmethystIceCreamItem> AMETHYST_ICE_CREAM = CCB_REGISTRATE.item("amethyst_ice_cream", AmethystIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(8, 0.5F)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final ItemEntry<AmethystIceCreamItem> AMETHYST_ICE_CREAM = CCB_REGISTRATE.item("amethyst_ice_cream", AmethystIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(8, 0.5f)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final ItemEntry<AnchorFlareItem> ANCHOR_FLARE = CCB_REGISTRATE.item("anchor_flare", AnchorFlareItem::new).transform(WeatherFlareRegistration.anchorFlare()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
 
     public static final ItemEntry<BalloonItem> BALLOON_10X12 = CCB_REGISTRATE.item("balloon_10x12", properties -> new BalloonItem(properties, BalloonStyles.BALLOON_10_12, false)).transform(CCBItemModelTransformer.balloon(BalloonStyles.BALLOON_10_12)).transform(BalloonRegistration.balloon()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
@@ -96,7 +95,7 @@ public class CCBItems {
     public static final ItemEntry<BreezeCoreItem> BREEZE_CORE = CCB_REGISTRATE.item("breeze_core", BreezeCoreItem::new).properties(properties -> properties.stacksTo(16).rarity(Rarity.EPIC)).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<Item> BUILDERS_TEA_ICE_CREAM = CCB_REGISTRATE.item("builders_tea_ice_cream", Item::new).transform(IceCreamRegistration.buildersTeaIceCream()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
 
-    public static final ItemEntry<Item> CHOCOLATE_ICE_CREAM = CCB_REGISTRATE.item("chocolate_ice_cream", Item::new).transform(IceCreamRegistration.flavoredIceCream(9, 0.8F)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final ItemEntry<Item> CHOCOLATE_ICE_CREAM = CCB_REGISTRATE.item("chocolate_ice_cream", Item::new).transform(IceCreamRegistration.flavoredIceCream(9, 0.8f)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final ItemEntry<Item> CHORUS_FLOWER_POWDER = CCB_REGISTRATE.item("chorus_flower_powder", Item::new).transform(CCBItemPropertiesTransformer.tags(CCBItemTags.DUSTS.tag, CCBItemTags.DUSTS_CHORUS_FLOWER.tag)).transform(inSection(CCBCreativeTabSection.ENDS)).register();
     public static final ItemEntry<CreativeGasCanisterItem> CREATIVE_GAS_CANISTER = CCB_REGISTRATE.item("creative_gas_canister", properties -> new CreativeGasCanisterItem(properties, CCBItems.CREATIVE_GAS_CANISTER_PLACEABLE)).transform(GasCanisterRegistration.creativeGasCanister()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
     public static final ItemEntry<CreativeGasCanisterBlockItem> CREATIVE_GAS_CANISTER_PLACEABLE = CCB_REGISTRATE.item("creative_gas_canister_placeable", properties -> new CreativeGasCanisterBlockItem(CCBBlocks.CREATIVE_GAS_CANISTER_BLOCK.get(), CREATIVE_GAS_CANISTER::get, properties)).transform(CCBItemModelTransformer.creativeGasCanister()).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
@@ -120,9 +119,9 @@ public class CCBItems {
     public static final ItemEntry<Item> GAS_FACTORY_GAUGE = CCB_REGISTRATE.item("gas_factory_gauge", CCBCompatBootstrap::createGasGaugeItem).model((context, provider) -> provider.withExistingParent(context.getName(), provider.modLoc("block/gas_factory_gauge/item"))).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<GasFilterItem> GAS_FILTER = CCB_REGISTRATE.item("gas_filter", GasFilterItem::new).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<GasVirtualItem> GAS_VIRTUAL_ITEM = CCB_REGISTRATE.item("gas_virtual_item", GasVirtualItem::new).transform(CCBItemPropertiesTransformer.stack1()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
-    public static final ItemEntry<Item> GOLDEN_ICE_CREAM = CCB_REGISTRATE.item("golden_ice_cream", Item::new).transform(IceCreamRegistration.flavoredIceCream(8, 1.2F)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final ItemEntry<Item> GOLDEN_ICE_CREAM = CCB_REGISTRATE.item("golden_ice_cream", Item::new).transform(IceCreamRegistration.flavoredIceCream(8, 1.2f)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
 
-    public static final ItemEntry<HoneyIceCreamItem> HONEY_ICE_CREAM = CCB_REGISTRATE.item("honey_ice_cream", HoneyIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(9, 0.6F)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final ItemEntry<HoneyIceCreamItem> HONEY_ICE_CREAM = CCB_REGISTRATE.item("honey_ice_cream", HoneyIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(9, 0.6f)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
 
     public static final ItemEntry<Item> ICE_CREAM = CCB_REGISTRATE.item("ice_cream", Item::new).transform(IceCreamRegistration.iceCream()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final ItemEntry<Item> ICE_CREAM_CONE = CCB_REGISTRATE.item("ice_cream_cone", Item::new).transform(IceCreamRegistration.iceCreamCone()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
@@ -141,7 +140,7 @@ public class CCBItems {
     public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_TESLA_TURBINE_ROTOR = CCB_REGISTRATE.item("incomplete_tesla_turbine_rotor", SequencedAssemblyItem::new).properties(properties -> properties.rarity(Rarity.UNCOMMON).fireResistant()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final ItemEntry<SequencedAssemblyItem> INCOMPLETE_WEATHER_FLARE = CCB_REGISTRATE.item("incomplete_weather_flare", SequencedAssemblyItem::new).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
 
-    public static final ItemEntry<MilkIceCreamItem> MILK_ICE_CREAM = CCB_REGISTRATE.item("milk_ice_cream", MilkIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(4, 0.6F)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final ItemEntry<MilkIceCreamItem> MILK_ICE_CREAM = CCB_REGISTRATE.item("milk_ice_cream", MilkIceCreamItem::new).transform(IceCreamRegistration.flavoredIceCream(4, 0.6f)).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final ItemEntry<Item> MIRROR = CCB_REGISTRATE.item("mirror", Item::new).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
     public static final ItemEntry<AirtightCannonWindChargeItem> MOIST_WIND_CHARGE = CCB_REGISTRATE.item("moist_wind_charge", properties -> new AirtightCannonWindChargeItem(properties, CCBGases.MOIST_AIR)).transform(CCBItemPropertiesTransformer.defaultProperties()).transform(inSection(CCBCreativeTabSection.CANISTERS)).register();
 

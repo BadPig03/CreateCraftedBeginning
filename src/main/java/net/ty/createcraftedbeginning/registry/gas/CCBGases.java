@@ -15,7 +15,6 @@ import java.util.function.BiConsumer;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-@SuppressWarnings("unused")
 public class CCBGases {
     public static final CCBGasDeferredRegister GAS_REGISTER = new CCBGasDeferredRegister(CCBAPI.MOD_ID);
 

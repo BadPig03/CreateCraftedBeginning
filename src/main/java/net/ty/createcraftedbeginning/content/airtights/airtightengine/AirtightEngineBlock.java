@@ -194,7 +194,7 @@ public class AirtightEngineBlock extends KineticBlock implements IBE<AirtightEng
 
     @Override
     public float getParticleTargetRadius() {
-        return 1.125F;
+        return 1.125f;
     }
 
     @Override

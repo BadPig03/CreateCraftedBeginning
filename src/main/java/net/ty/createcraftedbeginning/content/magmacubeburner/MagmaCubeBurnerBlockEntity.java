@@ -287,7 +287,7 @@ public final class MagmaCubeBurnerBlockEntity extends SmartBlockEntity implement
         }
 
         float current = headAngle.getValue();
-        headAngle.chase(current + AngleHelper.getShortestAngleDiff(current, target), 0.25F, Chaser.exp(5));
+        headAngle.chase(current + AngleHelper.getShortestAngleDiff(current, target), 0.25f, Chaser.exp(5));
         headAngle.tickChaser();
     }
 
@@ -301,8 +301,8 @@ public final class MagmaCubeBurnerBlockEntity extends SmartBlockEntity implement
         }
 
         Containers.dropItemStack(server, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), new ItemStack(CCBBlocks.EMPTY_MAGMA_CUBE_BURNER));
-        server.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.25F, 1);
-        server.playSound(null, worldPosition, SoundEvents.MAGMA_CUBE_DEATH_SMALL, SoundSource.BLOCKS, 0.5F, 1);
+        server.playSound(null, worldPosition, SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 0.25f, 1);
+        server.playSound(null, worldPosition, SoundEvents.MAGMA_CUBE_DEATH_SMALL, SoundSource.BLOCKS, 0.5f, 1);
     }
 
     private boolean updateHeat(ServerLevel server) {

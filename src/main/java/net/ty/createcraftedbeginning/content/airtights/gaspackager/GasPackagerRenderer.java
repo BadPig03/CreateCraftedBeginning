@@ -80,7 +80,7 @@ public class GasPackagerRenderer extends SmartBlockEntityRenderer<GasPackagerBlo
 
         poseStack.pushPose();
         float balloonScale = BalloonRenderHelper.getLinearScale(renderedBox, level, packager.getBlockPos());
-        TransformStack.of(poseStack).translate(Vec3.atLowerCornerOf(facing.getNormal()).scale(trayOffset)).translate(0.5, 0.5, 0.5).rotateYDegrees(facing.toYRot()).translate(0, 0.125, 0).scale(1.5F, 1.5F, 1.5F);
+        TransformStack.of(poseStack).translate(Vec3.atLowerCornerOf(facing.getNormal()).scale(trayOffset)).translate(0.5, 0.5, 0.5).rotateYDegrees(facing.toYRot()).translate(0, 0.125, 0).scale(1.5f, 1.5f, 1.5f);
         BalloonRenderHelper.applyBottomAnchoredFixedItemScale(poseStack, balloonScale);
         Minecraft.getInstance().getItemRenderer().renderStatic(null, renderedBox, ItemDisplayContext.FIXED, false, poseStack, buffer, level, light, overlay, 0);
         poseStack.popPose();

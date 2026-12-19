@@ -10,16 +10,15 @@ import net.ty.createcraftedbeginning.client.render.CCBPartialModels;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
 
-@SuppressWarnings("ConstantExpression")
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 enum BellowsPart {
     NORTH_PLATE(CCBPartialModels.BELLOWS_NORTH_PLATE, 0, 3, 1),
     SOUTH_PLATE(CCBPartialModels.BELLOWS_SOUTH_PLATE, 0, -3, 1),
-    FOLDS(CCBPartialModels.BELLOWS_FOLDS, 0, 0, 0.62F),
-    UPPER_THROAT(CCBPartialModels.BELLOWS_UPPER_THROAT, -0.25F, 0, 0.82F),
-    LOWER_THROAT(CCBPartialModels.BELLOWS_LOWER_THROAT, -0.75F, 0, 0.92F),
-    NOZZLE(CCBPartialModels.BELLOWS_NOZZLE, -0.75F, 0, 1);
+    FOLDS(CCBPartialModels.BELLOWS_FOLDS, 0, 0, 0.62f),
+    UPPER_THROAT(CCBPartialModels.BELLOWS_UPPER_THROAT, -0.25f, 0, 0.82f),
+    LOWER_THROAT(CCBPartialModels.BELLOWS_LOWER_THROAT, -0.75f, 0, 0.92f),
+    NOZZLE(CCBPartialModels.BELLOWS_NOZZLE, -0.75f, 0, 1);
 
     static final List<BellowsPart> PARTS = List.of(values());
     final PartialModel model;
@@ -39,7 +38,7 @@ enum BellowsPart {
     }
 
     static float filterHeight(float compression) {
-        return -4.0F / 16 + NOZZLE.offsetY * compression;
+        return -0.25f + NOZZLE.offsetY * compression;
     }
 
     <T extends Affine<T>> void pose(T transform, Direction facing, float compression) {

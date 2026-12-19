@@ -109,11 +109,11 @@ public final class OverpressureTooltips {
                 return ChatFormatting.DARK_RED;
             }
 
-            if (stress >= 0.75F) {
+            if (stress >= 0.75f) {
                 return ChatFormatting.RED;
             }
 
-            if (stress >= 0.5F) {
+            if (stress >= 0.5f) {
                 return ChatFormatting.GOLD;
             }
 

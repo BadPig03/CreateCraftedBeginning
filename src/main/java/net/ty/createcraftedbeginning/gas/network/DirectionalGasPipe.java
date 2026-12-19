@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.gas.network;
 
-import com.mojang.serialization.Codec;
 import net.createmod.catnip.lang.Lang;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
@@ -21,8 +20,6 @@ public interface DirectionalGasPipe {
         EAST,
         SOUTH,
         WEST;
-
-        public static final Codec<DirectionalFacing> CODEC = StringRepresentable.fromEnum(DirectionalFacing::values);
 
         @Contract(pure = true)
         public static DirectionalFacing getFacingDirection(Direction direction) {

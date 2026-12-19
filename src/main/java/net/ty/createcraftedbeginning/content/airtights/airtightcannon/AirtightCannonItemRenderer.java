@@ -102,7 +102,7 @@ public class AirtightCannonItemRenderer extends CustomRenderedItemModelRenderer 
         PoseStack poseStack = guiGraphics.pose();
         poseStack.pushPose();
         poseStack.translate(xOffset, yOffset + 8, 100);
-        poseStack.scale(0.5F, 0.5F, 0.5F);
+        poseStack.scale(0.5f, 0.5f, 0.5f);
         guiGraphics.renderItem(decoratorIcon, 0, 0);
         poseStack.popPose();
     }
@@ -122,7 +122,7 @@ public class AirtightCannonItemRenderer extends CustomRenderedItemModelRenderer 
         boolean isInMainHand = player.getMainHandItem() == cannon;
         boolean isLeftHanded = player.getMainArm() == HumanoidArm.LEFT;
         float pistonAnimation = AirtightCannonRenderHandler.INSTANCE.getAnimation(isInMainHand ^ isLeftHanded, partialTick);
-        float pistonOffset = Mth.clamp(pistonAnimation * 2, 0.0F, 1.0F) / 8;
+        float pistonOffset = Mth.clamp(pistonAnimation * 2, 0.0f, 1.0f) / 8;
 
         poseStack.pushPose();
         poseStack.translate(pistonOffset, 0, 0);

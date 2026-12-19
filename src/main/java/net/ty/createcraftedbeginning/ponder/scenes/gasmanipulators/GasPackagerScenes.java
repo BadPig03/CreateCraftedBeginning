@@ -87,7 +87,7 @@ public class GasPackagerScenes {
         Object sourceConnectionObject = new Object();
         Object targetTankObject = new Object();
 
-        float slowSpeed = 6.4F;
+        float slowSpeed = 6.4f;
 
         long demoBalloonAmount = BalloonPackingLimits.getBaseAmount();
         ItemStack demoBalloon = BalloonFactory.create(new GasStack(CCBGases.NATURAL_AIR.get(), demoBalloonAmount));

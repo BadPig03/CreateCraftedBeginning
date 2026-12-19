@@ -112,7 +112,7 @@ final class ChunkStabilizerColorEditor extends ScreenOverlay {
                 pose.translate(left + 29, top + 42, 10);
                 pose.scale(16, -16, 16);
                 pose.translate(-0.5, 0, -0.5);
-                BeaconRenderer.renderBeaconBeam(pose, graphics.bufferSource(), BEAM_TEXTURE, partialTick, 1, AnimationTickHolder.getTicks(true), -2, 4, previewColor, 0.12F, 0.2F);
+                BeaconRenderer.renderBeaconBeam(pose, graphics.bufferSource(), BEAM_TEXTURE, partialTick, 1, AnimationTickHolder.getTicks(true), -2, 4, previewColor, 0.12f, 0.2f);
                 graphics.flush();
             }
             finally {

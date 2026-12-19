@@ -30,11 +30,10 @@ public enum OreVisionUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(206, 74);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getMainHandItem());
     }

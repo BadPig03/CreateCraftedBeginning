@@ -199,7 +199,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
 
         Indicator indicator = new Indicator(leftPos + offset.getFirst(), topPos + offset.getSecond() - 6, CommonComponents.EMPTY);
         upgradeIndicators.put(upgrade, indicator);
-        buttonConfigsMap.put(upgrade, new ScreenButtonConfig(button, upgrade.getTitle(), upgrade.getDescription(), () -> button.green, () -> !menu.getStatus(upgrade).isInstalled() && button.active, () -> upgrade.getComponents(menu.player, menu.contentHolder.copy()), () -> upgrade.getUpgradeItem(menu.player.level())));
+        buttonConfigsMap.put(upgrade, new ScreenButtonConfig(button, upgrade.getTitle(), upgrade.getDescription(), () -> button.green, () -> !menu.getStatus(upgrade).isInstalled() && button.active, () -> upgrade.getComponents(menu.player), () -> upgrade.getUpgradeItem(menu.player.level())));
         addRenderableWidget(indicator);
         addRenderableWidgets(button);
     }
@@ -222,7 +222,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
     private void refreshSpatialInputs() {
         BaseTemplate template = miningTemplate.getTemplate();
         for (int index = 0; index < PARAMETER_COUNT; index++) {
-            miningSize[index] = Mth.clamp(miningSize[index], template.getMinValue(index), template.getMaxValue(index));
+            miningSize[index] = Mth.clamp(miningSize[index], template.getMinValue(), template.getMaxValue(index));
             relativePosition[index] = Mth.clamp(relativePosition[index], 0, miningSize[index] - 1);
         }
         initMiningSize();
@@ -241,7 +241,7 @@ public class AirtightHandheldDrillScreen extends AirtightUpgradableScreen<Airtig
             miningSizeLabels.add(label);
 
             int parameterIndex = index;
-            ScrollInput input = new ScrollInput(leftPos + 40 + 20 * index, topPos + 45, 18, 18).withRange(miningTemplate.getTemplate().getMinValue(index), miningTemplate.getTemplate().getMaxValue(index) + 1).withShiftStep(3).writingTo(label).titled(miningTemplate.getSizeLabel(index, miningDirection.resolve(menu.player.getLookAngle())).plainCopy()).calling(sizeValue -> {
+            ScrollInput input = new ScrollInput(leftPos + 40 + 20 * index, topPos + 45, 18, 18).withRange(miningTemplate.getTemplate().getMinValue(), miningTemplate.getTemplate().getMaxValue(index) + 1).withShiftStep(3).writingTo(label).titled(miningTemplate.getSizeLabel(index, miningDirection.resolve(menu.player.getLookAngle())).plainCopy()).calling(sizeValue -> {
                 miningSize[parameterIndex] = sizeValue;
                 relativePosition[parameterIndex] = Math.min(relativePosition[parameterIndex], sizeValue - 1);
                 label.setX(leftPos + 49 + 20 * parameterIndex - font.width(label.text) / 2);

@@ -41,7 +41,7 @@ import java.util.function.BooleanSupplier;
 @OnlyIn(Dist.CLIENT)
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 public final class GasAreaOutline extends AABBOutline {
-    private static final float LINE_WIDTH = 0.0625F;
+    private static final float LINE_WIDTH = 0.0625f;
     private static final int FLOW_HOLD_TICKS = 8;
 
     private final Slot slot;

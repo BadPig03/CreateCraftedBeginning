@@ -32,8 +32,8 @@ import java.lang.ref.WeakReference;
 @MethodsReturnNonnullByDefault
 @OnlyIn(Dist.CLIENT)
 final class OpticalFiberPlacementRenderer extends GhostBlockRenderer {
-    private static final float PREVIEW_SCALE = 0.85F;
-    private static final float PREVIEW_OPACITY = 0.75F;
+    private static final float PREVIEW_SCALE = 0.85f;
+    private static final float PREVIEW_OPACITY = 0.75f;
 
     private final WeakReference<ClientLevel> sourceLevel;
     private final BlockPos pos;

@@ -63,12 +63,12 @@ public final class CCBFluidClientExtensions {
 
             @Override
             public int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
-                return fluidType.clientTintColor(state, getter, pos);
+                return fluidType.getWorldTintColor();
             }
 
             @Override
             public int getTintColor(FluidStack stack) {
-                return fluidType.clientTintColor(stack);
+                return fluidType.getStackTintColor();
             }
         };
     }

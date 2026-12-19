@@ -102,7 +102,7 @@ public final class AirtightPipeConnections {
                 continue;
             }
 
-            if (!GasConnectable.hasFixedPort(adjacentPos, adjacent, opposite) && !GasCapabilities.hasBlockHandler(level, adjacentPos, opposite)) {
+            if (!GasConnectable.hasFixedPort(adjacent, opposite) && !GasCapabilities.hasBlockHandler(level, adjacentPos, opposite)) {
                 continue;
             }
 

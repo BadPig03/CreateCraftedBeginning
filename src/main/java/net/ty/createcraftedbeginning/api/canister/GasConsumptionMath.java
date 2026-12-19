@@ -90,10 +90,6 @@ public final class GasConsumptionMath {
         return isFinite(value) && value >= 0;
     }
 
-    public static boolean isNonNegative(int value) {
-        return value >= 0;
-    }
-
     public static String format(double value) {
         if (!isFinite(value)) {
             return Double.toString(value);

@@ -95,7 +95,7 @@ public abstract class BaseTemplate {
         }
 
         for (int index = 0; index < size.length; index++) {
-            if (size[index] < getMinValue(index) || size[index] > getMaxValue(index) || relativePosition[index] < 0 || relativePosition[index] >= size[index]) {
+            if (size[index] < getMinValue() || size[index] > getMaxValue(index) || relativePosition[index] < 0 || relativePosition[index] >= size[index]) {
                 return false;
             }
         }
@@ -106,7 +106,7 @@ public abstract class BaseTemplate {
         return true;
     }
 
-    public abstract int getMinValue(int index);
+    public abstract int getMinValue();
 
     public int getMaxValue(int ignoredIndex) {
         return DEFAULT_MAX_AXIS_SIZE;

@@ -10,8 +10,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class BellowsStroke {
-    static final float EXHALE_START = 0.125F;
-    static final float EXHALE_END = 0.5F;
+    static final float EXHALE_START = 0.125f;
+    static final float EXHALE_END = 0.5f;
 
     private static final String COMPOUND_KEY_POSITION = "BellowsStrokePosition";
     private static final String COMPOUND_KEY_RATE = "BellowsStrokeRate";

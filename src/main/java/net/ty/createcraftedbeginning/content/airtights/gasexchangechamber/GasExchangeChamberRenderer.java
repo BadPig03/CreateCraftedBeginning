@@ -31,12 +31,12 @@ public class GasExchangeChamberRenderer extends SmartBlockEntityRenderer<GasExch
 
     static float getNozzleSqueeze(float ticks) {
         float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS;
-        return 0.75F * -Mth.clamp(travel / NOZZLE_TICKS, 0, 1);
+        return 0.75f * -Mth.clamp(travel / NOZZLE_TICKS, 0, 1);
     }
 
     static float getNozzleSqueezePart(float ticks) {
         float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS - NOZZLE_TICKS;
-        return 0.2F * -Mth.clamp(travel / TIP_TICKS, 0, 1);
+        return 0.2f * -Mth.clamp(travel / TIP_TICKS, 0, 1);
     }
 
     private static void renderPart(PartialModel model, BlockState state, PoseStack poseStack, MultiBufferSource buffer, int light) {

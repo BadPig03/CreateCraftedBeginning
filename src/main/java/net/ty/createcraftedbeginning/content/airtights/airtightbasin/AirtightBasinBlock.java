@@ -25,13 +25,13 @@ public final class AirtightBasinBlock extends BasinBlock implements GasConnectab
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return localFace.getAxis().isHorizontal();
     }
 
     @Override
     public boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return canConnectOnFace(pos, state, face);
+        return canConnectOnFace(state, face);
     }
 
     @Override

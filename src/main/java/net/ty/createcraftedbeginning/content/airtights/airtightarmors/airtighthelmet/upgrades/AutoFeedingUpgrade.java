@@ -38,18 +38,13 @@ enum AutoFeedingUpgrade implements TickingAirtightUpgrade {
     private static final int FEEDING_INTERVAL = 20;
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
         int gasCost = CCBConfig.server().equipment.airtightHelmet.gasPerFeeding.get();
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.gas_consumption_per_feeding", gasCost));
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.HEAD));
     }
 
     @Override
@@ -114,13 +109,13 @@ enum AutoFeedingUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public boolean shouldApplyEffect(Player player, ItemStack item) {
+    public boolean shouldApplyEffect(Player player) {
         return Mth.isMultipleOf(player.tickCount, FEEDING_INTERVAL);
     }
 
     @Override
     public void tick(Player player, ItemStack item) {
-        if (!shouldApplyEffect(player, item) || !isActive(player, item)) {
+        if (!shouldApplyEffect(player) || !isActive(player, item)) {
             return;
         }
 

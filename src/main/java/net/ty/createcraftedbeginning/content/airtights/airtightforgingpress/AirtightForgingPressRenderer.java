@@ -26,7 +26,7 @@ import java.util.Random;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightForgingPressRenderer extends SmartBlockEntityRenderer<AirtightForgingPressBlockEntity> {
-    private static final float OUTPUT_RADIUS = 0.5F;
+    private static final float OUTPUT_RADIUS = 0.5f;
     private static final ThreadLocal<Random> RENDER_RANDOM = ThreadLocal.withInitial(Random::new);
 
     private OutputPlacement[] outputPlacements = new OutputPlacement[0];
@@ -84,7 +84,7 @@ public class AirtightForgingPressRenderer extends SmartBlockEntityRenderer<Airti
     private static OutputPlacement[] createOutputPlacements(int outputSlotCount) {
         OutputPlacement[] placements = new OutputPlacement[outputSlotCount];
         for (int slot = 0; slot < placements.length; slot++) {
-            float angle = 360.0F / placements.length * slot;
+            float angle = 360.0f / placements.length * slot;
             float radians = angle * Mth.DEG_TO_RAD;
             Vec3 offset = new Vec3(Mth.cos(radians) * OUTPUT_RADIUS, 0, -Mth.sin(radians) * OUTPUT_RADIUS);
             placements[slot] = new OutputPlacement(angle, offset);

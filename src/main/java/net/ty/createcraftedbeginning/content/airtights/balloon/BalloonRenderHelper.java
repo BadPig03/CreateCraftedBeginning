@@ -60,7 +60,7 @@ public final class BalloonRenderHelper {
             return;
         }
 
-        float anchorY = BalloonItem.getHookDistance(balloon) - 1.4375F;
+        float anchorY = BalloonItem.getHookDistance(balloon) - 1.4375f;
         transform.translate(0, anchorY, 0).scale(scale).translate(0, -anchorY, 0);
     }
 
@@ -69,7 +69,7 @@ public final class BalloonRenderHelper {
             return;
         }
 
-        poseStack.translate(0, 0.25F * scale - 0.25F, 0);
+        poseStack.translate(0, 0.25f * scale - 0.25f, 0);
         poseStack.scale(scale, scale, scale);
     }
 }

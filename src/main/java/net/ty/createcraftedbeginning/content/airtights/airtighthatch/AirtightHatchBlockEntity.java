@@ -154,7 +154,7 @@ public class AirtightHatchBlockEntity extends SmartBlockEntity implements IHaveG
     }
 
     @Override
-    public boolean isCreative(Level level, BlockState blockState, BlockPos blockPos) {
+    public boolean isCreative(Level level, BlockState blockState) {
         if (!level.isClientSide) {
             return canisterManager.isCreative();
         }

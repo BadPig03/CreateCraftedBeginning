@@ -92,7 +92,7 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
     }
 
     private void animate(float partialTicks) {
-        float headAnimation = blockEntity.getHeadAnimation().getValue(partialTicks) * 0.175F;
+        float headAnimation = blockEntity.getHeadAnimation().getValue(partialTicks) * 0.175f;
         boolean shouldUseActiveModel = headAnimation > BreezeChamberRenderer.ACTIVE_MODEL_THRESHOLD;
         WindLevel currentWindLevel = blockEntity.getWindLevelForRender();
         boolean active = currentWindLevel.isActive();
@@ -141,22 +141,22 @@ public class BreezeChamberVisual extends AbstractBlockEntityVisual<BreezeChamber
         }
 
         float renderTime = AnimationTickHolder.getRenderTime(level);
-        float headY = Mth.sin((renderTime + blockEntity.hashCode() % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - headAnimation * 0.75F - 0.125F;
+        float headY = Mth.sin((renderTime + blockEntity.hashCode() % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - headAnimation * 0.75f - 0.125f;
         BlockPos visualPos = getVisualPosition();
         float horizontalAngle = AngleHelper.rad(blockEntity.getHeadAngle().getValue(partialTicks));
         head.setIdentityTransform().translate(visualPos).translateY(headY).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
         if (goggles != null) {
-            goggles.setIdentityTransform().translate(visualPos).translateY(headY + 0.5F).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
+            goggles.setIdentityTransform().translate(visualPos).translateY(headY + 0.5f).translate(Translate.CENTER).rotateY(horizontalAngle).translateBack(Translate.CENTER).setChanged();
         }
         if (hat != null) {
             hat.setIdentityTransform().translate(visualPos).translateY(headY);
             if (currentWindLevel == WindLevel.CALM) {
-                hat.translateY(0.5F).translate(Translate.CENTER).scale(0.75F).translateBack(Translate.CENTER);
+                hat.translateY(0.5f).translate(Translate.CENTER).scale(0.75f).translateBack(Translate.CENTER);
             }
             else {
-                hat.translateY(0.75F);
+                hat.translateY(0.75f);
             }
-            hat.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5F, 0, 0.5F).setChanged();
+            hat.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5f, 0, 0.5f).setChanged();
         }
         if (wind == null) {
             return;

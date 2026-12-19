@@ -36,7 +36,7 @@ public class PortableGasInterfaceBlock extends WrenchableDirectionalBlock implem
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return true;
     }
 

@@ -96,14 +96,14 @@ public abstract class StockKeeperRequestScreenMixin extends AbstractSimiContaine
         Change change = GasOrderChanges.apply(itemsToOrder, order, entry.stack, available, remove, transfer, exactStep);
         switch (change) {
             case ADDED -> {
-                playUiSound(SoundEvents.WOOL_STEP, 0.75F, 1.2F);
-                playUiSound(SoundEvents.BAMBOO_WOOD_STEP, 0.75F, 0.8F);
+                playUiSound(SoundEvents.WOOL_STEP, 0.75f, 1.2f);
+                playUiSound(SoundEvents.BAMBOO_WOOD_STEP, 0.75f, 0.8f);
             }
             case REMOVED -> {
-                playUiSound(SoundEvents.WOOL_STEP, 0.75F, 1.8F);
-                playUiSound(SoundEvents.BAMBOO_WOOD_STEP, 0.75F, 1.8F);
+                playUiSound(SoundEvents.WOOL_STEP, 0.75f, 1.8f);
+                playUiSound(SoundEvents.BAMBOO_WOOD_STEP, 0.75f, 1.8f);
             }
-            case UPDATED -> playUiSound(AllSoundEvents.SCROLL_VALUE.getMainEvent(), 0.25F, 1.2F);
+            case UPDATED -> playUiSound(AllSoundEvents.SCROLL_VALUE.getMainEvent(), 0.25f, 1.2f);
         }
     }
 

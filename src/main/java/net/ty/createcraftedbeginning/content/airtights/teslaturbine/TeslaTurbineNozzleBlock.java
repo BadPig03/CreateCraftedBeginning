@@ -131,13 +131,13 @@ public class TeslaTurbineNozzleBlock extends DirectionalBlock implements IBE<Tes
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return localFace == currentState.getValue(FACING);
     }
 
     @Override
     public boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return face.getAxis().isHorizontal() && canConnectOnFace(pos, state, face);
+        return face.getAxis().isHorizontal() && canConnectOnFace(state, face);
     }
 
     @Override

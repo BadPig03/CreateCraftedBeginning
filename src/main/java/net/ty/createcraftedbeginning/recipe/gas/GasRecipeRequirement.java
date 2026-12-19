@@ -88,16 +88,8 @@ public record GasRecipeRequirement(SizedGasIngredient sizedIngredient, PressureR
         return sizedIngredient.amount();
     }
 
-    public boolean test(GasStack stack) {
-        return sizedIngredient.test(stack);
-    }
-
     public boolean test(GasStack stack, long pressurePa) {
         return sizedIngredient.test(stack) && pressure.allowsPressure(pressurePa);
-    }
-
-    public boolean test(Gas gasType) {
-        return sizedIngredient.test(gasType);
     }
 
     public GasStack[] getGases() {

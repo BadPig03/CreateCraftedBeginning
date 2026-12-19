@@ -11,7 +11,7 @@ import java.util.stream.Stream;
 @MethodsReturnNonnullByDefault
 class HollowCuboidTemplate extends BaseTemplate {
     @Override
-    public int getMinValue(int index) {
+    public int getMinValue() {
         return 1;
     }
 

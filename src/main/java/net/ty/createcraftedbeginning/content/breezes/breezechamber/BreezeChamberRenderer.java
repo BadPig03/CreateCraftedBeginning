@@ -32,7 +32,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class BreezeChamberRenderer extends SmartBlockEntityRenderer<BreezeChamberBlockEntity> {
-    static final float ACTIVE_MODEL_THRESHOLD = 0.125F;
+    static final float ACTIVE_MODEL_THRESHOLD = 0.125f;
 
     public BreezeChamberRenderer(Context context) {
         super(context);
@@ -48,7 +48,7 @@ public class BreezeChamberRenderer extends SmartBlockEntityRenderer<BreezeChambe
     static void renderShared(PoseStack poseStack, @Nullable PoseStack modelTransform, MultiBufferSource bufferSource, Level level, BlockState blockState, WindLevel windLevel, float animation, float horizontalAngle, boolean drawGoggles, @Nullable PartialModel hatModel, boolean drawWind, float windSpeed, int animationSeed, int light, @Nullable Matrix4f matrixWorld) {
         boolean active = windLevel.isActive();
         float renderTime = AnimationTickHolder.getRenderTime(level);
-        float headY = Mth.sin((renderTime + animationSeed % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75F;
+        float headY = Mth.sin((renderTime + animationSeed % 13 * 16) / 16 % Mth.TWO_PI) / (active ? 64 : 16) - animation * 0.75f;
 
         PartialModel breezeModel = getBreezeModel(windLevel, animation > ACTIVE_MODEL_THRESHOLD);
         RenderType cutoutMipped = RenderType.cutoutMipped();
@@ -77,10 +77,10 @@ public class BreezeChamberRenderer extends SmartBlockEntityRenderer<BreezeChambe
             }
             hatBuffer.translate(0, headY - 0.125, 0);
             if (breezeModel == CCBPartialModels.BREEZE_CALM) {
-                hatBuffer.translateY(0.5F).center().scale(0.75F).uncenter();
+                hatBuffer.translateY(0.5f).center().scale(0.75f).uncenter();
             }
             else {
-                hatBuffer.translateY(0.75F);
+                hatBuffer.translateY(0.75f);
             }
             hatBuffer.rotateCentered(horizontalAngle + Mth.PI, Direction.UP).translate(0.5, 0, 0.5);
             LitModelBuffer.render(hatBuffer, poseStack, bufferSource, cutoutMipped, level, light, matrixWorld);
@@ -122,6 +122,6 @@ public class BreezeChamberRenderer extends SmartBlockEntityRenderer<BreezeChambe
 
         WindLevel windLevel = chamber.getWindLevel();
         boolean isGale = windLevel.isActive();
-        renderShared(poseStack, null, bufferSource, level, chamber.getBlockState(), chamber.getWindLevelForRender(), chamber.getHeadAnimation().getValue(partialTicks) * 0.175F, AngleHelper.rad(chamber.getHeadAngle().getValue(partialTicks)), chamber.hasGoggles(), chamber.hasTrainHat() ? CCBPartialModels.BREEZE_TRAIN_HAT : null, isGale, isGale ? 24 : 0, chamber.hashCode(), light, null);
+        renderShared(poseStack, null, bufferSource, level, chamber.getBlockState(), chamber.getWindLevelForRender(), chamber.getHeadAnimation().getValue(partialTicks) * 0.175f, AngleHelper.rad(chamber.getHeadAngle().getValue(partialTicks)), chamber.hasGoggles(), chamber.hasTrainHat() ? CCBPartialModels.BREEZE_TRAIN_HAT : null, isGale, isGale ? 24 : 0, chamber.hashCode(), light, null);
     }
 }

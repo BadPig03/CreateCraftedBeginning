@@ -54,7 +54,7 @@ public final class ChunkStabilizerMapCache {
     private static final int VOLATILE_INTERVAL = 20;
     private static final int SAMPLE_WARNING_INTERVAL = 200;
     private static final Map<MinecraftServer, ChunkStabilizerMapCache> SERVERS = new IdentityHashMap<>();
-    private final Map<Key, Tile> tiles = new LinkedHashMap<>(128, 0.75F, true);
+    private final Map<Key, Tile> tiles = new LinkedHashMap<>(128, 0.75f, true);
     private int nextView;
     private int nextSampleWarningTick;
 

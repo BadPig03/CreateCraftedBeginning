@@ -119,18 +119,13 @@ public enum ElytraUpgrade implements AirtightUpgrade {
     }
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
         int gasCost = CCBConfig.server().equipment.airtightChestplate.gasPerElytraBoost.get();
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.gas_consumption_per_boost", gasCost));
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.CHEST));
     }
 
     @Override

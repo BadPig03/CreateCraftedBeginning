@@ -24,7 +24,7 @@ public final class CannonWindChargeRenderer {
     public void render(AirtightCannonVisualHandler visual, float animationTick, PoseStack poseStack, MultiBufferSource buffers, int light) {
         AirtightCannonWindChargeModel model = models.computeIfAbsent(visual.getModelType(), type -> new AirtightCannonWindChargeModel(AirtightCannonWindChargeModel.createLayerDefinition(type).bakeRoot()));
         model.setupAnimation(visual.getAnimationType(), visual.getRotationSpeed(), animationTick);
-        VertexConsumer vertices = buffers.getBuffer(RenderType.breezeWind(visual.getTextureLocation(), animationTick * 0.03F % 1, 0));
+        VertexConsumer vertices = buffers.getBuffer(RenderType.breezeWind(visual.getTextureLocation(), animationTick * 0.03f % 1, 0));
         model.renderToBuffer(poseStack, vertices, light, OverlayTexture.NO_OVERLAY);
     }
 }

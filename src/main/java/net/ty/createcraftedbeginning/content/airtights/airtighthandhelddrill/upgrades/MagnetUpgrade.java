@@ -27,13 +27,8 @@ public enum MagnetUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(188, 42);
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
         return List.of();
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return false;
     }
 
     @Override

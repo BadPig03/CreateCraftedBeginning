@@ -23,7 +23,7 @@ public interface GasTankMultiblockPart extends IMultiBlockEntityContainer, GasIn
 
     GasPressureCompartment getTank(int tank);
 
-    void setTankBlockCount(int tank, int blocks);
+    void setTankBlockCount(int blocks);
 
     default @Nullable Object mergeExtraData(@Nullable Object data, GasTankMultiblockPart source) {
         return modifyExtraData(data);
@@ -62,12 +62,12 @@ public interface GasTankMultiblockPart extends IMultiBlockEntityContainer, GasIn
         gasTank.drain(gasTank.getStoredAmount(), GasAction.EXECUTE);
     }
 
-    default GasStack prepareTankStateForSplit(int tank, boolean controllerRemoved) {
+    default GasStack prepareTankStateForSplit(int tank) {
         GasStack state = getGas(tank);
         if (!state.isEmpty()) {
             state = getTank(tank).drain(state.getAmount(), GasAction.EXECUTE);
         }
-        setTankBlockCount(tank, 1);
+        setTankBlockCount(1);
         return state;
     }
 

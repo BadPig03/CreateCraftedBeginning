@@ -102,19 +102,6 @@ public final class AmethystMirrorControls {
         return true;
     }
 
-    public static boolean hasDisplayPreview(AmethystMirrorBlockEntity mirror) {
-        if (drag != null && drag.selection.mirror() == mirror || AmethystMirrorRotationTracker.hasPending(mirror)) {
-            return true;
-        }
-
-        for (PendingRotation pending : PENDING_ROTATIONS) {
-            if (pending.mirror == mirror) {
-                return true;
-            }
-        }
-        return false;
-    }
-
     public static @Nullable HitResult resolveGoggleTarget(@Nullable HitResult original) {
         Minecraft minecraft = Minecraft.getInstance();
         LocalPlayer player = minecraft.player;

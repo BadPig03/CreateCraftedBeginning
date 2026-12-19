@@ -4,8 +4,6 @@ import com.simibubi.create.compat.jei.category.CreateRecipeCategory;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -38,7 +36,7 @@ public final class GasExchangeCategory<T extends GasExchangeRecipe> extends CCBR
     }
 
     @Override
-    public void draw(T recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(T recipe, GuiGraphics graphics) {
         AllGuiTextures.JEI_SHADOW.render(graphics, 62, 57);
         if (recipe instanceof GasExtractionRecipe) {
             AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 131, 12);
@@ -56,7 +54,7 @@ public final class GasExchangeCategory<T extends GasExchangeRecipe> extends CCBR
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, T recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, T recipe) {
         if (recipe instanceof GasExtractionRecipe extraction) {
             GasStack output = extraction.getPrimaryGasResult();
             builder.addSlot(RecipeIngredientRole.OUTPUT, 132, 32).setBackground(getRenderedSlot(), -1, -1).addIngredient(CCBJEIPlugin.GAS_STACK, output.copy()).addRichTooltipCallback((view, tooltip) -> {

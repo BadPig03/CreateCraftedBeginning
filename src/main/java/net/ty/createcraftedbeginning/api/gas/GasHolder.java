@@ -12,8 +12,4 @@ public class GasHolder<R, T extends R> extends DeferredHolder<R, T> {
     public GasHolder(ResourceKey<R> key) {
         super(key);
     }
-
-    public String getName() {
-        return getId().getPath();
-    }
 }

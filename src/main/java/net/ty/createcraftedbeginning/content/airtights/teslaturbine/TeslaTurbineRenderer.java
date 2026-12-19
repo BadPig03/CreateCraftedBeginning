@@ -64,7 +64,7 @@ public class TeslaTurbineRenderer extends KineticBlockEntityRenderer<TeslaTurbin
             return;
         }
 
-        float rotorSpacing = 14.0F / (rotorCount + 1);
+        float rotorSpacing = 14.0f / (rotorCount + 1);
         for (int rotorIndex = 0; rotorIndex < rotorCount; rotorIndex++) {
             SuperByteBuffer rotorBuffer = rotateToAxis(CachedBuffers.partial(CCBPartialModels.TESLA_TURBINE_ROTOR, blockState), rotationAxis);
             rotorBuffer.translate(0, (rotorSpacing * (rotorIndex + 1) - 7) / 16, 0);

@@ -41,8 +41,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public class AirtightExtendArmRenderHandler {
     public static final AirtightExtendArmRenderHandler INSTANCE = new AirtightExtendArmRenderHandler();
 
-    private static final float RETRACTION_FRACTION_PER_TICK = 0.35F;
-    private static final float MIN_RETRACTION_STEP = 0.05F;
+    private static final float RETRACTION_FRACTION_PER_TICK = 0.35f;
+    private static final float MIN_RETRACTION_STEP = 0.05f;
 
     private float handAnimation;
     private float lastHandAnimation;
@@ -99,7 +99,7 @@ public class AirtightExtendArmRenderHandler {
         handAnimation = Mth.approach(handAnimation, 0, retractionStep);
         if (player.swinging && player.swingingArm == InteractionHand.MAIN_HAND) {
             if (lastSwingTime < 0 || player.swingTime < lastSwingTime) {
-                handAnimation = 0.95F;
+                handAnimation = 0.95f;
             }
             lastSwingTime = Math.max(0, player.swingTime);
         }
@@ -217,7 +217,7 @@ public class AirtightExtendArmRenderHandler {
             if (isBlockItem && itemRenderer.getModel(attachment, null, null, 0).isGui3d()) {
                 TransformStack.of(poseStack).rotateYDegrees(handSign * 45);
                 poseStack.translate(handSign * 0.15, -0.15, -0.05);
-                poseStack.scale(1.25F, 1.25F, 1.25F);
+                poseStack.scale(1.25f, 1.25f, 1.25f);
             }
 
             firstPersonRenderer.renderItem(player, attachment, displayContext, !isRightHand, poseStack, bufferSource, packedLight);

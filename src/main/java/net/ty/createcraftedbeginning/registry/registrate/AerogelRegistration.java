@@ -19,6 +19,6 @@ public final class AerogelRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> aerogelBlock() {
-        return builder -> builder.properties(properties -> properties.strength(0.3F).sound(SoundType.GLASS).noLootTable().noOcclusion().isViewBlocking((state, level, pos) -> false)).blockstate((context, provider) -> provider.simpleBlock(context.get(), provider.models().cubeAll(context.getName(), provider.modLoc("block/aerogel_block")).renderType("minecraft:translucent"))).item().build();
+        return builder -> builder.properties(properties -> properties.strength(0.3f).sound(SoundType.GLASS).noLootTable().noOcclusion().isViewBlocking((state, level, pos) -> false)).blockstate((context, provider) -> provider.simpleBlock(context.get(), provider.models().cubeAll(context.getName(), provider.modLoc("block/aerogel_block")).renderType("minecraft:translucent"))).item().build();
     }
 }

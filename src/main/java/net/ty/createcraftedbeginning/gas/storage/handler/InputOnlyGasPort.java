@@ -44,7 +44,7 @@ public final class InputOnlyGasPort extends CombinedGasStorageHandler {
     }
 
     @Override
-    protected boolean canDrainPressureCompartment(int tank) {
+    protected boolean canDrainPressureCompartment() {
         return false;
     }
 }

@@ -164,7 +164,7 @@ final class AirtightReactorKettleInteraction {
             return;
         }
 
-        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.getRandom().nextFloat());
+        level.playSound(null, pos, SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.getRandom().nextFloat());
     }
 
     private static boolean extractStoredItems(IItemHandlerModifiable inventory, Player player) {

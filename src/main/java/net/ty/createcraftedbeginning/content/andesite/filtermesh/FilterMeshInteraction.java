@@ -40,7 +40,7 @@ public final class FilterMeshInteraction {
 
             stack.consume(1, player);
             CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
-            level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
+            level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75f, 1.1f);
             return ItemInteractionResult.SUCCESS;
         }
 
@@ -62,7 +62,7 @@ public final class FilterMeshInteraction {
         }
 
         player.setItemInHand(hand, removed);
-        level.playSound(null, pos, state.getSoundType(level, pos, player).getBreakSound(), SoundSource.BLOCKS, 0.75F, 1.1F);
+        level.playSound(null, pos, state.getSoundType(level, pos, player).getBreakSound(), SoundSource.BLOCKS, 0.75f, 1.1f);
         return ItemInteractionResult.SUCCESS;
     }
 }

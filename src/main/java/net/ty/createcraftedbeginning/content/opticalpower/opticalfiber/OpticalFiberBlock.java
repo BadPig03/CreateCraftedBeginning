@@ -39,7 +39,7 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
     static final int CONNECTION_BITS = Iterate.directions.length;
 
     private static final int CONNECTION_MASK = (1 << CONNECTION_BITS) - 1;
-    private static final float FIBER_APOTHEM = 0.125F;
+    private static final float FIBER_APOTHEM = 0.125f;
     private static final int FULL_LIGHT_LEVEL = 15;
 
     private final OpticalFiberShapes shapes = new OpticalFiberShapes();
@@ -64,7 +64,7 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
         }
 
         if (block instanceof OpticalPowerSource source) {
-            return source.canConnectOpticalPower(state, sideOnNeighbor);
+            return source.canConnectOpticalPower(sideOnNeighbor);
         }
 
         return block instanceof OpticalFiberBlock || state.getLightEmission(level, pos) >= FULL_LIGHT_LEVEL && state.isCollisionShapeFullBlock(level, pos);

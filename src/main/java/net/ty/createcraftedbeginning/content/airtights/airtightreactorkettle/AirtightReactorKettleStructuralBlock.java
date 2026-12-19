@@ -236,7 +236,7 @@ public class AirtightReactorKettleStructuralBlock extends Block implements IBE<A
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return currentState.getValue(STRUCTURAL_POSITION).canStore();
     }
 }

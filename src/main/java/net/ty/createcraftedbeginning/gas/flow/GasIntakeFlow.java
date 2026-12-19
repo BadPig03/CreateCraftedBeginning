@@ -47,7 +47,7 @@ final class GasIntakeFlow {
         AABB localBounds = GasIntakeArea.bounds(sourceHalfSize, direction);
         Vec3 halfSize = new Vec3(localBounds.getXsize(), localBounds.getYsize(), localBounds.getZsize()).scale(0.5);
         Vec3 face = direction.multiply(sourceHalfSize);
-        EntityArea area = SubLevelBridge.createEntityArea(level, frame, localBounds);
+        EntityArea area = SubLevelBridge.createEntityArea(frame, localBounds);
         Vec3 axis = frame.transformNormal(direction);
         Vec3 mouth = frame.transformPosition(face);
         Vec3 rayStart = mouth.add(axis.scale(RAY_EPSILON));

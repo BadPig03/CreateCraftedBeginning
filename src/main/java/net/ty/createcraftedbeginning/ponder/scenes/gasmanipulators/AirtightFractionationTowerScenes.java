@@ -64,7 +64,7 @@ public class AirtightFractionationTowerScenes {
 
         scene.title("airtight_fractionation_tower_placement", "Building an Airtight Fractionation Tower");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.75F);
+        scene.scaleSceneView(0.75f);
         scene.showBasePlate();
 
         BlockPos origin = util.grid().at(2, 1, 2);

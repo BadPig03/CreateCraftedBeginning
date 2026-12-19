@@ -72,7 +72,7 @@ public final class KubeJSHandlerAdapters {
 
             @Override
             public float getConsumptionMultiplier(EquipmentSlot slot) {
-                return consumption.getOrDefault(slot, 1.0F);
+                return consumption.getOrDefault(slot, 1.0f);
             }
 
             @Override

@@ -29,27 +29,26 @@ public class AnimatedAirtightForgingPress extends AnimatedKinetics {
     private static final int OFFSET_STEP_TICKS = 8;
 
     private static float getSqueeze(float cycle) {
-        float ticks = Mth.clamp(cycle, 0.0F, RETRACTION_END_TICKS);
+        float ticks = Mth.clamp(cycle, 0.0f, RETRACTION_END_TICKS);
         float distance;
         if (ticks < RETRACTION_START_TICKS) {
             float progress = ticks / PRESSING_TICKS;
-            distance = Mth.clamp(Mth.square(progress) * progress, 0.0F, 1.0F);
+            distance = Mth.clamp(Mth.square(progress) * progress, 0.0f, 1.0f);
         }
         else {
-            distance = Mth.clamp((RETRACTION_END_TICKS - ticks) / RETRACTION_TICKS, 0.0F, 1.0F);
+            distance = Mth.clamp((RETRACTION_END_TICKS - ticks) / RETRACTION_TICKS, 0.0f, 1.0f);
         }
         return distance * 8;
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();
         try {
             poseStack.translate(xOffset, yOffset, 192);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(22.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
             poseStack.pushPose();
             try {
                 float cycle = (AnimationTickHolder.getRenderTime() - offset * OFFSET_STEP_TICKS) % CYCLE_TICKS;

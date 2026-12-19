@@ -438,7 +438,7 @@ public final class SableSubLevelCompat implements Service {
     }
 
     @Override
-    public EntityArea createEntityArea(Level level, CoordinateTransform transform, AABB localBounds) {
+    public EntityArea createEntityArea(CoordinateTransform transform, AABB localBounds) {
         return new SableEntityArea(createOrientedBox(localBounds, transform));
     }
 

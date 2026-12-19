@@ -143,7 +143,7 @@ public final class AmethystMirrorScenes {
         Vec3 mirrorVec = util.vector().centerOf(mirrorPos);
         Vec3 inputVec = util.vector().blockSurface(emitterPos, Direction.EAST);
         Vec3 targetVec = util.vector().blockSurface(targetPos, Direction.WEST);
-        Vec3 movedTargetVec = util.vector().blockSurface(movedTargetPos, Direction.NORTH, 0.015625F);
+        Vec3 movedTargetVec = util.vector().blockSurface(movedTargetPos, Direction.NORTH, 0.015625f);
         Vec3 blockerVec = util.vector().topOf(blockerPos);
         Vec3 inputDirection = Vec3.atLowerCornerOf(Direction.EAST.getNormal());
         Aim firstAim = solveAim(mirrorVec, inputVec, inputDirection, targetVec);
@@ -289,7 +289,7 @@ public final class AmethystMirrorScenes {
     }
 
     private static void previewPath(CreateSceneBuilder scene, Vec3 start, Vec3 contact, Vec3 target, int duration) {
-        DustParticleOptions dust = new DustParticleOptions(new Vector3f(0.62F, 0.87F, 0.45F), 1);
+        DustParticleOptions dust = new DustParticleOptions(new Vector3f(0.62f, 0.87f, 0.45f), 1);
         scene.addInstruction(new TickingInstruction(false, duration) {
             @Override
             public void tick(PonderScene ponderScene) {

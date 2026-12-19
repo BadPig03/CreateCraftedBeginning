@@ -12,7 +12,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.ty.createcraftedbeginning.api.CCBAPI;
-import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -39,10 +38,6 @@ public class CCBLang extends Lang {
 
     public static LangBuilder gasName(GasStack gasStack) {
         return builder().add(gasStack.getHoverName().copy());
-    }
-
-    public static LangBuilder gasName(Gas gas) {
-        return builder().add(Component.translatable(gas.getTranslationKey()).copy());
     }
 
     public static LangBuilder number(double number) {

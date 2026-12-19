@@ -66,7 +66,7 @@ public enum StompUpgrade implements AirtightUpgrade {
         boolean heavy = distance > HEAVY_THRESHOLD;
         SoundEvent sound = heavy ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.MACE_SMASH_GROUND;
         Vec3 center = target.position();
-        level.playSound(null, center.x, center.y, center.z, sound, player.getSoundSource(), 1.0F, 1.0F);
+        level.playSound(null, center.x, center.y, center.z, sound, player.getSoundSource(), 1.0f, 1.0f);
         level.levelEvent(LevelEvent.PARTICLES_SMASH_ATTACK, target.getOnPos(), SMASH_PARTICLES);
         double radius = MaceItem.SMASH_ATTACK_KNOCKBACK_RADIUS;
         double strength = heavy ? KNOCKBACK_POWER * 2 : KNOCKBACK_POWER;
@@ -92,11 +92,10 @@ public enum StompUpgrade implements AirtightUpgrade {
     }
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.FEET));
     }

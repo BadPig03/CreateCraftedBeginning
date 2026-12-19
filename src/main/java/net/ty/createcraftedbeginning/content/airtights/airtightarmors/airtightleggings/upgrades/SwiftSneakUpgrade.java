@@ -4,7 +4,6 @@ import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -27,13 +26,8 @@ public enum SwiftSneakUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(36, 79);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.LEGS));
     }
 
     @Override

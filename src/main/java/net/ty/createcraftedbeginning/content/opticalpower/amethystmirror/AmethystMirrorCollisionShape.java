@@ -157,10 +157,6 @@ public final class AmethystMirrorCollisionShape extends VoxelShape {
         return offset * Math.max(0, entry);
     }
 
-    public AmethystMirrorGeometry geometry() {
-        return geometry;
-    }
-
     public void applyRotation(Quaterniond orientation) {
         orientation.mul(localRotation);
     }

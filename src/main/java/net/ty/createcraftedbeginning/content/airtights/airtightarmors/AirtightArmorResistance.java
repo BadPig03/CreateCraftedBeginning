@@ -13,7 +13,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightArmorResistance {
-    private static final float RESISTANCE_REDUCTION_PER_LEVEL = 0.2F;
+    private static final float RESISTANCE_REDUCTION_PER_LEVEL = 0.2f;
 
     private AirtightArmorResistance() {
     }
@@ -41,6 +41,6 @@ final class AirtightArmorResistance {
             return currentDamage;
         }
 
-        return currentDamage * Mth.clamp(1 - paidLevels * RESISTANCE_REDUCTION_PER_LEVEL, 0.0F, 1.0F);
+        return currentDamage * Mth.clamp(1 - paidLevels * RESISTANCE_REDUCTION_PER_LEVEL, 0.0f, 1.0f);
     }
 }

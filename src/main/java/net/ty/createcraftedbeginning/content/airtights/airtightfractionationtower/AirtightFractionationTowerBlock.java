@@ -55,7 +55,7 @@ public final class AirtightFractionationTowerBlock extends Block implements IBE<
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return true;
     }
 

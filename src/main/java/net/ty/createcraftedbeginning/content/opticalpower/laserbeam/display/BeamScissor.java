@@ -14,7 +14,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record BeamScissor(int left, int bottom, int right, int top) {
-    private static final float CLIP_EPSILON = 1.0E-5F;
+    private static final float CLIP_EPSILON = 1.0E-5f;
     private static final int ALL_CORNERS = 0xFF;
     private static final int PIXEL_MARGIN = 2;
 

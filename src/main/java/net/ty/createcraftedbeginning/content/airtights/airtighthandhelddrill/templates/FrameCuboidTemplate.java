@@ -16,7 +16,7 @@ class FrameCuboidTemplate extends BaseTemplate {
     }
 
     @Override
-    public int getMinValue(int index) {
+    public int getMinValue() {
         return 3;
     }
 

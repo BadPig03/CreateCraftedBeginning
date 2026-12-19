@@ -87,7 +87,7 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    protected void resetTankBeforeControllerRemoval(boolean keepFluids) {
+    protected void resetTankBeforeControllerRemoval() {
         storageController.resetReservoirLimits();
     }
 
@@ -118,7 +118,7 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    public void setTankBlockCount(int tank, int blocks) {
+    public void setTankBlockCount(int blocks) {
         storageController.resetReservoirLimits();
     }
 
@@ -139,7 +139,7 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    public GasStack prepareTankStateForSplit(int tank, boolean controllerRemoved) {
+    public GasStack prepareTankStateForSplit(int tank) {
         return storageController.prepareTankStateForSplit();
     }
 
@@ -169,7 +169,7 @@ public class CreativeAirtightTankBlockEntity extends AbstractAirtightTankBlockEn
     }
 
     @Override
-    public boolean isCreative(Level level, BlockState blockState, BlockPos blockPos) {
+    public boolean isCreative(Level level, BlockState blockState) {
         return true;
     }
 

@@ -49,14 +49,6 @@ public record StraightLaserSpanPacket(ResourceLocation dimension, BlockPos sourc
         return CCBPackets.STRAIGHT_LASER_SPAN;
     }
 
-    public byte tip() {
-        return boundary.tip();
-    }
-
-    public boolean cap() {
-        return tip() == BeamTip.IMPACT;
-    }
-
     long column() {
         return ChunkPos.asLong(source.relative(facing, 1 + start / 16));
     }

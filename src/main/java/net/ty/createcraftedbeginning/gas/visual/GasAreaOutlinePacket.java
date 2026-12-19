@@ -32,7 +32,7 @@ public record GasAreaOutlinePacket(BlockPos sourcePos, Optional<Direction> direc
     @Override
     @OnlyIn(Dist.CLIENT)
     public void handle(LocalPlayer player) {
-        ClientRenderBridge.showGasAreaOutline(player, sourcePos, direction, area, color, amount, continuous);
+        ClientRenderBridge.showGasAreaOutline(player, sourcePos, direction, area, color);
     }
 
     @Override

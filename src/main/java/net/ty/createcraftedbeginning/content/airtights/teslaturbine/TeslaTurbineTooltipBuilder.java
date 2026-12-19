@@ -41,7 +41,7 @@ class TeslaTurbineTooltipBuilder {
     }
 
     private static void addProgressBars(Map<LevelKey, Float> levels, List<Component> tooltip, boolean steam) {
-        float minimumLevel = levels.getOrDefault(LevelKey.MIN_VALUE, 0.0F);
+        float minimumLevel = levels.getOrDefault(LevelKey.MIN_VALUE, 0.0f);
         float maximumLevel = levels.getOrDefault(LevelKey.MAX_VALUE, (float) MAX_LEVEL);
         List<MutableComponent> labels = List.of(createLabel(steam ? "steam_drive" : "supply"), createLabel("rotor"), createLabel("gas_limit"), createLabel("pressure_level"));
         List<MutableComponent> bars = List.of(createProgressBar(levels.get(LevelKey.SUPPLY), minimumLevel, maximumLevel), createProgressBar(levels.get(LevelKey.ROTOR), minimumLevel, maximumLevel), createProgressBar(levels.get(LevelKey.GAS_LIMIT), minimumLevel, maximumLevel), createProgressBar(levels.get(LevelKey.PRESSURE), minimumLevel, maximumLevel));

@@ -54,15 +54,15 @@ public final class MagmaCubeBurnerBlockItem extends BlockItem {
     private static void spawnCaptureEffects(Level level, Vec3 position) {
         if (level.isClientSide) {
             for (int i = 0; i < 40; i++) {
-                Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125F);
+                Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125f);
                 level.addParticle(ParticleTypes.FLAME, position.x, position.y + 1, position.z, velocity.x, velocity.y, velocity.z);
             }
             return;
         }
 
         BlockPos soundPos = BlockPos.containing(position);
-        level.playSound(null, soundPos, SoundEvents.MAGMA_CUBE_SQUISH_SMALL, SoundSource.HOSTILE, 0.25F, 0.75F);
-        level.playSound(null, soundPos, SoundEvents.MAGMA_CUBE_JUMP, SoundSource.HOSTILE, 0.5F, 0.75F);
+        level.playSound(null, soundPos, SoundEvents.MAGMA_CUBE_SQUISH_SMALL, SoundSource.HOSTILE, 0.25f, 0.75f);
+        level.playSound(null, soundPos, SoundEvents.MAGMA_CUBE_JUMP, SoundSource.HOSTILE, 0.5f, 0.75f);
     }
 
     @Override

@@ -42,7 +42,7 @@ public class EnergizedEtherealAirCannonHandler extends EtherealAirCannonHandler 
             double offsetZ = (random.nextDouble() - 0.5) * 0.6;
             level.addParticle(ParticleTypes.DRAGON_BREATH, pos.x + offsetX, pos.y + offsetY, pos.z + offsetZ, (random.nextDouble() - 0.5) * 0.02, random.nextDouble() * 0.02 + 0.01, (random.nextDouble() - 0.5) * 0.02);
             level.addParticle(ParticleTypes.MYCELIUM, pos.x, pos.y, pos.z, 0, 0, 0);
-            if (random.nextFloat() >= 0.25F) {
+            if (random.nextFloat() >= 0.25f) {
                 continue;
             }
 

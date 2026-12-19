@@ -500,7 +500,7 @@ public class GasExchangeChamberScenes {
 
     private static void emitCloud(CreateSceneBuilder scene, Vec3 nozzleVec, RandomSource random) {
         for (int i = 0; i < random.nextInt(3, 6); i++) {
-            Vec3 offset = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125F);
+            Vec3 offset = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125f);
             scene.effects().emitParticles(nozzleVec, scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, new Vec3(offset.x, Math.abs(offset.y), offset.z)), 1, 1);
         }
     }

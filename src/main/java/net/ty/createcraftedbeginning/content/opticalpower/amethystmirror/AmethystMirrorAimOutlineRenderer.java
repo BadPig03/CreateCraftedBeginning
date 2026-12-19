@@ -45,14 +45,14 @@ final class AmethystMirrorAimOutlineRenderer {
         if (valid) {
             color = VALID_COLOR;
         }
-        outliner.showAABB(SOURCE, new AABB(pos).inflate(0.03125)).colored(color).lineWidth(0.03125F).disableLineNormals();
+        outliner.showAABB(SOURCE, new AABB(pos).inflate(0.03125)).colored(color).lineWidth(0.03125f).disableLineNormals();
         if (hit == null || hit.getType() != Type.BLOCK) {
             outliner.remove(TARGET);
             return;
         }
 
         Vec3 target = SubLevelBridge.createRenderTransform(level, Vec3.atCenterOf(hit.getBlockPos()), partialTick).transformPosition(hit.getLocation());
-        outliner.showAABB(TARGET, new AABB(target, target).inflate(0.025)).colored(color).lineWidth(0.015625F).disableLineNormals();
+        outliner.showAABB(TARGET, new AABB(target, target).inflate(0.025)).colored(color).lineWidth(0.015625f).disableLineNormals();
     }
 
     static void clear() {

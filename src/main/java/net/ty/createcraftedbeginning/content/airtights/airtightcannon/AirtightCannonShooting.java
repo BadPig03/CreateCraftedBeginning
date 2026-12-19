@@ -52,7 +52,7 @@ import java.util.function.ToDoubleFunction;
 final class AirtightCannonShooting {
     private static final int BASE_COOLDOWN = 20;
     private static final int COOLDOWN_REDUCTION_PER_LEVEL = 3;
-    private static final float POWER_MULTIPLIER_PER_LEVEL = 0.2F;
+    private static final float POWER_MULTIPLIER_PER_LEVEL = 0.2f;
 
     private AirtightCannonShooting() {
     }
@@ -121,7 +121,7 @@ final class AirtightCannonShooting {
         int powerLevel = getEnchantmentLevel(cannon, Enchantments.POWER);
         boolean hasFlame = getEnchantmentLevel(cannon, Enchantments.FLAME) > 0;
         float effectMultiplier = 1 + powerLevel * POWER_MULTIPLIER_PER_LEVEL;
-        float knockbackMultiplier = 0.1F + punchLevel * 0.25F;
+        float knockbackMultiplier = 0.1f + punchLevel * 0.25f;
 
         Vec3 lookDirection = player.getLookAngle().normalize();
         Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(0.75));
@@ -129,12 +129,12 @@ final class AirtightCannonShooting {
         if (!commitShot(player, selectedFuel, projectiles -> {
             RandomSource random = level.getRandom();
             Vec3 spreadBase = windChargeCount > 1 ? VecHelper.rotate(new Vec3(0, 0.1, 0), 360 * random.nextFloat(), Axis.Z) : Vec3.ZERO;
-            float spreadStepDegrees = 360.0F / windChargeCount;
+            float spreadStepDegrees = 360.0f / windChargeCount;
             GasStack ammunition = selectedFuel.gasContent();
             for (int projectileIndex = 0; projectileIndex < windChargeCount; projectileIndex++) {
                 Vec3 projectileMotion = baseMotion;
                 if (windChargeCount > 1) {
-                    float spreadJitterDegrees = 45 * (random.nextFloat() - 0.5F);
+                    float spreadJitterDegrees = 45 * (random.nextFloat() - 0.5f);
                     Vec3 spreadOffset = VecHelper.rotate(spreadBase, projectileIndex * spreadStepDegrees + spreadJitterDegrees, Axis.Z);
                     projectileMotion = projectileMotion.add(VecHelper.lookAt(spreadOffset, baseMotion));
                 }

@@ -189,7 +189,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         }
 
         int target = (int) Math.clamp(scroll.getChaseTarget() - scrollY * 12, 0, getMaxScroll());
-        scroll.chase(target, 0.7F, Chaser.EXP);
+        scroll.chase(target, 0.7f, Chaser.EXP);
         return true;
     }
 
@@ -225,7 +225,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
         float value = scroll.getValue();
         float target = Math.min(chaseTarget, maxScroll);
         if (value > maxScroll || chaseTarget > maxScroll) {
-            scroll.startWithValue(Math.min(value, maxScroll)).chase(target, 0.7F, Chaser.EXP);
+            scroll.startWithValue(Math.min(value, maxScroll)).chase(target, 0.7f, Chaser.EXP);
         }
         scroll.tickChaser();
     }
@@ -721,7 +721,7 @@ public final class ChunkStabilizerScreen extends AbstractSimiContainerScreen<Chu
 
         private void showDetails(UUID identity) {
             int offset = (int) scroll.getValue(AnimationTickHolder.getPartialTicksUI());
-            scroll.startWithValue(offset).chase(offset, 0.7F, Chaser.EXP);
+            scroll.startWithValue(offset).chase(offset, 0.7f, Chaser.EXP);
             selected = identity;
             ChunkStabilizerMapSession maps = menu.maps();
             maps.select(identity);

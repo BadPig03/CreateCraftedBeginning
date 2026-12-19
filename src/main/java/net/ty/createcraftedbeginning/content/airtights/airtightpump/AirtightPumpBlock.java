@@ -171,12 +171,12 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return currentState.getValue(FACING).getAxis() == localFace.getAxis();
     }
 
     @Override
-    public boolean blocksAtmosphere(BlockPos pos, BlockState state, Direction face) {
-        return canConnectOnFace(pos, state, face);
+    public boolean blocksAtmosphere(BlockState state, Direction face) {
+        return canConnectOnFace(state, face);
     }
 }

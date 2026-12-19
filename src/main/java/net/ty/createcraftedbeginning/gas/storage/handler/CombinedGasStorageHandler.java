@@ -251,11 +251,11 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
         enforceVariety = true;
     }
 
-    protected boolean canDrainPressureCompartment(int tank) {
+    protected boolean canDrainPressureCompartment() {
         return true;
     }
 
-    protected boolean canFillPressureCompartment(int tank) {
+    protected boolean canFillPressureCompartment() {
         return true;
     }
 
@@ -317,12 +317,8 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
         @Override
         public @Nullable PredictedTransferLimits predictTransferLimits(GasStack gas, long storedAmount) {
             long amount = Math.max(0, Math.min(getMaxAmount(), storedAmount));
-            if (enforceVariety && delegate.getGasStack().isEmpty() != (amount == 0)) {
-                for (int otherTank = 0; otherTank < tankCount; otherTank++) {
-                    if (otherTank != tank && canFillPressureCompartment(otherTank)) {
-                        return null;
-                    }
-                }
+            if (enforceVariety && tankCount > 1 && delegate.getGasStack().isEmpty() != (amount == 0) && canFillPressureCompartment()) {
+                return null;
             }
 
             PredictedTransferLimits limits = delegate.predictTransferLimits(gas, amount);
@@ -330,8 +326,8 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 return null;
             }
 
-            long drain = canDrainPressureCompartment(tank) ? limits.drainLimit() : 0;
-            long fill = canFillPressureCompartment(tank) && isGasValid(gas) ? limits.fillLimit() : 0;
+            long drain = canDrainPressureCompartment() ? limits.drainLimit() : 0;
+            long fill = canFillPressureCompartment() && isGasValid(gas) ? limits.fillLimit() : 0;
             if (enforceVariety && amount == 0 && fill > 0 && fill(gas.copyWithAmount(1), GasAction.SIMULATE) == 0) {
                 fill = 0;
             }
@@ -346,8 +342,8 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
                 return null;
             }
 
-            long drain = canDrainPressureCompartment(tank) ? limits.drainLimit() : 0;
-            long fill = canFillPressureCompartment(tank) && isGasValid(gas) ? limits.fillLimit() : 0;
+            long drain = canDrainPressureCompartment() ? limits.drainLimit() : 0;
+            long fill = canFillPressureCompartment() && isGasValid(gas) ? limits.fillLimit() : 0;
             if (!enforceVariety || fill <= 0 || !prediction.getGas(delegate).isEmpty()) {
                 return new PredictedTransferLimits(drain, fill);
             }
@@ -388,7 +384,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
         @Override
         public GasStack drain(GasStack resource, GasAction action) {
-            if (!canDrainPressureCompartment(tank)) {
+            if (!canDrainPressureCompartment()) {
                 return GasStack.EMPTY;
             }
 
@@ -397,7 +393,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
         @Override
         public GasStack drain(long maxDrain, GasAction action) {
-            if (!canDrainPressureCompartment(tank)) {
+            if (!canDrainPressureCompartment()) {
                 return GasStack.EMPTY;
             }
 
@@ -406,7 +402,7 @@ public class CombinedGasStorageHandler implements GasStorageHandler {
 
         @Override
         public long fill(GasStack resource, GasAction action) {
-            if (!canFillPressureCompartment(tank) || resource.isEmpty() || !isGasValid(resource)) {
+            if (!canFillPressureCompartment() || resource.isEmpty() || !isGasValid(resource)) {
                 return 0;
             }
 

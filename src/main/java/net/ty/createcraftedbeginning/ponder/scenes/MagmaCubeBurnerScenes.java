@@ -475,7 +475,7 @@ public final class MagmaCubeBurnerScenes {
 
         scene.idle(80);
         scene.overlay().showText(60).text("Air passing through an Unlit Burner enables Bulk Smoking").colored(PonderPalette.GREEN).pointAt(depotVec).attachKeyFrame();
-        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.SMOKE, Vec3.ZERO), 0.5F, 40);
+        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.SMOKE, Vec3.ZERO), 0.5f, 40);
 
         scene.idle(35);
         scene.world().removeItemsFromBelt(depotPos);
@@ -491,7 +491,7 @@ public final class MagmaCubeBurnerScenes {
         setHeat(scene, burnerPos, HeatLevel.KINDLED);
 
         scene.idle(12);
-        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, Vec3.ZERO), 0.5F, 40);
+        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, Vec3.ZERO), 0.5f, 40);
 
         scene.idle(35);
         scene.world().removeItemsFromBelt(depotPos);
@@ -507,7 +507,7 @@ public final class MagmaCubeBurnerScenes {
         setHeat(scene, burnerPos, HeatLevel.SEETHING);
 
         scene.idle(12);
-        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, Vec3.ZERO), 0.5F, 40);
+        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, Vec3.ZERO), 0.5f, 40);
 
         scene.idle(35);
         scene.world().removeItemsFromBelt(depotPos);

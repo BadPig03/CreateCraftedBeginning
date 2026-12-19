@@ -139,6 +139,6 @@ public final class DrillOreVisionRenderer extends Outline {
             return;
         }
 
-        outliner.showOutline(KEY, this).colored(COLOR).lineWidth(0.04F);
+        outliner.showOutline(KEY, this).colored(COLOR).lineWidth(0.04f);
     }
 }

@@ -20,13 +20,13 @@ final class BreezeChamberAnimation {
         LerpedFloat headAnimation = chamber.getHeadAnimation();
         if (isControllerActive) {
             float facingAngle = (AngleHelper.horizontalAngle(chamber.getBlockState().getOptionalValue(BreezeChamberBlock.FACING).orElse(Direction.NORTH)) + 180) % 360;
-            headAngle.chase(facingAngle, 0.125F, Chaser.EXP);
+            headAngle.chase(facingAngle, 0.125f, Chaser.EXP);
         }
         else {
-            headAngle.chase(targetAngle, 0.25F, Chaser.exp(5));
+            headAngle.chase(targetAngle, 0.25f, Chaser.exp(5));
         }
         headAngle.tickChaser();
-        headAnimation.chase(isControllerActive ? 1 : 0, 0.25F, Chaser.exp(0.25F));
+        headAnimation.chase(isControllerActive ? 1 : 0, 0.25f, Chaser.exp(0.25f));
         headAnimation.tickChaser();
     }
 }

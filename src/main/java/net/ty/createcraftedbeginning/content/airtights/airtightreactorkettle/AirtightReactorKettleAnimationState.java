@@ -39,7 +39,7 @@ final class AirtightReactorKettleAnimationState {
     }
 
     void updateTargets(boolean moving, int operatingTicks, boolean windowsOpen) {
-        float rotationSpeed = BoundedMath.clampMagnitude(kettle.getController().getAnimationKineticSpeed() * 0.5F, 64);
+        float rotationSpeed = BoundedMath.clampMagnitude(kettle.getController().getAnimationKineticSpeed() * 0.5f, 64);
 
         boolean isProcessing = operatingTicks > 9 && operatingTicks <= AirtightReactorKettleController.PROCESSING_STARTED;
         float targetIngredientSpeed = 0;
@@ -47,7 +47,7 @@ final class AirtightReactorKettleAnimationState {
         if (moving) {
             targetMixerSpeed = isProcessing ? rotationSpeed * 2 : rotationSpeed / 2;
             if (isProcessing) {
-                targetIngredientSpeed = rotationSpeed * 0.5F;
+                targetIngredientSpeed = rotationSpeed * 0.5f;
             }
         }
 
@@ -84,12 +84,12 @@ final class AirtightReactorKettleAnimationState {
             return;
         }
 
-        float pitch = Mth.clamp(absoluteSpeed / 256 + 0.45F, 0.85F, 1);
+        float pitch = Mth.clamp(absoluteSpeed / 256 + 0.45f, 0.85f, 1);
         SoundScapes.play(AmbienceGroup.KINETIC, kettle.getBlockPos(), pitch);
         if (absoluteSpeed <= 64 && Mth.isMultipleOf(AnimationTickHolder.getTicks(), 2) || kettle.getController().getOperatingTicks() != AirtightReactorKettleController.PROCESSING_STARTED) {
             return;
         }
 
-        CCBSoundEvents.REACTOR_KETTLE_MIXING.playAt(level, kettle.getBlockPos(), 0.75F, 1, true);
+        CCBSoundEvents.REACTOR_KETTLE_MIXING.playAt(level, kettle.getBlockPos(), 0.75f, 1, true);
     }
 }

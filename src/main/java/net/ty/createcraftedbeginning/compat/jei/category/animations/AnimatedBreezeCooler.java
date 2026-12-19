@@ -24,14 +24,13 @@ public class AnimatedBreezeCooler extends AnimatedKinetics {
         drawAt(graphics, xOffset, yOffset, 200, 1.65);
     }
 
-    @SuppressWarnings("ConstantExpression")
     private void drawAt(GuiGraphics graphics, int xOffset, int yOffset, int zOffset, double localY) {
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();
         try {
             poseStack.translate(xOffset, yOffset, zOffset);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(22.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
 
             blockElement(CCBBlocks.BREEZE_COOLER_BLOCK.getDefaultState()).atLocal(0, localY, 0).scale(SCALE).render(graphics);
             blockElement(CCBPartialModels.BREEZE_CHILLED).rotateBlock(0, 180, 0).atLocal(0, localY, 0).scale(SCALE).render(graphics);

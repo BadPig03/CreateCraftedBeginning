@@ -11,8 +11,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public enum GasStorageReadout {
     AMOUNT_ONLY(false, false),
-    PRESSURE_ONLY(false, true),
-    FULL(true, true);
+    PRESSURE_ONLY(false, true);
 
     private final boolean capacity;
     private final boolean pressure;

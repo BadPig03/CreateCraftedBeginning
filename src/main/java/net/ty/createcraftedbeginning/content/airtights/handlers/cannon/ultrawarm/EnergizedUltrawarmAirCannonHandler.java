@@ -41,7 +41,7 @@ public class EnergizedUltrawarmAirCannonHandler extends UltrawarmAirCannonHandle
             double offsetZ = (random.nextDouble() - 0.5) * 0.6;
             level.addParticle(ParticleTypes.SOUL_FIRE_FLAME, pos.x + offsetX, pos.y + offsetY, pos.z + offsetZ, (random.nextDouble() - 0.5) * 0.02, random.nextDouble() * 0.02 + 0.01, (random.nextDouble() - 0.5) * 0.02);
             level.addParticle(ParticleTypes.WARPED_SPORE, pos.x, pos.y, pos.z, 0, 0, 0);
-            if (!(random.nextFloat() < 0.25F)) {
+            if (!(random.nextFloat() < 0.25f)) {
                 continue;
             }
 

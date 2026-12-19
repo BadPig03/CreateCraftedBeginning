@@ -1,11 +1,7 @@
 package net.ty.createcraftedbeginning.content.fluids;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.level.BlockAndTintGetter;
-import net.minecraft.world.level.material.FluidState;
-import net.neoforged.neoforge.fluids.FluidStack;
 import org.joml.Vector3f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -24,12 +20,12 @@ public class SolidRenderedPlaceableFluidType extends TintedFluidType {
     }
 
     @Override
-    int getTintColor(FluidStack stack) {
+    int getStackTintColor() {
         return 0xFFFFFFFF;
     }
 
     @Override
-    int getTintColor(FluidState state, BlockAndTintGetter getter, BlockPos pos) {
+    int getWorldTintColor() {
         return 0x00FFFFFF;
     }
 

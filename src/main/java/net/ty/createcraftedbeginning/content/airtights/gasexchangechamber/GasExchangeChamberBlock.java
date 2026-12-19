@@ -105,7 +105,7 @@ public class GasExchangeChamberBlock extends HorizontalDirectionalBlock implemen
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return localFace == Direction.UP;
     }
 }

@@ -103,7 +103,7 @@ public class BreezeChamberMovementBehaviour implements MovementBehaviour {
         }
 
         RandomSource random = context.world.getRandom();
-        Vec3 particlePos = context.position.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125F).multiply(1, 0, 1));
+        Vec3 particlePos = context.position.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125f).multiply(1, 0, 1));
         if (random.nextInt(3) == 0 && context.motion.length() < STATIONARY_PARTICLE_SPEED_THRESHOLD) {
             context.world.addParticle(CCBParticleTypes.BREEZE_CLOUD.getParticleOptions(), particlePos.x, particlePos.y, particlePos.z, 0, 0, 0);
         }
@@ -111,7 +111,7 @@ public class BreezeChamberMovementBehaviour implements MovementBehaviour {
         boolean shouldTurnQuickly = shouldRenderHat(context) && !Mth.equal(context.relativeMotion.length(), 0);
         float currentAngle = headAngle.getValue();
         float targetAngle = getTargetAngle(context);
-        headAngle.chase(currentAngle + AngleHelper.getShortestAngleDiff(currentAngle, targetAngle), 0.5F, shouldTurnQuickly ? Chaser.EXP : Chaser.exp(5));
+        headAngle.chase(currentAngle + AngleHelper.getShortestAngleDiff(currentAngle, targetAngle), 0.5f, shouldTurnQuickly ? Chaser.EXP : Chaser.exp(5));
         headAngle.tickChaser();
     }
 

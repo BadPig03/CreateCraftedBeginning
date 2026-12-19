@@ -93,7 +93,7 @@ public final class AirtightHandheldDrillOutlineRenderer {
         }
 
         if (!keepCachedCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions)) {
-            showCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions, COLOR_WHITE, 0.015625F, CCBSpecialTextures.LOW_TRANSLUCENT);
+            showCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions, COLOR_WHITE, 0.015625f, CCBSpecialTextures.LOW_TRANSLUCENT);
         }
         if (hasHighlightedOutline) {
             return;
@@ -103,7 +103,7 @@ public final class AirtightHandheldDrillOutlineRenderer {
             return;
         }
 
-        showCluster(outliner, level, TOTAL_SECOND_KEY, targetPositions, COLOR_WHITE, 0.015625F, CCBSpecialTextures.LOW_TRANSLUCENT_HIGHLIGHTED);
+        showCluster(outliner, level, TOTAL_SECOND_KEY, targetPositions, COLOR_WHITE, 0.015625f, CCBSpecialTextures.LOW_TRANSLUCENT_HIGHLIGHTED);
     }
 
     private static boolean showHighlightedCluster(Outliner outliner, Level level, ResourceLocation outlineKey, Set<BlockPos> positions, int color) {
@@ -112,7 +112,7 @@ public final class AirtightHandheldDrillOutlineRenderer {
         }
 
         if (!keepCachedCluster(outliner, level, outlineKey, positions)) {
-            showCluster(outliner, level, outlineKey, positions, color, 0.03125F, AllSpecialTextures.HIGHLIGHT_CHECKERED);
+            showCluster(outliner, level, outlineKey, positions, color, 0.03125f, AllSpecialTextures.HIGHLIGHT_CHECKERED);
         }
         return true;
     }

@@ -34,8 +34,8 @@ public enum WaterBreathingUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(36, 55);
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        int gasCost = getGasConsumptionPerSecond(player, item);
+    public @Unmodifiable List<Component> getComponents(Player player) {
+        int gasCost = getGasConsumptionPerSecond(player);
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
@@ -43,7 +43,6 @@ public enum WaterBreathingUpgrade implements AirtightUpgrade {
         return List.of(CCBLang.translateDirect("gui.airtight_helmet.water_breathing_upgrade.gas_cost", gasCost));
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.HEAD));
     }
@@ -90,7 +89,7 @@ public enum WaterBreathingUpgrade implements AirtightUpgrade {
     }
 
     @Override
-    public int getGasConsumptionPerSecond(Player player, ItemStack item) {
+    public int getGasConsumptionPerSecond(Player player) {
         return CCBConfig.server().equipment.airtightHelmet.waterBreathingGasPerSecond.get();
     }
 
@@ -111,9 +110,5 @@ public enum WaterBreathingUpgrade implements AirtightUpgrade {
     @Override
     public boolean isActive(Player player, ItemStack item) {
         return item.is(CCBItems.AIRTIGHT_HELMET) && AirtightUpgrade.super.isActive(player, item);
-    }
-
-    public boolean canApply(ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_HELMET) && isEnabled(item);
     }
 }

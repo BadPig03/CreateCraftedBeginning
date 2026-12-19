@@ -23,13 +23,6 @@ public record PortFootprint(double fraction, double area, double near, double fa
         patches = List.copyOf(patches);
     }
 
-    public static @Nullable PortFootprint axial(BlockPos owner, PhotothermalChamberPort port, StraightLaserHit end, double width) {
-        Axis normal = port.getDirection().getAxis();
-        Vec3 local = end.center().subtract(Vec3.atLowerCornerOf(owner));
-        AABB box = port.getReceivingShape().bounds();
-        return clipAxial(box, normal, local, width, end.distance());
-    }
-
     public static @Nullable PortFootprint axial(BlockPos owner, PhotothermalChamberPort port, StraightLaserHit end, BeamWidthProfile profile) {
         Direction side = port.getDirection();
         Axis normal = side.getAxis();

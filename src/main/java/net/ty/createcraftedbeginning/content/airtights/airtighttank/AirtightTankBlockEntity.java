@@ -60,7 +60,7 @@ import java.util.List;
 public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity implements IHaveGoggleInformation, ChamberGasTank, ThresholdSwitchObservable, OverpressureMultiblockPart, GasStorageReadoutSource, OverpressureReadoutSource {
     private static final float TANK_GAUGE_ZERO_PRESSURE_ANGLE = 85;
     private static final float TANK_GAUGE_MAX_PRESSURE_ANGLE = -85;
-    private static final float TANK_GAUGE_CHASE_SPEED = 0.2F;
+    private static final float TANK_GAUGE_CHASE_SPEED = 0.2f;
     private final AirtightAssemblyDriverCore driverCore;
     private final AirtightTankStorageController storageController;
     private final AirtightTankDisplay display;
@@ -180,7 +180,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    protected void resetTankBeforeControllerRemoval(boolean keepFluids) {
+    protected void resetTankBeforeControllerRemoval() {
         storageController.resizeToBlocks(1);
     }
 
@@ -203,7 +203,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    void afterControllerStateCleared(boolean keepFluids) {
+    void afterControllerStateCleared() {
         overpressureBehaviour.restartStabilizationGrace();
         driverCore.reset();
     }
@@ -263,7 +263,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    public void setTankBlockCount(int tank, int blocks) {
+    public void setTankBlockCount(int blocks) {
         storageController.resizeToBlocks(blocks);
     }
 
@@ -273,7 +273,7 @@ public class AirtightTankBlockEntity extends AbstractAirtightTankBlockEntity imp
     }
 
     @Override
-    public GasStack prepareTankStateForSplit(int tank, boolean controllerRemoved) {
+    public GasStack prepareTankStateForSplit(int tank) {
         return storageController.prepareTankStateForSplit();
     }
 

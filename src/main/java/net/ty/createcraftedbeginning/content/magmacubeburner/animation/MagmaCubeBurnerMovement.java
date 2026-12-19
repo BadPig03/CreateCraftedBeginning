@@ -109,14 +109,14 @@ public final class MagmaCubeBurnerMovement implements MovementBehaviour {
                 case SEETHING -> ParticleTypes.SOUL_FIRE_FLAME;
                 default -> ParticleTypes.SMALL_FLAME;
             };
-            Vec3 particlePos = position.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125F).multiply(1, 0, 1));
+            Vec3 particlePos = position.add(VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125f).multiply(1, 0, 1));
             level.addParticle(particle, particlePos.x, particlePos.y, particlePos.z, 0, 0, 0);
         }
         boolean movingDriver = shouldRenderHat(context) && !Mth.equal(context.relativeMotion.length(), 0);
         float targetAngle = getTargetAngle(context, movingDriver);
         LerpedFloat headAngle = context.temporaryData instanceof LerpedFloat angle ? angle : startHeadAngle(context, targetAngle);
         float currentAngle = headAngle.getValue();
-        headAngle.chase(currentAngle + AngleHelper.getShortestAngleDiff(currentAngle, targetAngle), 0.5F, movingDriver ? Chaser.EXP : Chaser.exp(5));
+        headAngle.chase(currentAngle + AngleHelper.getShortestAngleDiff(currentAngle, targetAngle), 0.5f, movingDriver ? Chaser.EXP : Chaser.exp(5));
         headAngle.tickChaser();
     }
 

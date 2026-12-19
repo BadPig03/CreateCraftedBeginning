@@ -29,7 +29,6 @@ public abstract class PackageVisualMixin extends AbstractEntityVisual<PackageEnt
         super(context, entity, partialTick);
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Inject(method = "animate", at = @At("TAIL"))
     private void ccb$animate(float partialTick, CallbackInfo callback) {
         if (!BalloonEntityBehaviour.isBalloon(entity)) {
@@ -37,6 +36,6 @@ public abstract class PackageVisualMixin extends AbstractEntityVisual<PackageEnt
         }
 
         float scale = BalloonWorldPhysics.of(entity.getBox(), entity.level(), entity.blockPosition()).linearScale();
-        instance.translate(0.5F, 0, 0.5F).scale(scale).translate(-0.5F, 0, -0.5F).setChanged();
+        instance.translate(0.5f, 0, 0.5f).scale(scale).translate(-0.5f, 0, -0.5f).setChanged();
     }
 }

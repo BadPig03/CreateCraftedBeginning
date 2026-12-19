@@ -29,7 +29,7 @@ public class AirtightEngineScenes {
 
         scene.title("airtight_engine_setting_up", "Setting Up an Airtight Assembly Driver");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.showBasePlate();
 
         BlockPos smallTankBottomPos = util.grid().at(5, 1, 1);
@@ -139,7 +139,7 @@ public class AirtightEngineScenes {
 
         scene.title("airtight_engine_generating_rotational_force", "Generating Rotational Force with an Airtight Assembly Driver");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.showBasePlate();
 
         BlockPos tankBottomPos = util.grid().at(2, 1, 2);

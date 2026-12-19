@@ -158,10 +158,10 @@ public class CCBIcons extends AllIcons {
         Vec3 topRight = new Vec3(1, 1, 0);
         Vec3 bottomRight = new Vec3(1, 0, 0);
 
-        float u1 = iconX * 1.0F / CCB_ICON_ATLAS_SIZE;
-        float u2 = (iconX + 16) * 1.0F / CCB_ICON_ATLAS_SIZE;
-        float v1 = iconY * 1.0F / CCB_ICON_ATLAS_SIZE;
-        float v2 = (iconY + 16) * 1.0F / CCB_ICON_ATLAS_SIZE;
+        float u1 = iconX * 1.0f / CCB_ICON_ATLAS_SIZE;
+        float u2 = (iconX + 16) * 1.0f / CCB_ICON_ATLAS_SIZE;
+        float v1 = iconY * 1.0f / CCB_ICON_ATLAS_SIZE;
+        float v2 = (iconY + 16) * 1.0f / CCB_ICON_ATLAS_SIZE;
 
         vertex(vertexConsumer, poseMatrix, bottomLeft, tint, u1, v1, LightTexture.FULL_BRIGHT);
         vertex(vertexConsumer, poseMatrix, topLeft, tint, u1, v2, LightTexture.FULL_BRIGHT);

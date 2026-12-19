@@ -19,9 +19,7 @@ import mezz.jei.api.registration.IRecipeRegistration;
 import net.createmod.catnip.config.ConfigBase.ConfigBool;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
@@ -87,15 +85,6 @@ public abstract class CCBRecipeCategory<T extends Recipe<?>> implements IRecipeC
         return BASIC_SLOT;
     }
 
-    public static ItemStack getResultItem(Recipe<?> recipe) {
-        ClientLevel clientLevel = Minecraft.getInstance().level;
-        if (clientLevel == null) {
-            return ItemStack.EMPTY;
-        }
-
-        return recipe.getResultItem(clientLevel.registryAccess());
-    }
-
     public static void addGasRequirementTooltip(ITooltipBuilder tooltip, GasRecipeRequirement requirement) {
         tooltip.add(GasUnitFormat.amount(requirement.amount()).style(ChatFormatting.GRAY).component());
         PressureRequirement pressure = requirement.pressure();
@@ -150,13 +139,13 @@ public abstract class CCBRecipeCategory<T extends Recipe<?>> implements IRecipeC
 
     @Override
     public void setRecipe(IRecipeLayoutBuilder builder, RecipeHolder<T> holder, IFocusGroup focuses) {
-        setRecipe(builder, holder.value(), focuses);
+        setRecipe(builder, holder.value());
     }
 
     @Override
     public void draw(RecipeHolder<T> holder, IRecipeSlotsView recipeSlotsView, GuiGraphics gui, double mouseX, double mouseY) {
         background.draw(gui, 0, 0);
-        draw(holder.value(), recipeSlotsView, gui, mouseX, mouseY);
+        draw(holder.value(), gui);
     }
 
     @Override
@@ -166,7 +155,7 @@ public abstract class CCBRecipeCategory<T extends Recipe<?>> implements IRecipeC
 
     @Override
     public void getTooltip(ITooltipBuilder tooltip, RecipeHolder<T> holder, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
-        tooltip.addAll(getTooltipStrings(holder.value(), recipeSlotsView, mouseX, mouseY));
+        tooltip.addAll(getTooltipStrings(holder.value(), mouseX, mouseY));
     }
 
     public void registerRecipes(IRecipeRegistration registration) {
@@ -180,13 +169,13 @@ public abstract class CCBRecipeCategory<T extends Recipe<?>> implements IRecipeC
     protected void onDisplayedIngredientsUpdate(T recipe, List<IRecipeSlotDrawable> recipeSlots, IFocusGroup focuses) {
     }
 
-    protected List<Component> getTooltipStrings(T recipe, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
+    protected List<Component> getTooltipStrings(T recipe, double mouseX, double mouseY) {
         return List.of();
     }
 
-    protected abstract void draw(T recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics gui, double mouseX, double mouseY);
+    protected abstract void draw(T recipe, GuiGraphics gui);
 
-    protected abstract void setRecipe(IRecipeLayoutBuilder builder, T recipe, IFocusGroup focuses);
+    protected abstract void setRecipe(IRecipeLayoutBuilder builder, T recipe);
 
     @FunctionalInterface
     public interface Factory<T extends Recipe<?>> {

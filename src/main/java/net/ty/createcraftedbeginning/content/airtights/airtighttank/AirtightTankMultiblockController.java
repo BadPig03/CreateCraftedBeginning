@@ -179,18 +179,18 @@ final class AirtightTankMultiblockController {
         owner.setChanged();
     }
 
-    void removeController(boolean keepFluids) {
+    void removeController() {
         Level level = owner.getLevel();
         if (level == null || level.isClientSide) {
             return;
         }
 
         updateConnectivity = true;
-        owner.resetTankBeforeControllerRemoval(keepFluids);
+        owner.resetTankBeforeControllerRemoval();
         controllerPos = null;
         width = 1;
         height = 1;
-        owner.afterControllerStateCleared(keepFluids);
+        owner.afterControllerStateCleared();
         owner.resetStandaloneBlockState();
         owner.refreshCapability();
         owner.notifyUpdate();

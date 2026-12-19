@@ -35,8 +35,8 @@ public enum InvisibilityUpgrade implements TickingAirtightUpgrade {
     private static final int REFRESH_THRESHOLD = 20;
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        int gasCost = getGasConsumptionPerSecond(player, item);
+    public @Unmodifiable List<Component> getComponents(Player player) {
+        int gasCost = getGasConsumptionPerSecond(player);
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
@@ -44,7 +44,6 @@ public enum InvisibilityUpgrade implements TickingAirtightUpgrade {
         return List.of(CCBLang.translateDirect("gui.gas_consumption_per_second", gasCost));
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.CHEST));
     }
@@ -85,7 +84,7 @@ public enum InvisibilityUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public int getGasConsumptionPerSecond(Player player, ItemStack item) {
+    public int getGasConsumptionPerSecond(Player player) {
         return CCBConfig.server().equipment.airtightChestplate.invisibilityGasPerSecond.get();
     }
 
@@ -110,7 +109,7 @@ public enum InvisibilityUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public boolean shouldApplyEffect(Player player, ItemStack item) {
+    public boolean shouldApplyEffect(Player player) {
         MobEffectInstance invisibilityEffect = player.getEffect(MobEffects.INVISIBILITY);
         return invisibilityEffect == null || invisibilityEffect.getAmplifier() == 0 && invisibilityEffect.endsWithin(REFRESH_THRESHOLD);
     }

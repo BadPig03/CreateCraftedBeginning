@@ -44,7 +44,7 @@ public class GasInjectionSequencedAssemblySubCategory extends SequencedAssemblyS
         poseStack.pushPose();
         try {
             poseStack.translate(-7, 50, 0);
-            poseStack.scale(0.75F, 0.75F, 0.75F);
+            poseStack.scale(0.75f, 0.75f, 0.75f);
             chamber.draw(graphics, getWidth() / 2, 0);
         }
         finally {

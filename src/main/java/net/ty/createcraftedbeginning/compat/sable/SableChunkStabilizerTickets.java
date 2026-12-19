@@ -159,7 +159,7 @@ final class SableChunkStabilizerTickets {
         OWNERS.remove(level);
     }
 
-    private static void validateTickets(ServerLevel level, TicketHelper helper) {
+    private static void validateTickets(ServerLevel ignoredLevel, TicketHelper helper) {
         for (BlockPos owner : helper.getBlockTickets().keySet()) {
             helper.removeAllTickets(owner);
         }

@@ -25,7 +25,7 @@ public class AirtightPressureReducingValveScenes {
 
         scene.title("airtight_pressure_reducing_valve", "Limiting Outlet Pressure with an Airtight Pressure-Reducing Valve");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(1.3F);
+        scene.scaleSceneView(1.3f);
         scene.showBasePlate();
 
         BlockPos valvePos = util.grid().at(3, 1, 3);
@@ -70,8 +70,8 @@ public class AirtightPressureReducingValveScenes {
 
         scene.idle(55);
         scene.world().modifyBlockEntity(valvePos, AirtightPressureReducingValveBlockEntity.class, device -> device.setOutletSetPressurePa(loweredLimit));
-        scene.effects().emitParticles(valveFace, scene.effects().simpleParticleEmitter(ParticleTypes.POOF, new Vec3(0, 0.015, -0.06)), 0.15F, 40);
-        scene.effects().emitParticles(farVent, scene.effects().simpleParticleEmitter(ParticleTypes.POOF, new Vec3(0, 0.015, 0.06)), 0.15F, 40);
+        scene.effects().emitParticles(valveFace, scene.effects().simpleParticleEmitter(ParticleTypes.POOF, new Vec3(0, 0.015, -0.06)), 0.15f, 40);
+        scene.effects().emitParticles(farVent, scene.effects().simpleParticleEmitter(ParticleTypes.POOF, new Vec3(0, 0.015, 0.06)), 0.15f, 40);
         scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, meter -> meter.setPreviewPressure(ventingPressure, ventingPressure));
 
         scene.idle(25);

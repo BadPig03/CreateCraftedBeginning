@@ -549,7 +549,7 @@ public class GasFactoryGaugeScreen extends AbstractSimiScreen {
             return;
         }
 
-        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1, 0.25F));
+        minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1, 0.25f));
     }
 
     private void sendIt(@Nullable FactoryPanelPosition removeConnection, boolean clearPromises) {

@@ -25,8 +25,8 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystMirrorOutlineRenderer {
-    private static final float LINE_WIDTH = 0.015625F;
-    private static final float SELECTED_LINE_WIDTH = 0.0234375F;
+    private static final float LINE_WIDTH = 0.015625f;
+    private static final float SELECTED_LINE_WIDTH = 0.0234375f;
     private static final double CONTROL_BOUNDS_PADDING = 0.25;
     private static final int HORIZONTAL_COLOR = 0xEA5C2B;
     private static final int HORIZONTAL_SELECTED_COLOR = 0xFF8060;

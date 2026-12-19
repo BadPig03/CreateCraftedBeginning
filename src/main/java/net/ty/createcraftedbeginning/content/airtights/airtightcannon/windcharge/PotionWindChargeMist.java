@@ -42,7 +42,7 @@ final class PotionWindChargeMist {
         MobEffect effect = effectHolder.value();
         int color = 0xFF000000 | effect.getColor();
         level.sendParticles(ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, color), center.x, center.y, center.z, 40, 0.55, 0.45, 0.55, 0.1);
-        level.playSound(null, center.x, center.y, center.z, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6F, 1.3F);
+        level.playSound(null, center.x, center.y, center.z, SoundEvents.WIND_CHARGE_BURST, SoundSource.PLAYERS, 0.6f, 1.3f);
 
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, new AABB(center, center).inflate(RADIUS), target -> target.isAlive() && !target.isSpectator() && target.isAffectedByPotions() && target.getBoundingBox().distanceToSqr(center) <= RADIUS * RADIUS && !(isHarmful(effect, target) && AirtightCannonShotContext.isProtectedTarget(owner, target)));
         targets.sort(Comparator.comparingInt((LivingEntity target) -> target == directTarget ? 0 : 1).thenComparingDouble(target -> target.getBoundingBox().distanceToSqr(center)).thenComparingInt(Entity::getId));

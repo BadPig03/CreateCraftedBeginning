@@ -49,7 +49,7 @@ public abstract class AbstractAirtightMeterBlock<T extends AbstractAirtightMeter
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return currentState.getValue(AXIS) == localFace.getAxis();
     }
 }

@@ -18,14 +18,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public enum CCBJEITextures implements ScreenElement, TextureSheetSegment {
     JEI_CONDENSATION(33, 40, 13, 17),
     JEI_CONDENSATION_ARROW(48, 40, 18, 15),
-    JEI_COOLING(72, 40, 16, 16),
     JEI_COOLING_BACKGROUND(90, 40, 16, 16),
     JEI_FRACTIONATION(0, 40, 10, 13),
     JEI_FRACTIONATION_ARROW(12, 40, 17, 15),
     JEI_HEAT_BAR(0, 0, 169, 19),
     JEI_NO_HEAT_BAR(0, 20, 169, 19),
     JEI_PRESS_HEAD_TOOL(150, 40, 19, 19),
-    JEI_WIND_CHARGING(110, 40, 16, 16),
     JEI_WIND_CHARGING_BACKGROUND(128, 40, 16, 16);
 
     public final ResourceLocation location;

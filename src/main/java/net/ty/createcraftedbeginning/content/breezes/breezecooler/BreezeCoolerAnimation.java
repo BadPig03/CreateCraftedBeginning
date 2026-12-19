@@ -15,9 +15,9 @@ final class BreezeCoolerAnimation {
     static void tick(BreezeCoolerBlockEntity cooler, float targetAngle) {
         LerpedFloat headAngle = cooler.getHeadAngle();
         LerpedFloat headAnimation = cooler.getHeadAnimation();
-        headAngle.chase(targetAngle, 0.25F, Chaser.exp(5));
+        headAngle.chase(targetAngle, 0.25f, Chaser.exp(5));
         headAngle.tickChaser();
-        headAnimation.chase(0, 0.25F, Chaser.exp(0.25F));
+        headAnimation.chase(0, 0.25f, Chaser.exp(0.25f));
         headAnimation.tickChaser();
     }
 }

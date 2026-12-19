@@ -13,7 +13,7 @@ final class ChunkStabilizerAnimation {
     private final LerpedFloat angle = LerpedFloat.angular().startWithValue(0);
 
     void tick(boolean active) {
-        speed.chase(active ? 28 : 0, 0.15F, Chaser.EXP);
+        speed.chase(active ? 28 : 0, 0.15f, Chaser.EXP);
         speed.tickChaser();
         angle.setValue((angle.getValue() + speed.getValue()) % 360);
     }

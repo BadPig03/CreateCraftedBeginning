@@ -34,7 +34,7 @@ public final class ChunkStabilizerMapSubscription {
     private static final int MAX_PREFETCH_CHUNKS = 8;
     private static final int MAX_PREDICTION_DISTANCE_SQUARED = 1024;
     private static final int[] ADJACENT_OFFSETS = {ChunkStabilizerMapLayer.STEP, -ChunkStabilizerMapLayer.STEP};
-    private final Map<ChunkStabilizerMapLayer, Map<Long, Version>> sent = new LinkedHashMap<>(8, 0.75F, true);
+    private final Map<ChunkStabilizerMapLayer, Map<Long, Version>> sent = new LinkedHashMap<>(8, 0.75f, true);
     private List<ChunkStabilizerMapLayer> prepared = List.of();
     @Nullable
     private Target target;

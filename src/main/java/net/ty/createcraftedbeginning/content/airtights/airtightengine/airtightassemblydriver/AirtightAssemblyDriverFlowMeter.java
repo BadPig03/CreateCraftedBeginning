@@ -26,7 +26,7 @@ class AirtightAssemblyDriverFlowMeter {
     private static final int SAMPLES_COUNT = 10;
     private static final int SAMPLE_WINDOW_TICKS = SAMPLE_RATE * SAMPLES_COUNT;
     private static final long MAX_SAMPLE_INPUT = Long.MAX_VALUE / SAMPLES_COUNT;
-    private static final float MIN_DISPLAYED_GAS_SUPPLY = 0.005F;
+    private static final float MIN_DISPLAYED_GAS_SUPPLY = 0.005f;
     private static final double MAX_SAMPLE_WORK = AirtightAssemblyDriverCore.MAX_LEVEL * AirtightEngineHandler.WORK_PER_LEVEL_PER_TICK * SAMPLE_RATE;
 
     private static final String COMPOUND_KEY_GAS = "Gas";
@@ -223,7 +223,7 @@ class AirtightAssemblyDriverFlowMeter {
     private void readClient(CompoundTag compoundTag, Provider provider) {
         gasType = readNormalizedGas(compoundTag, provider);
         float storedSupply = NbtValues.getFloatOrDefault(compoundTag, COMPOUND_KEY_GAS_SUPPLY, 0);
-        gasSupply = GasConsumptionMath.isFinite(storedSupply) ? Math.max(0.0F, storedSupply) : 0;
+        gasSupply = GasConsumptionMath.isFinite(storedSupply) ? Math.max(0.0f, storedSupply) : 0;
         if (!gasType.isEmpty()) {
             return;
         }

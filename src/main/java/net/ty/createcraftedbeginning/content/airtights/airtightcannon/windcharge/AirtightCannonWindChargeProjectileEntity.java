@@ -51,7 +51,7 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
     private static final String COMPOUND_KEY_FLAME = "Flame";
     private static final String COMPOUND_KEY_INIT_MOTION = "InitMotion";
     private static final String COMPOUND_KEY_POTION_EFFECT = "PotionEffect";
-    private static final float DEFAULT_SIZE = 0.3125F;
+    private static final float DEFAULT_SIZE = 0.3125f;
     private static final int MOTION_CHECK_INTERVAL = 5;
     private static final double MIN_INITIAL_MOTION_SQR = 1.0E-8;
     private static final double EXTERNAL_IMPULSE_THRESHOLD = 0.05;
@@ -60,7 +60,7 @@ public class AirtightCannonWindChargeProjectileEntity extends AbstractWindCharge
     private Holder<Gas> gasHolder = Gas.EMPTY_GAS_HOLDER;
     private long sourcePressurePa = GasPressure.REFERENCE_PRESSURE_PA;
     private float multiplier = 1;
-    private float knockback = 0.1F;
+    private float knockback = 0.1f;
     private boolean flame;
     @Nullable
     private MobEffectInstance potionEffect;

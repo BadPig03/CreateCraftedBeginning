@@ -15,7 +15,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 public final class CreateHeatSourceHandler implements AirtightThermoregulatorHandler {
     private static final int SUPERHEATED_BOILER_LEVEL = 2;
-    private static final float PASSIVE_HEAT = 0.11111111F;
+    private static final float PASSIVE_HEAT = 0.11111111f;
     private static final AirtightThermoregulatorHandler BLAZE_BURNER = new BlazeBurnerThermoregulatorHandler();
 
     @Override

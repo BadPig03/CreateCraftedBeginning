@@ -36,27 +36,6 @@ public final class BoundedMath {
         return first - second;
     }
 
-    public static long saturatedMultiply(long first, long second) {
-        try {
-            return Math.multiplyExact(first, second);
-        }
-        catch (ArithmeticException ignored) {
-            if (first < 0 == second < 0) {
-                return Long.MAX_VALUE;
-            }
-
-            return Long.MIN_VALUE;
-        }
-    }
-
-    public static long sumNonNegative(long[] values) {
-        long sum = 0;
-        for (long value : values) {
-            sum = saturatedAdd(sum, Math.max(0, value));
-        }
-        return sum;
-    }
-
     public static long saturatedMultiplyDivideNonNegative(long first, long second, long divisor) {
         if (first < 0 || second < 0) {
             throw new IllegalArgumentException("Operands must be non-negative; got first=" + first + ", second=" + second + '.');

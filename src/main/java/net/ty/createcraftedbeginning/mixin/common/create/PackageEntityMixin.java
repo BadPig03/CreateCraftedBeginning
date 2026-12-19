@@ -6,11 +6,8 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonEntityBehaviour;
@@ -28,13 +25,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Mixin(value = PackageEntity.class, remap = false)
-public abstract class PackageEntityMixin extends LivingEntity {
+public abstract class PackageEntityMixin {
     @Unique
     private float ccb$dimensionScale = Float.NaN;
-
-    private PackageEntityMixin(EntityType<? extends LivingEntity> entityType, Level level) {
-        super(entityType, level);
-    }
 
     @SuppressWarnings("DataFlowIssue")
     @Inject(method = "onInsideBlock", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/box/PackageEntity;destroy(Lnet/minecraft/world/damagesource/DamageSource;)V"), cancellable = true)

@@ -43,27 +43,27 @@ import java.util.function.Supplier;
 public class CCBSoundEvents {
     public static final Map<ResourceLocation, SoundEntry> ALL = new HashMap<>();
 
-    public static final SoundEntry DENY = create("deny").playExisting(SoundEvents.NOTE_BLOCK_BASS::value, 1, 0.5F).subtitle("Declining boop").category(SoundSource.PLAYERS).build();
-    public static final SoundEntry AMETHYST_CAPTURE_CAGE_CAPTURE = create("amethyst_capture_cage_capture").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8F, 1.3F).subtitle("Capture Cage snaps shut").category(SoundSource.PLAYERS).build();
-    public static final SoundEntry AMETHYST_CAPTURE_CAGE_RELEASE = create("amethyst_capture_cage_release").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8F, 0.85F).subtitle("Capture Cage opens").category(SoundSource.PLAYERS).build();
-    public static final SoundEntry INJECTING = create("injecting").playExisting(SoundEvents.BREEZE_CHARGE, 0.75F, 1).subtitle("Gas injects").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry DENY = create("deny").playExisting(SoundEvents.NOTE_BLOCK_BASS::value, 1, 0.5f).subtitle("Declining boop").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry AMETHYST_CAPTURE_CAGE_CAPTURE = create("amethyst_capture_cage_capture").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f, 1.3f).subtitle("Capture Cage snaps shut").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry AMETHYST_CAPTURE_CAGE_RELEASE = create("amethyst_capture_cage_release").playExisting(SoundEvents.AMETHYST_BLOCK_PLACE, 0.8f, 0.85f).subtitle("Capture Cage opens").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry INJECTING = create("injecting").playExisting(SoundEvents.BREEZE_CHARGE, 0.75f, 1).subtitle("Gas injects").category(SoundSource.BLOCKS).build();
     public static final SoundEntry BELLOWS_EXHALE = create("bellows_exhale").playExisting(AllSoundEvents.STEAM::getMainEvent, 1, 1).subtitle("Bellows exhales").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry SHEET_ADDED = create("sheet_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).subtitle("Airtight Sheet added").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry SHEET_REMOVED = create("sheet_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75F, 1).subtitle("Airtight Sheet removed").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry ROTOR_ADDED = create("rotor_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).playExisting(SoundEvents.HEAVY_CORE_PLACE, 0.75F, 1).subtitle("Rotor added").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry ROTOR_REMOVED = create("rotor_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75F, 1).playExisting(SoundEvents.HEAVY_CORE_BREAK, 0.75F, 1).subtitle("Rotor removed").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry CANISTER_ADDED = create("canister_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).playExisting(SoundEvents.HEAVY_CORE_PLACE, 0.75F, 1.25F).subtitle("Gas Canister added").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry CANISTER_REMOVED = create("canister_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75F, 1).playExisting(SoundEvents.HEAVY_CORE_BREAK, 0.75F, 1.25F).subtitle("Gas Canister removed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry SHEET_ADDED = create("sheet_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75f, 1).subtitle("Airtight Sheet added").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry SHEET_REMOVED = create("sheet_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75f, 1).subtitle("Airtight Sheet removed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry ROTOR_ADDED = create("rotor_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75f, 1).playExisting(SoundEvents.HEAVY_CORE_PLACE, 0.75f, 1).subtitle("Rotor added").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry ROTOR_REMOVED = create("rotor_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75f, 1).playExisting(SoundEvents.HEAVY_CORE_BREAK, 0.75f, 1).subtitle("Rotor removed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry CANISTER_ADDED = create("canister_added").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75f, 1).playExisting(SoundEvents.HEAVY_CORE_PLACE, 0.75f, 1.25f).subtitle("Gas Canister added").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry CANISTER_REMOVED = create("canister_removed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75f, 1).playExisting(SoundEvents.HEAVY_CORE_BREAK, 0.75f, 1.25f).subtitle("Gas Canister removed").category(SoundSource.BLOCKS).build();
     public static final SoundEntry WIND_CHARGE_LAUNCH = create("wind_charge_launch").playExisting(SoundEvents.WIND_CHARGE_THROW, 1, 2).subtitle("Wind charge launched").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry AIRTIGHT_ARMOR_EQUIP = create("airtight_armor_equip").playExisting(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.9F, 1.4F).playExisting(SoundEvents.HEAVY_CORE_HIT, 0.9F, 1.4F).subtitle("Airtight equipment clinks").category(SoundSource.PLAYERS).build();
+    public static final SoundEntry AIRTIGHT_ARMOR_EQUIP = create("airtight_armor_equip").playExisting(SoundEvents.ARMOR_EQUIP_NETHERITE.value(), 0.9f, 1.4f).playExisting(SoundEvents.HEAVY_CORE_HIT, 0.9f, 1.4f).subtitle("Airtight equipment clinks").category(SoundSource.PLAYERS).build();
     public static final SoundEntry AIRTIGHT_JETPACK_LAUNCH = create("airtight_jetpack_launch").playExisting(SoundEvents.WIND_CHARGE_BURST.value(), 1, 1).subtitle("Airtight jetpack launches").category(SoundSource.PLAYERS).build();
-    public static final SoundEntry AIR_VENT_OUTLET_OPENED = create("air_vent_outlet_opened").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75F, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.75F, 1).subtitle("Air Vent Outlet opened").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry AIR_VENT_OUTLET_CLOSED = create("air_vent_outlet_closed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75F, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.75F, 1).subtitle("Air Vent Outlet closed").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry AIR_VENT_OUTLET_PLACED = create("air_vent_outlet_placed").playExisting(SoundEvents.NETHERITE_BLOCK_PLACE, 0.75F, 1).subtitle("Air Vent Outlet placed").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry AIR_VENT_OUTLET_REMOVED = create("air_vent_outlet_removed").playExisting(SoundEvents.NETHERITE_BLOCK_BREAK, 0.75F, 1).subtitle("Air Vent Outlet removed").category(SoundSource.BLOCKS).build();
-    public static final SoundEntry REACTOR_KETTLE_MIXING = create("reactor_kettle_mixing").subtitle("Reactor Kettle Mixing noises").playExisting(SoundEvents.GILDED_BLACKSTONE_BREAK, 0.125F, 0.5F).playExisting(SoundEvents.NETHERRACK_BREAK, 0.125F, 0.5F).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.125F, 0.5F).category(SoundSource.BLOCKS).build();
-    public static final SoundEntry FORGING_PRESS_PRESSED = create("forging_press_pressed").subtitle("Forging Press clangs").playExisting(SoundEvents.ANVIL_LAND, 0.1F, 1).playExisting(SoundEvents.ITEM_BREAK, 0.4F, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.35F, 1).category(SoundSource.BLOCKS).build();
-    public static final SoundEntry GAS_DRAINAGE = create("gas_drainage").subtitle("Gas Drainage").playExisting(SoundEvents.BREEZE_WHIRL, 0.45F, 1).category(SoundSource.BLOCKS).build();
+    public static final SoundEntry AIR_VENT_OUTLET_OPENED = create("air_vent_outlet_opened").playExisting(SoundEvents.ITEM_FRAME_ADD_ITEM, 0.75f, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.75f, 1).subtitle("Air Vent Outlet opened").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry AIR_VENT_OUTLET_CLOSED = create("air_vent_outlet_closed").playExisting(SoundEvents.ITEM_FRAME_REMOVE_ITEM, 0.75f, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.75f, 1).subtitle("Air Vent Outlet closed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry AIR_VENT_OUTLET_PLACED = create("air_vent_outlet_placed").playExisting(SoundEvents.NETHERITE_BLOCK_PLACE, 0.75f, 1).subtitle("Air Vent Outlet placed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry AIR_VENT_OUTLET_REMOVED = create("air_vent_outlet_removed").playExisting(SoundEvents.NETHERITE_BLOCK_BREAK, 0.75f, 1).subtitle("Air Vent Outlet removed").category(SoundSource.BLOCKS).build();
+    public static final SoundEntry REACTOR_KETTLE_MIXING = create("reactor_kettle_mixing").subtitle("Reactor Kettle Mixing noises").playExisting(SoundEvents.GILDED_BLACKSTONE_BREAK, 0.125f, 0.5f).playExisting(SoundEvents.NETHERRACK_BREAK, 0.125f, 0.5f).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.125f, 0.5f).category(SoundSource.BLOCKS).build();
+    public static final SoundEntry FORGING_PRESS_PRESSED = create("forging_press_pressed").subtitle("Forging Press clangs").playExisting(SoundEvents.ANVIL_LAND, 0.1f, 1).playExisting(SoundEvents.ITEM_BREAK, 0.4f, 1).playExisting(SoundEvents.NETHERITE_BLOCK_HIT, 0.35f, 1).category(SoundSource.BLOCKS).build();
+    public static final SoundEntry GAS_DRAINAGE = create("gas_drainage").subtitle("Gas Drainage").playExisting(SoundEvents.BREEZE_WHIRL, 0.45f, 1).category(SoundSource.BLOCKS).build();
 
     @Contract("_ -> new")
     public static SoundEntryBuilder create(ResourceLocation id) {
@@ -85,7 +85,7 @@ public class CCBSoundEvents {
 
     public static void playItemPickup(Player player) {
         Level level = player.level();
-        level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F, 1 + level.random.nextFloat());
+        level.playSound(null, player.blockPosition(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2f, 1 + level.random.nextFloat());
     }
 
     public static void prepare() {

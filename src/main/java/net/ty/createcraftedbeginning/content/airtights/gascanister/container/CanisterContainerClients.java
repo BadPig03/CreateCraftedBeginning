@@ -73,7 +73,7 @@ public final class CanisterContainerClients {
             return 0;
         }
 
-        float gasRatio = Mth.clamp((float) amount / maxAmount, 0.0F, 1.0F);
+        float gasRatio = Mth.clamp((float) amount / maxAmount, 0.0f, 1.0f);
         return Color.mixColors(CanisterDisplayColors.COLOR_CYAN, CanisterDisplayColors.COLOR_WHITE, gasRatio);
     }
 
@@ -93,7 +93,7 @@ public final class CanisterContainerClients {
             return 0;
         }
 
-        float gasRatio = Mth.clamp((float) amount / maxAmount, 0.0F, 1.0F);
+        float gasRatio = Mth.clamp((float) amount / maxAmount, 0.0f, 1.0f);
         return Math.round(BAR_WIDTH * gasRatio);
     }
 
@@ -211,7 +211,7 @@ public final class CanisterContainerClients {
                 return 0;
             }
 
-            return Mth.clamp((float) content.getAmount() / maxAmount, 0.0F, 1.0F);
+            return Mth.clamp((float) content.getAmount() / maxAmount, 0.0f, 1.0f);
         }
     }
 }

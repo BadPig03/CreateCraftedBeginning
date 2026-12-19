@@ -26,7 +26,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class AbstractAirtightMeterBlockEntity extends AbstractAirtightPipeBlockEntity implements IHaveGoggleInformation {
-    private static final float NEEDLE_CHASE_SPEED = 0.2F;
+    private static final float NEEDLE_CHASE_SPEED = 0.2f;
     private static final int MAX_COMPARATOR_SIGNAL = 15;
     private static final int TELEMETRY_SYNC_INTERVAL = 4;
 

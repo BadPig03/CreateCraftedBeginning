@@ -16,7 +16,7 @@ import java.util.List;
 public interface OpticalPowerSource {
     Source resolveOpticalPowerSource(Level level, BlockPos pos, BlockState state);
 
-    default boolean canConnectOpticalPower(BlockState state, Direction side) {
+    default boolean canConnectOpticalPower(Direction side) {
         return true;
     }
 

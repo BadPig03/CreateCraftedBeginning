@@ -14,7 +14,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 final class AmethystLensFocusValueBox extends Sided {
     @Override
     public float getScale() {
-        return 0.3F;
+        return 0.3f;
     }
 
     @Override

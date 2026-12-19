@@ -22,7 +22,5 @@ public interface ChamberGasTank extends IMultiBlockEntityContainer {
 
     GasStorageHandler getTankInventory();
 
-    GasStorageHandler getCapability();
-
     boolean isRemoved();
 }

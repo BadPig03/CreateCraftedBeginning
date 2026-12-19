@@ -56,7 +56,7 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block, P> @NotNull NonNullUnaryOperator<BlockBuilder<B, P>> amethystCaptureCage() {
-        return builder -> builder.properties(properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(0.8F).sound(SoundType.AMETHYST).noOcclusion()).tag(BlockTags.MINEABLE_WITH_PICKAXE).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).loot((loot, block) -> loot.add(block, loot.createSingleItemTable(block).apply(CopyComponentsFunction.copyComponents(Source.BLOCK_ENTITY))));
+        return builder -> builder.properties(properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(0.8f).sound(SoundType.AMETHYST).noOcclusion()).tag(BlockTags.MINEABLE_WITH_PICKAXE).blockstate((context, provider) -> provider.simpleBlock(context.getEntry(), AssetLookup.partialBaseModel(context, provider))).loot((loot, block) -> loot.add(block, loot.createSingleItemTable(block).apply(CopyComponentsFunction.copyComponents(Source.BLOCK_ENTITY))));
     }
 
     @Contract(pure = true)
@@ -226,6 +226,6 @@ public final class OpticalRegistration {
 
     @Contract(pure = true)
     public static <B extends Block> @NotNull NonNullUnaryOperator<BlockBuilder<B, CreateRegistrate>> powderedAmethystBlockProperties() {
-        return builder -> builder.tag(BlockTags.MINEABLE_WITH_SHOVEL).tag(BlockTags.CAMEL_SAND_STEP_SOUND_BLOCKS).properties(properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(0.5F).sound(SoundType.SAND));
+        return builder -> builder.tag(BlockTags.MINEABLE_WITH_SHOVEL).tag(BlockTags.CAMEL_SAND_STEP_SOUND_BLOCKS).properties(properties -> properties.mapColor(MapColor.COLOR_PURPLE).strength(0.5f).sound(SoundType.SAND));
     }
 }

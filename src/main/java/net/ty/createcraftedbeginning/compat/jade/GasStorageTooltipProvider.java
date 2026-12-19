@@ -114,7 +114,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
             return;
         }
 
-        boolean isCreative = blockEntity instanceof CreativeGasContainer container && container.isCreative(level, level.getBlockState(pos), pos);
+        boolean isCreative = blockEntity instanceof CreativeGasContainer container && container.isCreative(level, level.getBlockState(pos));
         GasStorageReadout readout = GasStorageReadoutSource.readout(storageOwner);
         GasStorageDataProvider.readData(compoundTag, gasHandlers, JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP, isCreative, readout.pressure());
         appendOverpressureServerData(compoundTag, storageOwner);

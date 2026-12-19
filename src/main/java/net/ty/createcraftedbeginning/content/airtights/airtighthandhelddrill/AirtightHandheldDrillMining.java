@@ -248,7 +248,7 @@ public final class AirtightHandheldDrillMining {
         }
 
         float logarithmicSize = (float) Math.log10(blockCount + 9);
-        return Mth.clamp(1 / logarithmicSize, 0.01F, 1);
+        return Mth.clamp(1 / logarithmicSize, 0.01f, 1);
     }
 
     private static boolean destroyAdditionalBlockAsPlayer(ServerPlayer player, BlockPos pos, MiningStep step) {

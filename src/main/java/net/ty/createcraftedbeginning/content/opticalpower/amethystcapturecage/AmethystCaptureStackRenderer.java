@@ -26,7 +26,7 @@ import java.util.Random;
 @MethodsReturnNonnullByDefault
 final class AmethystCaptureStackRenderer {
     private static final double SPIN_RADIANS_PER_TICK = 0.05;
-    private static final float UPRIGHT_LAYER_SPACING = 0.0625F;
+    private static final float UPRIGHT_LAYER_SPACING = 0.0625f;
     private final Random itemOffsets = new Random();
 
     void render(ItemStack stack, @Nullable BlockPos cagePos, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
@@ -41,7 +41,7 @@ final class AmethystCaptureStackRenderer {
         boolean block = model.isGui3d();
         boolean upright = !block || BeltHelper.isItemUpright(stack);
         boolean isPackage = block && PackageItem.isPackage(stack);
-        float scale = isPackage ? 1.5F : 0.5F;
+        float scale = isPackage ? 1.5f : 0.5f;
         float balloonScale = 1;
         if (BalloonItem.isBalloon(stack)) {
             BlockPos pos = cagePos == null ? minecraft.gameRenderer.getMainCamera().getBlockPosition() : cagePos;
@@ -56,16 +56,16 @@ final class AmethystCaptureStackRenderer {
             poses.pushPose();
             try {
                 if (upright) {
-                    poses.translate(0, 0, (lastLayer * 0.5F - layer) * UPRIGHT_LAYER_SPACING);
+                    poses.translate(0, 0, (lastLayer * 0.5f - layer) * UPRIGHT_LAYER_SPACING);
                 }
                 else {
-                    poses.translate(0, layer / 64.0F, 0);
+                    poses.translate(0, layer / 64.0f, 0);
                 }
                 if (block) {
-                    poses.translate(itemOffsets.nextFloat() * layer / 16.0F, 0, itemOffsets.nextFloat() * layer / 16.0F);
+                    poses.translate(itemOffsets.nextFloat() * layer / 16.0f, 0, itemOffsets.nextFloat() * layer / 16.0f);
                 }
                 if (isPackage) {
-                    poses.translate(0, 0.25F, 0);
+                    poses.translate(0, 0.25f, 0);
                 }
                 poses.scale(scale, scale, scale);
                 BalloonRenderHelper.applyBottomAnchoredFixedItemScale(poses, balloonScale);

@@ -49,7 +49,7 @@ public class UltrawarmAirCannonHandler implements AirtightCannonHandler, Airtigh
             double offsetY = (random.nextDouble() - 0.5) * 0.6;
             double offsetZ = (random.nextDouble() - 0.5) * 0.6;
             level.addParticle(ParticleTypes.FLAME, pos.x + offsetX, pos.y + offsetY, pos.z + offsetZ, (random.nextDouble() - 0.5) * 0.02, random.nextDouble() * 0.02 + 0.01, (random.nextDouble() - 0.5) * 0.02);
-            if (!(random.nextFloat() < 0.25F)) {
+            if (!(random.nextFloat() < 0.25f)) {
                 continue;
             }
 

@@ -27,7 +27,6 @@ public final class AnimatedMagmaCubeBurner extends AnimatedKinetics {
         state = CCBBlocks.MAGMA_CUBE_BURNER.getDefaultState().setValue(BlazeBurnerBlock.HEAT_LEVEL, heat);
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
         Level level = Minecraft.getInstance().level;
@@ -39,8 +38,8 @@ public final class AnimatedMagmaCubeBurner extends AnimatedKinetics {
         pose.pushPose();
         try {
             pose.translate(xOffset, yOffset, 192);
-            pose.mulPose(Axis.XP.rotationDegrees(-15.5F));
-            pose.mulPose(Axis.YP.rotationDegrees(22.5F));
+            pose.mulPose(Axis.XP.rotationDegrees(-15.5f));
+            pose.mulPose(Axis.YP.rotationDegrees(22.5f));
             pose.translate(0, SCALE, 0);
             pose.scale(SCALE, -SCALE, SCALE);
 

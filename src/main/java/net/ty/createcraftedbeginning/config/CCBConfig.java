@@ -26,19 +26,14 @@ import java.util.function.Supplier;
 public class CCBConfig {
     private static final Map<Type, ConfigBase> CONFIGS = new EnumMap<>(Type.class);
 
-    private static CCBCommon common;
     private static CCBServer server;
     private static CCBClient client;
 
     public static void register(ModContainer container) {
-        common = register(CCBCommon::new, Type.COMMON);
+        register(CCBCommon::new, Type.COMMON);
         server = register(CCBServer::new, Type.SERVER);
         client = register(CCBClient::new, Type.CLIENT);
         CONFIGS.forEach((type, config) -> container.registerConfig(type, config.specification));
-    }
-
-    public static CCBCommon common() {
-        return common;
     }
 
     public static CCBServer server() {

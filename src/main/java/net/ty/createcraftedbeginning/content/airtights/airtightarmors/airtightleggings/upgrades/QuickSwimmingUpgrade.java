@@ -7,7 +7,6 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -35,18 +34,13 @@ enum QuickSwimmingUpgrade implements TickingAirtightUpgrade {
     private static final int REFRESH_THRESHOLD = 20;
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        int gasCost = getGasConsumptionPerSecond(player, item);
+    public @Unmodifiable List<Component> getComponents(Player player) {
+        int gasCost = getGasConsumptionPerSecond(player);
         if (gasCost == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.airtight_leggings.quick_swimming_upgrade.gas_cost", gasCost));
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return isActive(player, player.getItemBySlot(EquipmentSlot.LEGS));
     }
 
     @Override
@@ -90,7 +84,7 @@ enum QuickSwimmingUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public int getGasConsumptionPerSecond(Player player, ItemStack item) {
+    public int getGasConsumptionPerSecond(Player player) {
         return CCBConfig.server().equipment.airtightLeggings.quickSwimmingGasPerSecond.get();
     }
 
@@ -115,7 +109,7 @@ enum QuickSwimmingUpgrade implements TickingAirtightUpgrade {
     }
 
     @Override
-    public boolean shouldApplyEffect(Player player, ItemStack item) {
+    public boolean shouldApplyEffect(Player player) {
         MobEffectInstance dolphinsGraceEffect = player.getEffect(MobEffects.DOLPHINS_GRACE);
         return dolphinsGraceEffect == null || dolphinsGraceEffect.getAmplifier() == 0 && dolphinsGraceEffect.endsWithin(REFRESH_THRESHOLD);
     }

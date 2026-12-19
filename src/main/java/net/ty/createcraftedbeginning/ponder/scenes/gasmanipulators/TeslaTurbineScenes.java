@@ -224,7 +224,7 @@ public class TeslaTurbineScenes {
 
         scene.title("tesla_turbine_generating_rotational_force", "Generating Rotational Force with a Tesla Turbine");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.setSceneOffsetY(-1);
         scene.showBasePlate();
 

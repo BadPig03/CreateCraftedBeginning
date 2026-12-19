@@ -27,7 +27,7 @@ final class LaserEmitterRangeValueBox extends Sided {
 
     @Override
     public float getScale() {
-        return 0.375F;
+        return 0.375f;
     }
 
     @Override

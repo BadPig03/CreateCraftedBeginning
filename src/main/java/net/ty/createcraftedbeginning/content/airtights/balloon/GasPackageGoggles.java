@@ -44,7 +44,7 @@ public final class GasPackageGoggles {
         return true;
     }
 
-    public static void render(GuiGraphics graphics, DeltaTracker deltaTracker) {
+    public static void render(GuiGraphics graphics, DeltaTracker ignoredDeltaTracker) {
         Minecraft client = Minecraft.getInstance();
         LocalPlayer player = client.player;
         if (!(client.hitResult instanceof EntityHitResult hit) || !(hit.getEntity() instanceof PackageEntity packageEntity) || client.options.hideGui || player == null || player.isSpectator() || !GogglesItem.isWearingGoggles(player)) {

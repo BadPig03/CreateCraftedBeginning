@@ -379,8 +379,8 @@ public final class AtmosphereExtractionScenes {
         scene.world().setBlock(atmospherePos.below(), Blocks.MAGMA_BLOCK.defaultBlockState(), true);
         scene.world().setBlock(atmospherePos, Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(BubbleColumnBlock.DRAG_DOWN, true), false);
         scene.world().setBlock(atmospherePos.above(), Blocks.BUBBLE_COLUMN.defaultBlockState().setValue(BubbleColumnBlock.DRAG_DOWN, true), false);
-        scene.effects().emitParticles(lowerDownwardBubbleVec, downwardBubbles, 0.5F, 100);
-        scene.effects().emitParticles(upperDownwardBubbleVec, downwardBubbles, 0.5F, 100);
+        scene.effects().emitParticles(lowerDownwardBubbleVec, downwardBubbles, 0.5f, 100);
+        scene.effects().emitParticles(upperDownwardBubbleVec, downwardBubbles, 0.5f, 100);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, columnObject, atmosphereArea.move(0, -1, 0), 3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, flowObject, flowArea, 3);
 

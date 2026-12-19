@@ -71,7 +71,7 @@ final class AirtightPipeAttachments {
                     return AirtightPipeAttachmentTypes.NONE;
                 }
 
-                boolean connected = neighborBlock instanceof GasConnectable component && component.canConnectOnFace(neighborPos, neighborState, neighborFace);
+                boolean connected = neighborBlock instanceof GasConnectable component && component.canConnectOnFace(neighborState, neighborFace);
                 switch (neighborBlock) {
                     case AirtightPipeBlock ignored1 when connected -> {
                         if (!state.getValue(AirtightPipeBlock.CASED) && neighborState.getValue(AirtightPipeBlock.CASED)) {

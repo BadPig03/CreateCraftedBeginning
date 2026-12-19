@@ -56,15 +56,15 @@ public class BreezeCoolerBlockItem extends BlockItem {
     private static void spawnCaptureEffects(Level level, Vec3 position) {
         if (level.isClientSide) {
             for (int i = 0; i < 40; i++) {
-                Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125F);
+                Vec3 velocity = VecHelper.offsetRandomly(Vec3.ZERO, level.random, 0.125f);
                 level.addParticle(ParticleTypes.GUST, position.x, position.y + 1, position.z, velocity.x, velocity.y, velocity.z);
             }
             return;
         }
 
         BlockPos soundPos = BlockPos.containing(position);
-        level.playSound(null, soundPos, SoundEvents.BREEZE_HURT, SoundSource.HOSTILE, 0.25F, 0.75F);
-        level.playSound(null, soundPos, SoundEvents.BREEZE_LAND, SoundSource.HOSTILE, 0.5F, 0.75F);
+        level.playSound(null, soundPos, SoundEvents.BREEZE_HURT, SoundSource.HOSTILE, 0.25f, 0.75f);
+        level.playSound(null, soundPos, SoundEvents.BREEZE_LAND, SoundSource.HOSTILE, 0.5f, 0.75f);
     }
 
     private static InteractionResult tryCaptureFromTrialSpawner(TrialSpawnerBlockEntity spawner, UseOnContext context) {

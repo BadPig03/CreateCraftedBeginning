@@ -26,13 +26,8 @@ public enum HandheldDrillOutlineDisplayButton implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(76, 114);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return false;
     }
 
     @Override
@@ -92,9 +87,5 @@ public enum HandheldDrillOutlineDisplayButton implements AirtightUpgrade {
     @Override
     public boolean isActive(Player player, ItemStack item) {
         return item.is(CCBItems.AIRTIGHT_HANDHELD_DRILL) && AirtightUpgrade.super.isActive(player, item);
-    }
-
-    public boolean canApply(ItemStack item) {
-        return item.is(CCBItems.AIRTIGHT_HANDHELD_DRILL) && isEnabled(item);
     }
 }

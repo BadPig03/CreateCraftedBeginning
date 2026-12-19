@@ -20,7 +20,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @OnlyIn(Dist.CLIENT)
 public final class BellowsAirParticle extends AirParticle implements AirFlowParticleAccess {
-    private static final AirParticleData JET = new AirParticleData(1, 0.1F);
+    private static final AirParticleData JET = new AirParticleData(1, 0.1f);
     private final FanProcessingType processingType;
 
     private BellowsAirParticle(ClientLevel level, FanProcessingType processingType, double x, double y, double z, double dx, double dy, double dz, SpriteSet sprites) {

@@ -48,6 +48,6 @@ final class OutletPressureValueBox extends Sided {
 
     @Override
     public float getScale() {
-        return super.getScale() * 1.02F;
+        return super.getScale() * 1.02f;
     }
 }

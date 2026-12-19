@@ -116,7 +116,7 @@ final class AmethystCaptureCageOccupantRenderer {
             }
 
             float height = mob.getBbHeight();
-            float scale = 0.62F / Math.max(mob.getBbWidth(), height);
+            float scale = 0.62f / Math.max(mob.getBbWidth(), height);
             poses.translate(0, -height * scale / 2, 0);
             poses.scale(scale, scale, scale);
             poses.mulPose(Axis.YP.rotationDegrees(180));

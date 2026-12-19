@@ -26,13 +26,8 @@ public enum HandheldDrillAttackModeButton implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(94, 114);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
-    }
-
-    @Override
-    public boolean canApply(Player player) {
-        return false;
     }
 
     @Override

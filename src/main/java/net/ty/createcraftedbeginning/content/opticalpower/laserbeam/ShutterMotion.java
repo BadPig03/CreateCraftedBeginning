@@ -141,9 +141,7 @@ final class ShutterMotion {
         void accept(AABB bounds, @Nullable ShipShutter ship);
     }
 
-    sealed interface Target permits Mounted, ShipShutter {
-        AABB bounds();
-    }
+    sealed interface Target permits Mounted, ShipShutter {}
 
     record Mounted(Contraption carrier, AABB localBounds, MountedPose pose, AABB bounds) implements Target {
         private static Mounted of(Contraption carrier, MountedPose pose, AABB localBounds) {

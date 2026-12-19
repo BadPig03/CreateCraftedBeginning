@@ -5,8 +5,6 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.content.processing.recipe.ProcessingOutput;
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.createmod.catnip.data.Pair;
 import net.minecraft.ChatFormatting;
@@ -107,7 +105,7 @@ public class ReactorKettleCategory extends CCBRecipeCategory<ReactorKettleRecipe
     }
 
     @Override
-    protected List<Component> getTooltipStrings(ReactorKettleRecipe recipe, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
+    protected List<Component> getTooltipStrings(ReactorKettleRecipe recipe, double mouseX, double mouseY) {
         if (mouseX < 4 || mouseX >= 129 || mouseY < 80 || mouseY >= 99) {
             return List.of();
         }
@@ -116,7 +114,7 @@ public class ReactorKettleCategory extends CCBRecipeCategory<ReactorKettleRecipe
     }
 
     @Override
-    protected void draw(ReactorKettleRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(ReactorKettleRecipe recipe, GuiGraphics graphics) {
         int outputCount = recipe.getFluidResults().size() + recipe.getGasResults().size() + recipe.getRollableResults().size();
         if (outputCount <= 3) {
             AllGuiTextures.JEI_DOWN_ARROW.render(graphics, 136, -19 * ((1 + outputCount) / 2 - 1) + 32);
@@ -138,7 +136,7 @@ public class ReactorKettleCategory extends CCBRecipeCategory<ReactorKettleRecipe
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, ReactorKettleRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, ReactorKettleRecipe recipe) {
         List<Pair<Ingredient, Integer>> condensedIngredients = collectCondensedIngredients(recipe.getIngredients());
         NonNullList<SizedFluidIngredient> fluidIngredients = recipe.getFluidIngredients();
         List<GasRecipeRequirement> gasRequirements = recipe.getGasRequirements();

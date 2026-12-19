@@ -53,7 +53,7 @@ final class BalloonGasEffects {
             return;
         }
 
-        float releasedGasRatio = Mth.clamp((float) gas.getAmount() / referenceGasAmount, 0.0F, 1.0F);
+        float releasedGasRatio = Mth.clamp((float) gas.getAmount() / referenceGasAmount, 0.0f, 1.0f);
         float burstMultiplier = releasedGasRatio * 2;
         if (burstMultiplier <= 0) {
             return;

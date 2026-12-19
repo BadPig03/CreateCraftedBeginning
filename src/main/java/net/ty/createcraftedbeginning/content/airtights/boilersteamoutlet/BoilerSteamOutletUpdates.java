@@ -152,7 +152,7 @@ public final class BoilerSteamOutletUpdates extends SavedData {
         return true;
     }
 
-    private static BoilerSteamOutletUpdates load(CompoundTag tag, Provider provider) {
+    private static BoilerSteamOutletUpdates load(CompoundTag tag, Provider ignoredProvider) {
         BoilerSteamOutletUpdates pending = new BoilerSteamOutletUpdates();
         long[] tanks = tag.getLongArray(COMPOUND_KEY_TANKS);
         int[] faces = tag.getIntArray(COMPOUND_KEY_UNCOUNTED_FACES);

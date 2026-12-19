@@ -65,7 +65,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
     public static final BooleanProperty CASED = BooleanProperty.create("cased");
 
     public AirtightPipeBlock(Properties properties) {
-        super(0.25F, properties);
+        super(0.25f, properties);
         registerDefaultState(defaultBlockState().setValue(NORTH, false).setValue(EAST, false).setValue(SOUTH, false).setValue(WEST, false).setValue(UP, true).setValue(DOWN, true).setValue(CASED, false).setValue(BlockStateProperties.WATERLOGGED, false));
     }
 
@@ -202,7 +202,7 @@ public class AirtightPipeBlock extends PipeBlock implements IBE<AirtightPipeBloc
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return AirtightPipeConnections.isOpen(currentState, localFace);
     }
 

@@ -96,7 +96,7 @@ public final class GasConnectionResolver {
         }
 
         public boolean isAtmospheric() {
-            return loaded && (!(state.getBlock() instanceof GasConnectable connectable) || !connectable.blocksAtmosphere(pos, state, connectedFace)) && !hasTransportConnection() && !hasGasHandler() && (CCBBlockTags.GAS_SOURCES.matches(state) || state.canBeReplaced() && state.getDestroySpeed(level, pos) != -1 && (!BlockHelper.hasBlockSolidSide(state, level, pos, connectedFace) || AllBlockTags.FAN_TRANSPARENT.matches(state)));
+            return loaded && (!(state.getBlock() instanceof GasConnectable connectable) || !connectable.blocksAtmosphere(state, connectedFace)) && !hasTransportConnection() && !hasGasHandler() && (CCBBlockTags.GAS_SOURCES.matches(state) || state.canBeReplaced() && state.getDestroySpeed(level, pos) != -1 && (!BlockHelper.hasBlockSolidSide(state, level, pos, connectedFace) || AllBlockTags.FAN_TRANSPARENT.matches(state)));
         }
     }
 }

@@ -69,20 +69,20 @@ public final class AirtightCasingCTHelper {
             connectionDirection = direction;
             break;
         }
-        return connectionDirection != null && connectionDirection.getAxis() != face.getAxis() && hasCasingConnection(pos, state, otherPos, other, connectionDirection, face);
+        return connectionDirection != null && connectionDirection.getAxis() != face.getAxis() && hasCasingConnection(state, other, connectionDirection, face);
     }
 
     private static boolean hasCasingConnection(BlockAndTintGetter level, BlockPos pos, BlockState state, Direction direction, Direction face) {
         BlockPos otherPos = pos.relative(direction);
         BlockState otherState = level.getBlockState(otherPos);
-        return hasCasingConnection(pos, state, otherPos, otherState, direction, face);
+        return hasCasingConnection(state, otherState, direction, face);
     }
 
-    private static boolean hasCasingConnection(BlockPos pos, BlockState state, BlockPos otherPos, BlockState otherState, Direction direction, Direction face) {
-        return isCasingSurface(state, face) && isCasingSurface(otherState, face) && direction.getAxis() != face.getAxis() && canConnectOnFace(pos, state, direction) && canConnectOnFace(otherPos, otherState, direction.getOpposite());
+    private static boolean hasCasingConnection(BlockState state, BlockState otherState, Direction direction, Direction face) {
+        return isCasingSurface(state, face) && isCasingSurface(otherState, face) && direction.getAxis() != face.getAxis() && canConnectOnFace(state, direction) && canConnectOnFace(otherState, direction.getOpposite());
     }
 
-    private static boolean canConnectOnFace(BlockPos pos, BlockState state, Direction face) {
-        return state.getBlock() instanceof GasConnectable component && component.canConnectOnFace(pos, state, face);
+    private static boolean canConnectOnFace(BlockState state, Direction face) {
+        return state.getBlock() instanceof GasConnectable component && component.canConnectOnFace(state, face);
     }
 }

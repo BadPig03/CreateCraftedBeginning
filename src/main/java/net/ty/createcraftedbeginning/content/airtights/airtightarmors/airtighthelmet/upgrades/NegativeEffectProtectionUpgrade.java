@@ -32,22 +32,21 @@ import java.util.Optional;
 public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final float BASE_GAS_MULTIPLIER = 0.5F;
+    private static final float BASE_GAS_MULTIPLIER = 0.5f;
     private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 16777216;
 
     private static final ResourceLocation ID = CCBAPI.asResource("negative_effect_protection");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);
 
     @Override
-    public @Unmodifiable List<Component> getComponents(Player player, ItemStack item) {
-        if (getGasConsumptionMultiplier(player) == 0) {
+    public @Unmodifiable List<Component> getComponents(Player player) {
+        if (getGasConsumptionMultiplier() == 0) {
             return List.of(CCBLang.translateDirect("gui.gas_consumption.supply_require_only"));
         }
 
         return List.of(CCBLang.translateDirect("gui.airtight_helmet.negative_effect_protection_upgrade.gas_cost"));
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.HEAD));
     }
@@ -102,7 +101,7 @@ public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
     }
 
     @Override
-    public float getGasConsumptionMultiplier(Player player) {
+    public float getGasConsumptionMultiplier() {
         return BASE_GAS_MULTIPLIER * CCBConfig.server().equipment.airtightHelmet.negativeEffectProtectionGasMultiplier.getF();
     }
 
@@ -122,7 +121,7 @@ public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
             return false;
         }
 
-        float costMultiplier = getGasConsumptionMultiplier(player);
+        float costMultiplier = getGasConsumptionMultiplier();
         Optional<AffordableFuel> fuel = CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             float headMultiplier = handler.getConsumptionMultiplier(EquipmentSlot.HEAD);

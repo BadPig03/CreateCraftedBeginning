@@ -8,7 +8,6 @@ import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
 import mezz.jei.api.gui.drawable.IDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawable;
 import mezz.jei.api.gui.ingredient.IRecipeSlotDrawablesView;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.gui.widgets.IRecipeExtrasBuilder;
 import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
@@ -58,7 +57,7 @@ public final class FractionationTowerCategory extends CCBRecipeCategory<Fraction
     }
 
     @Override
-    protected List<Component> getTooltipStrings(FractionationTowerRecipe recipe, IRecipeSlotsView recipeSlotsView, double mouseX, double mouseY) {
+    protected List<Component> getTooltipStrings(FractionationTowerRecipe recipe, double mouseX, double mouseY) {
         int temperatureY = getHeight() - 22;
         if (mouseX < 4 || mouseX >= 129 || mouseY < temperatureY || mouseY >= temperatureY + 19) {
             return List.of();
@@ -68,7 +67,7 @@ public final class FractionationTowerCategory extends CCBRecipeCategory<Fraction
     }
 
     @Override
-    protected void draw(FractionationTowerRecipe recipe, IRecipeSlotsView recipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    protected void draw(FractionationTowerRecipe recipe, GuiGraphics graphics) {
         int height = getHeight();
         int temperatureY = height - 22;
         TemperatureRecipeData temperature = recipe.getTemperatureRecipeData();
@@ -84,7 +83,7 @@ public final class FractionationTowerCategory extends CCBRecipeCategory<Fraction
     }
 
     @Override
-    protected void setRecipe(IRecipeLayoutBuilder builder, FractionationTowerRecipe recipe, IFocusGroup focuses) {
+    protected void setRecipe(IRecipeLayoutBuilder builder, FractionationTowerRecipe recipe) {
         int temperatureY = getHeight() - 22;
         int outputX = getOutputX(recipe);
         List<Ingredient> itemIngredients = recipe.getIngredients();

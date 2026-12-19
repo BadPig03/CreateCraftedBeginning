@@ -118,6 +118,6 @@ public final class AmethystSoundSuppressorClient {
         }
 
         BlockPos pos = projection.blockPos();
-        Outliner.getInstance().chaseAABB(owner, calculateArea(level, pos, range)).colored(PonderPalette.INPUT.getColor()).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.0625F);
+        Outliner.getInstance().chaseAABB(owner, calculateArea(level, pos, range)).colored(PonderPalette.INPUT.getColor()).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.0625f);
     }
 }

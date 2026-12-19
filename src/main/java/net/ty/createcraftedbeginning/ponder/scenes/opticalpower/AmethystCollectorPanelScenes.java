@@ -169,7 +169,7 @@ public final class AmethystCollectorPanelScenes {
 
         scene.title("amethyst_collector_panel_lighting", "Sunlight and Collector Output");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.showBasePlate();
 
         BlockPos collectorPos = util.grid().at(0, 1, 1);

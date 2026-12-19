@@ -173,7 +173,7 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
 
     @Override
     public void removeController(boolean keepFluids) {
-        multiblockController.removeController(keepFluids);
+        multiblockController.removeController();
     }
 
     @Override
@@ -286,7 +286,7 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
         invalidateRenderBoundingBox();
     }
 
-    protected abstract void resetTankBeforeControllerRemoval(boolean keepFluids);
+    protected abstract void resetTankBeforeControllerRemoval();
 
     protected void resetStandaloneBlockState() {
         updateEndCaps(worldPosition, 1);
@@ -325,7 +325,7 @@ public abstract class AbstractAirtightTankBlockEntity extends SmartBlockEntity i
     void afterMultiUpdated() {
     }
 
-    void afterControllerStateCleared(boolean keepFluids) {
+    void afterControllerStateCleared() {
     }
 
     final AirtightTankMultiblockController multiblockController() {

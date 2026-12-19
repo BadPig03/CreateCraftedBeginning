@@ -88,7 +88,7 @@ public final class LoadingNetworkSavedData extends SavedData {
         return created;
     }
 
-    static LoadingNetworkSavedData load(CompoundTag tag, Provider provider) {
+    static LoadingNetworkSavedData load(CompoundTag tag, Provider ignoredProvider) {
         return new LoadingNetworkSavedData(LoadingNetworkSerialization.read(tag));
     }
 

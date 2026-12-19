@@ -27,11 +27,10 @@ public enum GogglesUpgrade implements AirtightUpgrade {
     private static final Couple<Integer> OFFSET = Couple.create(36, 79);
 
     @Override
-    public List<Component> getComponents(Player player, ItemStack item) {
+    public List<Component> getComponents(Player player) {
         return List.of();
     }
 
-    @Override
     public boolean canApply(Player player) {
         return isActive(player, player.getItemBySlot(EquipmentSlot.HEAD));
     }

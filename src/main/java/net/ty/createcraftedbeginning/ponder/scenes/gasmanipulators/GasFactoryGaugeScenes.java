@@ -628,7 +628,7 @@ public class GasFactoryGaugeScenes {
         scene.world().removeItemsFromBelt(processingBeltPos);
         scene.world().createItemOnBeltLike(processingBeltPos, Direction.UP, windCharge.copy());
         for (int i = 0; i < random.nextInt(3, 6); i++) {
-            Vec3 offset = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125F);
+            Vec3 offset = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.125f);
             scene.effects().emitParticles(nozzleVec, scene.effects().simpleParticleEmitter(ParticleTypes.CLOUD, offset.add(0, Math.abs(offset.y) - offset.y, 0)), 1, 1);
         }
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, chamberObject, chamberArea, 3);

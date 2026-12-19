@@ -69,7 +69,7 @@ public class SculkAirCannonHandler implements AirtightCannonHandler, AirtightCan
 
     @Override
     public void explode(Level level, Vec3 pos, AirtightCannonShotContext context) {
-        float multiplier = context.effectMultiplier() * 0.5F;
+        float multiplier = context.effectMultiplier() * 0.5f;
         DamageSource explosionDamageSource = CCBDamageTypes.source(DamageTypes.SONIC_BOOM, level, context.projectile(), context.owner());
         level.explode(context.projectile(), explosionDamageSource, AirtightCannonBlast.createDamageCalculator(context), pos.x(), pos.y(), pos.z(), multiplier, false, ExplosionInteraction.TRIGGER, ParticleTypes.GUST_EMITTER_SMALL, ParticleTypes.GUST_EMITTER_LARGE, SoundEvents.WIND_CHARGE_BURST);
     }

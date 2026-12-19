@@ -78,7 +78,7 @@ public final class CCBClient extends ConfigBase {
     }
 
     public static final class AmethystMirror extends ConfigBase {
-        public final ConfigFloat fineDragMultiplier = f(1, 0.01F, 10, "fine_drag_multiplier", "[Unit: multiplier]", "Scales mouse sensitivity while dragging an Amethyst Mirror with the Sneak key held; 1 preserves standard sensitivity. Lower values require more mouse movement per 0.1 degree step. Normal dragging is unchanged.");
+        public final ConfigFloat fineDragMultiplier = f(1, 0.01f, 10, "fine_drag_multiplier", "[Unit: multiplier]", "Scales mouse sensitivity while dragging an Amethyst Mirror with the Sneak key held; 1 preserves standard sensitivity. Lower values require more mouse movement per 0.1 degree step. Normal dragging is unchanged.");
 
         @Override
         public String getName() {

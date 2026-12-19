@@ -290,12 +290,12 @@ abstract class AbstractSmartGasTankBehaviour extends BlockEntityBehaviour {
         }
 
         @Override
-        protected boolean canDrainPressureCompartment(int tank) {
+        protected boolean canDrainPressureCompartment() {
             return extractionAllowed;
         }
 
         @Override
-        protected boolean canFillPressureCompartment(int tank) {
+        protected boolean canFillPressureCompartment() {
             return insertionAllowed;
         }
 

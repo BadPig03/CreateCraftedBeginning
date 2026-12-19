@@ -105,7 +105,7 @@ public class CreativeGasCanisterBlockEntity extends SmartBlockEntity implements 
     }
 
     @Override
-    public boolean isCreative(Level level, BlockState state, BlockPos pos) {
+    public boolean isCreative(Level level, BlockState state) {
         return true;
     }
 

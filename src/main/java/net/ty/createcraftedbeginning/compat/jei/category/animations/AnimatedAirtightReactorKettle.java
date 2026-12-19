@@ -23,15 +23,14 @@ public class AnimatedAirtightReactorKettle extends AnimatedKinetics {
         this.closed = closed;
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
         PoseStack poseStack = graphics.pose();
         poseStack.pushPose();
         try {
             poseStack.translate(xOffset, yOffset, 192);
-            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5F));
-            poseStack.mulPose(Axis.YP.rotationDegrees(22.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
+            poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
             for (int i = -1; i <= 1; i++) {
                 for (int j = -1; j <= 1; j++) {
                     for (int k = -1; k <= 1; k++) {

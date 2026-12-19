@@ -333,7 +333,7 @@ public class BreezeChamberScenes {
 
         scene.title("airflow_precipitation", "Airflow Precipitation in an Airtight Basin");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(1.2F);
+        scene.scaleSceneView(1.2f);
         scene.showBasePlate();
 
         BlockPos basinPos = util.grid().at(3, 1, 3);
@@ -408,7 +408,7 @@ public class BreezeChamberScenes {
 
         scene.title("breeze_chamber_assembly_driver", "Supporting Airtight Assembly Drivers");
         scene.configureBasePlate(0, 0, 7);
-        scene.scaleSceneView(0.9F);
+        scene.scaleSceneView(0.9f);
         scene.showBasePlate();
 
         BlockPos smallTankBottomPos = util.grid().at(5, 1, 1);

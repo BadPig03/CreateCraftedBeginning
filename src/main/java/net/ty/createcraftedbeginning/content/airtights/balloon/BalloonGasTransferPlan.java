@@ -110,14 +110,6 @@ public final class BalloonGasTransferPlan {
         return false;
     }
 
-    public GasStack gas() {
-        return gas.copy();
-    }
-
-    public long sourcePressurePa() {
-        return sourcePressurePa;
-    }
-
     public long acceptedAmount() {
         return plannedAmount;
     }

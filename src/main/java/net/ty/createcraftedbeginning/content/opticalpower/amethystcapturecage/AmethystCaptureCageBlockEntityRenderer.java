@@ -24,7 +24,7 @@ public final class AmethystCaptureCageBlockEntityRenderer implements BlockEntity
     private final AmethystCaptureCageOccupantRenderer occupantRenderer = new AmethystCaptureCageOccupantRenderer();
     private final ItemStack cage = CCBItems.AMETHYST_CAPTURE_CAGE.asStack();
 
-    public AmethystCaptureCageBlockEntityRenderer(Context context) {
+    public AmethystCaptureCageBlockEntityRenderer(Context ignoredContext) {
     }
 
     @Override

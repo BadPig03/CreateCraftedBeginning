@@ -5,7 +5,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.cannonhandlers.DefaultCannonHandler;
 import net.ty.createcraftedbeginning.api.gas.Gas;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureHandlerRegistry;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfile;
 import net.ty.createcraftedbeginning.api.gas.pressure.GameplayPressureProfiles;
@@ -23,14 +22,6 @@ public final class AirtightCannonVisualHandlers {
     /** Equipment uses the normal gas baseline; pressure-specific handlers remain available to other systems. */
     public static AirtightCannonVisualHandler resolveForEquipment(Gas gasType) {
         return resolve(gasType, GameplayPressureProfiles.NORMAL);
-    }
-
-    public static AirtightCannonVisualHandler resolve(GasStack gasStack, long sourcePressurePa) {
-        return resolve(gasStack.getGasType(), GameplayPressureProfiles.resolve(sourcePressurePa));
-    }
-
-    public static AirtightCannonVisualHandler resolve(GasStack gasStack, GameplayPressureProfile profile) {
-        return resolve(gasStack.getGasType(), profile);
     }
 
     public static AirtightCannonVisualHandler resolve(Gas gasType, long sourcePressurePa) {

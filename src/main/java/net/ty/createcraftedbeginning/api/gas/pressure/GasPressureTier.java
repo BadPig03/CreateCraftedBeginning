@@ -39,10 +39,6 @@ public enum GasPressureTier {
         return resolve(pressurePa);
     }
 
-    public static Optional<GasPressureTier> nearestUnsatisfied(long pressurePa) {
-        return nextTier(highestSatisfied(pressurePa));
-    }
-
     public static Optional<GasPressureTier> nextTier(GasPressureTier tier) {
         int nextOrdinal = tier.ordinal() + 1;
         if (nextOrdinal >= VALUES.length) {
@@ -79,7 +75,6 @@ public enum GasPressureTier {
         return tier.maximumPressurePa;
     }
 
-    @SuppressWarnings("unused")
     public static long pressureNeededForNextTier(long pressurePa) {
         long normalizedPressurePa = normalizePressurePa(pressurePa);
         return nextTier(resolveNormalized(normalizedPressurePa)).map(tier -> Math.max(0, minimumPressureFor(tier) - normalizedPressurePa)).orElse(0L);
@@ -112,10 +107,6 @@ public enum GasPressureTier {
 
     public long maximumPressurePa() {
         return maximumPressurePa;
-    }
-
-    public boolean contains(long pressurePa) {
-        return resolve(pressurePa) == this;
     }
 
     @SuppressWarnings("unused")

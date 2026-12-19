@@ -23,7 +23,7 @@ public record GasIntakeOutlinePacket(BlockPos sourcePos, Direction direction, lo
     @Override
     @OnlyIn(Dist.CLIENT)
     public void handle(LocalPlayer player) {
-        ClientRenderBridge.showGasIntakeOutline(player, sourcePos, direction, amount);
+        ClientRenderBridge.showGasIntakeOutline(player, sourcePos, direction);
     }
 
     @Override

@@ -277,7 +277,7 @@ final class AirtightHandheldDrillClusterOutline extends Outline {
         Vector3f pos3 = pos3Temp;
         Vector3f normal = normalTemp;
         BlockClusterOutline.loadFaceData(face, pos0, pos1, pos2, pos3, normal);
-        BlockClusterOutline.addPos(blockPos.getX() + face.getStepX() / 128.0F, blockPos.getY() + face.getStepY() / 128.0F, blockPos.getZ() + face.getStepZ() / 128.0F, pos0, pos1, pos2, pos3);
+        BlockClusterOutline.addPos(blockPos.getX() + face.getStepX() / 128.0f, blockPos.getY() + face.getStepY() / 128.0f, blockPos.getZ() + face.getStepZ() / 128.0f, pos0, pos1, pos2, pos3);
         bufferQuad(pose, consumer, pos0, pos1, pos2, pos3, color, lightmap, normal);
     }
 

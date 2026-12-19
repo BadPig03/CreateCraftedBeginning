@@ -62,7 +62,7 @@ public class AmethystCollectorPanelBlock extends Block implements IBE<AmethystCo
     }
 
     @Override
-    public boolean canConnectOpticalPower(BlockState state, Direction side) {
+    public boolean canConnectOpticalPower(Direction side) {
         return side.getAxis().isHorizontal();
     }
 

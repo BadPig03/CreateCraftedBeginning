@@ -18,9 +18,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public interface AirtightUpgrade {
 
-    List<Component> getComponents(Player player, ItemStack item);
-
-    boolean canApply(Player player);
+    List<Component> getComponents(Player player);
 
     boolean meetsConditions(Player player, ItemStack item);
 
@@ -38,7 +36,7 @@ public interface AirtightUpgrade {
         return AirtightUpgradePowerMode.PASSIVE;
     }
 
-    default int getGasConsumptionPerSecond(Player player, ItemStack item) {
+    default int getGasConsumptionPerSecond(Player player) {
         return 0;
     }
 
@@ -52,7 +50,7 @@ public interface AirtightUpgrade {
 
     void applyEffect(Player player);
 
-    default float getGasConsumptionMultiplier(Player player) {
+    default float getGasConsumptionMultiplier() {
         return 1;
     }
 
@@ -81,7 +79,6 @@ public interface AirtightUpgrade {
         return status.isInstalled() && status.isEnabled();
     }
 
-    @SuppressWarnings("unused")
     default boolean isInstalled(ItemStack item) {
         return getUpgradeStatus(item).isInstalled();
     }
@@ -91,7 +88,7 @@ public interface AirtightUpgrade {
             return -1;
         }
 
-        return getGasConsumptionPerSecond(player, item);
+        return getGasConsumptionPerSecond(player);
     }
 
     default AirtightUpgradeStatus getUpgradeStatus(ItemStack item) {

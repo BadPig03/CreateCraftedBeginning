@@ -19,7 +19,7 @@ final class PortableGasInterfaceDisplay {
     }
 
     float getExtensionDistance(float partialTicks) {
-        return Mth.square(gasInterface.getConnectionAnimationValue(partialTicks)) * gasInterface.getDistance() * 0.5F;
+        return Mth.square(gasInterface.getConnectionAnimationValue(partialTicks)) * gasInterface.getDistance() * 0.5f;
     }
 
     int getMaxValue() {

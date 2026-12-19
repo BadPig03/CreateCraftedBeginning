@@ -36,7 +36,7 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
     private static final double ACTIVE_OFFSET_BLOCKS = 1.85;
     private static final double MAX_CARRIAGE_SPEED = 0.25;
     private static final int HEARTBEAT_TICKS = 2;
-    private static final float EXTENSION_PER_TICK = 0.25F;
+    private static final float EXTENSION_PER_TICK = 0.25f;
 
     static boolean isActorLit(LerpedFloat animation) {
         return animation.getChaseTarget() > 0 && animation.settled();
@@ -67,7 +67,7 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
         Vec3 localFacing = Vec3.atLowerCornerOf(context.state.getValue(PortableGasInterfaceBlock.FACING).getNormal());
         Vec3 rotatedFacing = context.rotation.apply(localFacing);
         Direction worldFacing = Direction.getNearest(rotatedFacing.x, rotatedFacing.y, rotatedFacing.z);
-        if (rotatedFacing.distanceTo(Vec3.atLowerCornerOf(worldFacing.getNormal())) > 0.5F) {
+        if (rotatedFacing.distanceTo(Vec3.atLowerCornerOf(worldFacing.getNormal())) > 0.5f) {
             return Optional.empty();
         }
 
@@ -89,7 +89,7 @@ public class PortableGasInterfaceMovement extends PortableStorageInterfaceMoveme
                 return false;
             }
 
-            getAnimation(context).chase(dock.getDistance() * 0.5F, EXTENSION_PER_TICK, Chaser.LINEAR);
+            getAnimation(context).chase(dock.getDistance() * 0.5f, EXTENSION_PER_TICK, Chaser.LINEAR);
             return true;
         }
 

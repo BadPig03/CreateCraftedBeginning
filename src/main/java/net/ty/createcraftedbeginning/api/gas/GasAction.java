@@ -17,14 +17,6 @@ public enum GasAction {
         this.fluidAction = fluidAction;
     }
 
-    public static GasAction get(boolean execute) {
-        if (!execute) {
-            return SIMULATE;
-        }
-
-        return EXECUTE;
-    }
-
     @SuppressWarnings("unused")
     public static GasAction fromFluidAction(FluidAction action) {
         if (action != FluidAction.EXECUTE) {

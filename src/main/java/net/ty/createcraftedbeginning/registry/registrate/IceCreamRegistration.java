@@ -23,12 +23,12 @@ public final class IceCreamRegistration {
 
     @Contract(pure = true)
     public static <T extends Item, P> @NotNull NonNullFunction<ItemBuilder<T, P>, ItemBuilder<T, P>> iceCreamCone() {
-        return builder -> builder.properties(properties -> properties.food(new Builder().nutrition(4).saturationModifier(0.6F).build()));
+        return builder -> builder.properties(properties -> properties.food(new Builder().nutrition(4).saturationModifier(0.6f).build()));
     }
 
     @Contract(pure = true)
     public static <T extends Item, P> @NotNull NonNullFunction<ItemBuilder<T, P>, ItemBuilder<T, P>> iceCream() {
-        return builder -> builder.properties(properties -> properties.stacksTo(16).food(iceCreamFood(4, 0.6F))).tag(CCBItemTags.ICE_CREAMS.tag);
+        return builder -> builder.properties(properties -> properties.stacksTo(16).food(iceCreamFood(4, 0.6f))).tag(CCBItemTags.ICE_CREAMS.tag);
     }
 
     @Contract(pure = true)
@@ -38,7 +38,7 @@ public final class IceCreamRegistration {
 
     @Contract(pure = true)
     public static <T extends Item, P> @NotNull NonNullFunction<ItemBuilder<T, P>, ItemBuilder<T, P>> buildersTeaIceCream() {
-        return builder -> builder.properties(properties -> properties.stacksTo(16).food(new Builder().nutrition(4).saturationModifier(0.6F).alwaysEdible().effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 3600, 0, false, false, false), 1).build())).tag(CCBItemTags.ICE_CREAM_WITH_FLAVOR.tag).tag(CCBItemTags.ICE_CREAMS.tag);
+        return builder -> builder.properties(properties -> properties.stacksTo(16).food(new Builder().nutrition(4).saturationModifier(0.6f).alwaysEdible().effect(() -> new MobEffectInstance(MobEffects.DIG_SPEED, 3600, 0, false, false, false), 1).build())).tag(CCBItemTags.ICE_CREAM_WITH_FLAVOR.tag).tag(CCBItemTags.ICE_CREAMS.tag);
     }
 
     @Contract(pure = true)

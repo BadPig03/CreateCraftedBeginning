@@ -37,7 +37,7 @@ public final class BreezeCloudParticle extends TextureSheetParticle {
             lifetime = ColoredBreezeCloudParticleOptions.INWARD_LIFETIME;
         }
         else {
-            friction = 0.96F;
+            friction = 0.96f;
             xd = xd * 0.1 + xSpeed;
             yd = yd * 0.1 + ySpeed;
             zd = zd * 0.1 + zSpeed;
@@ -45,15 +45,15 @@ public final class BreezeCloudParticle extends TextureSheetParticle {
 
         float brightnessReduction = (float) (random.nextDouble() * 0.3);
         float brightness = 1 - brightnessReduction;
-        rCol = ARGB32.red(color) / 255.0F * brightness;
-        gCol = ARGB32.green(color) / 255.0F * brightness;
-        bCol = ARGB32.blue(color) / 255.0F * brightness;
-        alpha = ARGB32.alpha(color) / 255.0F;
+        rCol = ARGB32.red(color) / 255.0f * brightness;
+        gCol = ARGB32.green(color) / 255.0f * brightness;
+        bCol = ARGB32.blue(color) / 255.0f * brightness;
+        alpha = ARGB32.alpha(color) / 255.0f;
 
-        quadSize *= 1.875F;
+        quadSize *= 1.875f;
         if (!inward) {
             int baseLifetime = (int) (8 / (random.nextDouble() * 0.8 + 0.3));
-            lifetime = (int) Math.max((float) baseLifetime * 2.5F, 1);
+            lifetime = (int) Math.max((float) baseLifetime * 2.5f, 1);
         }
         hasPhysics = false;
         setSpriteFromAge(sprites);
@@ -63,10 +63,10 @@ public final class BreezeCloudParticle extends TextureSheetParticle {
     public float getQuadSize(float scaleFactor) {
         float progress = (age + scaleFactor) / lifetime;
         if (inward) {
-            return quadSize * Mth.clamp(1 - progress, 0.0F, 1.0F);
+            return quadSize * Mth.clamp(1 - progress, 0.0f, 1.0f);
         }
 
-        return quadSize * Mth.clamp(progress * 32, 0.0F, 1.0F);
+        return quadSize * Mth.clamp(progress * 32, 0.0f, 1.0f);
     }
 
     @Override

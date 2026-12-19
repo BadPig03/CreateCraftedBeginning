@@ -50,7 +50,7 @@ public final class ClientRenderService implements Service {
     }
 
     @Override
-    public void showGasAreaOutline(Player player, BlockPos sourcePos, Optional<Direction> direction, GasReleaseArea area, int color, long amount, boolean continuous) {
+    public void showGasAreaOutline(Player player, BlockPos sourcePos, Optional<Direction> direction, GasReleaseArea area, int color) {
         if (!GogglesItem.isWearingGoggles(player) || !CCBConfig.client().outlines.showGasReleaseAreas.get()) {
             return;
         }
@@ -60,7 +60,7 @@ public final class ClientRenderService implements Service {
     }
 
     @Override
-    public void showGasIntakeOutline(Player player, BlockPos sourcePos, Direction direction, long amount) {
+    public void showGasIntakeOutline(Player player, BlockPos sourcePos, Direction direction) {
         if (!GogglesItem.isWearingGoggles(player) || !CCBConfig.client().outlines.showGasIntakeAreas.get()) {
             return;
         }

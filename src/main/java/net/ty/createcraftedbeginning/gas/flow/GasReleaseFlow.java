@@ -87,7 +87,7 @@ final class GasReleaseFlow {
             double emissionAmount = emission.amount;
             double pressure = emission.weightedPressure / emissionAmount;
             double strength = base * emissionAmount / (amount + referenceAmount) * (0.5 + 0.5 * pressure) * multiplier;
-            EntityArea targetsArea = SubLevelBridge.createEntityArea(level, frame, area.bounds(Vec3.ZERO, halfSize, direction));
+            EntityArea targetsArea = SubLevelBridge.createEntityArea(frame, area.bounds(Vec3.ZERO, halfSize, direction));
             contributions.add(new Contribution(targetsArea, halfSize.scale(area.sideLength()), strength));
         }
 

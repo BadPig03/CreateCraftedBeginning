@@ -167,6 +167,6 @@ public final class ChunkStabilizerClient {
         int minX = chunk.getMinBlockX();
         int minZ = chunk.getMinBlockZ();
         AABB area = new AABB(minX, level.getMinBuildHeight(), minZ, minX + 16, level.getMaxBuildHeight(), minZ + 16);
-        Outliner.getInstance().showAABB(key, area).colored(PonderPalette.INPUT.getColor()).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.0625F);
+        Outliner.getInstance().showAABB(key, area).colored(PonderPalette.INPUT.getColor()).withFaceTexture(AllSpecialTextures.CHECKERED).lineWidth(0.0625f);
     }
 }

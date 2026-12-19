@@ -372,7 +372,7 @@ public class BreezeCoolerScenes {
         setFrostLevel(scene, coolerPos, FrostLevel.CHILLED);
 
         scene.idle(12);
-        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.SNOWFLAKE, Vec3.ZERO), 0.5F, 60);
+        scene.effects().emitParticles(depotVec, scene.effects().simpleParticleEmitter(ParticleTypes.SNOWFLAKE, Vec3.ZERO), 0.5f, 60);
 
         scene.idle(35);
         scene.world().removeItemsFromBelt(depotPos);

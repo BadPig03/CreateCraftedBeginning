@@ -30,7 +30,6 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 /**
@@ -169,7 +168,6 @@ public final class GasStack implements MutableDataComponentHolder {
     }
 
     /** Compares only gas type, ignoring data components and amount. */
-    @SuppressWarnings("unused")
     public static boolean isSameGas(GasStack first, GasStack second) {
         return first.is(second.getGasHolder());
     }
@@ -276,10 +274,6 @@ public final class GasStack implements MutableDataComponentHolder {
 
     public boolean is(TagKey<Gas> tag) {
         return getGasHolder().is(tag);
-    }
-
-    public boolean is(Predicate<Holder<Gas>> predicate) {
-        return predicate.test(getGasHolder());
     }
 
     public boolean is(HolderSet<Gas> holderSet) {

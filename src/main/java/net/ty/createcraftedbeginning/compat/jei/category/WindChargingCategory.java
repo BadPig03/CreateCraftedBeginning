@@ -2,9 +2,7 @@ package net.ty.createcraftedbeginning.compat.jei.category;
 
 import com.simibubi.create.foundation.gui.AllGuiTextures;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
-import mezz.jei.api.gui.ingredient.IRecipeSlotsView;
 import mezz.jei.api.neoforge.NeoForgeTypes;
-import mezz.jei.api.recipe.IFocusGroup;
 import mezz.jei.api.recipe.RecipeIngredientRole;
 import net.createmod.catnip.data.TriState;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -37,7 +35,7 @@ public class WindChargingCategory extends CCBRecipeCategory<WindChargingRecipe> 
     }
 
     @Override
-    public void draw(WindChargingRecipe recipe, IRecipeSlotsView iRecipeSlotsView, GuiGraphics graphics, double mouseX, double mouseY) {
+    public void draw(WindChargingRecipe recipe, GuiGraphics graphics) {
         Font font = Minecraft.getInstance().font;
         int chamberX = background.getWidth() / 2 + 44;
         AllGuiTextures.JEI_SHADOW.render(graphics, 122, 37);
@@ -72,7 +70,7 @@ public class WindChargingCategory extends CCBRecipeCategory<WindChargingRecipe> 
     }
 
     @Override
-    public void setRecipe(IRecipeLayoutBuilder builder, WindChargingRecipe recipe, IFocusGroup focuses) {
+    public void setRecipe(IRecipeLayoutBuilder builder, WindChargingRecipe recipe) {
         if (recipe.isFluidRecipe()) {
             builder.addSlot(RecipeIngredientRole.INPUT, 16, 27).setFluidRenderer(1000, false, 16, 16).setBackground(getRenderedSlot(), -1, -1).addIngredients(NeoForgeTypes.FLUID_STACK, Arrays.asList(recipe.getFluidIngredients().getFirst().getFluids()));
             return;

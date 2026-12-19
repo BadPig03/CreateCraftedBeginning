@@ -40,7 +40,7 @@ public class AirtightCannonRenderHandler extends ShootableGadgetRenderHandler {
     @Override
     protected void transformTool(PoseStack poseStack, float flip, float equipProgress, float recoil, float partialTick) {
         poseStack.translate(flip * -0.1, 0, 0.14);
-        poseStack.scale(0.75F, 0.75F, 0.75F);
+        poseStack.scale(0.75f, 0.75f, 0.75f);
         TransformStack.of(poseStack).rotateXDegrees(recoil * 80);
     }
 

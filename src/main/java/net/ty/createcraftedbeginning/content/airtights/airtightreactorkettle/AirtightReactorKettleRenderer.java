@@ -42,8 +42,8 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<AirtightReactorKettleBlockEntity> {
-    private static final float MIN_RADIUS = 0.08F;
-    private static final float MAX_RADIUS = 1.1F;
+    private static final float MIN_RADIUS = 0.08f;
+    private static final float MAX_RADIUS = 1.1f;
     private static final int MAX_RENDERED_ITEM_SLOTS = 64;
     private static final double FULL_ITEM_DETAIL_DISTANCE_SQR = 256;
     private static final ItemPlacement[] ITEM_PLACEMENTS = createItemPlacements();
@@ -52,7 +52,6 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
         super(context);
     }
 
-    @SuppressWarnings("ConstantExpression")
     private static float renderFluids(AirtightReactorKettleBlockEntity kettle, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int light) {
         SmartFluidTankBehaviour inputTank = kettle.getInputFluidTank();
         SmartFluidTankBehaviour outputTank = kettle.getOutputFluidTank();
@@ -64,12 +63,12 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
 
         poseStack.pushPose();
         poseStack.translate(0, -1, 0);
-        float fluidLevel = Mth.clamp(totalUnits / totalCapacity, 0.0F, 1.0F);
+        float fluidLevel = Mth.clamp(totalUnits / totalCapacity, 0.0f, 1.0f);
         fluidLevel = 1 - (1 - fluidLevel) * (1 - fluidLevel);
-        float xMin = -0.875F;
-        float yMin = 0.125F;
-        float yMax = yMin + (0.875F - yMin) * fluidLevel;
-        float zMax = 1.875F;
+        float xMin = -0.875f;
+        float yMin = 0.125f;
+        float yMax = yMin + (0.875f - yMin) * fluidLevel;
+        float zMax = 1.875f;
         xMin = renderFluidTank(inputTank, totalUnits, partialTicks, xMin, yMin, yMax, zMax, poseStack, buffer, light);
         renderFluidTank(outputTank, totalUnits, partialTicks, xMin, yMin, yMax, zMax, poseStack, buffer, light);
 
@@ -77,7 +76,6 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
         return yMax;
     }
 
-    @SuppressWarnings("ConstantExpression")
     private static float renderFluidTank(SmartFluidTankBehaviour tankBehaviour, float totalUnits, float partialTicks, float xMin, float yMin, float yMax, float zMax, PoseStack poseStack, MultiBufferSource buffer, int light) {
         for (TankSegment tankSegment : tankBehaviour.getTanks()) {
             FluidStack renderedFluid = tankSegment.getRenderedFluid();
@@ -90,9 +88,9 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
                 continue;
             }
 
-            float widthFraction = Mth.clamp(fluidUnits / totalUnits, 0.0F, 1.0F);
-            float xMax = xMin + widthFraction * 2.75F;
-            NeoForgeCatnipServices.FLUID_RENDERER.renderFluidBox(renderedFluid, xMin, yMin, -0.875F, xMax, yMax, zMax, buffer, poseStack, light, false, true);
+            float widthFraction = Mth.clamp(fluidUnits / totalUnits, 0.0f, 1.0f);
+            float xMax = xMin + widthFraction * 2.75f;
+            NeoForgeCatnipServices.FLUID_RENDERER.renderFluidBox(renderedFluid, xMin, yMin, -0.875f, xMax, yMax, zMax, buffer, poseStack, light, false, true);
             xMin = xMax;
         }
         return xMin;
@@ -101,10 +99,10 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
     private static void renderItems(AirtightReactorKettleBlockEntity kettle, float fluidLevel, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         poseStack.pushPose();
         poseStack.translate(0.5, -0.8, 0.5);
-        float blockRotation = (kettle.getBlockPos().hashCode() & 255) * 1.40625F;
+        float blockRotation = (kettle.getBlockPos().hashCode() & 255) * 1.40625f;
         TransformStack.of(poseStack).rotateYDegrees(kettle.getIngredientRotation().getValue(partialTicks) + blockRotation);
 
-        float itemSurfaceY = fluidLevel <= 0 ? 0.05F : fluidLevel - 0.13F;
+        float itemSurfaceY = fluidLevel <= 0 ? 0.05f : fluidLevel - 0.13f;
         IItemHandler items = kettle.getAvailableItems();
         Minecraft minecraft = Minecraft.getInstance();
         ItemRenderer itemRenderer = minecraft.getItemRenderer();
@@ -123,12 +121,12 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
 
             poseStack.pushPose();
 
-            float itemOffset = 0.035F;
+            float itemOffset = 0.035f;
             if (!itemRenderer.getModel(itemStack, null, null, 0).isGui3d()) {
-                itemOffset -= 0.1F;
+                itemOffset -= 0.1f;
             }
             if (fluidLevel > 0) {
-                itemOffset += Mth.sin(AnimationTickHolder.getRenderTime(kettle.getLevel()) / 12 + itemAngle) * 0.025F;
+                itemOffset += Mth.sin(AnimationTickHolder.getRenderTime(kettle.getLevel()) / 12 + itemAngle) * 0.025f;
             }
             poseStack.translate(itemPosition.x, itemSurfaceY + itemOffset, itemPosition.z);
             TransformStack.of(poseStack).rotateYDegrees(itemAngle + 35).rotateXDegrees(90);
@@ -192,7 +190,7 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
             float candidateAngle = random.nextFloat() * 360;
             float radiusRandom = random.nextFloat();
             float radius = Mth.lerp(Mth.square(radiusRandom), MIN_RADIUS, MAX_RADIUS);
-            if (random.nextFloat() < 0.25F) {
+            if (random.nextFloat() < 0.25f) {
                 radius = Mth.lerp(random.nextFloat(), MIN_RADIUS, MAX_RADIUS);
             }
 
@@ -219,7 +217,7 @@ public class AirtightReactorKettleRenderer extends SmartBlockEntityRenderer<Airt
         Vec3[] copyOffsets = new Vec3[4];
         copyOffsets[0] = Vec3.ZERO;
         for (int copy = 1; copy < copyOffsets.length; copy++) {
-            copyOffsets[copy] = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.0625F);
+            copyOffsets[copy] = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.0625f);
         }
         return new ItemPlacement(bestPosition, bestAngle, copyOffsets);
     }

@@ -37,7 +37,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasDrawerRenderer implements BlockEntityRenderer<GasDrawerBlockEntity> {
-    private static final float AMOUNT_TEXT_SCALE = 0.007F;
+    private static final float AMOUNT_TEXT_SCALE = 0.007f;
 
     public GasDrawerRenderer(Context ignoredContext) {
     }
@@ -69,7 +69,7 @@ public final class GasDrawerRenderer implements BlockEntityRenderer<GasDrawerBlo
         try {
             poseStack.translate(0.5, 0.453, 0.97);
             if (compact) {
-                poseStack.scale(0.5F, 0.65F, 0.5F);
+                poseStack.scale(0.5f, 0.65f, 0.5f);
                 poseStack.translate(-0.5, -0.18, 0);
             }
             DrawerRenderer.renderIndicator(poseStack, buffers, light, overlay, 1, options);
@@ -149,7 +149,7 @@ public final class GasDrawerRenderer implements BlockEntityRenderer<GasDrawerBlo
         try {
             poseStack.translate(0.5, 0.453, 0.97);
             if (compact) {
-                poseStack.scale(0.5F, 0.65F, 0.5F);
+                poseStack.scale(0.5f, 0.65f, 0.5f);
                 poseStack.translate(-0.5, -0.18, 0);
             }
 
@@ -174,13 +174,13 @@ public final class GasDrawerRenderer implements BlockEntityRenderer<GasDrawerBlo
     private static void renderGasSurface(PoseStack poseStack, MultiBufferSource buffers, int light, int overlay, GasStack stack, boolean filterOnly, AABB bounds) {
         TextureAtlasSprite sprite = CCBGasClientTextures.getGasTexture(stack.getGasHolder());
         int tint = stack.getHint();
-        float red = ARGB32.red(tint) / 255.0F;
-        float green = ARGB32.green(tint) / 255.0F;
-        float blue = ARGB32.blue(tint) / 255.0F;
-        float sourceAlpha = ARGB32.alpha(tint) / 255.0F;
+        float red = ARGB32.red(tint) / 255.0f;
+        float green = ARGB32.green(tint) / 255.0f;
+        float blue = ARGB32.blue(tint) / 255.0f;
+        float sourceAlpha = ARGB32.alpha(tint) / 255.0f;
         float alpha;
         if (filterOnly) {
-            alpha = 0.3F;
+            alpha = 0.3f;
         }
         else {
             alpha = sourceAlpha <= 0 ? 1 : sourceAlpha;
@@ -200,9 +200,9 @@ public final class GasDrawerRenderer implements BlockEntityRenderer<GasDrawerBlo
         float frontMinX = minX;
         float frontMaxX = maxX;
         float frontHeight = maxY - minY;
-        if (maxX - minX > frontHeight * 1.5F) {
-            float centerX = (minX + maxX) * 0.5F;
-            float halfSize = frontHeight * 0.5F;
+        if (maxX - minX > frontHeight * 1.5f) {
+            float centerX = (minX + maxX) * 0.5f;
+            float halfSize = frontHeight * 0.5f;
             frontMinX = centerX - halfSize;
             frontMaxX = centerX + halfSize;
         }

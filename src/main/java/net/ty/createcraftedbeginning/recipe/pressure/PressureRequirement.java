@@ -24,7 +24,6 @@ public record PressureRequirement(Optional<Long> minimumPressurePa, Optional<Lon
     }, buffer -> new PressureRequirement(readOptionalPressure(buffer), readOptionalPressure(buffer)));
     private static final Codec<Long> NON_NEGATIVE_PRESSURE_CODEC = Codec.LONG.validate(pressurePa -> pressurePa < GasPressure.VACUUM_PA ? DataResult.error(() -> "Pressure must be non-negative; got " + pressurePa + " Pa.") : DataResult.success(pressurePa));
     public static final MapCodec<PressureRequirement> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(NON_NEGATIVE_PRESSURE_CODEC.optionalFieldOf("minimum_pressure").forGetter(PressureRequirement::minimumPressurePa), NON_NEGATIVE_PRESSURE_CODEC.optionalFieldOf("maximum_pressure").forGetter(PressureRequirement::maximumPressurePa)).apply(instance, PressureRequirement::new));
-    public static final Codec<PressureRequirement> CODEC = MAP_CODEC.codec();
 
     public PressureRequirement {
         minimumPressurePa.ifPresent(pressurePa -> validatePressure("Minimum", pressurePa));
@@ -70,14 +69,6 @@ public record PressureRequirement(Optional<Long> minimumPressurePa, Optional<Lon
         }
 
         return Optional.of(ByteBufCodecs.VAR_LONG.decode(buffer));
-    }
-
-    public boolean hasMinimumPressure() {
-        return minimumPressurePa.isPresent();
-    }
-
-    public boolean hasMaximumPressure() {
-        return maximumPressurePa.isPresent();
     }
 
     public long minimumPressurePaOrVacuum() {

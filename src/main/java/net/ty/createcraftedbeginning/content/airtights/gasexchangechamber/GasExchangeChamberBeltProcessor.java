@@ -224,7 +224,7 @@ public final class GasExchangeChamberBeltProcessor {
 
         visual.queueCloud(cloudColor, operation.isExtracting());
         tankBehaviour.sendDataImmediately();
-        CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75F, 0.9F + 0.2F * level.random.nextFloat());
+        CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75f, 0.9f + 0.2f * level.random.nextFloat());
     }
 
     private boolean executePlan(BeltPlan plan, TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {

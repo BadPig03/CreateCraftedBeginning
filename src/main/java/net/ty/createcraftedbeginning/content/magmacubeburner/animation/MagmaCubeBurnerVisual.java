@@ -55,7 +55,6 @@ public final class MagmaCubeBurnerVisual extends AbstractBlockEntityVisual<Magma
         animate(context.partialTick());
     }
 
-    @SuppressWarnings("ConstantExpression")
     @Override
     public void draw(int index, PartialModel model, float y, float width, float height) {
         active |= 1 << index;
@@ -70,9 +69,9 @@ public final class MagmaCubeBurnerVisual extends AbstractBlockEntityVisual<Magma
         }
 
         models[index] = model;
-        instance.setIdentityTransform().translate(getVisualPosition()).translate(0.5F, y, 0.5F).rotateY(angle).scale(width, height, width);
+        instance.setIdentityTransform().translate(getVisualPosition()).translate(0.5f, y, 0.5f).rotateY(angle).scale(width, height, width);
         if (index != MagmaCubeBurnerPose.HAT) {
-            instance.translate(-0.5F, 0, -0.5F);
+            instance.translate(-0.5f, 0, -0.5f);
         }
         instance.setChanged();
     }

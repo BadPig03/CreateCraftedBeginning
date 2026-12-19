@@ -227,7 +227,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
         }
 
         boolean[] found = {false};
-        handler.handleCenteredProcessingOnAllItems(0.51F, candidate -> {
+        handler.handleCenteredProcessingOnAllItems(0.51f, candidate -> {
             if (candidate.locked && matches(candidate)) {
                 found[0] = true;
             }
@@ -287,7 +287,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
             double before = stroke.position();
             stroke.advance(remainingTicks(progress, step), animationStep != step);
             if (stroke.startedExhalingSince(before)) {
-                CCBSoundEvents.BELLOWS_EXHALE.playOnServer(level, getPos().below(), 0.35F, 1.2F);
+                CCBSoundEvents.BELLOWS_EXHALE.playOnServer(level, getPos().below(), 0.35f, 1.2f);
             }
             progress = nextProgress(progress, step);
             if (animationStep != step || progress == HALF_CYCLE) {

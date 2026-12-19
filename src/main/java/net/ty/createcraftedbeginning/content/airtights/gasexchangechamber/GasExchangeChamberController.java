@@ -128,6 +128,6 @@ final class GasExchangeChamberController {
         }
         visual.queueCloud(cloudColor, extracting);
         tankBehaviour.sendDataImmediately();
-        CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75F, 0.9F + 0.2F * level.random.nextFloat());
+        CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75f, 0.9f + 0.2f * level.random.nextFloat());
     }
 }

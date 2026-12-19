@@ -157,10 +157,10 @@ public final class GasDrawerInfoGuiAddon extends BasicScreenAddon {
         poseStack.pushPose();
         try {
             poseStack.translate(0, 0, 200);
-            poseStack.scale(0.5F, 0.5F, 0.5F);
+            poseStack.scale(0.5f, 0.5f, 0.5f);
             Font font = Minecraft.getInstance().font;
             String amountText = drawer.isCreative() ? CCBLang.translateDirect("generic.infinity_mark").getString() : GasUnitFormat.formatCompact(stack.getAmount()) + '/' + GasUnitFormat.formatCompact(drawer.getTankVolume());
-            graphics.drawString(font, amountText, Math.round(x * 2 + rect.getWidth() - font.width(amountText) / 2.0F), (y + rect.getHeight()) * 2 - 10, 0xFFFFFF, true);
+            graphics.drawString(font, amountText, Math.round(x * 2 + rect.getWidth() - font.width(amountText) / 2.0f), (y + rect.getHeight()) * 2 - 10, 0xFFFFFF, true);
         }
         finally {
             poseStack.popPose();
@@ -169,13 +169,13 @@ public final class GasDrawerInfoGuiAddon extends BasicScreenAddon {
 
     private void renderGas(GuiGraphics graphics, int guiX, int guiY, GasStack gasStack, boolean isFilterOnly, Rect2i rect) {
         int tint = gasStack.getHint();
-        float red = ARGB32.red(tint) / 255.0F;
-        float green = ARGB32.green(tint) / 255.0F;
-        float blue = ARGB32.blue(tint) / 255.0F;
-        float tintAlpha = ARGB32.alpha(tint) / 255.0F;
+        float red = ARGB32.red(tint) / 255.0f;
+        float green = ARGB32.green(tint) / 255.0f;
+        float blue = ARGB32.blue(tint) / 255.0f;
+        float tintAlpha = ARGB32.alpha(tint) / 255.0f;
         float alpha;
         if (isFilterOnly) {
-            alpha = 0.35F;
+            alpha = 0.35f;
         }
         else {
             alpha = tintAlpha <= 0 ? 1 : tintAlpha;

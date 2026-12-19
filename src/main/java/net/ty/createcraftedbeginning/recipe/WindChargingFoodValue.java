@@ -44,7 +44,7 @@ public final class WindChargingFoodValue {
                 continue;
             }
 
-            double probability = Mth.clamp(possibleEffect.probability(), 0.0F, 1.0F);
+            double probability = Mth.clamp(possibleEffect.probability(), 0.0f, 1.0f);
             if (probability <= 0) {
                 continue;
             }

@@ -17,7 +17,7 @@ final class MagmaCubeBurnerPose {
     static final int HAT = BODY_PARTS + 1;
     private static final int GOGGLES = BODY_PARTS;
     private static final int PHASE_OFFSETS = 73;
-    private static final float PIXEL = 0.0625F;
+    private static final float PIXEL = 0.0625f;
 
     private MagmaCubeBurnerPose() {
     }
@@ -39,7 +39,7 @@ final class MagmaCubeBurnerPose {
         float width = 1;
         if (unlit) {
             float lift = Mth.sin(Math.min(1, phase * (hat ? 1 : 4)) * Mth.PI);
-            float jump = lift * (hat ? 1.5F : 0.8F);
+            float jump = lift * (hat ? 1.5f : 0.8f);
             consumer.draw(0, CCBPartialModels.MAGMA_UNLIT, jump * PIXEL, 1, 1);
             top = 10 + jump;
             if (goggles) {
@@ -49,20 +49,20 @@ final class MagmaCubeBurnerPose {
         else {
             float lift = Mth.catmullrom(1 - Math.abs(2 * phase - 1), 1, 0, 1, 0);
             if (hat) {
-                lift *= 0.6F;
+                lift *= 0.6f;
             }
 
-            float coreHeight = 1 + 1.8F * lift;
-            float coreCenter = 7 + 2.5F * lift;
+            float coreHeight = 1 + 1.8f * lift;
+            float coreCenter = 7 + 2.5f * lift;
             consumer.draw(0, CCBPartialModels.MAGMA_CORE, (coreCenter - 7 * coreHeight) * PIXEL, 1, coreHeight);
-            float gap = 0.7F * lift;
-            width = 1 - 0.3F * lift;
+            float gap = 0.7f * lift;
+            width = 1 - 0.3f * lift;
             for (int i = 1; i < BODY_PARTS; i++) {
                 consumer.draw(i, CCBPartialModels.MAGMA_LAYERS.get(i - 1), (BODY_PARTS - 1 - i) * gap * PIXEL, width, 1);
             }
             top = 11 + 7 * gap;
             if (goggles) {
-                consumer.draw(GOGGLES, CCBPartialModels.BREEZE_COOLER_GOGGLES, (8 + 4.5F * gap) * PIXEL, width, 1);
+                consumer.draw(GOGGLES, CCBPartialModels.BREEZE_COOLER_GOGGLES, (8 + 4.5f * gap) * PIXEL, width, 1);
             }
         }
 
@@ -70,9 +70,9 @@ final class MagmaCubeBurnerPose {
             return;
         }
 
-        float hatHeight = unlit ? 0.72F : 0.82F * width;
-        float hatWidth = driver || unlit ? hatHeight : 0.94F * width;
-        float hatInset = driver ? 0.3F : 1.3F;
+        float hatHeight = unlit ? 0.72f : 0.82f * width;
+        float hatWidth = driver || unlit ? hatHeight : 0.94f * width;
+        float hatInset = driver ? 0.3f : 1.3f;
         consumer.draw(HAT, driver ? CCBPartialModels.BREEZE_TRAIN_HAT : CCBPartialModels.BREEZE_LOGISTICS_HAT, (top - hatInset) * PIXEL, hatWidth, hatHeight);
     }
 

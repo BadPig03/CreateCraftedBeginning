@@ -25,7 +25,7 @@ import java.util.Map;
 @MethodsReturnNonnullByDefault
 abstract class AmethystMirrorControlOutline extends Outline {
     private static final int MAX_CACHED_MESHES = 32;
-    private static final LinkedHashMap<MeshKey, Mesh> MESHES = new LinkedHashMap<>(MAX_CACHED_MESHES, 0.75F, true);
+    private static final LinkedHashMap<MeshKey, Mesh> MESHES = new LinkedHashMap<>(MAX_CACHED_MESHES, 0.75f, true);
 
     private Vec3 center;
     private final Matrix4f orientation = new Matrix4f();

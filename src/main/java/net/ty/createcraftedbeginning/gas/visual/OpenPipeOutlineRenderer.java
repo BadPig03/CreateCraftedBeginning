@@ -48,7 +48,7 @@ import java.util.OptionalLong;
 final class OpenPipeOutlineRenderer {
     private static final int HOLD_TICKS = 6;
     private static final int FADE_TICKS = 4;
-    private static final float FADE_END_BASE = 0.5F;
+    private static final float FADE_END_BASE = 0.5f;
     private static final int INTAKE_COLOR = 0x78D8E8;
     private static final Vec3 HALF_BLOCK = new Vec3(0.5, 0.5, 0.5);
     private static final LinkedHashMap<Face, Sample> RECENT = new LinkedHashMap<>();

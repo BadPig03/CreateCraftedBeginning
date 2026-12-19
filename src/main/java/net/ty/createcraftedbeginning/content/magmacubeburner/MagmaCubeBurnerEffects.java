@@ -52,7 +52,7 @@ final class MagmaCubeBurnerEffects {
         RandomSource random = level.getRandom();
         SimpleParticleType type = particle(heat);
         for (int i = 0; i < 20; i++) {
-            Vec3 direction = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5F).multiply(1, 0.25, 1).normalize();
+            Vec3 direction = VecHelper.offsetRandomly(Vec3.ZERO, random, 0.5f).multiply(1, 0.25, 1).normalize();
             Vec3 origin = center.add(direction.scale(0.5 + random.nextDouble() * 0.125)).add(0, 0.125, 0);
             Vec3 velocity = direction.scale(0.03125);
             level.addParticle(type, origin.x, origin.y, origin.z, velocity.x, velocity.y, velocity.z);
@@ -61,7 +61,7 @@ final class MagmaCubeBurnerEffects {
 
     static void playEffects(ServerLevel level, BlockPos pos, HeatLevel heat) {
         boolean unlit = heat == HeatLevel.SMOULDERING;
-        level.playSound(null, pos, unlit ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.35F, heat == HeatLevel.SEETHING ? 1.35F : 1);
+        level.playSound(null, pos, unlit ? SoundEvents.FIRE_EXTINGUISH : SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, 0.35f, heat == HeatLevel.SEETHING ? 1.35f : 1);
         level.blockEvent(pos, CCBBlocks.MAGMA_CUBE_BURNER.get(), MagmaCubeBurnerBlock.EVENT_BURNING_BURST, heat.ordinal());
     }
 

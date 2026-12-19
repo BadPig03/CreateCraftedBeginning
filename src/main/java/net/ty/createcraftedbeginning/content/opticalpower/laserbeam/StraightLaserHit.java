@@ -132,15 +132,6 @@ public record StraightLaserHit(double distance, Vec3 center, Stop reason, @Nulla
 
             return Vec3.atLowerCornerOf(exitSide.getNormal());
         }
-
-        public Transmission last() {
-            Transmission leg = this;
-            for (Transmission next = leg.end.transmission; next != null; next = leg.end.transmission) {
-                leg = next;
-            }
-
-            return leg;
-        }
     }
 
     public enum Stop {

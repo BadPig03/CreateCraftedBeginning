@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirVentVisual extends AbstractBlockEntityVisual<AirVentBlockEntity> implements SimpleDynamicVisual {
-    private static final float LOUVER_SURFACE_OFFSET = 0.001953125F;
+    private static final float LOUVER_SURFACE_OFFSET = 0.001953125f;
 
     private final TransformedInstance[] louvers = new TransformedInstance[Direction.values().length];
     private final TransformedInstance[] innerLouvers = new TransformedInstance[Direction.values().length];

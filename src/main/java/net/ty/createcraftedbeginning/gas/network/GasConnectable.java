@@ -13,21 +13,21 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @FunctionalInterface
 public interface GasConnectable {
-    static boolean hasFixedPort(BlockPos pos, BlockState state, Direction face) {
-        return state.getBlock() instanceof GasConnectable component && !component.requiresLiveGasHandler() && component.canConnectOnFace(pos, state, face);
+    static boolean hasFixedPort(BlockState state, Direction face) {
+        return state.getBlock() instanceof GasConnectable component && !component.requiresLiveGasHandler() && component.canConnectOnFace(state, face);
     }
 
-    boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace);
+    boolean canConnectOnFace(BlockState currentState, Direction localFace);
 
     default boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
-        return canConnectOnFace(pos, state, face) && Block.canSupportCenter(level, pos, face);
+        return canConnectOnFace(state, face) && Block.canSupportCenter(level, pos, face);
     }
 
     default boolean requiresLiveGasHandler() {
         return false;
     }
 
-    default boolean blocksAtmosphere(BlockPos pos, BlockState state, Direction face) {
+    default boolean blocksAtmosphere(BlockState state, Direction face) {
         return false;
     }
 }

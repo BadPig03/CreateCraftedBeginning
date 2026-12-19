@@ -111,7 +111,7 @@ public final class AirtightPressureReducingValveBlock extends Block implements I
     }
 
     @Override
-    public boolean canConnectOnFace(BlockPos currentPos, BlockState currentState, Direction localFace) {
+    public boolean canConnectOnFace(BlockState currentState, Direction localFace) {
         return localFace.getAxis() == getAxis(currentState);
     }
 

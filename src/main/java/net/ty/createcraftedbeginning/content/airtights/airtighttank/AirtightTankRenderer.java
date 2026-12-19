@@ -24,7 +24,6 @@ public class AirtightTankRenderer<T extends AirtightTankBlockEntity> extends Sma
         super(context);
     }
 
-    @SuppressWarnings("ConstantExpression")
     private static void renderGauge(Direction direction, int xSize, int zSize, float needleAngle, BlockState state, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
         double x = switch (direction) {
             case EAST -> xSize - 0.9375;
@@ -48,9 +47,9 @@ public class AirtightTankRenderer<T extends AirtightTankBlockEntity> extends Sma
 
         poseStack.pushPose();
 
-        poseStack.translate(0, 0.375F, 0.5F);
+        poseStack.translate(0, 0.375f, 0.5f);
         poseStack.mulPose(Axis.XP.rotationDegrees(needleAngle));
-        poseStack.translate(0, -0.375F, -0.5F);
+        poseStack.translate(0, -0.375f, -0.5f);
         CachedBuffers.partial(CCBPartialModels.AIRTIGHT_TANK_GAUGE_NEEDLE, state).light(light).overlay(overlay).renderInto(poseStack, buffer.getBuffer(RenderType.cutoutMipped()));
 
         poseStack.popPose();

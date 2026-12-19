@@ -26,7 +26,6 @@ public final class WeatherFlareSources {
      * Registers an ammunition source. Return live stacks: when a shot is checked or consumed, the supplier
      * is queried again and must still return the selected stack instance. An identical copy does not match.
      */
-    @SuppressWarnings("unused")
     public static void register(Function<Player, List<ItemStack>> supplier) {
         FLARE_SUPPLIERS.add(supplier);
     }
