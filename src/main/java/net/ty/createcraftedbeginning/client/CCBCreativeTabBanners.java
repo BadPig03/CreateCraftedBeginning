@@ -71,6 +71,7 @@ public final class CCBCreativeTabBanners {
             case OPTICAL_POWER -> banner("optical_power_banner", "item_groups.optical_power_creative_tab", DEFAULT_SECONDARY_TITLE_COLOR, DEFAULT_TITLE_BACKGROUND);
             case ENDS -> banner("ends_banner", "item_groups.ends_creative_tab", DEFAULT_SECONDARY_TITLE_COLOR, DEFAULT_TITLE_BACKGROUND);
             case DECORATIONS -> banner("decorations_banner", "item_groups.decorations_creative_tab", DEFAULT_SECONDARY_TITLE_COLOR, DEFAULT_TITLE_BACKGROUND);
+            case MISCELLANEOUS -> banner("miscellaneous_banner", "item_groups.miscellaneous_creative_tab", DEFAULT_SECONDARY_TITLE_COLOR, DEFAULT_TITLE_BACKGROUND);
             case CANISTERS -> banner("canisters_banner", "item_groups.canisters_creative_tab", 0xFFB160AA, 0xBB5B2E64);
         };
     }

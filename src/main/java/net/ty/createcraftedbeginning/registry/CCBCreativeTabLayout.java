@@ -91,6 +91,7 @@ public final class CCBCreativeTabLayout {
         CANISTERS,
         OPTICAL_POWER,
         ENDS,
+        MISCELLANEOUS,
         DECORATIONS
     }
 
