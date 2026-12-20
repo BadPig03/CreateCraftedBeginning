@@ -10,7 +10,9 @@ import net.ty.createcraftedbeginning.content.airtights.airtightbasin.AirtightBas
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBasinIntegration;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
@@ -19,6 +21,16 @@ import java.util.Optional;
 @MethodsReturnNonnullByDefault
 @Mixin(value = BasinBlockEntity.class, remap = false)
 public abstract class BasinBlockEntityMixin {
+    @SuppressWarnings("ConstantValue")
+    @Inject(method = "tryClearingSpoutputOverflow", at = @At("HEAD"), cancellable = true)
+    private void ccb$tryClearingSpoutputOverflow(CallbackInfo callback) {
+        if (!((Object) this instanceof AirtightBasinBlockEntity basin) || !basin.handleRetractedOutlet()) {
+            return;
+        }
+
+        callback.cancel();
+    }
+
     @SuppressWarnings("ConstantValue")
     @ModifyArg(method = "addBehaviours", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/foundation/blockEntity/behaviour/fluid/SmartFluidTankBehaviour;<init>(Lcom/simibubi/create/foundation/blockEntity/behaviour/BehaviourType;Lcom/simibubi/create/foundation/blockEntity/SmartBlockEntity;IIZ)V"), index = 3, require = 2)
     private int ccb$addBehaviours(int capacity) {

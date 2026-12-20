@@ -137,7 +137,7 @@ final class AirflowPrecipitationBehaviour extends BlockEntityBehaviour {
         GasStack gas = basin.findGasPortHandler().getGasInTank(0);
         List<PrecipitationBatch> candidates = AirflowPrecipitationLookup.findCandidates(level, gas);
         PrecipitationBatch batch = runningBatch(level.registryAccess(), gas, candidates);
-        if (!gale) {
+        if (!gale || !basin.canContinueProcessing()) {
             return;
         }
 

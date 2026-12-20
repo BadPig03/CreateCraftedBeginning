@@ -1,10 +1,12 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
+import com.simibubi.create.content.processing.basin.BasinBlock;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
 import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
@@ -25,6 +27,7 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
+import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
@@ -103,6 +106,27 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
     }
 
     @Override
+    public void lazyTick() {
+        super.lazyTick();
+        if (!canContinueProcessing() || outputInventory.isEmpty() && outputTank.isEmpty()) {
+            return;
+        }
+
+        Direction facing = getBlockState().getValue(BasinBlock.FACING);
+        if (facing == Direction.DOWN || !hasPrecipitationChamber()) {
+            return;
+        }
+
+        AirtightBasinOutlet outlet = AirtightBasinOutlet.find(this, facing);
+        if (outlet == null) {
+            return;
+        }
+
+        outlet.queueStoredItems(outputInventory, spoutputBuffer);
+        outlet.queueStoredFluid(outputTank.getCapability(), spoutputFluidBuffer);
+    }
+
+    @Override
     public void onEmptied() {
         Level world = getLevel();
         if (!isRemoved() || world == null || WrenchRemoval.capturingAt(world, worldPosition) == null) {
@@ -125,10 +149,55 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
     }
 
     public boolean finishPrecipitation(GasStack cost, List<ItemStack> items, List<FluidStack> fluids) {
+        if (!canContinueProcessing()) {
+            return false;
+        }
+
         ResourceTransaction transaction = new ResourceTransaction();
-        AirtightBasinPrecipitation.addOutputs(transaction, outputInventory, outputTank, items, fluids);
+        Direction facing = getBlockState().getValue(BasinBlock.FACING);
+        if (facing == Direction.DOWN) {
+            AirtightBasinPrecipitation.addOutputs(transaction, outputInventory, outputTank, items, fluids);
+        }
+        else {
+            AirtightBasinOutlet outlet = AirtightBasinOutlet.find(this, facing);
+            if (outlet == null || !outlet.canAccept(items, fluids)) {
+                return false;
+            }
+
+            AirtightBasinPrecipitation.queue(transaction, spoutputBuffer, items.stream().map(ItemStack::copy).toList());
+            if (outlet.tank() == null) {
+                AirtightBasinPrecipitation.addOutputs(transaction, outputInventory, outputTank, List.of(), fluids);
+            }
+            else {
+                AirtightBasinPrecipitation.queue(transaction, spoutputFluidBuffer, fluids.stream().map(FluidStack::copy).toList());
+            }
+        }
+
         addRecipeGasTo(transaction, cost, GasStack.EMPTY);
-        return transaction.commit();
+        if (!transaction.commit()) {
+            return false;
+        }
+
+        setChanged();
+        return true;
+    }
+
+    public boolean handleRetractedOutlet() {
+        if (getBlockState().getValue(BasinBlock.FACING) != Direction.DOWN || !hasPrecipitationChamber()) {
+            return false;
+        }
+
+        ResourceTransaction transaction = new ResourceTransaction();
+        AirtightBasinPrecipitation.addOutputs(transaction, outputInventory, outputTank, spoutputBuffer, spoutputFluidBuffer);
+        if (!transaction.commit()) {
+            return true;
+        }
+
+        spoutputBuffer.clear();
+        spoutputFluidBuffer.clear();
+        notifyChangeOfContents();
+        notifyUpdate();
+        return true;
     }
 
     void addRecipeGasTo(ResourceTransaction transaction, GasStack ingredient, GasStack product) {
@@ -163,6 +232,10 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         }
 
         WrenchRemoval.afterBlockRemoval(level, worldPosition, List.of(() -> releaseTank(level, inputGas.getPrimaryHandler()), () -> releaseTank(level, outputGas.getPrimaryHandler()), this::destroy));
+    }
+
+    private boolean hasPrecipitationChamber() {
+        return level instanceof ServerLevel server && server.getBlockEntity(worldPosition.above()) instanceof BreezeChamberBlockEntity;
     }
 
     private void releaseTank(ServerLevel level, SmartGasTank tank) {

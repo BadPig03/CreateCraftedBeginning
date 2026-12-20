@@ -25,6 +25,14 @@ final class AirtightBasinPrecipitation {
     private AirtightBasinPrecipitation() {
     }
 
+    static <T> void queue(ResourceTransaction transaction, List<T> buffer, List<T> outputs) {
+        if (outputs.isEmpty()) {
+            return;
+        }
+
+        transaction.add(ResourceTransaction.participant(buffer::isEmpty, buffer::size, () -> buffer.addAll(outputs), size -> buffer.subList(size, buffer.size()).clear()));
+    }
+
     static void addOutputs(ResourceTransaction transaction, SmartInventory outputInventory, SmartFluidTankBehaviour outputTank, List<ItemStack> items, List<FluidStack> fluids) {
         if (!items.isEmpty()) {
             transaction.add(ResourceTransaction.participant(() -> BasinItemOutputCapacity.canFit(outputInventory, items), () -> MachineResourceSnapshots.copyItems(outputInventory), () -> depositItems(outputInventory, items), snapshot -> MachineResourceSnapshots.restoreItems(outputInventory, snapshot)));

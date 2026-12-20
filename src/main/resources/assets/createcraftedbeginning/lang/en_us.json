@@ -1287,7 +1287,7 @@
   "createcraftedbeginning.ponder.airflow_precipitation.text_1": "Gas can enter an Airtight Basin from the side",
   "createcraftedbeginning.ponder.airflow_precipitation.text_2": "The Wind Charge changes appearance with the gas in the basin",
   "createcraftedbeginning.ponder.airflow_precipitation.text_3": "Only a Breeze Chamber in Gale state can precipitate products from the gas below",
-  "createcraftedbeginning.ponder.airflow_precipitation.text_4": "The resulting item or fluid stays in the basin",
+  "createcraftedbeginning.ponder.airflow_precipitation.text_4": "Without a side outlet, products stay in the basin",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.header": "Feeding Breeze Chambers",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.text_1": "Airtight Tanks and Airtight Basins can both support a Breeze Chamber",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.text_2": "Bread adds Wind Charge. A positive charge puts the Breeze into the Gale state",

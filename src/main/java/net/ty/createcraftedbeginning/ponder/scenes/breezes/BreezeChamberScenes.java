@@ -396,7 +396,7 @@ public class BreezeChamberScenes {
         scene.effects().indicateSuccess(basinPos);
 
         scene.idle(57);
-        scene.overlay().showText(60).text("The resulting item or fluid stays in the basin").colored(PonderPalette.OUTPUT).pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Without a side outlet, products stay in the basin").colored(PonderPalette.OUTPUT).pointAt(outletVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(productVec, Pointing.UP, 60).withItem(clay.copy());
 
         scene.idle(60);

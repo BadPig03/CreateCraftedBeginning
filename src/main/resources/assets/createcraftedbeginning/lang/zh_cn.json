@@ -1189,7 +1189,7 @@
   "createcraftedbeginning.ponder.airflow_precipitation.text_1": "气体可从气密工作盆的侧面输入",
   "createcraftedbeginning.ponder.airflow_precipitation.text_2": "盆内风弹的外观随气体种类变化",
   "createcraftedbeginning.ponder.airflow_precipitation.text_3": "蓄风室只有在劲风下才能使气体析出产物",
-  "createcraftedbeginning.ponder.airflow_precipitation.text_4": "析出的物品或流体会留在工作盆中",
+  "createcraftedbeginning.ponder.airflow_precipitation.text_4": "没有侧出料口时，产物留在盆中",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.header": "投喂旋风人蓄风室",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.text_1": "气密储罐和气密工作盆都能支撑蓄风室",
   "createcraftedbeginning.ponder.breeze_chamber_feeding.text_2": "投喂面包增加蓄风值，正值时为劲风",
