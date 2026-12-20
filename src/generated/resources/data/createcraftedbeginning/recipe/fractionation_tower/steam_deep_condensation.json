@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:fractionation_tower",
   "gas_ingredients": [
     {
-      "amount": 200,
+      "amount": 1000,
       "ingredient": {
         "gas": "createcraftedbeginning:steam"
       }

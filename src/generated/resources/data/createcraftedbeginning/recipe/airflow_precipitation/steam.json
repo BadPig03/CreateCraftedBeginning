@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:airflow_precipitation",
   "gas_ingredients": [
     {
-      "amount": 200,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:steam"
       }

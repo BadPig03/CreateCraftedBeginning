@@ -9,7 +9,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class SteamPowerCycle {
-    public static final int GAS_UNITS = 10;
+    public static final int GAS_UNITS = 90;
     public static final int TICKS = 9;
     public static final long CREDIT_PER_GU = 2L * TICKS * (1L << 24);
     private static final int ENGINE_BASE_RPM = 16;

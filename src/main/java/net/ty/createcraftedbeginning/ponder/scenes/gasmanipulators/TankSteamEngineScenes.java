@@ -22,6 +22,7 @@ import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.boilersteamoutlet.BoilerSteamOutletBlock;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.SteamPowerCycle;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
@@ -94,7 +95,7 @@ public final class TankSteamEngineScenes {
         ItemStack engineItem = new ItemStack(AllBlocks.STEAM_ENGINE.get());
         ItemStack shaftItem = new ItemStack(AllBlocks.SHAFT.get());
         FluidStack water = new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME);
-        GasStack steam = new GasStack(CCBGases.STEAM.get(), 80);
+        GasStack steam = new GasStack(CCBGases.STEAM.get(), 8L * SteamPowerCycle.GAS_UNITS);
 
         float shaftSpeed = -64;
         float pumpSpeed = 64;

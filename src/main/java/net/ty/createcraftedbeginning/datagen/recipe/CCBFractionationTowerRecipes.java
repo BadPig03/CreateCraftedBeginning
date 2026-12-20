@@ -49,7 +49,7 @@ public final class CCBFractionationTowerRecipes extends FractionationTowerRecipe
             .temperatureCondition(TemperatureCondition.HEATED).duration(160)
             .outputAtLayer(1, new ItemStack(Items.SUGAR, 12))
             .outputAtLayer(2, new FluidStack(Fluids.WATER, 200)));
-    private final GeneratedRecipe STEAM = create("steam_deep_condensation", builder -> builder.require(CCBGases.STEAM.get(), 200)
+    private final GeneratedRecipe STEAM = create("steam_deep_condensation", builder -> builder.require(CCBGases.STEAM.get(), 1000)
             .temperatureCondition(TemperatureCondition.SUPERCHILLED).duration(180)
             .outputAtLayer(1, new FluidStack(Fluids.WATER, 750))
             .outputAtLayer(2, new FluidStack(CCBFluids.SLUSH.get().getSource(), 250)));

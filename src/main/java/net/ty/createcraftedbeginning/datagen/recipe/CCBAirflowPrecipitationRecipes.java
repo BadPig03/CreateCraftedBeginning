@@ -42,7 +42,7 @@ public class CCBAirflowPrecipitationRecipes extends AirflowPrecipitationGen {
     private final GeneratedRecipe ULTRAWARM_BLACKSTONE = create("ultrawarm_blackstone", builder -> builder.require(CCBGases.ULTRAWARM_AIR.get(), FILTERED_GAS_GU).duration(FILTERED_DURATION_TICKS).output(Items.BLACKSTONE));
     private final GeneratedRecipe SPORE_MOSS_CARPET = create("spore_moss_carpet", builder -> builder.require(CCBGases.SPORE_AIR.get(), FILTERED_GAS_GU).duration(FILTERED_DURATION_TICKS).output(Items.MOSS_CARPET));
 
-    private final GeneratedRecipe STEAM = create("steam", builder -> builder.require(CCBGases.STEAM.get(), 200).duration(100).output(new FluidStack(Fluids.WATER, 250)));
+    private final GeneratedRecipe STEAM = create("steam", builder -> builder.require(CCBGases.STEAM.get(), 500).duration(100).output(new FluidStack(Fluids.WATER, 250)));
     private final GeneratedRecipe MOIST_SNOWBALL = create("moist_snowball", builder -> builder.require(CCBGases.MOIST_AIR.get(), 1500).duration(100).output(Items.SNOWBALL));
     private final GeneratedRecipe SCULK_BLOCK = create("sculk_block", builder -> builder.require(CCBGases.SCULK_AIR.get(), 3000).duration(120).output(Items.SCULK));
 
