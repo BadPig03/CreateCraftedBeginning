@@ -21,6 +21,9 @@ import java.util.TreeSet;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class PipeOutletFairness {
+    private static final long BASE_GRACE_TICKS = 16;
+    private static final long GRACE_TICKS_PER_COMPARTMENT = 4;
+
     private final Region region;
     private final LinkedHashMap<GasStack, Service> services = new LinkedHashMap<>(4, 0.75f, true);
     private final long graceTicks;
@@ -29,7 +32,7 @@ final class PipeOutletFairness {
 
     PipeOutletFairness(Region region) {
         this.region = region;
-        graceTicks = 16L + 4L * region.compartments();
+        graceTicks = BASE_GRACE_TICKS + GRACE_TICKS_PER_COMPARTMENT * region.compartments();
     }
 
     Service service(GasStack gas, Seeds seeds, long now) {
@@ -51,7 +54,7 @@ final class PipeOutletFairness {
 
         service.lastUse = now;
         Entry<GasStack, Service> oldest = services.firstEntry();
-        if (oldest != null && now - oldest.getValue().lastUse > graceTicks * 2) {
+        if (oldest != null && oldest.getValue().isExpired(now)) {
             services.pollFirstEntry();
         }
 
@@ -105,6 +108,8 @@ final class PipeOutletFairness {
     }
 
     static final class Service {
+        private static final int EXPIRY_GRACE_MULTIPLIER = 2;
+
         private final long graceTicks;
         private final Map<Object, Receiver> byIdentity = new IdentityHashMap<>();
         private final NavigableSet<Receiver> active = new TreeSet<>(Comparator.comparingLong((Receiver receiver) -> receiver.confirmed).thenComparingLong(receiver -> receiver.order));
@@ -169,6 +174,10 @@ final class PipeOutletFairness {
             withdraw(identity);
         }
 
+        private boolean isExpired(long now) {
+            return now - lastUse > graceTicks * EXPIRY_GRACE_MULTIPLIER;
+        }
+
         private boolean hasLead(Object identity) {
             Receiver receiver = byIdentity.get(identity);
             return receiver != null && receiver.confirmed > watermark();
@@ -210,7 +219,7 @@ final class PipeOutletFairness {
         }
 
         private boolean advance(long now) {
-            if (!region.valid() || now - service.lastUse > service.graceTicks * 2) {
+            if (!region.valid() || service.isExpired(now)) {
                 return false;
             }
 

@@ -31,9 +31,11 @@ public final class EndWarpGateBlockEntity extends BlockEntity {
     @Override
     public void onLoad() {
         super.onLoad();
-        if (level != null && level.isClientSide) {
-            EndWarpGateRenderer.track(this);
+        if (level == null || !level.isClientSide) {
+            return;
         }
+
+        EndWarpGateRenderer.track(this);
     }
 
     @Override

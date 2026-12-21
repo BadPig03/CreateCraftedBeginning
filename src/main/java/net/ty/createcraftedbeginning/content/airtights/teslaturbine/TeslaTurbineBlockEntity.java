@@ -30,6 +30,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
     private static final int LAZY_TICK_RATE = 4;
+    private static final int ROTOR_REFUND_RETRY_TICKS = 20;
     private static final String COMPOUND_KEY_STEAM_SOURCE_SPEED = "SteamSourceSpeed";
     private static final String COMPOUND_KEY_PLACEMENT_PAYMENT = "PlacementPayment";
     static final String COMPOUND_KEY_CORE = "Core";
@@ -219,7 +220,7 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
         ItemEntity refund = new ItemEntity(level, worldPosition.getX() + 0.5, worldPosition.getY() + 0.5, worldPosition.getZ() + 0.5, payment.copy());
         refund.setDefaultPickUpDelay();
         if (!level.addFreshEntity(refund)) {
-            level.scheduleTick(worldPosition, state.getBlock(), 20);
+            level.scheduleTick(worldPosition, state.getBlock(), ROTOR_REFUND_RETRY_TICKS);
             return;
         }
 
@@ -239,7 +240,7 @@ public class TeslaTurbineBlockEntity extends GeneratingKineticBlockEntity {
                 return;
             }
 
-            level.scheduleTick(worldPosition, state.getBlock(), 20);
+            level.scheduleTick(worldPosition, state.getBlock(), ROTOR_REFUND_RETRY_TICKS);
         }
         finally {
             rotorsInRefund = 0;

@@ -11,8 +11,9 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 @Internal
 public record BeamWidthProfile(double signedWidth, double slope) {
+    public static final int PIXELS_PER_BLOCK = 16;
     public static final double OUTER_SCALE = 4;
-    static final double PIXEL = 2 * StraightLaserQuery.HALF_WIDTH;
+    static final double PIXEL = 1.0 / PIXELS_PER_BLOCK;
     private static final double MIN_WIDTH = PIXEL / 2;
 
     public static final BeamWidthProfile ONE_PIXEL = new BeamWidthProfile(PIXEL, 0);

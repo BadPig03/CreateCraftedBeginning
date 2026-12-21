@@ -32,6 +32,8 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
         buffer.writeBoolean(packet.apply);
     }, buffer -> new AmethystMirrorAimPacket(buffer.readResourceLocation(), buffer.readBlockPos(), buffer.readBlockPos(), buffer.readDouble(), buffer.readDouble(), buffer.readDouble(), buffer.readVec3(), buffer.readVarInt(), buffer.readBoolean()));
 
+        private static final double VERTEX_SNAP_TOLERANCE_SQUARED = 1.0E-16;
+
     public AmethystMirrorAimPacket {
         pos = pos.immutable();
         targetPos = targetPos.immutable();
@@ -56,7 +58,7 @@ public record AmethystMirrorAimPacket(ResourceLocation dimension, BlockPos pos, 
 
         Vec3 target = new Vec3(x, y, z);
         BlockHitResult snapped = AmethystMirrorTargeting.validate(level, player, pos, targetPos, target);
-        if (snapped == null || !(snapped.getLocation().distanceToSqr(vertex) < 1.0E-16)) {
+        if (snapped == null || !(snapped.getLocation().distanceToSqr(vertex) < VERTEX_SNAP_TOLERANCE_SQUARED)) {
             return reply(AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.INVALID), false);
         }
 

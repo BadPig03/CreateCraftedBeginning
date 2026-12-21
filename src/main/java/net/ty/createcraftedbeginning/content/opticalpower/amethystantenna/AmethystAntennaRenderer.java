@@ -28,7 +28,6 @@ public final class AmethystAntennaRenderer extends SafeBlockEntityRenderer<Ameth
     private static final int VIEW_DISTANCE = 64;
     private static final int BLINK_PERIOD_TICKS = 16;
     private static final int BRIGHT_TICKS = 8;
-    private static final float OUTLINE_WIDTH = 0.03125f;
     private static final int COLOR_DIM = 0xB58AD9;
     private static final int COLOR_BRIGHT = 0xD1B0F0;
     private final NetworkOutline outline = new NetworkOutline();
@@ -71,7 +70,7 @@ public final class AmethystAntennaRenderer extends SafeBlockEntityRenderer<Ameth
         if (AnimationTickHolder.getTicks() % BLINK_PERIOD_TICKS < BRIGHT_TICKS) {
             color = COLOR_BRIGHT;
         }
-        outline.getParams().colored(color).lineWidth(OUTLINE_WIDTH).disableLineNormals();
+        outline.getParams().colored(color).lineWidth(0.03125f).disableLineNormals();
         BlockState state = antenna.getBlockState();
         BlockPos pos = antenna.getBlockPos();
         for (AABB bounds : state.getShape(level, pos).toAabbs()) {

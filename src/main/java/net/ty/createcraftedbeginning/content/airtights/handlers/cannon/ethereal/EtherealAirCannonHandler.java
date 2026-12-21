@@ -35,6 +35,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class EtherealAirCannonHandler implements AirtightCannonHandler, AirtightCannonVisualHandler {
     protected static final int DEFAULT_DURATION = 100;
+    private static final double GAS_CONSUMPTION_MULTIPLIER = 0.6;
 
     @Override
     public ItemStack getRenderIcon(Level level) {
@@ -77,7 +78,7 @@ public class EtherealAirCannonHandler implements AirtightCannonHandler, Airtight
 
     @Override
     public double getGasConsumptionMultiplier() {
-        return 0.6;
+        return GAS_CONSUMPTION_MULTIPLIER;
     }
 
     @Override

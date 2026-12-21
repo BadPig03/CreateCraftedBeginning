@@ -111,14 +111,14 @@ final class GasCanisterEvents {
     }
 
     private static Source createSource(GasCanisterContainer container, int tankIndex, GasStack storedGas, long maxAmount) {
-        int packType = -1;
+        int packType = Source.SINGLE_CANISTER;
         boolean isCreative = container instanceof CreativeGasCanisterContainerContents;
         if (container instanceof GasCanisterPackContainerContents packContents) {
             packType = packContents.getContainer().getOrDefault(CCBDataComponents.GAS_CANISTER_PACK_FLAGS, 0);
             isCreative = packContents.isCreative(tankIndex);
         }
         else if (isCreative) {
-            packType = -2;
+            packType = Source.CREATIVE_CANISTER;
         }
 
         return new Source(storedGas, maxAmount, container.getTankPressurePa(tankIndex), packType, isCreative);

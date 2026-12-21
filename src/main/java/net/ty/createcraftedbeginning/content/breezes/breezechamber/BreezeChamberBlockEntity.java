@@ -49,6 +49,10 @@ import java.util.function.Consumer;
 @MethodsReturnNonnullByDefault
 public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasStoragePortProvider, GasStorageReadoutSource, IHaveGoggleInformation, IHaveHoveringInformation, GasInventoryIdentifierProvider {
     private static final int LAZY_TICK_RATE = 20;
+    private static final int EFFECTIVE_THRESHOLD_DIVISOR = 2;
+    private static final long OVERFLOW_THRESHOLD_NUMERATOR = 3L;
+    private static final int OVERFLOW_THRESHOLD_DENOMINATOR = 4;
+
     private static Consumer<BreezeChamberBlockEntity> clientTicker = chamber -> {};
 
     private final LerpedFloat headAnimation;
@@ -90,11 +94,11 @@ public class BreezeChamberBlockEntity extends SmartBlockEntity implements GasSto
     }
 
     public static int getMaxEffectiveThreshold() {
-        return Math.max(1, getMaxWindCapacity() / 2);
+        return Math.max(1, getMaxWindCapacity() / EFFECTIVE_THRESHOLD_DIVISOR);
     }
 
     public static int getOverflowThreshold() {
-        return Math.max(1, (int) (getMaxWindCapacity() * 3L / 4));
+        return Math.max(1, (int) (getMaxWindCapacity() * OVERFLOW_THRESHOLD_NUMERATOR / OVERFLOW_THRESHOLD_DENOMINATOR));
     }
 
     public static void setClientTicker(Consumer<BreezeChamberBlockEntity> ticker) {

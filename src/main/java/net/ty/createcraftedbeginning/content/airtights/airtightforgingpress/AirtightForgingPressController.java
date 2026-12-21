@@ -30,6 +30,8 @@ import static net.ty.createcraftedbeginning.content.airtights.airtightforgingpre
 @MethodsReturnNonnullByDefault
 final class AirtightForgingPressController {
     private static final int CYCLE_DURATION = IMPACT_TICK * 2;
+    private static final float MIN_OPERATION_SPEED = 1;
+    private static final float MAX_OPERATION_SPEED = 16;
     private static final float PRESS_HEAD_IDLE_OFFSET = -0.625f;
     private static final float PRESS_HEAD_TRAVEL = 0.8125f;
 
@@ -64,7 +66,7 @@ final class AirtightForgingPressController {
             return 0;
         }
 
-        return Mth.clamp(speed, 1, 16);
+        return Mth.clamp(speed, MIN_OPERATION_SPEED, MAX_OPERATION_SPEED);
     }
 
     void tick() {
@@ -346,7 +348,7 @@ final class AirtightForgingPressController {
             return 0;
         }
 
-        return Mth.clamp(absoluteSpeed / minimumSpeed, 1, 16);
+        return Mth.clamp(absoluteSpeed / minimumSpeed, MIN_OPERATION_SPEED, MAX_OPERATION_SPEED);
     }
 
     private void startOperation(Level level, float kineticSpeed) {

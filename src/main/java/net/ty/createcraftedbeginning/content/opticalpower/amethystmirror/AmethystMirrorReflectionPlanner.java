@@ -33,6 +33,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class AmethystMirrorReflectionPlanner {
     private static final double POINT_TOLERANCE = 1.0E-4;
+    private static final double DIRECTION_TOLERANCE_SQUARED = 1.0E-10;
 
     private AmethystMirrorReflectionPlanner() {
     }
@@ -56,7 +57,7 @@ final class AmethystMirrorReflectionPlanner {
             StraightLaserHit hit = beam.hit();
             while (true) {
                 if (pos.equals(hit.obstacle()) && hit.reason() == Stop.BLOCK) {
-                    if (incoming != null && incoming.distanceToSqr(direction) > 1.0E-10) {
+                    if (incoming != null && incoming.distanceToSqr(direction) > DIRECTION_TOLERANCE_SQUARED) {
                         return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MULTIPLE_INPUTS);
                     }
 

@@ -25,8 +25,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightBasinRenderer extends BasinRenderer {
-    private static final float CHARGE_HEIGHT = 0.8125f;
-    private static final float VANILLA_ROTATION_SPEED = 16;
     private static final ResourceLocation VANILLA_TEXTURE = ResourceLocation.withDefaultNamespace("textures/entity/projectiles/wind_charge.png");
 
     private final CannonWindChargeRenderer chargeRenderer = new CannonWindChargeRenderer();
@@ -57,13 +55,13 @@ public final class AirtightBasinRenderer extends BasinRenderer {
         float animationTick = AnimationTickHolder.getRenderTime(basin.getLevel());
         poseStack.pushPose();
         try {
-            poseStack.translate(0.5, CHARGE_HEIGHT, 0.5);
+            poseStack.translate(0.5, 0.8125f, 0.5);
             if (visual != DefaultCannonHandler.INSTANCE) {
                 chargeRenderer.render(visual, animationTick, poseStack, buffers, light);
                 return;
             }
 
-            float rotation = animationTick * VANILLA_ROTATION_SPEED * Mth.DEG_TO_RAD;
+            float rotation = animationTick * 16.0f * Mth.DEG_TO_RAD;
             core.yRot = -rotation;
             wind.yRot = rotation;
             VertexConsumer vertices = buffers.getBuffer(RenderType.breezeWind(VANILLA_TEXTURE, animationTick * 0.03f % 1, 0));

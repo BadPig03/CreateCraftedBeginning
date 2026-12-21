@@ -95,7 +95,7 @@ final class GasExchangeChamberBlockProcessor {
 
     record BlockPlan(BlockPos pos, BlockState input, BlockState output, Rule rule, GasStack gas) {
         boolean matchesTarget(Level level, BlockPos chamberPos) {
-            return pos.equals(chamberPos.below(2)) && level.isLoaded(pos) && level.getBlockState(pos) == input;
+            return pos.equals(chamberPos.below(GasExchangeChamberBlockEntity.WORK_DISTANCE)) && level.isLoaded(pos) && level.getBlockState(pos) == input;
         }
     }
 }

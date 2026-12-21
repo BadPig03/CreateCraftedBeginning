@@ -33,6 +33,7 @@ import java.util.function.BiPredicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightReactorKettleBlock extends Block implements IBE<AirtightReactorKettleBlockEntity>, IWrenchable, SchematicMachine {
+    private static final int STRUCTURE_LOAD_RETRY_TICKS = 20;
     private static final String COMPOUND_KEY_PAID_PLACEMENT = "PaidKettlePlacement";
 
     public AirtightReactorKettleBlock(Properties properties) {
@@ -140,7 +141,7 @@ public class AirtightReactorKettleBlock extends Block implements IBE<AirtightRea
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!areStructureChunksLoaded(level, pos)) {
-            level.scheduleTick(pos, this, 20);
+            level.scheduleTick(pos, this, STRUCTURE_LOAD_RETRY_TICKS);
             return;
         }
 

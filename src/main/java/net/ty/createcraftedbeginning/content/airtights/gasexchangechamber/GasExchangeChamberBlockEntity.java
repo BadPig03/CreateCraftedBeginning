@@ -63,6 +63,8 @@ import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
+    static final int WORK_DISTANCE = 2;
+
     private final GasExchangeChamberOperationState operation;
     private final FilterMeshSlot filter;
     private final GasExchangeChamberDisplay display;
@@ -192,7 +194,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     @Override
     protected AABB createRenderBoundingBox() {
-        return super.createRenderBoundingBox().expandTowards(0, -2, 0);
+        return super.createRenderBoundingBox().expandTowards(0, -WORK_DISTANCE, 0);
     }
 
     @Override

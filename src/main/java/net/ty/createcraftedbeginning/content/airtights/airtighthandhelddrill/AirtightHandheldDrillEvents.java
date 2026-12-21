@@ -35,6 +35,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 final class AirtightHandheldDrillEvents {
+    private static final float HARDNESS_PER_EXPERIENCE_POINT = 10;
+
     private AirtightHandheldDrillEvents() {
     }
 
@@ -81,12 +83,12 @@ final class AirtightHandheldDrillEvents {
             return;
         }
 
-        if (drillBreakSpeed == -1) {
+        if (drillBreakSpeed == AirtightHandheldDrillMining.INSUFFICIENT_GAS) {
             AirtightHandheldDrillFuel.displayInsufficientGasWarning(player);
             return;
         }
 
-        if (drillBreakSpeed != -2) {
+        if (drillBreakSpeed != AirtightHandheldDrillMining.INVALID_MINING_TARGET) {
             return;
         }
 
@@ -150,7 +152,7 @@ final class AirtightHandheldDrillEvents {
             BlockState blockState = event.getState();
             if (new ItemStack(blockState.getBlock().asItem()).canFitInsideContainerItems()) {
                 event.getDrops().clear();
-                event.setDroppedExperience(Mth.ceil(blockState.getDestroySpeed(event.getLevel(), event.getPos()) / 10));
+                event.setDroppedExperience(Mth.ceil(blockState.getDestroySpeed(event.getLevel(), event.getPos()) / HARDNESS_PER_EXPERIENCE_POINT));
             }
         }
 

@@ -17,8 +17,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @OnlyIn(Dist.CLIENT)
 public final class BubbleWithoutWaterParticle extends TextureSheetParticle {
-    private static final double VERTICAL_ACCELERATION = 0.002;
-
     private BubbleWithoutWaterParticle(ClientLevel level, double x, double y, double z, double xSpeed, double ySpeed, double zSpeed) {
         super(level, x, y, z);
         setSize(0.02f, 0.02f);
@@ -39,7 +37,7 @@ public final class BubbleWithoutWaterParticle extends TextureSheetParticle {
             return;
         }
 
-        yd += VERTICAL_ACCELERATION;
+        yd += 0.002;
         move(xd, yd, zd);
         xd *= 0.85;
         yd *= 0.85;

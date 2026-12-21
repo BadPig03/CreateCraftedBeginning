@@ -86,7 +86,7 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         AffordableFuel fuel = boostFuel.get();
         AirtightArmorsHandler handler = AirtightArmorsHandlers.resolveForEquipment(fuel.gasType());
         int flightDuration = handler.getElytraRocketDuration();
-        if (flightDuration < 1 || flightDuration > 255) {
+        if (flightDuration < 1 || flightDuration > AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION) {
             return false;
         }
 
@@ -110,7 +110,7 @@ public enum ElytraUpgrade implements AirtightUpgrade {
         return CanisterContainerConsumers.findAffordableEquipmentFuel(player, context -> {
             AirtightArmorsHandler armorHandler = AirtightArmorsHandlers.resolveForEquipment(context.gasType());
             int duration = armorHandler.getElytraRocketDuration();
-            if (duration < 1 || duration > 255) {
+            if (duration < 1 || duration > AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION) {
                 return -1;
             }
 

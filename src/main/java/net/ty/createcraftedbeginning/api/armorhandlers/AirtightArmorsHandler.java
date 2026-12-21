@@ -9,6 +9,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public interface AirtightArmorsHandler {
+    int MAX_ELYTRA_ROCKET_DURATION = 255;
+
     /** Tests whether the helmet's Negative Effect Protection Upgrade can block this effect instance. The test must not change the effect. */
     boolean canCureEffect(MobEffectInstance effectInstance);
 
@@ -18,7 +20,7 @@ public interface AirtightArmorsHandler {
      */
     float getConsumptionMultiplier(EquipmentSlot slot);
 
-    /** Vanilla flight duration (1–255); zero disables powered boosts without disabling gliding. */
+    /** Vanilla flight duration (1–{@value #MAX_ELYTRA_ROCKET_DURATION}); zero disables powered boosts without disabling gliding. */
     default int getElytraRocketDuration() {
         return 1;
     }

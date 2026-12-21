@@ -16,6 +16,9 @@ import java.util.function.Supplier;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class BrimstoneFluidType extends SolidRenderedPlaceableFluidType {
+    private static final double LIVING_HORIZONTAL_MULTIPLIER = 0.25;
+    private static final double LIVING_VERTICAL_MULTIPLIER = 0.75;
+    private static final double ITEM_HORIZONTAL_MULTIPLIER = 0.8;
     private static final double ITEM_BUOYANCY_SPEED_THRESHOLD = 0.06;
     private static final double ITEM_VERTICAL_ACCELERATION = 5.0E-4;
 
@@ -29,7 +32,7 @@ public final class BrimstoneFluidType extends SolidRenderedPlaceableFluidType {
 
     @Override
     public boolean move(FluidState state, LivingEntity entity, Vec3 movementVector, double gravity) {
-        entity.setDeltaMovement(entity.getDeltaMovement().multiply(0.25, 0.75, 0.25));
+        entity.setDeltaMovement(entity.getDeltaMovement().multiply(LIVING_HORIZONTAL_MULTIPLIER, LIVING_VERTICAL_MULTIPLIER, LIVING_HORIZONTAL_MULTIPLIER));
         return false;
     }
 
@@ -37,6 +40,6 @@ public final class BrimstoneFluidType extends SolidRenderedPlaceableFluidType {
     public void setItemMovement(ItemEntity entity) {
         Vec3 movement = entity.getDeltaMovement();
         double verticalSpeed = movement.y + (movement.y < ITEM_BUOYANCY_SPEED_THRESHOLD ? ITEM_VERTICAL_ACCELERATION : 0);
-        entity.setDeltaMovement(movement.x * 0.8, verticalSpeed, movement.z * 0.8);
+        entity.setDeltaMovement(movement.x * ITEM_HORIZONTAL_MULTIPLIER, verticalSpeed, movement.z * ITEM_HORIZONTAL_MULTIPLIER);
     }
 }

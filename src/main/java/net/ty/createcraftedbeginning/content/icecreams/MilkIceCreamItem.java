@@ -11,6 +11,7 @@ import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.common.EffectCures;
+import net.ty.createcraftedbeginning.registry.registrate.IceCreamRegistration;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -44,6 +45,6 @@ public class MilkIceCreamItem extends Item {
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return 32;
+        return IceCreamRegistration.EAT_DURATION_TICKS;
     }
 }

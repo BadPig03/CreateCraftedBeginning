@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.gas.overpressure;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.SharedConstants;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -8,9 +9,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class OverpressureStressCalculator {
-    private static final int TICKS_PER_SECOND = 20;
-    public static final int HARD_LIMIT_FAILURE_TICKS = 5 * TICKS_PER_SECOND;
-    public static final int FULL_RECOVERY_TICKS = 15 * TICKS_PER_SECOND;
+    public static final int HARD_LIMIT_FAILURE_TICKS = 5 * SharedConstants.TICKS_PER_SECOND;
+    public static final int FULL_RECOVERY_TICKS = 15 * SharedConstants.TICKS_PER_SECOND;
     public static final int STABILIZATION_GRACE_TICKS = 40;
 
     private static final double MIN_STRESS = 0;

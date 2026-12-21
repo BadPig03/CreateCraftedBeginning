@@ -727,7 +727,6 @@
   "createcraftedbeginning.gui.gas_consumption_per_second": "Base cost: %1$s GU/s.",
   "createcraftedbeginning.gui.gas_container": "Gas Container Info: ",
   "createcraftedbeginning.gui.gas_container.amount": "Amount: ",
-  "createcraftedbeginning.gui.gas_container.capacity": "Capacity: ",
   "createcraftedbeginning.gui.gas_container.empty": "Empty",
   "createcraftedbeginning.gui.gas_container.infinity": "Infinity",
   "createcraftedbeginning.gui.gas_container.pressure": "Pressure: ",

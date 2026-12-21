@@ -23,6 +23,7 @@ final class AmethystMirrorAimControls {
     private static final int REVALIDATION_INTERVAL = 20;
     private static final int RESPONSE_TIMEOUT = 60;
     private static final int INSTRUCTION_DURATION_TICKS = 40;
+    private static final double SAME_TARGET_TOLERANCE_SQUARED = 1.0E-16;
 
     private static @Nullable AmethystMirrorBlockEntity selectedMirror;
     private static @Nullable BlockHitResult target;
@@ -206,7 +207,7 @@ final class AmethystMirrorAimControls {
     private static void updatePreviewTarget(ClientLevel level, BlockPos pos, @Nullable BlockHitResult next) {
         AmethystMirrorAimStatus basicStatus = AmethystMirrorTargeting.getStatus(level, pos, next);
         BlockHitResult previous = requestedTarget;
-        boolean sameTarget = next != null && previous != null && next.getType() == previous.getType() && next.getBlockPos().equals(previous.getBlockPos()) && next.getDirection() == previous.getDirection() && next.isInside() == previous.isInside() && next.getLocation().distanceToSqr(previous.getLocation()) < 1.0E-16;
+        boolean sameTarget = next != null && previous != null && next.getType() == previous.getType() && next.getBlockPos().equals(previous.getBlockPos()) && next.getDirection() == previous.getDirection() && next.isInside() == previous.isInside() && next.getLocation().distanceToSqr(previous.getLocation()) < SAME_TARGET_TOLERANCE_SQUARED;
         target = next;
         if (sameTarget && basicStatus == AmethystMirrorAimStatus.READY) {
             return;

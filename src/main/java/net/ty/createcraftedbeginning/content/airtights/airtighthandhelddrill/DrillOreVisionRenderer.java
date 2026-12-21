@@ -34,8 +34,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @OnlyIn(Dist.CLIENT)
 public final class DrillOreVisionRenderer extends Outline {
     private static final ResourceLocation KEY = CCBAPI.asResource("outliner/handheld_drill/ore_vision");
-    private static final int COLOR = 0xC7A4FF;
-    private static final int RADIUS = OreVisionUpgrade.RADIUS;
     private static @Nullable DrillOreVisionRenderer active;
 
     private final ClientLevel level;
@@ -100,9 +98,9 @@ public final class DrillOreVisionRenderer extends Outline {
             return;
         }
 
-        int minX = center.getX() - RADIUS;
-        int minY = center.getY() - RADIUS;
-        int minZ = center.getZ() - RADIUS;
+        int minX = center.getX() - OreVisionUpgrade.RADIUS;
+        int minY = center.getY() - OreVisionUpgrade.RADIUS;
+        int minZ = center.getZ() - OreVisionUpgrade.RADIUS;
         CoordinateTransform transform = SubLevelBridge.createRenderTransform(level, Vec3.atCenterOf(center), partialTicks);
         poseStack.pushPose();
         if (transform.inSubLevel()) {
@@ -139,6 +137,6 @@ public final class DrillOreVisionRenderer extends Outline {
             return;
         }
 
-        outliner.showOutline(KEY, this).colored(COLOR).lineWidth(0.04f);
+        outliner.showOutline(KEY, this).colored(0xC7A4FF).lineWidth(0.04f);
     }
 }

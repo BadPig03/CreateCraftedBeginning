@@ -40,6 +40,8 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
     public static final int MATERIAL_SLOT_COUNT = 1;
     public static final int UPGRADE_SLOT_INDEX = 0;
     protected static final int PLAYER_INVENTORY_SLOTS = Inventory.INVENTORY_SIZE;
+    private static final int OPEN_COOLDOWN_TICKS = 10;
+
     private final InteractionHand sourceHand;
     private final Set<ResourceLocation> pendingUpgradeRequests = new HashSet<>();
     protected InventoryHandler menuInventory;
@@ -71,7 +73,7 @@ public abstract class AirtightUpgradableMenu extends MenuBase<ItemStack> {
         }
 
         player.openMenu(provider, buffer -> writeOpeningData(buffer, equipment, hand));
-        player.getCooldowns().addCooldown(equipment.getItem(), 10);
+        player.getCooldowns().addCooldown(equipment.getItem(), OPEN_COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(equipment, false);
     }
 

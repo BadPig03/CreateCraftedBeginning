@@ -21,6 +21,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CCBAirtightCannonHandlers {
+    public static final double ENERGIZED_CONSUMPTION_FACTOR = 0.75;
+
     public static void register() {
         AirtightCannonHandlers.register(CCBGases.NATURAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new NaturalAirCannonHandler());
         AirtightCannonHandlers.register(CCBGases.ENERGIZED_NATURAL_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new EnergizedNaturalAirCannonHandler());

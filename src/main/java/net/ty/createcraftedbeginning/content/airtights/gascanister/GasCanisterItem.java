@@ -35,6 +35,8 @@ import java.util.function.Supplier;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasCanisterItem extends Item implements GasFilter {
+    private static final int ENCHANTMENT_VALUE = 20;
+
     private final Supplier<GasCanisterBlockItem> blockItem;
 
     public GasCanisterItem(Properties properties, Supplier<GasCanisterBlockItem> blockItem) {
@@ -105,7 +107,7 @@ public class GasCanisterItem extends Item implements GasFilter {
 
     @Override
     public int getEnchantmentValue(ItemStack canister) {
-        return 20;
+        return ENCHANTMENT_VALUE;
     }
 
     @Override

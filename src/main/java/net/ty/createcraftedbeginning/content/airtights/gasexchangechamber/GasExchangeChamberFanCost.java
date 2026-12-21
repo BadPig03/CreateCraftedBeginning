@@ -12,26 +12,28 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasExchangeChamberFanCost {
+    private static final int HIGH_PRESSURE_EFFICIENCY_DIVISOR = 2;
+    private static final int ENERGIZED_EFFICIENCY_DIVISOR = 5;
 
     private GasExchangeChamberFanCost() {
     }
 
     public static int getFanProcessingPressureEfficiencyDivisor(long sourcePressurePa) {
         if (GameplayPressureProfiles.isAtLeast(sourcePressurePa, GameplayPressureProfiles.HIGH_PRESSURE)) {
-            return 2;
+            return HIGH_PRESSURE_EFFICIENCY_DIVISOR;
         }
 
         return 1;
     }
 
-    static long getFanProcessingGasCost(GasStack gas, long sourcePressurePa, int itemCount) {
+    public static long getFanProcessingGasCost(GasStack gas, long sourcePressurePa, int itemCount) {
         if (gas.isEmpty() || itemCount <= 0 || GasTags.isTag(gas, CCBGasTags.CREATIVE.tag)) {
             return 0;
         }
 
         int efficiencyDivisor = 1;
         if (GasTags.isTag(gas, CCBGasTags.ENERGIZED.tag)) {
-            efficiencyDivisor *= 5;
+            efficiencyDivisor *= ENERGIZED_EFFICIENCY_DIVISOR;
         }
         efficiencyDivisor *= getFanProcessingPressureEfficiencyDivisor(sourcePressurePa);
         long baseCost = (long) CCBConfig.server().machines.gasExchangeChamber.fanProcessingGasPerItem.get() * itemCount;

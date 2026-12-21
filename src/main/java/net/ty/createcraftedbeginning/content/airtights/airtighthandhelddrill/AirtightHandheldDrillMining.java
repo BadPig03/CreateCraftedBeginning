@@ -43,6 +43,12 @@ import java.util.function.BiPredicate;
 @MethodsReturnNonnullByDefault
 @Internal
 public final class AirtightHandheldDrillMining {
+    static final float INVALID_MINING_TARGET = -2;
+    static final float INSUFFICIENT_GAS = -1;
+    private static final int MINI_TUNNEL_BORER_REQUIRED_BLOCKS = 64;
+    private static final float DUAL_DRILL_SPEED_MULTIPLIER = 2;
+    private static final int MINING_SIZE_LOG_OFFSET = 9;
+    private static final float MIN_MINING_SIZE_MULTIPLIER = 0.01f;
     private static final int MAX_ADDITIONAL_BREAK_PARTICLE_BLOCKS = 64;
     private static final ThreadLocal<MiningStep> ADDITIONAL_BLOCK_BREAK = new ThreadLocal<>();
 
@@ -119,11 +125,11 @@ public final class AirtightHandheldDrillMining {
         Level level = player.level();
         AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.of(drill, basePos, level, player);
         if (!context.isValidBaseTarget()) {
-            return -2;
+            return INVALID_MINING_TARGET;
         }
 
         if (AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.breakSpeedPos().size()).isEmpty()) {
-            return -1;
+            return INSUFFICIENT_GAS;
         }
 
         if (context.instantDestructionPos().contains(basePos)) {
@@ -136,7 +142,7 @@ public final class AirtightHandheldDrillMining {
             return breakSpeed;
         }
 
-        return breakSpeed * 2;
+        return breakSpeed * DUAL_DRILL_SPEED_MULTIPLIER;
     }
 
     static void clearRemainingLiquid(ServerLevel level, BlockPos pos, BlockState originalState) {
@@ -219,7 +225,7 @@ public final class AirtightHandheldDrillMining {
             HandheldDrillAerogelProtection.apply(player, drill, context.totalPos());
         }
 
-        if (successfulBreakCount < 64) {
+        if (successfulBreakCount < MINI_TUNNEL_BORER_REQUIRED_BLOCKS) {
             return;
         }
 
@@ -247,8 +253,8 @@ public final class AirtightHandheldDrillMining {
             return 1;
         }
 
-        float logarithmicSize = (float) Math.log10(blockCount + 9);
-        return Mth.clamp(1 / logarithmicSize, 0.01f, 1);
+        float logarithmicSize = (float) Math.log10(blockCount + MINING_SIZE_LOG_OFFSET);
+        return Mth.clamp(1 / logarithmicSize, MIN_MINING_SIZE_MULTIPLIER, 1);
     }
 
     private static boolean destroyAdditionalBlockAsPlayer(ServerPlayer player, BlockPos pos, MiningStep step) {

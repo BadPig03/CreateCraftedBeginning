@@ -13,6 +13,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class ZombificationEffect extends MobEffect {
+    private static final int FROZEN_TICKS_PER_APPLICATION = 7;
+
     public ZombificationEffect(MobEffectCategory category, int color) {
         super(category, color);
     }
@@ -23,7 +25,7 @@ public class ZombificationEffect extends MobEffect {
             return true;
         }
 
-        livingEntity.setTicksFrozen(livingEntity.getTicksFrozen() + 7);
+        livingEntity.setTicksFrozen(livingEntity.getTicksFrozen() + FROZEN_TICKS_PER_APPLICATION);
         return true;
     }
 

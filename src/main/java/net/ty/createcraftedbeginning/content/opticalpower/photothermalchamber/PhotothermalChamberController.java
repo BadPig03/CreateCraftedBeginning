@@ -61,8 +61,8 @@ final class PhotothermalChamberController {
         receivedFluxLm = Math.min(availableFluxLm, (PhotothermalHeatState.CAPACITY_LUMEN_SECONDS - previousQuantityLumenSeconds) / TICK_SECONDS);
         heatState.tick(targetProgress, receivedFluxLm * TICK_SECONDS, availableFluxLm);
         HeatLevel outputHeatLevel = switch (heatState.getHeatLevel()) {
-            case 1 -> HeatLevel.KINDLED;
-            case 2 -> HeatLevel.SEETHING;
+            case PhotothermalHeatState.HEATED -> HeatLevel.KINDLED;
+            case PhotothermalHeatState.SUPERHEATED -> HeatLevel.SEETHING;
             default -> HeatLevel.NONE;
         };
         BlockState state = chamber.getBlockState();

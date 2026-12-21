@@ -24,6 +24,8 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class ForgingPressCraftPlanner {
+    private static final int MAX_CRAFTS_PER_BATCH = 64;
+
     private final ForgingPressRecipeContext press;
     private final ForgingPressRecipe recipe;
 
@@ -93,7 +95,7 @@ public final class ForgingPressCraftPlanner {
     }
 
     private static int getMaxItemCrafts(IItemHandler addition, Ingredient additionIngredient, IItemHandler input, Ingredient inputIngredient) {
-        int maxCrafts = getAvailableCrafts(addition, additionIngredient, 64);
+        int maxCrafts = getAvailableCrafts(addition, additionIngredient, MAX_CRAFTS_PER_BATCH);
         return getAvailableCrafts(input, inputIngredient, maxCrafts);
     }
 

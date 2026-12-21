@@ -34,6 +34,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @Mixin(value = MountedStorageManager.class, remap = false)
 public abstract class MountedStorageManagerMixin implements MountedGasStorageAccess, CrateLevelAccess {
     @Unique
+    private static final int SYNC_COOLDOWN_TICKS = 8;
+
+    @Unique
     private MountedGasStorageState ccb$gasState;
     @Unique
     private @Nullable Level ccb$boundCrateLevel;
@@ -134,7 +137,7 @@ public abstract class MountedStorageManagerMixin implements MountedGasStorageAcc
             return;
         }
 
-        syncCooldown = 8;
+        syncCooldown = SYNC_COOLDOWN_TICKS;
     }
 
     @Inject(method = "write", at = @At("RETURN"))

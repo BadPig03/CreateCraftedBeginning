@@ -28,12 +28,13 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
+import static net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile.PIXELS_PER_BLOCK;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class StraightLaserQuery implements DoubleLineConsumer {
     static final int OWNER_PADDING = 1;
-    static final int PIXELS_PER_BLOCK = 16;
-    static final double HALF_WIDTH = 0.5 / PIXELS_PER_BLOCK;
+    static final double HALF_WIDTH = BeamWidthProfile.PIXEL / 2;
     private static final double FIBER_PORT_REACH = Math.ceil(CCBShapes.OPTICAL_FIBER_DEVICE_PORT.get(Direction.UP).max(Axis.Y) * PIXELS_PER_BLOCK) / PIXELS_PER_BLOCK;
     private final BlockPos emitter;
     private final Axis axis;

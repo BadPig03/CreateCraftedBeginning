@@ -12,6 +12,7 @@ import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereProvider;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereProviderRegistry;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasRegistries;
+import net.ty.createcraftedbeginning.compat.kubejs.KubeJSIntegers;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -23,7 +24,6 @@ import java.util.Set;
 @MethodsReturnNonnullByDefault
 public final class AtmosphereProviderEvent implements KubeEvent {
     private static final Set<String> SETTINGS_FIELDS = Set.of("priority", "composition", "pressurePa");
-    private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
     @Nullable
     private static <T> T readCallback(Context context, Map<?, ?> fields, String field, Class<T> type) {
@@ -98,8 +98,8 @@ public final class AtmosphereProviderEvent implements KubeEvent {
                 }
 
                 double pressurePa = number.doubleValue();
-                if (!Double.isFinite(pressurePa) || pressurePa < 0 || pressurePa > MAX_SAFE_INTEGER || pressurePa != Math.rint(pressurePa)) {
-                    throw new IllegalArgumentException("Atmosphere provider '" + id + "' must return a finite integer pressure between 0 and " + MAX_SAFE_INTEGER + " Pa; got " + result + '.');
+                if (!Double.isFinite(pressurePa) || pressurePa < 0 || pressurePa > KubeJSIntegers.MAX_SAFE_INTEGER || pressurePa != Math.rint(pressurePa)) {
+                    throw new IllegalArgumentException("Atmosphere provider '" + id + "' must return a finite integer pressure between 0 and " + KubeJSIntegers.MAX_SAFE_INTEGER + " Pa; got " + result + '.');
                 }
 
                 return OptionalLong.of((long) pressurePa);

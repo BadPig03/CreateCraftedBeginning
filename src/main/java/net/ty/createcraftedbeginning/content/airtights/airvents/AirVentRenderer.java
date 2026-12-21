@@ -19,7 +19,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirVentRenderer extends SafeBlockEntityRenderer<AirVentBlockEntity> {
-    private static final float LOUVER_SURFACE_OFFSET = 0.001953125f;
+    static final float LOUVER_SURFACE_OFFSET = 0.001953125f;
 
     public AirVentRenderer(Context ignored) {
     }

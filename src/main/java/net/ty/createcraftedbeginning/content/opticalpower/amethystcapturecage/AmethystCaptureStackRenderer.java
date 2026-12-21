@@ -25,8 +25,6 @@ import java.util.Random;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AmethystCaptureStackRenderer {
-    private static final double SPIN_RADIANS_PER_TICK = 0.05;
-    private static final float UPRIGHT_LAYER_SPACING = 0.0625f;
     private final Random itemOffsets = new Random();
 
     void render(ItemStack stack, @Nullable BlockPos cagePos, PoseStack poses, MultiBufferSource buffer, int light, int overlay) {
@@ -49,14 +47,14 @@ final class AmethystCaptureStackRenderer {
         }
 
         double ticks = level.getGameTime() + (double) AnimationTickHolder.getPartialTicks(level);
-        poses.mulPose(Axis.YP.rotation((float) (ticks * SPIN_RADIANS_PER_TICK % Math.TAU)));
+        poses.mulPose(Axis.YP.rotation((float) (ticks * 0.05 % Math.TAU)));
         int lastLayer = Mth.log2(stack.getCount()) / 2;
         itemOffsets.setSeed(0);
         for (int layer = 0; layer <= lastLayer; layer++) {
             poses.pushPose();
             try {
                 if (upright) {
-                    poses.translate(0, 0, (lastLayer * 0.5f - layer) * UPRIGHT_LAYER_SPACING);
+                    poses.translate(0, 0, (lastLayer * 0.5f - layer) * 0.0625f);
                 }
                 else {
                     poses.translate(0, layer / 64.0f, 0);

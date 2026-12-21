@@ -24,6 +24,7 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.config.CCBClient.Overlays;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.gascanister.GasCanisterOverlayPacket.Source;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients.DisplayedGasState;
 import net.ty.createcraftedbeginning.content.airtights.gascanister.container.CanisterContainerClients.OverlayReadings;
@@ -205,10 +206,10 @@ public enum GasCanisterOverlay implements Layer {
 
         private void drawIcon(GuiGraphics graphics, int x, int y) {
             ItemStack icon;
-            if (packType == -1) {
+            if (packType == Source.SINGLE_CANISTER) {
                 icon = CANISTER;
             }
-            else if (packType == -2) {
+            else if (packType == Source.CREATIVE_CANISTER) {
                 icon = CREATIVE_CANISTER;
             }
             else {

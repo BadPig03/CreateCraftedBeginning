@@ -81,7 +81,7 @@ final class TaperedBeamSweep {
         double dx = owner.getX() - origin.x;
         double dy = owner.getY() - origin.y;
         double dz = owner.getZ() - origin.z;
-        int pixels = StraightLaserQuery.PIXELS_PER_BLOCK;
+        int pixels = BeamWidthProfile.PIXELS_PER_BLOCK;
         double nearest = Double.POSITIVE_INFINITY;
         hitBox = null;
         for (AABB box : shape.toAabbs()) {

@@ -113,8 +113,8 @@ public final class AirtightArmorsHandlers {
         }
 
         int flightDuration = handler.getElytraRocketDuration();
-        if (flightDuration < 0 || flightDuration > 255) {
-            CCBAPI.LOGGER.error("Failed to {} airtight armor handler for gas '{}': rocket flight duration must be between 0 and 255, got {}.", operation, location, flightDuration);
+        if (flightDuration < 0 || flightDuration > AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION) {
+            CCBAPI.LOGGER.error("Failed to {} airtight armor handler for gas '{}': rocket flight duration must be between 0 and {}, got {}.", operation, location, AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION, flightDuration);
             return false;
         }
 

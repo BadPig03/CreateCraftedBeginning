@@ -23,6 +23,8 @@ record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, long colum
     static final StreamCodec<RegistryFriendlyByteBuf, FoldedLaserPacket> STREAM_CODEC = StreamCodec.ofMember(FoldedLaserPacket::write, FoldedLaserPacket::read);
 
     private static final int VERTEX_BYTES = 3 * Float.BYTES;
+    private static final int MIN_FACE_VERTICES = 3;
+    private static final int MIN_FACE_BYTES = 37;
     private static final int ANCHOR_MARKER = -1;
     private static final int ANCHOR_WITH_BASIS_MARKER = -2;
 
@@ -45,7 +47,7 @@ record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, long colum
             }
             count = buf.readVarInt();
         }
-        int maxFaces = buf.readableBytes() / 37;
+        int maxFaces = buf.readableBytes() / MIN_FACE_BYTES;
         if (count < 0 || count > maxFaces) {
             throw new DecoderException("Folded beam face count must be between 0 and " + maxFaces + "; got " + count + '.');
         }
@@ -54,8 +56,8 @@ record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, long colum
         for (int i = 0; i < count; i++) {
             int size = buf.readVarInt();
             int maxVertices = buf.readableBytes() / VERTEX_BYTES;
-            if (size < 3 || size > maxVertices) {
-                throw new DecoderException("Folded beam face " + i + " requires at least 3 vertices and must fit in the buffer; got " + size + " vertices with room for " + maxVertices + '.');
+            if (size < MIN_FACE_VERTICES || size > maxVertices) {
+                throw new DecoderException("Folded beam face " + i + " requires at least " + MIN_FACE_VERTICES + " vertices and must fit in the buffer; got " + size + " vertices with room for " + maxVertices + '.');
             }
 
             List<Vec3> face = new ArrayList<>(size);

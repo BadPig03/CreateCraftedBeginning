@@ -28,9 +28,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.api.gas.GasTags;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
-import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberFanCost;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState;
@@ -44,7 +42,6 @@ import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanne
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBFluids;
 import net.ty.createcraftedbeginning.registry.CCBItems;
-import net.ty.createcraftedbeginning.registry.CCBTags.CCBGasTags;
 import net.ty.createcraftedbeginning.registry.gas.CCBGases;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -52,6 +49,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasExchangeChamberScenes {
+    private static final int FILTERING_BATCH_SIZE = 16;
+
     public static void processing(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
         RandomSource random = RandomSource.create();
@@ -315,7 +314,7 @@ public class GasExchangeChamberScenes {
         scene.overlay().showText(60).text("The chamber can then reproduce that Bulk Processing effect on compatible items below").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(20);
-        scene.world().createItemOnBeltLike(targetPos, Direction.NORTH, rawIron.copyWithCount(16));
+        scene.world().createItemOnBeltLike(targetPos, Direction.NORTH, rawIron.copyWithCount(FILTERING_BATCH_SIZE));
 
         scene.idle(60);
         scene.overlay().showText(60).text("Reproduced Bulk Processing consumes gas for each item processed").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
@@ -323,14 +322,7 @@ public class GasExchangeChamberScenes {
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             GasPressureCompartment tank = getGasTank(chamber);
             GasStack gas = tank.getGasStack();
-            if (gas.isEmpty() || GasTags.isTag(gas, CCBGasTags.CREATIVE.tag)) {
-                return;
-            }
-
-            int efficiencyDivisor = GasTags.isTag(gas, CCBGasTags.ENERGIZED.tag) ? 5 : 1;
-            efficiencyDivisor *= GasExchangeChamberFanCost.getFanProcessingPressureEfficiencyDivisor(tank.getPressurePa());
-            long baseCost = CCBConfig.server().machines.gasExchangeChamber.fanProcessingGasPerItem.get() * 16L;
-            long gasCost = baseCost / efficiencyDivisor + (baseCost % efficiencyDivisor == 0 ? 0 : 1);
+            long gasCost = GasExchangeChamberFanCost.getFanProcessingGasCost(gas, tank.getPressurePa(), FILTERING_BATCH_SIZE);
             if (gasCost <= 0) {
                 return;
             }
@@ -338,7 +330,7 @@ public class GasExchangeChamberScenes {
             tank.drain(gas.copyWithAmount(gasCost), GasAction.EXECUTE);
         });
         scene.world().removeItemsFromBelt(targetPos);
-        scene.world().createItemOnBeltLike(targetPos, Direction.UP, ironIngot.copyWithCount(16));
+        scene.world().createItemOnBeltLike(targetPos, Direction.UP, ironIngot.copyWithCount(FILTERING_BATCH_SIZE));
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 

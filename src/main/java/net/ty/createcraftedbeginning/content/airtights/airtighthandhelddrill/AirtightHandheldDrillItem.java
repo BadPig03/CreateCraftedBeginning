@@ -44,6 +44,9 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvider {
     private static final int USE_DURATION = 72000;
+    private static final int ATTACK_WARMUP_TICKS = 4;
+    private static final int ATTACK_INTERVAL_TICKS = 4;
+    private static final float NETHERITE_SPEED_MULTIPLIER = 3;
 
     public AirtightHandheldDrillItem(Tier tier, Properties properties) {
         super(tier, properties);
@@ -85,7 +88,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
         }
 
         int usedTicks = USE_DURATION - remainingUseDuration;
-        if (usedTicks <= 4 || !Mth.isMultipleOf(usedTicks, 4)) {
+        if (usedTicks <= ATTACK_WARMUP_TICKS || !Mth.isMultipleOf(usedTicks, ATTACK_INTERVAL_TICKS)) {
             return;
         }
 
@@ -115,7 +118,7 @@ public class AirtightHandheldDrillItem extends PickaxeItem implements MenuProvid
 
     @Override
     public float getDestroySpeed(ItemStack stack, BlockState state) {
-        return Tiers.NETHERITE.getSpeed() * 3;
+        return Tiers.NETHERITE.getSpeed() * NETHERITE_SPEED_MULTIPLIER;
     }
 
     @Override

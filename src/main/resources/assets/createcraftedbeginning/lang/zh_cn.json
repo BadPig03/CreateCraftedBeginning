@@ -629,7 +629,6 @@
   "createcraftedbeginning.gui.gas_consumption_per_second": "基础值：%1$s GU/s。",
   "createcraftedbeginning.gui.gas_container": "气体容器信息：",
   "createcraftedbeginning.gui.gas_container.amount": "数量：",
-  "createcraftedbeginning.gui.gas_container.capacity": "容量：",
   "createcraftedbeginning.gui.gas_container.empty": "空",
   "createcraftedbeginning.gui.gas_container.infinity": "无限",
   "createcraftedbeginning.gui.gas_container.pressure": "压力：",

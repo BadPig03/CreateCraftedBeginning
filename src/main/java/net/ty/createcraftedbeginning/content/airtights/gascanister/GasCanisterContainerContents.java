@@ -27,6 +27,8 @@ import java.util.List;
 public class GasCanisterContainerContents implements AirtightHatchCanister {
     public static final int ECONOMIZE_MAX_LEVEL = 3;
     private static final int ECONOMIZE_MINIMUM_DRAIN_LEVEL = 5;
+    private static final int ECONOMIZE_REDUCTION_PERCENT_PER_LEVEL = 20;
+
     private final ItemStack canister;
     private GasStack recoveryContents = GasStack.EMPTY;
 
@@ -70,7 +72,7 @@ public class GasCanisterContainerContents implements AirtightHatchCanister {
             break;
         }
 
-        return 100 - Mth.clamp(economizeLevel, 0, ECONOMIZE_MINIMUM_DRAIN_LEVEL) * 20;
+        return 100 - Mth.clamp(economizeLevel, 0, ECONOMIZE_MINIMUM_DRAIN_LEVEL) * ECONOMIZE_REDUCTION_PERCENT_PER_LEVEL;
     }
 
     public static long getDefaultVolume() {

@@ -17,12 +17,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
 import java.util.Map;
 
+import static net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile.PIXELS_PER_BLOCK;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 final class StraightLaserRenderer {
-    private static final double PIXELS_PER_BLOCK = 16;
-
     private static final Long2ObjectOpenHashMap<Map<BlockPos, BeamBrush>> COLUMNS = new Long2ObjectOpenHashMap<>();
     private static @Nullable ClientLevel world;
 
@@ -54,8 +54,8 @@ final class StraightLaserRenderer {
         Direction facing = packet.facing();
         Vec3 face = Vec3.atCenterOf(source).relative(facing, 0.5);
         Vec3 across = facing.getAxis().isVertical() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        double start = packet.start() / PIXELS_PER_BLOCK;
-        double end = endPixels / PIXELS_PER_BLOCK;
+        double start = packet.start() / (double) PIXELS_PER_BLOCK;
+        double end = endPixels / (double) PIXELS_PER_BLOCK;
         BeamBrush brush = BeamBrush.straight(face.relative(facing, start), face.relative(facing, end), across, start, packet.boundary());
         COLUMNS.computeIfAbsent(column, ignored -> new HashMap<>()).put(source, brush);
     }

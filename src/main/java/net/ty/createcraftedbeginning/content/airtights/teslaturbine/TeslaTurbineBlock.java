@@ -65,6 +65,7 @@ import java.util.function.BiPredicate;
 @MethodsReturnNonnullByDefault
 public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<TeslaTurbineBlockEntity>, SimpleWaterloggedBlock, SpecialBlockItemRequirement, SchematicMachine {
     private static final int MAX_ROTORS = 8;
+    static final int STRUCTURE_LOAD_RETRY_TICKS = 20;
     public static final int MAX_LEVEL = 16;
     public static final int BASE_ROTATION_SPEED = 16;
     public static final int BASE_STRESS_CAPACITY = 4096;
@@ -292,7 +293,7 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
             for (int v = -1; v <= 1; v += 2) {
                 BlockPos corner = TeslaTurbineGeometry.calculateStructurePos(pos, axis, u, v);
                 if (!level.isLoaded(new BlockPos(corner.getX(), pos.getY(), corner.getZ()))) {
-                    level.scheduleTick(pos, this, 20);
+                    level.scheduleTick(pos, this, STRUCTURE_LOAD_RETRY_TICKS);
                     return;
                 }
             }

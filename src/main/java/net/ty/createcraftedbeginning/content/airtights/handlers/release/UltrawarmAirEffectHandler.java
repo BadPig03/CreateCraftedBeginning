@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.handlers.release;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.SharedConstants;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.SnowGolem;
@@ -28,7 +29,7 @@ record UltrawarmAirEffectHandler(int immunitySeconds) implements GasReleaseHandl
                     continue;
                 }
 
-                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION_IMMUNITY, 20 * immunitySeconds, 0, true, true), null);
+                entity.addEffect(new MobEffectInstance(CCBMobEffects.ZOMBIFICATION_IMMUNITY, SharedConstants.TICKS_PER_SECOND * immunitySeconds, 0, true, true), null);
                 continue;
             }
 

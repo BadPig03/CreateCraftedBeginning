@@ -27,6 +27,7 @@ import java.util.List;
 final class AmethystMirrorTargeting {
     static final int TARGET_RANGE = 32;
     private static final double TARGET_TOLERANCE = 0.02;
+    private static final double HIT_POSITION_TOLERANCE_SQUARED = 1.0E-10;
     private static final double LOADED_BOUNDARY_BACKOFF = 1.0E-5;
 
     private AmethystMirrorTargeting() {
@@ -183,7 +184,7 @@ final class AmethystMirrorTargeting {
 
         Vec3 end = world.add(world.subtract(start).normalize().scale(TARGET_TOLERANCE));
         BlockHitResult hit = clipLoaded(level, player, start, end);
-        if (hit == null || hit.getType() != Type.BLOCK || !hit.getBlockPos().equals(targetPos) || hit.getLocation().distanceToSqr(raw) > 1.0E-10) {
+        if (hit == null || hit.getType() != Type.BLOCK || !hit.getBlockPos().equals(targetPos) || hit.getLocation().distanceToSqr(raw) > HIT_POSITION_TOLERANCE_SQUARED) {
             return null;
         }
 

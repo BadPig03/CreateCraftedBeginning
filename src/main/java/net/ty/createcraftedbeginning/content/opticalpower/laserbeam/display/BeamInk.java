@@ -35,6 +35,19 @@ import java.io.IOException;
 @EventBusSubscriber(modid = CCBAPI.MOD_ID, value = Dist.CLIENT)
 public final class BeamInk {
     static final double CAP_LIFT = 0.002;
+    private static final int CHANNEL_BITS = 5;
+    private static final int CHANNEL_MASK = 31;
+    private static final int STATION_BITS = 10;
+    private static final int STATION_SHIFT = 2 * CHANNEL_BITS;
+    private static final int END_FACE_STATION = 1023;
+    private static final int MAX_PATH_STATION = END_FACE_STATION - 1;
+    private static final int END_FACE_MASK = END_FACE_STATION << STATION_SHIFT;
+    private static final int WIDTH_SHIFT = STATION_SHIFT + STATION_BITS;
+    private static final int WIDTH_DISCARDED_BITS = 3;
+    private static final int WIDTH_ROUNDING_BIAS = 4;
+    private static final int MAX_FINITE_HALF = 0x7BFF;
+    private static final int HIT_BLOCK_FLAG = 8;
+    private static final int COLOR_BYTE_MASK = 0xFF;
 
     private static ShaderInstance bodyShader;
     private static ShaderInstance coverageShader;
@@ -115,18 +128,18 @@ public final class BeamInk {
         int u = channel(delta.dot(across) / width);
         int v = channel(delta.dot(direction.cross(across)) / width);
         int range = skin.boundary().path().range();
-        int station = range == 0 ? 0 : (int) Math.round(1022 * Math.clamp((skin.travel() + along) / range, 0, 1));
+        int station = range == 0 ? 0 : (int) Math.round(MAX_PATH_STATION * Math.clamp((skin.travel() + along) / range, 0, 1));
 
-        return u | v << 5 | station << 10 | packWidth(width) << 20;
+        return u | v << CHANNEL_BITS | station << STATION_SHIFT | packWidth(width) << WIDTH_SHIFT;
     }
 
     static int endFace(int sample) {
-        return sample | 1047552;
+        return sample | END_FACE_MASK;
     }
 
     static void write(VertexConsumer vertex, int packed, short brightness, BeamShell shell, boolean hitsBlock) {
-        int material = shell.ordinal() | (hitsBlock ? 8 : 0);
-        vertex.setColor(packed & 255, packed >>> 8 & 255, packed >>> 16 & 255, packed >>> 24).setUv2(brightness, material);
+        int material = shell.ordinal() | (hitsBlock ? HIT_BLOCK_FLAG : 0);
+        vertex.setColor(packed & COLOR_BYTE_MASK, packed >>> Byte.SIZE & COLOR_BYTE_MASK, packed >>> 2 * Byte.SIZE & COLOR_BYTE_MASK, packed >>> 3 * Byte.SIZE).setUv2(brightness, material);
     }
 
     private static ShaderInstance cloudDepth(ShaderInstance shader, int cloudDepth) {
@@ -156,11 +169,11 @@ public final class BeamInk {
     }
 
     private static int channel(double offset) {
-        return Math.clamp(Math.round((offset + 0.5) * 31), 0, 31);
+        return Math.clamp(Math.round((offset + 0.5) * CHANNEL_MASK), 0, CHANNEL_MASK);
     }
 
     private static int packWidth(double width) {
         int half = Short.toUnsignedInt(Float.floatToFloat16((float) width));
-        return Math.min(0x7BFF, half + 4) >>> 3;
+        return Math.min(MAX_FINITE_HALF, half + WIDTH_ROUNDING_BIAS) >>> WIDTH_DISCARDED_BITS;
     }
 }

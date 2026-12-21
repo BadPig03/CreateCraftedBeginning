@@ -12,6 +12,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public final class SteamScaldEffect extends MobEffect {
     private static final int INTERVAL_TICKS = 25;
     private static final float MIN_REMAINING_HEALTH = 1;
+    private static final float BASE_DAMAGE = 1;
+    private static final float AMPLIFIER_DAMAGE_DIVISOR = 2;
 
     public SteamScaldEffect(MobEffectCategory category, int color) {
         super(category, color);
@@ -28,7 +30,7 @@ public final class SteamScaldEffect extends MobEffect {
             return true;
         }
 
-        float damage = Math.min(amplifier / 2.0f + 1, health - MIN_REMAINING_HEALTH);
+        float damage = Math.min(amplifier / AMPLIFIER_DAMAGE_DIVISOR + BASE_DAMAGE, health - MIN_REMAINING_HEALTH);
         livingEntity.hurt(livingEntity.damageSources().inFire(), damage);
         return true;
     }

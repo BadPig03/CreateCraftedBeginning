@@ -27,13 +27,13 @@ final class PhotothermalChamberTooltip {
         CCBLang.number(incidentFluxLm).space().translate("gui.unit.luminous_flux").style(ChatFormatting.AQUA).forGoggles(tooltip, 1);
         CCBLang.translate("gui.photothermal_chamber.heat").style(ChatFormatting.GRAY).forGoggles(tooltip);
         String heatStatus = switch (outputHeatLevel) {
-            case 1 -> "gui.photothermal_chamber.heated";
-            case 2 -> "gui.photothermal_chamber.superheated";
+            case PhotothermalHeatState.HEATED -> "gui.photothermal_chamber.heated";
+            case PhotothermalHeatState.SUPERHEATED -> "gui.photothermal_chamber.superheated";
             default -> "gui.photothermal_chamber.inactive";
         };
         TemperatureCondition condition = switch (outputHeatLevel) {
-            case 1 -> TemperatureCondition.HEATED;
-            case 2 -> TemperatureCondition.SUPERHEATED;
+            case PhotothermalHeatState.HEATED -> TemperatureCondition.HEATED;
+            case PhotothermalHeatState.SUPERHEATED -> TemperatureCondition.SUPERHEATED;
             default -> TemperatureCondition.NONE;
         };
         int heatColor = condition.getColor();

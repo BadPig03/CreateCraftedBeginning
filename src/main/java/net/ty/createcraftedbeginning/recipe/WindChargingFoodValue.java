@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.recipe;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.SharedConstants;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
@@ -22,6 +23,12 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public final class WindChargingFoodValue {
     private static final double EFFECT_SCORE_EPSILON = 1.0E-9;
+    private static final double DURATION_REFERENCE_SECONDS = 30;
+    private static final double MAX_DURATION_FACTOR = 2;
+    private static final double NEGATIVE_EFFECT_WEIGHT = 2;
+    private static final double NUTRITION_WEIGHT = 0.5;
+    private static final double FOOD_VALUE_EXPONENT = 1.39858;
+    private static final double CHARGE_TIME_SCALE_TICKS = 100;
     private static final TagKey<Item> WIND_CHARGING_EXCLUDED = ItemTags.create(CCBAPI.asResource("wind_charging_excluded"));
     private static final WindChargingData EMPTY = new WindChargingData(WindChargingAction.CHARGE, 0, 0, ItemStack.EMPTY);
     private final ItemStack stack;
@@ -65,11 +72,11 @@ public final class WindChargingFoodValue {
         }
 
         if (instance.isInfiniteDuration()) {
-            return 2;
+            return MAX_DURATION_FACTOR;
         }
 
-        double durationSeconds = Math.max(1, instance.getDuration() / 20.0);
-        return Math.min(2, Math.log1p(durationSeconds) / Math.log1p(30));
+        double durationSeconds = Math.max(1, instance.getDuration() / (double) SharedConstants.TICKS_PER_SECOND);
+        return Math.min(MAX_DURATION_FACTOR, Math.log1p(durationSeconds) / Math.log1p(DURATION_REFERENCE_SECONDS));
     }
 
     private static double getChargeMultiplier(double effectScore) {
@@ -77,7 +84,7 @@ public final class WindChargingFoodValue {
             return 1 + effectScore;
         }
 
-        return -2 * Math.min(1, -effectScore) * (1 - effectScore);
+        return -NEGATIVE_EFFECT_WEIGHT * Math.min(1, -effectScore) * (1 - effectScore);
     }
 
     public WindChargingData calculate() {
@@ -86,14 +93,14 @@ public final class WindChargingFoodValue {
             return EMPTY;
         }
 
-        double foodValue = 0.5 * foodProperties.nutrition() + foodProperties.saturation();
+        double foodValue = NUTRITION_WEIGHT * foodProperties.nutrition() + foodProperties.saturation();
         if (foodValue <= 0) {
             return EMPTY;
         }
 
         double effectScore = getEffectScore(foodProperties.effects());
         double chargeMultiplier = getChargeMultiplier(effectScore);
-        double calculatedTime = Math.pow(foodValue, 1.39858) * 100 * Math.abs(chargeMultiplier);
+        double calculatedTime = Math.pow(foodValue, FOOD_VALUE_EXPONENT) * CHARGE_TIME_SCALE_TICKS * Math.abs(chargeMultiplier);
         int chargingMagnitude = !GasConsumptionMath.isFinite(calculatedTime) || calculatedTime >= Integer.MAX_VALUE ? Integer.MAX_VALUE : Mth.ceil(calculatedTime);
         if (chargingMagnitude <= 0) {
             return EMPTY;

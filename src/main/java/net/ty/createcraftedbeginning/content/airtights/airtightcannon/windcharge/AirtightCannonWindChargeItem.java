@@ -20,6 +20,9 @@ import java.util.function.Supplier;
 @MethodsReturnNonnullByDefault
 public class AirtightCannonWindChargeItem extends Item {
     private static final int COOLDOWN = 10;
+    private static final double THROW_SPAWN_DISTANCE = 0.75;
+    private static final double THROW_SPEED = 2;
+    private static final float THROW_KNOCKBACK = 0.1f;
 
     private final Supplier<Gas> gasSupplier;
 
@@ -44,15 +47,15 @@ public class AirtightCannonWindChargeItem extends Item {
 
     private void shoot(Level level, Player player) {
         Vec3 lookDirection = player.getLookAngle();
-        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(0.75));
-        Vec3 launchMotion = lookDirection.normalize().scale(2);
+        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(THROW_SPAWN_DISTANCE));
+        Vec3 launchMotion = lookDirection.normalize().scale(THROW_SPEED);
 
         AirtightCannonWindChargeProjectileEntity windCharge = new AirtightCannonWindChargeProjectileEntity(level, gasSupplier.get().getHolder(), launchMotion);
         windCharge.setPos(barrelPos);
         windCharge.setOwner(player);
         windCharge.setDeltaMovement(launchMotion);
         windCharge.setMultiplier(1);
-        windCharge.setKnockback(0.1f);
+        windCharge.setKnockback(THROW_KNOCKBACK);
 
         level.addFreshEntity(windCharge);
     }

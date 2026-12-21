@@ -24,7 +24,6 @@ import java.util.Arrays;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
-    private static final int COLOR = 0x888888;
     private final AnimatedBreezeCooler cooler = new AnimatedBreezeCooler();
 
     public CoolingCategory(Info<CoolingRecipe> info) {
@@ -53,7 +52,7 @@ public class CoolingCategory extends CCBRecipeCategory<CoolingRecipe> {
         Font font = Minecraft.getInstance().font;
         MutableComponent time = getProcessingTime(holder);
         int textX = background.getWidth() / 2 - font.width(time) / 2 - 12;
-        graphics.drawString(font, time, textX, 22, COLOR, false);
+        graphics.drawString(font, time, textX, 22, 0x888888, false);
     }
 
     @Override

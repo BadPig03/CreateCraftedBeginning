@@ -46,6 +46,9 @@ public enum StompUpgrade implements AirtightUpgrade {
     private static final float BASE_DAMAGE = 4;
     private static final float FIRST_BREAKPOINT = 3;
     private static final float SECOND_BREAKPOINT = 8;
+    private static final float FIRST_SEGMENT_DAMAGE_PER_BLOCK = 4;
+    private static final float SECOND_SEGMENT_DAMAGE_PER_BLOCK = 2;
+    private static final double HEAVY_KNOCKBACK_MULTIPLIER = 2;
     private static final float HEAVY_THRESHOLD = 5;
     private static final double KNOCKBACK_POWER = 0.7;
     private static final int SMASH_PARTICLES = 750;
@@ -54,7 +57,7 @@ public enum StompUpgrade implements AirtightUpgrade {
         float first = Math.min(distance, FIRST_BREAKPOINT);
         float second = Math.max(0, Math.min(distance, SECOND_BREAKPOINT) - FIRST_BREAKPOINT);
         float remaining = Math.max(0, distance - SECOND_BREAKPOINT);
-        return BASE_DAMAGE + first * 4 + second * 2 + remaining;
+        return BASE_DAMAGE + first * FIRST_SEGMENT_DAMAGE_PER_BLOCK + second * SECOND_SEGMENT_DAMAGE_PER_BLOCK + remaining;
     }
 
     private static boolean canHit(ServerPlayer player, LivingEntity target) {
@@ -69,7 +72,7 @@ public enum StompUpgrade implements AirtightUpgrade {
         level.playSound(null, center.x, center.y, center.z, sound, player.getSoundSource(), 1.0f, 1.0f);
         level.levelEvent(LevelEvent.PARTICLES_SMASH_ATTACK, target.getOnPos(), SMASH_PARTICLES);
         double radius = MaceItem.SMASH_ATTACK_KNOCKBACK_RADIUS;
-        double strength = heavy ? KNOCKBACK_POWER * 2 : KNOCKBACK_POWER;
+        double strength = heavy ? KNOCKBACK_POWER * HEAVY_KNOCKBACK_MULTIPLIER : KNOCKBACK_POWER;
         for (LivingEntity nearby : level.getEntitiesOfClass(LivingEntity.class, target.getBoundingBox().inflate(radius))) {
             if (nearby == target || !canHit(player, nearby)) {
                 continue;

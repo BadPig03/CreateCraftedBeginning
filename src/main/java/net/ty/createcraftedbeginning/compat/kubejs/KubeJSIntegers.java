@@ -10,6 +10,8 @@ import java.math.BigDecimal;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class KubeJSIntegers {
+    public static final long MAX_SAFE_INTEGER = 9007199254740991L;
+
     private KubeJSIntegers() {
     }
 

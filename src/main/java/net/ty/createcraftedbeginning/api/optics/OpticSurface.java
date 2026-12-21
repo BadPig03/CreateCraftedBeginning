@@ -17,6 +17,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public record OpticSurface(Vec3 center, Vec3 normal, Vec3 tangent, double halfSize) {
+    private static final double MIN_AXIS_LENGTH = 1.0E-9;
+
     public OpticSurface {
         if (!(center.x >= 0 && center.x <= 1 && center.y >= 0 && center.y <= 1 && center.z >= 0 && center.z <= 1 && halfSize > 0 && halfSize <= 0.5)) {
             throw new IllegalArgumentException("Expected a center inside the block and a half side length in (0, 0.5], got " + center + " and " + halfSize + '.');
@@ -33,7 +35,7 @@ public record OpticSurface(Vec3 center, Vec3 normal, Vec3 tangent, double halfSi
 
     private static Vec3 unit(Vec3 axis) {
         double length = axis.length();
-        if (!Double.isFinite(length) || length <= 1.0E-9) {
+        if (!Double.isFinite(length) || length <= MIN_AXIS_LENGTH) {
             throw new IllegalArgumentException("Expected finite, nonparallel surface axes, got " + axis + '.');
         }
 

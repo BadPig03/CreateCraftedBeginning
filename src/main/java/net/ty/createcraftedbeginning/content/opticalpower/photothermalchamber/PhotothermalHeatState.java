@@ -12,6 +12,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class PhotothermalHeatState {
+    private static final int UNHEATED = 0;
+    public static final int HEATED = 1;
+    public static final int SUPERHEATED = 2;
     static final double CAPACITY_LUMEN_SECONDS = 480;
     static final int MAX_HEAT_PROGRESS = 300;
     private static final int HEATING_THRESHOLD = 100;
@@ -57,28 +60,28 @@ public final class PhotothermalHeatState {
         superheatedInputTicks = availableFluxLm >= SUPERHEATED_INPUT_LM ? Math.min(INPUT_CONFIRMATION_TICKS, superheatedInputTicks + 1) : 0;
         heatProgress = Math.min(target, heatProgress + WARMING_PER_TICK);
         if (heatProgress == MAX_HEAT_PROGRESS) {
-            thermalLevel = 2;
+            thermalLevel = SUPERHEATED;
         }
         else if (heatProgress >= HEATING_THRESHOLD) {
-            thermalLevel = 1;
+            thermalLevel = HEATED;
         }
         else {
-            thermalLevel = 0;
+            thermalLevel = UNHEATED;
         }
 
-        if (thermalLevel == 2 && storage.hasAtLeast(SUPERHEATED_COST_LUMEN_SECONDS) && (outputLevel == 2 || superheatedInputTicks == INPUT_CONFIRMATION_TICKS && storage.hasAtLeast(SUPERHEATED_RESERVE_LUMEN_SECONDS))) {
-            outputLevel = 2;
+        if (thermalLevel == SUPERHEATED && storage.hasAtLeast(SUPERHEATED_COST_LUMEN_SECONDS) && (outputLevel == SUPERHEATED || superheatedInputTicks == INPUT_CONFIRMATION_TICKS && storage.hasAtLeast(SUPERHEATED_RESERVE_LUMEN_SECONDS))) {
+            outputLevel = SUPERHEATED;
             storage.extract(SUPERHEATED_COST_LUMEN_SECONDS);
             return;
         }
 
-        if (thermalLevel >= 1 && storage.hasAtLeast(HEATED_COST_LUMEN_SECONDS) && (outputLevel >= 1 || heatedInputTicks == INPUT_CONFIRMATION_TICKS && storage.hasAtLeast(HEATED_RESERVE_LUMEN_SECONDS))) {
-            outputLevel = 1;
+        if (thermalLevel >= HEATED && storage.hasAtLeast(HEATED_COST_LUMEN_SECONDS) && (outputLevel >= HEATED || heatedInputTicks == INPUT_CONFIRMATION_TICKS && storage.hasAtLeast(HEATED_RESERVE_LUMEN_SECONDS))) {
+            outputLevel = HEATED;
             storage.extract(HEATED_COST_LUMEN_SECONDS);
             return;
         }
 
-        outputLevel = 0;
+        outputLevel = UNHEATED;
     }
 
     public int getHeatLevel() {
@@ -118,13 +121,13 @@ public final class PhotothermalHeatState {
         heatedInputTicks = 0;
         superheatedInputTicks = 0;
         heatProgress = Math.clamp(compoundTag.getLong(COMPOUND_KEY_HEAT_PROGRESS), 0, MAX_HEAT_PROGRESS);
-        thermalLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_THERMAL_LEVEL), 0, 2);
+        thermalLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_THERMAL_LEVEL), UNHEATED, SUPERHEATED);
         if (heatProgress == 0) {
-            thermalLevel = 0;
+            thermalLevel = UNHEATED;
         }
-        else if (thermalLevel == 2 && heatProgress <= LEGACY_SUPERHEATED_EXIT_PROGRESS) {
-            thermalLevel = 1;
+        else if (thermalLevel == SUPERHEATED && heatProgress <= LEGACY_SUPERHEATED_EXIT_PROGRESS) {
+            thermalLevel = HEATED;
         }
-        outputLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_OUTPUT_LEVEL), 0, thermalLevel);
+        outputLevel = Math.clamp(compoundTag.getLong(COMPOUND_KEY_OUTPUT_LEVEL), UNHEATED, thermalLevel);
     }
 }

@@ -121,7 +121,7 @@ final class ObliqueLaserQuery implements DoubleLineConsumer {
             return;
         }
 
-        int pixels = StraightLaserQuery.PIXELS_PER_BLOCK;
+        int pixels = BeamWidthProfile.PIXELS_PER_BLOCK;
         double x = owner.getX() - start.x;
         double y = owner.getY() - start.y;
         double z = owner.getZ() - start.z;

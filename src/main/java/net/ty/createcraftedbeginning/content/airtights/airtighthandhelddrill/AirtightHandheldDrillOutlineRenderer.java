@@ -33,11 +33,8 @@ import java.util.Set;
 @MethodsReturnNonnullByDefault
 @OnlyIn(Dist.CLIENT)
 public final class AirtightHandheldDrillOutlineRenderer {
-    private static final int COLOR_WHITE = 0xBFBFBF;
-    private static final int COLOR_ORANGE = 0xDBA149;
-    private static final int COLOR_BLUE = 0x0091B9;
-    private static final int COLOR_RED = 0xFF5D6C;
-    private static final int COLOR_GREEN = 0x4EB483;
+    private static final int TOTAL_OUTLINE_COLOR = 0xBFBFBF;
+    private static final float TOTAL_OUTLINE_WIDTH = 0.015625f;
 
     private static final ResourceLocation TOTAL_FIRST_KEY = CCBAPI.asResource("outliner/handheld_drill/total_first");
     private static final ResourceLocation TOTAL_SECOND_KEY = CCBAPI.asResource("outliner/handheld_drill/total_second");
@@ -84,16 +81,16 @@ public final class AirtightHandheldDrillOutlineRenderer {
         Outliner outliner = Outliner.getInstance();
         AirtightHandheldDrillMiningContext miningContext = AirtightHandheldDrillMiningContext.of(drill, basePos, level, player);
         Set<BlockPos> targetPositions = miningContext.totalPos();
-        boolean hasHighlightedOutline = showHighlightedCluster(outliner, level, PROTECTED_KEY, miningContext.protectedPos(), COLOR_ORANGE);
-        hasHighlightedOutline |= showHighlightedCluster(outliner, level, INSTANT_KEY, miningContext.instantDestructionPos(), COLOR_GREEN);
-        hasHighlightedOutline |= showHighlightedCluster(outliner, level, UNBREAKABLE_KEY, miningContext.unbreakablePos(), COLOR_RED);
-        hasHighlightedOutline |= showHighlightedCluster(outliner, level, LIQUID_KEY, miningContext.liquidPos(), COLOR_BLUE);
+        boolean hasHighlightedOutline = showHighlightedCluster(outliner, level, PROTECTED_KEY, miningContext.protectedPos(), 0xDBA149);
+        hasHighlightedOutline |= showHighlightedCluster(outliner, level, INSTANT_KEY, miningContext.instantDestructionPos(), 0x4EB483);
+        hasHighlightedOutline |= showHighlightedCluster(outliner, level, UNBREAKABLE_KEY, miningContext.unbreakablePos(), 0xFF5D6C);
+        hasHighlightedOutline |= showHighlightedCluster(outliner, level, LIQUID_KEY, miningContext.liquidPos(), 0x0091B9);
         if (targetPositions.isEmpty()) {
             return;
         }
 
         if (!keepCachedCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions)) {
-            showCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions, COLOR_WHITE, 0.015625f, CCBSpecialTextures.LOW_TRANSLUCENT);
+            showCluster(outliner, level, TOTAL_FIRST_KEY, targetPositions, TOTAL_OUTLINE_COLOR, TOTAL_OUTLINE_WIDTH, CCBSpecialTextures.LOW_TRANSLUCENT);
         }
         if (hasHighlightedOutline) {
             return;
@@ -103,7 +100,7 @@ public final class AirtightHandheldDrillOutlineRenderer {
             return;
         }
 
-        showCluster(outliner, level, TOTAL_SECOND_KEY, targetPositions, COLOR_WHITE, 0.015625f, CCBSpecialTextures.LOW_TRANSLUCENT_HIGHLIGHTED);
+        showCluster(outliner, level, TOTAL_SECOND_KEY, targetPositions, TOTAL_OUTLINE_COLOR, TOTAL_OUTLINE_WIDTH, CCBSpecialTextures.LOW_TRANSLUCENT_HIGHLIGHTED);
     }
 
     private static boolean showHighlightedCluster(Outliner outliner, Level level, ResourceLocation outlineKey, Set<BlockPos> positions, int color) {

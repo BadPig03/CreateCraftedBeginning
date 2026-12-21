@@ -23,6 +23,9 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightReactorKettleMixingPlanner {
+    private static final int CRAFTING_GRID_SIDE = 3;
+    private static final int MAX_INGREDIENTS = CRAFTING_GRID_SIDE * CRAFTING_GRID_SIDE;
+
     private AirtightReactorKettleMixingPlanner() {
     }
 
@@ -52,7 +55,7 @@ public final class AirtightReactorKettleMixingPlanner {
 
             ingredients.add(ingredient);
         }
-        if (ingredients.isEmpty() || ingredients.size() > 9) {
+        if (ingredients.isEmpty() || ingredients.size() > MAX_INGREDIENTS) {
             return Optional.empty();
         }
 
@@ -72,11 +75,11 @@ public final class AirtightReactorKettleMixingPlanner {
             return Optional.empty();
         }
 
-        NonNullList<ItemStack> inputSlots = NonNullList.withSize(9, ItemStack.EMPTY);
+        NonNullList<ItemStack> inputSlots = NonNullList.withSize(MAX_INGREDIENTS, ItemStack.EMPTY);
         for (int slot = 0; slot < craftingInputStacks.size(); slot++) {
             inputSlots.set(slot, craftingInputStacks.get(slot).copyWithCount(1));
         }
-        CraftingInput craftingInput = CraftingInput.of(3, 3, inputSlots);
+        CraftingInput craftingInput = CraftingInput.of(CRAFTING_GRID_SIDE, CRAFTING_GRID_SIDE, inputSlots);
         if (!recipe.matches(craftingInput, level)) {
             return Optional.empty();
         }

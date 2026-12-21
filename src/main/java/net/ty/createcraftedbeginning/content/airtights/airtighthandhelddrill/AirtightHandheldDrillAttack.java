@@ -29,6 +29,9 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightHandheldDrillAttack {
+    private static final double MIN_ATTACK_DIRECTION_DOT = 0.5;
+    private static final double LINE_OF_SIGHT_TOLERANCE_SQUARED = 0.25;
+
     private AirtightHandheldDrillAttack() {
     }
 
@@ -97,7 +100,7 @@ final class AirtightHandheldDrillAttack {
                 continue;
             }
 
-            if (viewVector.dot(directionToEntity.normalize()) < 0.5) {
+            if (viewVector.dot(directionToEntity.normalize()) < MIN_ATTACK_DIRECTION_DOT) {
                 continue;
             }
 
@@ -114,6 +117,6 @@ final class AirtightHandheldDrillAttack {
         Vec3 eyePosition = player.getEyePosition();
         Vec3 targetCenter = entity.getBoundingBox().getCenter();
         BlockHitResult blockHit = level.clip(new ClipContext(eyePosition, targetCenter, Block.COLLIDER, Fluid.NONE, player));
-        return blockHit.getType() == Type.MISS || blockHit.getLocation().distanceToSqr(eyePosition) >= targetCenter.distanceToSqr(eyePosition) - 0.25;
+        return blockHit.getType() == Type.MISS || blockHit.getLocation().distanceToSqr(eyePosition) >= targetCenter.distanceToSqr(eyePosition) - LINE_OF_SIGHT_TOLERANCE_SQUARED;
     }
 }

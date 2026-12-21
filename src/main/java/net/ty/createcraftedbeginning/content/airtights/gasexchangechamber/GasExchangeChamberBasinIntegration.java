@@ -32,7 +32,7 @@ public final class GasExchangeChamberBasinIntegration {
             return;
         }
 
-        if (!(level.getBlockEntity(basin.getBlockPos().above(2)) instanceof GasExchangeChamberBlockEntity chamber)) {
+        if (!(level.getBlockEntity(basin.getBlockPos().above(GasExchangeChamberBlockEntity.WORK_DISTANCE)) instanceof GasExchangeChamberBlockEntity chamber)) {
             return;
         }
 

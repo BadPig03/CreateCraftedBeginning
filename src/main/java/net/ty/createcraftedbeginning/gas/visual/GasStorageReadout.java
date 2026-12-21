@@ -10,14 +10,12 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public enum GasStorageReadout {
-    AMOUNT_ONLY(false, false),
-    PRESSURE_ONLY(false, true);
+    AMOUNT_ONLY(false),
+    PRESSURE_ONLY(true);
 
-    private final boolean capacity;
     private final boolean pressure;
 
-    GasStorageReadout(boolean capacity, boolean pressure) {
-        this.capacity = capacity;
+    GasStorageReadout(boolean pressure) {
         this.pressure = pressure;
     }
 
@@ -28,10 +26,6 @@ public enum GasStorageReadout {
 
     public static boolean exceedsRatedCapacity(long amount, long ratedCapacity) {
         return ratedCapacity > 0 && amount > ratedCapacity;
-    }
-
-    public boolean capacity() {
-        return capacity;
     }
 
     public boolean pressure() {

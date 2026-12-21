@@ -48,6 +48,8 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasCanisterPackItem extends Item implements MenuProvider, GasFilter {
+    private static final int MENU_OPEN_COOLDOWN_TICKS = 10;
+
     public GasCanisterPackItem(Properties properties) {
         super(properties);
     }
@@ -93,7 +95,7 @@ public class GasCanisterPackItem extends Item implements MenuProvider, GasFilter
         }
 
         player.openMenu(this, buffer -> ItemStack.STREAM_CODEC.encode(buffer, pack));
-        player.getCooldowns().addCooldown(this, 10);
+        player.getCooldowns().addCooldown(this, MENU_OPEN_COOLDOWN_TICKS);
         return InteractionResultHolder.sidedSuccess(pack, false);
     }
 

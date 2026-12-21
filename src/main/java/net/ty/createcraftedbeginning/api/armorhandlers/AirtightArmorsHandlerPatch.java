@@ -16,7 +16,7 @@ import java.util.function.Predicate;
  * Omitted slots and optional fields left {@code null} still call the previous handler.
  *
  * @param consumption replacement cost multipliers for head, chest, legs or feet; use an empty map to keep all slot costs
- * @param elytraRocketDuration replacement rocket duration (0–255); zero disables powered boosts
+ * @param elytraRocketDuration replacement rocket duration (0–{@value AirtightArmorsHandler#MAX_ELYTRA_ROCKET_DURATION}); zero disables powered boosts
  * @param canCureEffect replacement effect test, not an additional condition on the previous test
  */
 @ParametersAreNonnullByDefault
@@ -37,8 +37,8 @@ public record AirtightArmorsHandlerPatch(Map<EquipmentSlot, Float> consumption, 
                 throw new IllegalArgumentException("Airtight armor consumption for slot '" + slot + "' must be finite and non-negative, got " + entry.getValue() + '.');
             }
         }
-        if (elytraRocketDuration != null && (elytraRocketDuration < 0 || elytraRocketDuration > 255)) {
-            throw new IllegalArgumentException("Airtight armor rocket flight duration must be between 0 and 255, got " + elytraRocketDuration + '.');
+        if (elytraRocketDuration != null && (elytraRocketDuration < 0 || elytraRocketDuration > AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION)) {
+            throw new IllegalArgumentException("Airtight armor rocket flight duration must be between 0 and " + AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION + ", got " + elytraRocketDuration + '.');
         }
     }
 

@@ -35,6 +35,8 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class SculkAirCannonHandler implements AirtightCannonHandler, AirtightCannonVisualHandler {
+    private static final float DIRECT_HIT_DAMAGE = 6;
+
     @Override
     public ItemStack getRenderIcon(Level level) {
         return new ItemStack(CCBItems.SCULK_WIND_CHARGE.asItem());
@@ -86,7 +88,7 @@ public class SculkAirCannonHandler implements AirtightCannonHandler, AirtightCan
 
     @Override
     public float getDirectHitDamage() {
-        return 6;
+        return DIRECT_HIT_DAMAGE;
     }
 
     @Override

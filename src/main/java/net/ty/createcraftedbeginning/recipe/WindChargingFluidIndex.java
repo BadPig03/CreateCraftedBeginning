@@ -39,6 +39,8 @@ import java.util.Map;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class WindChargingFluidIndex {
+    private static final int CHOCOLATE_PER_BAR_MB = 250;
+
     private final List<RecipeHolder<WindChargingRecipe>> explicit;
     private final Map<FluidKey, Effect> automatic = new LinkedHashMap<>();
 
@@ -91,7 +93,7 @@ public final class WindChargingFluidIndex {
             }
         }
 
-        addCandidate(new FluidStack(AllFluids.CHOCOLATE.get().getSource(), 250), WindChargingRecipeLookup.resolveWindChargingData(level, AllItems.BAR_OF_CHOCOLATE.asStack()));
+        addCandidate(new FluidStack(AllFluids.CHOCOLATE.get().getSource(), CHOCOLATE_PER_BAR_MB), WindChargingRecipeLookup.resolveWindChargingData(level, AllItems.BAR_OF_CHOCOLATE.asStack()));
     }
 
     private static boolean hasSingleItemPair(StandardProcessingRecipe<SingleRecipeInput> recipe) {

@@ -16,9 +16,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AnimatedAirtightFractionationTower extends AnimatedKinetics {
-    private static final int SCALE = 12;
-    private static final double PROJECTED_HALF_DEPTH = SCALE * 1.5 * Math.sin(0.27052603405912107) * (Math.cos(0.39269908169872414) + Math.sin(0.39269908169872414));
-    private static final double PROJECTED_HEIGHT = SCALE * 3 * Math.cos(-0.27052603405912107) + 2 * PROJECTED_HALF_DEPTH;
+    private static final double PROJECTED_HALF_DEPTH = 6.284947769595997;
+    private static final double PROJECTED_HEIGHT = 47.260591854702426;
 
     @Override
     public void draw(GuiGraphics graphics, int xOffset, int yOffset) {
@@ -46,7 +45,7 @@ public final class AnimatedAirtightFractionationTower extends AnimatedKinetics {
             poseStack.scale(scale, scale, scale);
             poseStack.mulPose(Axis.XP.rotationDegrees(-15.5f));
             poseStack.mulPose(Axis.YP.rotationDegrees(22.5f));
-            blockElement(CCBPartialModels.AIRTIGHT_FRACTIONATION_TOWER_JEI_PREVIEW).atLocal(-0.5, -1, -0.5).scale(SCALE).render(graphics);
+            blockElement(CCBPartialModels.AIRTIGHT_FRACTIONATION_TOWER_JEI_PREVIEW).atLocal(-0.5, -1, -0.5).scale(12).render(graphics);
         }
         finally {
             poseStack.popPose();

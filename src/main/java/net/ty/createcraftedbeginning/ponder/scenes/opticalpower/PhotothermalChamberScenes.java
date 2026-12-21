@@ -221,8 +221,8 @@ public final class PhotothermalChamberScenes {
         CompoundTag snapshot = new CompoundTag();
         heatState.write(snapshot);
         HeatLevel heatLevel = switch (heatState.getHeatLevel()) {
-            case 1 -> HeatLevel.KINDLED;
-            case 2 -> HeatLevel.SEETHING;
+            case PhotothermalHeatState.HEATED -> HeatLevel.KINDLED;
+            case PhotothermalHeatState.SUPERHEATED -> HeatLevel.SEETHING;
             default -> HeatLevel.NONE;
         };
         scene.world().modifyBlock(chamberPos, state -> state.setValue(BlazeBurnerBlock.HEAT_LEVEL, heatLevel), false);

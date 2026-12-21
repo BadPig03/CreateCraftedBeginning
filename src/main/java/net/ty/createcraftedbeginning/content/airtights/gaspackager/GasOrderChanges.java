@@ -12,6 +12,8 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasOrderChanges {
+    static final int MAX_ORDER_TYPES = 9;
+
     private GasOrderChanges() {
     }
 
@@ -20,7 +22,7 @@ public final class GasOrderChanges {
             return Change.NONE;
         }
 
-        if (order == null && (remove || orders.size() >= 9 || available <= 0)) {
+        if (order == null && (remove || orders.size() >= MAX_ORDER_TYPES || available <= 0)) {
             return Change.NONE;
         }
 

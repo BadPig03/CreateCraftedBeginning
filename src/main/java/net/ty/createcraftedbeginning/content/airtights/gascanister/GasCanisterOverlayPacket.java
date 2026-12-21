@@ -31,7 +31,9 @@ public record GasCanisterOverlayPacket(Source primary, Optional<Source> addition
     }
 
     public record Source(GasStack content, long maxAmount, long pressurePa, int packType, boolean creative) {
-        static final Source EMPTY = new Source(GasStack.EMPTY, -1, 0, -1, false);
+        public static final int SINGLE_CANISTER = -1;
+        static final int CREATIVE_CANISTER = -2;
+        static final Source EMPTY = new Source(GasStack.EMPTY, -1, 0, SINGLE_CANISTER, false);
         private static final StreamCodec<RegistryFriendlyByteBuf, Source> STREAM_CODEC = StreamCodec.composite(GasStack.OPTIONAL_STREAM_CODEC, Source::content, ByteBufCodecs.VAR_LONG, Source::maxAmount, ByteBufCodecs.VAR_LONG, Source::pressurePa, ByteBufCodecs.VAR_INT, Source::packType, ByteBufCodecs.BOOL, Source::creative, Source::new);
 
         public Source {

@@ -135,7 +135,7 @@ public final class GasExchangeChamberBasinProcessor {
             return Optional.empty();
         }
 
-        if (level.getBlockEntity(chamber.getBlockPos().below(2)) instanceof BasinBlockEntity basin) {
+        if (level.getBlockEntity(chamber.getBlockPos().below(GasExchangeChamberBlockEntity.WORK_DISTANCE)) instanceof BasinBlockEntity basin) {
             return Optional.of(basin);
         }
 

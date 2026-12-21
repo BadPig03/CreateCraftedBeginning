@@ -43,12 +43,14 @@ import java.util.function.Consumer;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirtightReactorKettleStructuralBlockEntity extends SmartBlockEntity implements ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, GasStorageObservationSource, GasContactDependencies {
+    private static final int LAZY_TICK_RATE = 10;
+
     private FilteringBehaviour filteringBehaviour;
     private boolean syncingFilter;
 
     public AirtightReactorKettleStructuralBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
-        setLazyTickRate(10);
+        setLazyTickRate(LAZY_TICK_RATE);
     }
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {

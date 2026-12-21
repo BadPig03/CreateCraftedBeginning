@@ -17,6 +17,8 @@ import java.util.function.Supplier;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasCraftingOrders {
+    private static final int MAX_RECIPE_ENTRIES = 9;
+
     private final List<BigItemStack> orders;
     private final List<CraftableBigItemStack> recipes;
 
@@ -57,7 +59,7 @@ public final class GasCraftingOrders {
 
             newOrderTypes.add(requirement.stack.copyWithCount(1));
             orderTypeCount++;
-            if (orderTypeCount <= 9) {
+            if (orderTypeCount <= GasOrderChanges.MAX_ORDER_TYPES) {
                 continue;
             }
 
@@ -113,7 +115,7 @@ public final class GasCraftingOrders {
     public TransferResult transfer(Recipe<?> recipe, ItemStack output, int outputPerCraft, List<BigItemStack> requirements, InventorySummary stock, boolean maximum, boolean execute, Supplier<InventorySummary> currentStock) {
         GasCraftableBigItemStack entry = recipes.stream().filter(candidate -> candidate instanceof GasCraftableBigItemStack gas && gas.matches(recipe, output)).map(candidate -> (GasCraftableBigItemStack) candidate).findFirst().orElse(null);
         boolean newEntry = entry == null;
-        if (newEntry && recipes.size() >= 9) {
+        if (newEntry && recipes.size() >= MAX_RECIPE_ENTRIES) {
             return TransferResult.FULL;
         }
 

@@ -46,7 +46,6 @@ import java.util.function.Predicate;
 @MethodsReturnNonnullByDefault
 public final class KubeJSHandlerAdapters {
     private static final Set<String> ARMOR_FIELDS = Set.of("consumption", "elytraRocketDuration", "canCureEffect");
-    private static final long MAX_SAFE_INTEGER = 9007199254740991L;
 
     private KubeJSHandlerAdapters() {
     }
@@ -187,7 +186,7 @@ public final class KubeJSHandlerAdapters {
             profile = GameplayPressureProfiles.require(profileId);
         }
 
-        long amountPerEffectGU = fields.containsKey("amountPerEffectGU") ? readGasReleaseInteger("amountPerEffectGU", fields.get("amountPerEffectGU"), MAX_SAFE_INTEGER) : GasUnits.GU_PER_KGU;
+        long amountPerEffectGU = fields.containsKey("amountPerEffectGU") ? readGasReleaseInteger("amountPerEffectGU", fields.get("amountPerEffectGU"), KubeJSIntegers.MAX_SAFE_INTEGER) : GasUnits.GU_PER_KGU;
         int cooldownTicks = fields.containsKey("cooldownTicks") ? (int) readGasReleaseInteger("cooldownTicks", fields.get("cooldownTicks"), Integer.MAX_VALUE) : 1;
         boolean showOutline;
         if (fields.containsKey("showOutline")) {
@@ -276,7 +275,7 @@ public final class KubeJSHandlerAdapters {
     }
 
     private static int readElytraRocketDuration(@Nullable Object value) {
-        return (int) KubeJSIntegers.requireInRange(value, "Armor handler field 'elytraRocketDuration'", 0, 255);
+        return (int) KubeJSIntegers.requireInRange(value, "Armor handler field 'elytraRocketDuration'", 0, AirtightArmorsHandler.MAX_ELYTRA_ROCKET_DURATION);
     }
 
     private static float readArmorsMultiplier(String field, @Nullable Object value) {

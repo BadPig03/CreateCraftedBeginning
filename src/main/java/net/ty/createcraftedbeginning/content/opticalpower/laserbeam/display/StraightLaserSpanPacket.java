@@ -9,6 +9,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -25,6 +26,6 @@ record StraightLaserSpanPacket(ResourceLocation dimension, BlockPos source, Dire
     }
 
     long column() {
-        return ChunkPos.asLong(source.relative(facing, 1 + start / 16));
+        return ChunkPos.asLong(source.relative(facing, 1 + start / BeamWidthProfile.PIXELS_PER_BLOCK));
     }
 }

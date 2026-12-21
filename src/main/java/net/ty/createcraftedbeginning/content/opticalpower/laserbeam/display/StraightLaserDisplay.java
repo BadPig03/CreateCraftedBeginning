@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.PortFace;
@@ -35,7 +36,7 @@ public final class StraightLaserDisplay {
             return FoldedLaserColumn.split(beam, ShipBeamBasis.of(level, beam), level);
         }
 
-        double pixels = hit.distance() * 16;
+        double pixels = hit.distance() * BeamWidthProfile.PIXELS_PER_BLOCK;
         if (!mounted && !reflected && hit.port() == null && pixels == Math.rint(pixels)) {
             return StraightLaserSpan.split(beam);
         }

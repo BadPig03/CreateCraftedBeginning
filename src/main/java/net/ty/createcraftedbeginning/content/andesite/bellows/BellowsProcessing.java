@@ -31,6 +31,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
     private static final int HALF_CYCLE = PressingBehaviour.CYCLE / 2;
     private static final int PRESS_SPEED_RANGE_RPM = 512;
     private static final int MAX_PRESS_STEP = 60;
+    private static final float CENTERED_ITEM_RANGE = 0.51f;
 
     private final BellowsBlockEntity bellows;
     private final BellowsStroke stroke = new BellowsStroke();
@@ -227,7 +228,7 @@ final class BellowsProcessing extends BeltProcessingBehaviour {
         }
 
         boolean[] found = {false};
-        handler.handleCenteredProcessingOnAllItems(0.51f, candidate -> {
+        handler.handleCenteredProcessingOnAllItems(CENTERED_ITEM_RANGE, candidate -> {
             if (candidate.locked && matches(candidate)) {
                 found[0] = true;
             }

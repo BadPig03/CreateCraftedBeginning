@@ -18,10 +18,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
 import java.util.Map;
 
+import static net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile.PIXELS_PER_BLOCK;
+
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record StraightLaserSpan(Direction facing, int start, int end, BeamBoundary boundary) implements LaserColumnSpan {
-    private static final int PIXELS_PER_BLOCK = 16;
     private static final double WIDTH = 1.0 / PIXELS_PER_BLOCK;
     private static final double HALF_WIDTH = WIDTH / 2;
 

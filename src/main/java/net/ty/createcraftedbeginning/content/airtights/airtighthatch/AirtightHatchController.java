@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.airtighthatch;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.SharedConstants;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,8 +24,6 @@ import java.util.Optional;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class AirtightHatchController {
-    private static final int TICKS_PER_SECOND = 20;
-
     private final AirtightHatchBlockEntity hatch;
     private final AirtightHatchCanisterManager canisterManager;
 
@@ -168,8 +167,8 @@ final class AirtightHatchController {
 
     private long getTransferQuota() {
         transferRemainder += CCBConfig.server().machines.airtightHatch.maxTransferPerSecond.get();
-        long transferQuota = transferRemainder / TICKS_PER_SECOND;
-        transferRemainder %= TICKS_PER_SECOND;
+        long transferQuota = transferRemainder / SharedConstants.TICKS_PER_SECOND;
+        transferRemainder %= SharedConstants.TICKS_PER_SECOND;
         return transferQuota;
     }
 

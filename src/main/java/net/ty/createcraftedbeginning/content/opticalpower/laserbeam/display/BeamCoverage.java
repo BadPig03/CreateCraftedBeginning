@@ -255,7 +255,7 @@ final class BeamCoverage {
             List<Piece> run = runs.get(i);
             BeamSkin exit = i + 1 < count ? run.getLast().mirrorTo(runs.get(i + 1).getFirst()) : null;
             MirrorLinks links = MirrorLinks.NONE;
-            if ((entry != null || exit != null) && linkedRuns < 16384) {
+            if ((entry != null || exit != null) && linkedRuns < MirrorLinks.RUN_CAPACITY) {
                 links = new MirrorLinks(entry, exit, linkedRuns++);
             }
             entry = exit;
@@ -655,6 +655,9 @@ final class BeamCoverage {
     }
 
     private record MirrorLinks(float entryEnd, float exitStart, int run) {
+        private static final int RUN_PART_BITS = 7;
+        private static final int RUN_PART_MASK = 127;
+        private static final int RUN_CAPACITY = 16384;
         private static final double REACH = 2 * AmethystMirrorGeometry.MIRROR_HALF_SIZE;
         private static final MirrorLinks NONE = new MirrorLinks(-1, 2, 0);
 
@@ -672,7 +675,7 @@ final class BeamCoverage {
                 return;
             }
 
-            uniform.set(entryEnd, exitStart, run & 127, run >> 7);
+            uniform.set(entryEnd, exitStart, run & RUN_PART_MASK, run >> RUN_PART_BITS);
             uniform.upload();
         }
     }

@@ -17,6 +17,9 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class BrimstoneFluidBlock extends LiquidBlock {
+    private static final float CONTACT_DAMAGE = 10;
+    private static final float IGNITION_SECONDS = 15;
+
     public BrimstoneFluidBlock(FlowingFluid fluid, Properties properties) {
         super(fluid, properties);
     }
@@ -26,14 +29,14 @@ public class BrimstoneFluidBlock extends LiquidBlock {
         switch (entity) {
             case LivingEntity living -> {
                 if (living.fireImmune() || living.hasEffect(MobEffects.FIRE_RESISTANCE)) {
-                    living.hurt(CCBDamageSources.brimstone(level), 10);
+                    living.hurt(CCBDamageSources.brimstone(level), CONTACT_DAMAGE);
                 }
                 else {
-                    living.igniteForSeconds(15);
-                    living.hurt(CCBDamageSources.brimstoneFire(level), 10);
+                    living.igniteForSeconds(IGNITION_SECONDS);
+                    living.hurt(CCBDamageSources.brimstoneFire(level), CONTACT_DAMAGE);
                 }
             }
-            case ItemEntity item when !item.fireImmune() -> item.igniteForSeconds(15);
+            case ItemEntity item when !item.fireImmune() -> item.igniteForSeconds(IGNITION_SECONDS);
             default -> {
             }
         }

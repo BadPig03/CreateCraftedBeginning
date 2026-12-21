@@ -13,6 +13,7 @@ import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.recipe.interfaces.CreativeCoolingSource;
+import net.ty.createcraftedbeginning.registry.registrate.IceCreamRegistration;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -56,6 +57,6 @@ public class CreativeIceCreamItem extends Item implements CreativeCoolingSource 
 
     @Override
     public int getUseDuration(ItemStack stack, LivingEntity entity) {
-        return 32;
+        return IceCreamRegistration.EAT_DURATION_TICKS;
     }
 }

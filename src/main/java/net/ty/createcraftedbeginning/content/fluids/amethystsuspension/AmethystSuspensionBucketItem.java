@@ -14,6 +14,7 @@ import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.fluids.BaseFlowingFluid;
 import net.neoforged.neoforge.fluids.FluidStack;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.jetbrains.annotations.Nullable;
 
@@ -50,7 +51,7 @@ public class AmethystSuspensionBucketItem extends BucketItem {
                 continue;
             }
 
-            Fluids.WATER.getFluidType().onVaporize(player, level, adjacentPos, new FluidStack(Fluids.WATER, 1000));
+            Fluids.WATER.getFluidType().onVaporize(player, level, adjacentPos, new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME));
         }
 
         if (level.isClientSide || level.dimension() != Level.NETHER) {

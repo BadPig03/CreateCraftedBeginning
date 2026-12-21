@@ -25,7 +25,6 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class DrillOreVisionScan {
-    private static final int RADIUS = OreVisionUpgrade.RADIUS;
     private static final int BLOCKS_PER_TICK = 8192;
 
     private final ClientLevel level;
@@ -88,12 +87,12 @@ final class DrillOreVisionScan {
     }
 
     private void updateChunks(BlockPos origin, boolean moved) {
-        int minY = Math.max(level.getMinSection(), origin.getY() - RADIUS >> 4);
-        int maxY = Math.min(level.getMaxSection() - 1, origin.getY() + RADIUS >> 4);
-        int minX = origin.getX() - RADIUS >> 4;
-        int maxX = origin.getX() + RADIUS >> 4;
-        int minZ = origin.getZ() - RADIUS >> 4;
-        int maxZ = origin.getZ() + RADIUS >> 4;
+        int minY = Math.max(level.getMinSection(), origin.getY() - OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS);
+        int maxY = Math.min(level.getMaxSection() - 1, origin.getY() + OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS);
+        int minX = origin.getX() - OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS;
+        int maxX = origin.getX() + OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS;
+        int minZ = origin.getZ() - OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS;
+        int maxZ = origin.getZ() + OreVisionUpgrade.RADIUS >> SectionPos.SECTION_BITS;
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 LevelChunk chunk = level.getChunkSource().getChunk(x, z, ChunkStatus.FULL, false);
@@ -138,12 +137,12 @@ final class DrillOreVisionScan {
             this.y = y;
             this.z = z;
             this.source = source;
-            mask = new DrillOreVisionSection(x << 4, y << 4, z << 4, lines);
+            mask = new DrillOreVisionSection(x << SectionPos.SECTION_BITS, y << SectionPos.SECTION_BITS, z << SectionPos.SECTION_BITS, lines);
         }
 
         private static boolean inRange(int section, int coordinate) {
-            int start = section << 4;
-            return start <= coordinate + RADIUS && start + 15 >= coordinate - RADIUS;
+            int start = section << SectionPos.SECTION_BITS;
+            return start <= coordinate + OreVisionUpgrade.RADIUS && start + SectionPos.SECTION_MAX_INDEX >= coordinate - OreVisionUpgrade.RADIUS;
         }
 
         private boolean leaveRange(BlockPos origin) {
@@ -192,7 +191,7 @@ final class DrillOreVisionScan {
                 return budget;
             }
 
-            return mask.scan(budget, cell -> matchesFilter(source.getBlockState(cell & 15, cell >> 8, cell >> 4 & 15)));
+            return mask.scan(budget, cell -> matchesFilter(source.getBlockState(cell & SectionPos.SECTION_MASK, cell >> DrillOreVisionSection.CELL_Y_SHIFT, cell >> SectionPos.SECTION_BITS & SectionPos.SECTION_MASK)));
         }
     }
 }

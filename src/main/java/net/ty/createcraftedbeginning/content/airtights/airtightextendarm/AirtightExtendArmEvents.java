@@ -41,6 +41,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 final class AirtightExtendArmEvents {
+    private static final int ADVANCEMENT_CHECK_INTERVAL = 20;
+
     private AirtightExtendArmEvents() {}
 
     @SubscribeEvent
@@ -52,7 +54,7 @@ final class AirtightExtendArmEvents {
 
         AirtightArmInteractions.tick(player);
         AirtightArmPower.tick(player);
-        if (!Mth.isMultipleOf(player.tickCount, 20) || !player.getMainHandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM) || !player.getOffhandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM)) {
+        if (!Mth.isMultipleOf(player.tickCount, ADVANCEMENT_CHECK_INTERVAL) || !player.getMainHandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM) || !player.getOffhandItem().is(CCBItems.AIRTIGHT_EXTEND_ARM)) {
             return;
         }
 

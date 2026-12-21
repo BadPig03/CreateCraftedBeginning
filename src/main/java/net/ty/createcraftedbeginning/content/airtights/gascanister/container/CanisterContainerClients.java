@@ -156,8 +156,8 @@ public final class CanisterContainerClients {
     }
 
     public record DisplayedGasState(GasStack content, long maxAmount, long pressurePa, int packType, boolean creative, boolean synced) {
-        private static final DisplayedGasState EMPTY = new DisplayedGasState(GasStack.EMPTY, -1, 0, -1, false, false);
-        private static final DisplayedGasState UNSYNCED = new DisplayedGasState(GasStack.EMPTY, -1, 0, -1, false, false);
+        private static final DisplayedGasState EMPTY = new DisplayedGasState(GasStack.EMPTY, -1, 0, Source.SINGLE_CANISTER, false, false);
+        private static final DisplayedGasState UNSYNCED = new DisplayedGasState(GasStack.EMPTY, -1, 0, Source.SINGLE_CANISTER, false, false);
 
         public DisplayedGasState {
             content = content.copy();
@@ -173,7 +173,7 @@ public final class CanisterContainerClients {
         }
 
         private static DisplayedGasState fallback(GasStack content, long maxAmount, long pressurePa, boolean creative) {
-            return new DisplayedGasState(content, maxAmount, pressurePa, -1, creative, false);
+            return new DisplayedGasState(content, maxAmount, pressurePa, Source.SINGLE_CANISTER, creative, false);
         }
 
         @Override

@@ -16,9 +16,6 @@ public record GasReleaseFeedback(float pressureScale, float soundVolume, float s
     private static final double MAX_PRESSURE_STEPS = 5;
     private static final float PRESSURE_SCALE_PER_STEP = 0.25f;
     private static final float MIN_PRESSURE_SCALE = 0.75f;
-    private static final float BASE_SOUND_PITCH = 1.05f;
-    private static final float SOUND_PITCH_PER_SCALE = 0.2f;
-    private static final float MIN_SOUND_PITCH = 0.8f;
 
     public GasReleaseFeedback {
         if (!Float.isFinite(pressureScale) || pressureScale < 0) {
@@ -43,7 +40,7 @@ public record GasReleaseFeedback(float pressureScale, float soundVolume, float s
         double pressureDeltaAtm = (double) pressureDeltaPa.getAsLong() / GasPressure.REFERENCE_PRESSURE_PA;
         double pressureSteps = Math.min(MAX_PRESSURE_STEPS, Math.log1p(pressureDeltaAtm) / LOG_2);
         float pressureScale = (float) (MIN_PRESSURE_SCALE + PRESSURE_SCALE_PER_STEP * pressureSteps);
-        float soundPitch = Math.max(MIN_SOUND_PITCH, BASE_SOUND_PITCH - SOUND_PITCH_PER_SCALE * (pressureScale - MIN_PRESSURE_SCALE));
+        float soundPitch = Math.max(0.8f, 1.05f - 0.2f * (pressureScale - MIN_PRESSURE_SCALE));
         return new GasReleaseFeedback(pressureScale, pressureScale, soundPitch);
     }
 }

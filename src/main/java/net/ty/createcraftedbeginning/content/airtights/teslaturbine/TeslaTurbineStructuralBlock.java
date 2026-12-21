@@ -245,7 +245,7 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
     @Override
     public void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (!level.isLoaded(getMaster(pos, state))) {
-            level.scheduleTick(pos, this, 20);
+            level.scheduleTick(pos, this, TeslaTurbineBlock.STRUCTURE_LOAD_RETRY_TICKS);
             return;
         }
         if (stillValid(level, pos, state)) {

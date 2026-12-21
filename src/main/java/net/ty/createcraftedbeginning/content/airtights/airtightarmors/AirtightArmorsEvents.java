@@ -29,6 +29,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 @EventBusSubscriber(modid = CCBAPI.MOD_ID)
 public class AirtightArmorsEvents {
+    private static final int ADVANCEMENT_CHECK_INTERVAL = 20;
+
     private AirtightArmorsEvents() {
     }
 
@@ -69,7 +71,7 @@ public class AirtightArmorsEvents {
         }
 
         GlobalAirtightUpgradesConsumptionManager.tick(player);
-        if (level.getGameTime() % 20 != 0 || !AirtightArmorSet.isEntireArmoredUp(player)) {
+        if (level.getGameTime() % ADVANCEMENT_CHECK_INTERVAL != 0 || !AirtightArmorSet.isEntireArmoredUp(player)) {
             return;
         }
 

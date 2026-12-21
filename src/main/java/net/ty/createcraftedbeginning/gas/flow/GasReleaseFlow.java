@@ -34,6 +34,8 @@ final class GasReleaseFlow {
     private static final double REFERENCE_BURST_GU = 2000;
     private static final double BASE_ACCELERATION = 0.12;
     private static final double BASE_IMPULSE = 0.8;
+    private static final double ITEM_AND_XP_PUSH_MULTIPLIER = 0.5;
+    private static final double SNEAKING_PLAYER_PUSH_MULTIPLIER = 0.25;
     private static final double RAY_EPSILON = 0.0001;
 
     private final GasFlowFrame frame;
@@ -131,11 +133,11 @@ final class GasReleaseFlow {
             }
 
             if (entity instanceof ItemEntity || entity instanceof ExperienceOrb) {
-                entityMultiplier *= 0.5;
+                entityMultiplier *= ITEM_AND_XP_PUSH_MULTIPLIER;
             }
 
             if (entity instanceof Player && entity.isShiftKeyDown()) {
-                entityMultiplier *= 0.25;
+                entityMultiplier *= SNEAKING_PLAYER_PUSH_MULTIPLIER;
             }
 
             Vec3 localPoint = frame.inverseTransformPosition(point);

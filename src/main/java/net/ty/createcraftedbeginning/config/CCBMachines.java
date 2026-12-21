@@ -2,6 +2,7 @@ package net.ty.createcraftedbeginning.config;
 
 import net.createmod.catnip.config.ConfigBase;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -9,6 +10,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class CCBMachines extends ConfigBase {
+    private static final int MAX_FLUID_CAPACITY_BUCKETS = Integer.MAX_VALUE / FluidType.BUCKET_VOLUME;
+
     public final AirtightForgingPress airtightForgingPress = nested(0, AirtightForgingPress::new, "Airtight Forging Press");
     public final AirtightFractionationTower airtightFractionationTower = nested(0, AirtightFractionationTower::new, "Airtight Fractionation Tower");
     public final AirtightHatch airtightHatch = nested(0, AirtightHatch::new, "Airtight Hatch");
@@ -29,13 +32,11 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class AirtightForgingPress extends ConfigBase {
-        private static final int MAX_FLUID_CAPACITY = 2147483;
-
         public final ConfigBool enableAutomaticPressingRecipes = b(true, "enable_automatic_pressing_recipes", "Allow the Airtight Forging Press to process eligible Create pressing recipes in addition to its native recipes.");
         public final ConfigBool enableAutomaticCrushingRecipes = b(true, "enable_automatic_crushing_recipes", "Allow the Airtight Forging Press to process eligible Create crushing and milling recipes with a Heavy Core installed as the press head and an empty addition slot. Crushing takes priority over milling. Items without a matching recipe are kept. Disabling this option leaves native forging recipes available.");
         public final ConfigBool enableAutomaticSmithingRecipes = b(true, "enable_automatic_smithing_recipes", "Allow the Airtight Forging Press to process eligible smithing recipes in addition to its native recipes.");
         public final ConfigBool requireSmithingTemplateForComponentCopy = b(true, "require_smithing_template_for_component_copy", "Require a smithing upgrade or armor trim template as the press head to copy input item components to the primary output. Disable to allow component copying with other press heads.");
-        public final ConfigInt fluidCapacity = i(3, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Airtight Forging Press input tank.");
+        public final ConfigInt fluidCapacity = i(3, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Airtight Forging Press input tank.");
         public final ConfigInt gasVolume = i(30, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Airtight Forging Press input tank. Gas amount at a given pressure scales with this volume.");
 
         @Override
@@ -47,12 +48,11 @@ public final class CCBMachines extends ConfigBase {
     public static final class AirtightFractionationTower extends ConfigBase {
         private static final int MAX_ITEM_SLOTS_PER_LAYER = 64;
         private static final int MAX_TANKS_PER_LAYER = 9;
-        private static final int MAX_FLUID_CAPACITY_PER_TANK = 2147483;
 
         public final ConfigInt itemSlotsPerLayer = i(9, 1, MAX_ITEM_SLOTS_PER_LAYER, "item_slots_per_layer", "[Unit: slots]", "Number of shared item slots in each Airtight Fractionation Tower layer. Applies to newly assembled towers.");
         public final ConfigInt fluidTanksPerLayer = i(1, 1, MAX_TANKS_PER_LAYER, "fluid_tanks_per_layer", "[Unit: tanks]", "Number of shared fluid tanks in each Airtight Fractionation Tower layer. Applies to newly assembled towers.");
         public final ConfigInt gasTanksPerLayer = i(1, 1, MAX_TANKS_PER_LAYER, "gas_tanks_per_layer", "[Unit: tanks]", "Number of shared gas tanks in each Airtight Fractionation Tower layer. Applies to newly assembled towers.");
-        public final ConfigInt fluidCapacityPerTank = i(9, 1, MAX_FLUID_CAPACITY_PER_TANK, "fluid_capacity_per_tank", "[Unit: buckets]", "Fluid capacity of each Airtight Fractionation Tower fluid tank. Applies to newly assembled towers.");
+        public final ConfigInt fluidCapacityPerTank = i(9, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity_per_tank", "[Unit: buckets]", "Fluid capacity of each Airtight Fractionation Tower fluid tank. Applies to newly assembled towers.");
         public final ConfigInt gasVolumePerTank = i(90, 1, "gas_volume_per_tank", "[Unit: kL]", "Physical gas volume of each Airtight Fractionation Tower gas tank. Gas amount at a given pressure scales with this volume. Applies to newly assembled towers.");
 
         @Override
@@ -91,13 +91,11 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class AirtightReactorKettle extends ConfigBase {
-        private static final int MAX_FLUID_CAPACITY_PER_TANK = 2147483;
-
         public final ConfigBool enableAutomaticMixingRecipes = b(true, "enable_automatic_mixing_recipes", "Allow the Airtight Reactor Kettle to process eligible Create mixing recipes and chilled mixing recipes with no additional processing duration. Automatic brewing is controlled separately. Disabling this option cancels uncommitted automatic mixing operations and leaves other reactor kettle recipe categories available under their existing rules.");
         public final ConfigBool enableAutomaticBrewingRecipes = b(true, "enable_automatic_brewing_recipes", "Allow the Airtight Reactor Kettle to process brewing recipes generated by Create with no additional processing duration. This option is independent of automatic mixing and Create's mixer brewing option. Disabling it cancels uncommitted automatic brewing operations and leaves other reactor kettle recipe categories available under their existing rules.");
         public final ConfigBool enableAutomaticShapelessRecipes = b(true, "enable_automatic_shapeless_recipes", "Allow the Airtight Reactor Kettle to process eligible shapeless crafting recipes in addition to its native recipes.");
         public final ConfigFloat mixerDamageMultiplier = f(1, 0, "mixer_damage_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Multiplier applied to operating mixer damage, whose base value is absolute rotation speed divided by 32. Set to 0 to disable mixer damage.");
-        public final ConfigInt fluidCapacityPerTank = i(9, 1, MAX_FLUID_CAPACITY_PER_TANK, "fluid_capacity_per_tank", "[Unit: buckets]", "Fluid capacity of each Airtight Reactor Kettle fluid tank segment.");
+        public final ConfigInt fluidCapacityPerTank = i(9, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity_per_tank", "[Unit: buckets]", "Fluid capacity of each Airtight Reactor Kettle fluid tank segment.");
         public final ConfigInt gasVolumePerTank = i(90, 1, "gas_volume_per_tank", "[Unit: kL]", "Physical gas volume of each Airtight Reactor Kettle gas tank segment. Gas amount at a given pressure scales with this volume.");
 
         @Override
@@ -118,9 +116,7 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class BreezeChamber extends ConfigBase {
-        private static final int MAX_FLUID_CAPACITY = 2147483;
-
-        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Chamber input tank. Applies when the block entity is created or loaded.");
+        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Chamber input tank. Applies when the block entity is created or loaded.");
         public final ConfigInt gasVolume = i(40, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Breeze Chamber tank. Gas amount at a given pressure scales with this volume.");
         public final ConfigInt maxProcessingPerSecond = i(5120, 1, "max_processing_per_second", "[Unit: GU/s]", "Maximum gas processing rate of a Breeze Chamber. Actual processing also depends on the available wind charge and operating pressure.");
         public final ConfigInt maxWindChargeTicks = i(72000, 20, "max_wind_charge_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum stored duration of positive or negative wind charge in a Breeze Chamber.");
@@ -133,10 +129,9 @@ public final class CCBMachines extends ConfigBase {
 
     public static final class BreezeCooler extends ConfigBase {
         public static final int DEFAULT_COOLING_TICKS_PER_SNOWBALL = 20;
-        private static final int MAX_FLUID_CAPACITY = 2147483;
 
         public final ConfigBool allowSpawnerCapture = b(true, "allow_spawner_capture", "Allow an Empty Breeze Cooler to capture a Breeze from a spawner or trial spawner.");
-        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Cooler input tank. Applies when the block entity is created or loaded.");
+        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of the Breeze Cooler input tank. Applies when the block entity is created or loaded.");
         public final ConfigInt destructionTemperatureKelvin = i(1300, 1, "destruction_temperature_kelvin", "[Unit: K]", "Fluid temperature at or above which a non-creative Breeze Cooler is destroyed.");
         public final ConfigInt maxCoolingTicks = i(72000, 20, "max_cooling_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum stored cooling duration in a Breeze Cooler. This controls cooling time, not fluid capacity.");
         public final ConfigInt coolingTicksPerSnowball = i(DEFAULT_COOLING_TICKS_PER_SNOWBALL, 0, "cooling_ticks_per_snowball", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Cooling duration per snowball fed to a Breeze Cooler or thrown at it. Set to 0 to disable both.");
@@ -148,10 +143,8 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class MagmaCubeBurner extends ConfigBase {
-        private static final int MAX_FLUID_CAPACITY = 2147483;
-
         public final ConfigBool allowSpawnerCapture = b(true, "allow_spawner_capture", "Allow an Empty Magma Cube Burner to capture a Magma Cube from a spawner. Live capture is unaffected.");
-        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of a Magma Cube Burner. Applies when created or loaded.");
+        public final ConfigInt fluidCapacity = i(4, 1, MAX_FLUID_CAPACITY_BUCKETS, "fluid_capacity", "[Unit: buckets]", "Fluid capacity of a Magma Cube Burner. Applies when created or loaded.");
         public final ConfigInt maxBurnTicks = i(72000, 5000, "max_burn_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum Burning time, including the 5000-tick residual heat reserve.");
         public final ConfigInt maxSuperheatTicks = i(36000, 20, "max_superheat_ticks", "[Unit: ticks; 20 ticks = 1 second at 20 TPS]", "Maximum Blazing time, independent of the Burning timer.");
 

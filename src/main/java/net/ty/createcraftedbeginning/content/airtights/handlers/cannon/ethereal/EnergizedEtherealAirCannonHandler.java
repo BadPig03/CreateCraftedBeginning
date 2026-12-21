@@ -16,6 +16,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.cannonhandlers.AirtightCannonShotContext;
 import net.ty.createcraftedbeginning.content.airtights.airtightcannon.AirtightCannonBlast;
+import net.ty.createcraftedbeginning.content.airtights.handlers.cannon.CCBAirtightCannonHandlers;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
@@ -62,7 +63,7 @@ public class EnergizedEtherealAirCannonHandler extends EtherealAirCannonHandler 
 
     @Override
     public double getGasConsumptionMultiplier() {
-        return super.getGasConsumptionMultiplier() * 0.75;
+        return super.getGasConsumptionMultiplier() * CCBAirtightCannonHandlers.ENERGIZED_CONSUMPTION_FACTOR;
     }
 
     @Override

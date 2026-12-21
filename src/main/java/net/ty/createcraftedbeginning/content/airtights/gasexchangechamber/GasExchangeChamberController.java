@@ -87,7 +87,7 @@ final class GasExchangeChamberController {
     }
 
     private void tryStartWorldOperation(Level level) {
-        BlockPos target = chamber.getBlockPos().below(2);
+        BlockPos target = chamber.getBlockPos().below(GasExchangeChamberBlockEntity.WORK_DISTANCE);
         if (!level.isLoaded(target)) {
             return;
         }

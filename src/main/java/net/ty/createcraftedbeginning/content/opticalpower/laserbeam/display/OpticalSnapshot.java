@@ -32,6 +32,11 @@ final class OpticalSnapshot {
     private static final double WORLD_LIMIT = 30000000;
     private static final int HAS_EXIT = 1;
     private static final int HAS_BLOCKERS = 2;
+    private static final int VALID_FLAGS = HAS_EXIT | HAS_BLOCKERS;
+    private static final int MIN_POLYGON_VERTICES = 3;
+    private static final int VERTEX_BYTES = 3 * Double.BYTES;
+    private static final double MAX_ABS_WIDTH = 1024;
+    private static final double MAX_ABS_SLOPE = 1024;
     private static final int BLOCKER_GRID = 16;
     private static final int BLOCKER_VERTICES = 2;
     private static final int MIN_BLOCKER_BYTES = 6;
@@ -145,13 +150,13 @@ final class OpticalSnapshot {
         double slope = buf.readDouble();
         double distance = buf.readDouble();
         int flags = buf.readUnsignedByte();
-        if ((flags & -4) != 0) {
+        if ((flags & ~VALID_FLAGS) != 0) {
             throw new DecoderException("Invalid optical section flags: " + flags);
         }
 
         Vec3 exit = (flags & HAS_EXIT) != 0 ? unit(buf) : null;
         int size = buf.readVarInt();
-        if (Math.abs(direction.dot(transverse)) > TOLERANCE || !(distance >= 0 && distance + travel <= range + TOLERANCE) || !(Math.abs(width) <= 1024 && Math.abs(slope) <= 1024) || (exit == null) != (i == count - 1) || size < 1 || size > budget / 3) {
+        if (Math.abs(direction.dot(transverse)) > TOLERANCE || !(distance >= 0 && distance + travel <= range + TOLERANCE) || !(Math.abs(width) <= MAX_ABS_WIDTH && Math.abs(slope) <= MAX_ABS_SLOPE) || (exit == null) != (i == count - 1) || size < 1 || size > budget / MIN_POLYGON_VERTICES) {
             throw new DecoderException("Invalid clipped optical section " + i);
         }
 
@@ -160,7 +165,7 @@ final class OpticalSnapshot {
         for (int j = 0; j < size; j++) {
             int type = buf.readUnsignedByte();
             int n = buf.readVarInt();
-            if (type >= ENDS.length || n < 3 || n > budget || n > buf.readableBytes() / 24) {
+            if (type >= ENDS.length || n < MIN_POLYGON_VERTICES || n > budget || n > buf.readableBytes() / VERTEX_BYTES) {
                 throw new DecoderException("Invalid optical polygon header.");
             }
             End end = ENDS[type];

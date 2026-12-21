@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlock.FrostLevel;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
+import net.ty.createcraftedbeginning.recipe.ChillingRecipe;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -22,6 +23,9 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class ChillingFanProcessingType implements FanProcessingType {
+    private static final int PROCESSING_PRIORITY = 550;
+    private static final int FROZEN_TICKS_PER_APPLICATION = 7;
+
     @Override
     public boolean isValidAt(Level level, BlockPos pos) {
         return level.getBlockEntity(pos) instanceof BreezeCoolerBlockEntity cooler && cooler.getFrostLevel().isAtLeast(FrostLevel.CHILLED);
@@ -29,17 +33,17 @@ public class ChillingFanProcessingType implements FanProcessingType {
 
     @Override
     public int getPriority() {
-        return 550;
+        return PROCESSING_PRIORITY;
     }
 
     @Override
     public boolean canProcess(ItemStack stack, Level level) {
-        return level.getRecipeManager().getRecipeFor(CCBRecipeTypes.CHILLING.getType(), new SingleRecipeInput(stack), level).isPresent();
+        return level.getRecipeManager().getRecipeFor(CCBRecipeTypes.CHILLING.<SingleRecipeInput, ChillingRecipe>getType(), new SingleRecipeInput(stack), level).isPresent();
     }
 
     @Override
     public @Nullable List<ItemStack> process(ItemStack stack, Level level) {
-        return level.getRecipeManager().getRecipeFor(CCBRecipeTypes.CHILLING.getType(), new SingleRecipeInput(stack), level).map(recipe -> RecipeApplier.applyRecipeOn(level, stack, recipe.value(), false)).orElse(null);
+        return level.getRecipeManager().getRecipeFor(CCBRecipeTypes.CHILLING.<SingleRecipeInput, ChillingRecipe>getType(), new SingleRecipeInput(stack), level).map(recipe -> RecipeApplier.applyRecipeOn(level, stack, recipe.value(), false)).orElse(null);
     }
 
     @Override
@@ -69,7 +73,7 @@ public class ChillingFanProcessingType implements FanProcessingType {
         }
 
         if (entity.canFreeze()) {
-            int ticks = Math.min(entity.getTicksRequiredToFreeze(), entity.getTicksFrozen() + 7);
+            int ticks = Math.min(entity.getTicksRequiredToFreeze(), entity.getTicksFrozen() + FROZEN_TICKS_PER_APPLICATION);
             entity.setTicksFrozen(ticks);
         }
         entity.extinguishFire();

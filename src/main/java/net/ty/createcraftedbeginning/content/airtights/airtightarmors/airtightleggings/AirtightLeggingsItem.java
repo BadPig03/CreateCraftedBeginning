@@ -43,6 +43,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
     private static final ResourceLocation ID = CCBAPI.asResource("airtight_leggings");
 
     private static final int BLAST_PROTECTION_LEVEL = 4;
+    private static final double SNEAKING_SPEED_BONUS = 0.45;
 
     public AirtightLeggingsItem(Properties properties) {
         super(Type.LEGGINGS, properties);
@@ -55,7 +56,7 @@ public class AirtightLeggingsItem extends AirtightBaseArmorItem implements MenuP
             return modifiers;
         }
 
-        modifiers = modifiers.withModifierAdded(Attributes.SNEAKING_SPEED, new AttributeModifier(ID, 0.45, Operation.ADD_VALUE), EquipmentSlotGroup.LEGS);
+        modifiers = modifiers.withModifierAdded(Attributes.SNEAKING_SPEED, new AttributeModifier(ID, SNEAKING_SPEED_BONUS, Operation.ADD_VALUE), EquipmentSlotGroup.LEGS);
         return modifiers;
     }
 

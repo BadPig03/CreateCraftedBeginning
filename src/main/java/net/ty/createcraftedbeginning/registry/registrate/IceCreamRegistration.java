@@ -18,6 +18,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class IceCreamRegistration {
+    public static final int EAT_DURATION_TICKS = 32;
+
     private IceCreamRegistration() {
     }
 

@@ -52,6 +52,15 @@ import java.util.function.ToDoubleFunction;
 final class AirtightCannonShooting {
     private static final int BASE_COOLDOWN = 20;
     private static final int COOLDOWN_REDUCTION_PER_LEVEL = 3;
+    private static final int DUAL_WIELD_COOLDOWN_NUMERATOR = 2;
+    private static final int DUAL_WIELD_COOLDOWN_DENOMINATOR = 3;
+    private static final double MUZZLE_DISTANCE = 0.75;
+    private static final int EXTRA_CHARGES_PER_MULTISHOT_LEVEL = 2;
+    private static final float BASE_KNOCKBACK = 0.1f;
+    private static final float KNOCKBACK_PER_PUNCH_LEVEL = 0.25f;
+    private static final double LAUNCH_SPEED = 2;
+    private static final double MULTISHOT_SPREAD_RADIUS = 0.1;
+    private static final float SPREAD_JITTER_DEGREES = 45;
     private static final float POWER_MULTIPLIER_PER_LEVEL = 0.2f;
 
     private AirtightCannonShooting() {
@@ -64,7 +73,7 @@ final class AirtightCannonShooting {
         }
 
         Vec3 lookDirection = player.getLookAngle().normalize();
-        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(0.75));
+        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(MUZZLE_DISTANCE));
         WeatherFlareEffect effect = flare.getWeatherEffect();
         if (effect != null) {
             WeatherFlareHandler handler = WeatherFlareHandlers.resolve(serverLevel.dimension());
@@ -110,7 +119,7 @@ final class AirtightCannonShooting {
 
     static boolean spawnWindCharges(Level level, Player player, InteractionHand hand) {
         ItemStack cannon = player.getItemInHand(hand);
-        int windChargeCount = 2 * getEnchantmentLevel(cannon, Enchantments.MULTISHOT) + 1;
+        int windChargeCount = EXTRA_CHARGES_PER_MULTISHOT_LEVEL * getEnchantmentLevel(cannon, Enchantments.MULTISHOT) + 1;
         Optional<AffordableFuel> fuel = findShotFuel(player, windChargeCount, true);
         if (fuel.isEmpty()) {
             return false;
@@ -121,20 +130,20 @@ final class AirtightCannonShooting {
         int powerLevel = getEnchantmentLevel(cannon, Enchantments.POWER);
         boolean hasFlame = getEnchantmentLevel(cannon, Enchantments.FLAME) > 0;
         float effectMultiplier = 1 + powerLevel * POWER_MULTIPLIER_PER_LEVEL;
-        float knockbackMultiplier = 0.1f + punchLevel * 0.25f;
+        float knockbackMultiplier = BASE_KNOCKBACK + punchLevel * KNOCKBACK_PER_PUNCH_LEVEL;
 
         Vec3 lookDirection = player.getLookAngle().normalize();
-        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(0.75));
-        Vec3 baseMotion = lookDirection.scale(2);
+        Vec3 barrelPos = player.getEyePosition().add(lookDirection.scale(MUZZLE_DISTANCE));
+        Vec3 baseMotion = lookDirection.scale(LAUNCH_SPEED);
         if (!commitShot(player, selectedFuel, projectiles -> {
             RandomSource random = level.getRandom();
-            Vec3 spreadBase = windChargeCount > 1 ? VecHelper.rotate(new Vec3(0, 0.1, 0), 360 * random.nextFloat(), Axis.Z) : Vec3.ZERO;
+            Vec3 spreadBase = windChargeCount > 1 ? VecHelper.rotate(new Vec3(0, MULTISHOT_SPREAD_RADIUS, 0), 360 * random.nextFloat(), Axis.Z) : Vec3.ZERO;
             float spreadStepDegrees = 360.0f / windChargeCount;
             GasStack ammunition = selectedFuel.gasContent();
             for (int projectileIndex = 0; projectileIndex < windChargeCount; projectileIndex++) {
                 Vec3 projectileMotion = baseMotion;
                 if (windChargeCount > 1) {
-                    float spreadJitterDegrees = 45 * (random.nextFloat() - 0.5f);
+                    float spreadJitterDegrees = SPREAD_JITTER_DEGREES * (random.nextFloat() - 0.5f);
                     Vec3 spreadOffset = VecHelper.rotate(spreadBase, projectileIndex * spreadStepDegrees + spreadJitterDegrees, Axis.Z);
                     projectileMotion = projectileMotion.add(VecHelper.lookAt(spreadOffset, baseMotion));
                 }
@@ -207,7 +216,7 @@ final class AirtightCannonShooting {
         int cooldown = BASE_COOLDOWN - COOLDOWN_REDUCTION_PER_LEVEL * getEnchantmentLevel(cannon, Enchantments.QUICK_CHARGE);
         ItemStack other = hand == InteractionHand.MAIN_HAND ? player.getOffhandItem() : player.getMainHandItem();
         if (other.is(cannon.getItem())) {
-            cooldown = cooldown * 2 / 3;
+            cooldown = cooldown * DUAL_WIELD_COOLDOWN_NUMERATOR / DUAL_WIELD_COOLDOWN_DENOMINATOR;
             if (hand == InteractionHand.MAIN_HAND) {
                 cannon.set(AllDataComponents.SHAPER_SWAP, true);
             }

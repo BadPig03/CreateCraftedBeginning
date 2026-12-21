@@ -35,6 +35,9 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 public class AirtightChestplateItem extends AirtightChestplateArmorItem implements MenuProvider {
     private static final ResourceLocation ID = CCBAPI.asResource("airtight_chestplate");
+    private static final double ATTACK_SPEED_BONUS = 0.2;
+    private static final double BLOCK_BREAK_SPEED_BONUS = 0.4;
+    private static final double SUBMERGED_MINING_SPEED_BONUS = 4;
 
     public AirtightChestplateItem(Properties properties) {
         super(properties);
@@ -47,7 +50,7 @@ public class AirtightChestplateItem extends AirtightChestplateArmorItem implemen
             return modifiers;
         }
 
-        modifiers = modifiers.withModifierAdded(Attributes.ATTACK_SPEED, new AttributeModifier(ID, 0.2, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST).withModifierAdded(Attributes.BLOCK_BREAK_SPEED, new AttributeModifier(ID, 0.4, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST).withModifierAdded(Attributes.SUBMERGED_MINING_SPEED, new AttributeModifier(ID, 4, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST);
+        modifiers = modifiers.withModifierAdded(Attributes.ATTACK_SPEED, new AttributeModifier(ID, ATTACK_SPEED_BONUS, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST).withModifierAdded(Attributes.BLOCK_BREAK_SPEED, new AttributeModifier(ID, BLOCK_BREAK_SPEED_BONUS, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST).withModifierAdded(Attributes.SUBMERGED_MINING_SPEED, new AttributeModifier(ID, SUBMERGED_MINING_SPEED_BONUS, Operation.ADD_MULTIPLIED_TOTAL), EquipmentSlotGroup.CHEST);
         return modifiers;
     }
 

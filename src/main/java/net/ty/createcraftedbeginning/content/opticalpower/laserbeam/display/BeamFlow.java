@@ -34,6 +34,8 @@ import java.util.Map;
 final class BeamFlow implements Sink {
     private static final double REACH_SQUARED = 4096;
     private static final double COLUMN_REACH = 96;
+    private static final int SWEEP_INTERVAL_TICKS = 64;
+    private static final int RETENTION_TICKS = 64;
     private static final Map<BlockPos, Visible> VISIBLE = new HashMap<>();
     private static long lastSweep;
     private final ClientLevel level;
@@ -111,8 +113,8 @@ final class BeamFlow implements Sink {
     }
 
     private void drawNearby() {
-        if (tick - lastSweep >= 64 || tick < lastSweep) {
-            long cutoff = tick - 64;
+        if (tick - lastSweep >= SWEEP_INTERVAL_TICKS || tick < lastSweep) {
+            long cutoff = tick - RETENTION_TICKS;
             VISIBLE.values().removeIf(visible -> visible.lastTick < cutoff);
             lastSweep = tick;
         }

@@ -26,6 +26,7 @@ final class AirtightReactorKettleController {
     static final int PROCESSING_STARTED = AirtightReactorKettleBlockEntity.MIXER_TRAVEL_TICKS;
     private static final int OPERATING_FINISHED = PROCESSING_STARTED * 2;
     private static final int PONDER_PROCESSING_DURATION = 50;
+    private static final int MAX_PROCESSING_TICKS = 1000000;
     private final AirtightReactorKettleBlockEntity kettle;
     private final AirtightReactorKettleAnimationState animationState;
 
@@ -421,7 +422,7 @@ final class AirtightReactorKettleController {
             else {
                 float minimumSpeed = SpeedLevel.FAST.getSpeedValue();
                 float kineticSpeedMultiplier = Math.max(1, processingSpeed / minimumSpeed);
-                processingTicks = recipeDuration <= 0 ? 1 : Mth.clamp(Mth.ceil(recipeDuration / kineticSpeedMultiplier), 1, 1000000);
+                processingTicks = recipeDuration <= 0 ? 1 : Mth.clamp(Mth.ceil(recipeDuration / kineticSpeedMultiplier), 1, MAX_PROCESSING_TICKS);
             }
         }
         kettle.sendData();

@@ -20,8 +20,6 @@ import java.util.function.Consumer;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class AirVentVisual extends AbstractBlockEntityVisual<AirVentBlockEntity> implements SimpleDynamicVisual {
-    private static final float LOUVER_SURFACE_OFFSET = 0.001953125f;
-
     private final TransformedInstance[] louvers = new TransformedInstance[Direction.values().length];
     private final TransformedInstance[] innerLouvers = new TransformedInstance[Direction.values().length];
     private int visibleMask = -1;
@@ -124,8 +122,8 @@ public class AirVentVisual extends AbstractBlockEntityVisual<AirVentBlockEntity>
                 instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(louverModel)).stealInstance(innerLouver);
             }
 
-            orientLouver(louver, direction, LOUVER_SURFACE_OFFSET);
-            orientLouver(innerLouver, direction, -LOUVER_SURFACE_OFFSET);
+            orientLouver(louver, direction, AirVentRenderer.LOUVER_SURFACE_OFFSET);
+            orientLouver(innerLouver, direction, -AirVentRenderer.LOUVER_SURFACE_OFFSET);
         }
 
         visibleMask = nextVisibleMask;

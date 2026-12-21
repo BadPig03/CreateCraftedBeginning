@@ -23,6 +23,8 @@ final class AmethystCaptureBurn {
     static final String COMPOUND_KEY_HURT_TIME = "HurtTime";
 
     private static final int FLAME_PARTICLE_INTERVAL = 10;
+    private static final float BURN_DAMAGE = 1;
+    private static final int FIRE_IMMUNE_DECAY_PER_TICK = 4;
 
     private final Mob mob;
     private final CompoundTag captureData;
@@ -69,9 +71,9 @@ final class AmethystCaptureBurn {
         }
 
         advanceCooldown(level);
-        boolean hurt = fire > 0 && !mob.fireImmune() && fire % SharedConstants.TICKS_PER_SECOND == 0 && mob.hurt(level.damageSources().onFire(), 1);
+        boolean hurt = fire > 0 && !mob.fireImmune() && fire % SharedConstants.TICKS_PER_SECOND == 0 && mob.hurt(level.damageSources().onFire(), BURN_DAMAGE);
         if (fire > 0) {
-            mob.setRemainingFireTicks(Math.max(0, fire - (mob.fireImmune() ? 4 : 1)));
+            mob.setRemainingFireTicks(Math.max(0, fire - (mob.fireImmune() ? FIRE_IMMUNE_DECAY_PER_TICK : 1)));
         }
         update(level, cage, hurt, fire, priorHurt);
     }
