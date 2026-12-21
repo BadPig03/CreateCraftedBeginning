@@ -13,7 +13,6 @@ import net.ty.createcraftedbeginning.api.optics.MirrorPlate;
 import net.ty.createcraftedbeginning.api.optics.OpticSurface;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamContact.Surface;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile.Span;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.Panel;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -24,26 +23,21 @@ import java.util.List;
 record OpticStrike(double distance, @Nullable Vec3 mirrorNormal, @Nullable Pass pass, @Nullable BeamContact impact) {
     private static final double PARALLEL_TOLERANCE = 1.0E-9;
 
-    static @Nullable OpticStrike resolve(LaserOptic optic, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean leaving, boolean interact, @Nullable Direction travel, double plateLimit, double size) {
+    static @Nullable OpticStrike resolve(LaserOptic optic, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean leaving, @Nullable Direction travel, double plateLimit, double size) {
         if (optic instanceof AxialLens lens) {
-            return LensStrike.find(lens, owner, start, sweep, leaving, interact, travel);
+            return LensStrike.find(lens, owner, start, sweep, leaving, travel);
         }
         if (!(optic instanceof MirrorPlate plate)) {
-            return find(optic, owner, start, sweep, leaving, interact, size);
+            return find(optic, owner, start, sweep, leaving, size);
         }
 
-        SquareBeamSweep axes = sweep.frame;
-        return plate(plate, owner, start, axes.direction, axes.transverse, sweep, leaving, interact, plateLimit, size);
+        return plate(plate, owner, start, sweep, leaving, plateLimit, size);
     }
 
-    static OpticStrike find(LaserOptic optic, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean departing, boolean interact) {
-        return find(optic, owner, start, sweep, departing, interact, 1);
-    }
-
-    static OpticStrike plate(MirrorPlate plate, BlockPos owner, Vec3 start, Vec3 direction, Vec3 across, TaperedBeamSweep sweep, boolean leaving, boolean interact, double plateLimit, double size) {
+    private static OpticStrike plate(MirrorPlate plate, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean leaving, double plateLimit, double size) {
         double halfSize = 0.5 * size;
         Vec3 center = Vec3.atLowerCornerOf(owner).add(halfSize, halfSize, halfSize);
-        MirrorStrike strike = MirrorStrike.find(plate, start.subtract(center), direction, across, sweep.profile, plateLimit, interact, leaving, size);
+        MirrorStrike strike = MirrorStrike.find(plate, start.subtract(center), sweep.frame.direction, sweep.frame.transverse, sweep.profile, plateLimit, true, leaving, size);
         double distance = strike.distance();
         VoxelShape housing = plate.frame();
         if (!housing.isEmpty()) {
@@ -56,7 +50,7 @@ record OpticStrike(double distance, @Nullable Vec3 mirrorNormal, @Nullable Pass 
         return new OpticStrike(distance, strike.normal(), null, strike.impact());
     }
 
-    private static OpticStrike find(LaserOptic optic, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean departing, boolean interact, double size) {
+    private static OpticStrike find(LaserOptic optic, BlockPos owner, Vec3 start, TaperedBeamSweep sweep, boolean departing, double size) {
         VoxelShape frame = optic.frame();
         double solid = sweep.firstBlockContact(start, owner, frame, size);
         OpticStrike rim = new OpticStrike(solid, null, null, sweep.surface(solid));
@@ -76,7 +70,7 @@ record OpticStrike(double distance, @Nullable Vec3 mirrorNormal, @Nullable Pass 
         Vec3 tangent = surface.tangent();
         Vec3 side = normal.cross(tangent);
         double half = surface.halfSize() * size;
-        if (interact && Math.abs(incidence) > PARALLEL_TOLERANCE) {
+        if (Math.abs(incidence) > PARALLEL_TOLERANCE) {
             double plane = center.dot(normal) / incidence;
             if (plane >= 0 && plane <= range) {
                 SquareBeamSweep local = new SquareBeamSweep(local(direction, tangent, side, normal), local(across, tangent, side, normal));
@@ -160,6 +154,9 @@ record OpticStrike(double distance, @Nullable Vec3 mirrorNormal, @Nullable Pass 
         }
 
         return new Panel(carrier, owner.immutable(), mirrorNormal, null);
+    }
+
+    record Panel(@Nullable Contraption carrier, BlockPos pos, Vec3 normal, @Nullable BeamWidthProfile transmission) {
     }
 
     record Pass(BeamWidthProfile profile, VoxelShape frame, Vec3 normal) {

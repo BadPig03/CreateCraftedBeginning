@@ -7,21 +7,19 @@ import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.PathNavigationRegion;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes.DoubleLineConsumer;
 import net.ty.createcraftedbeginning.api.optics.AxialLens;
-import net.ty.createcraftedbeginning.api.optics.AxialLens.Block;
 import net.ty.createcraftedbeginning.api.optics.LaserOptic;
 import net.ty.createcraftedbeginning.api.optics.LaserOpticBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.OpticStrike.Pass;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Fold;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Transmission;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberPort;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
@@ -48,7 +46,6 @@ final class StraightLaserQuery implements DoubleLineConsumer {
     private @Nullable Vec3 mirrorNormal;
     private @Nullable Pass opticPass;
     private @Nullable BeamContact impact;
-    private @Nullable AxialLens lens;
     private @Nullable PhotothermalChamberPort testingPort;
     private @Nullable PhotothermalChamberPort hitPort;
 
@@ -77,6 +74,7 @@ final class StraightLaserQuery implements DoubleLineConsumer {
         }
 
         StraightLaserQuery query = new StraightLaserQuery(emitter, facing, limit, reason);
+        AxialOcclusion occlusion = new AxialOcclusion(emitter, facing, query.owner);
         BlockPos end = emitter.relative(facing, limit + 1);
         BlockPos min = BlockPos.min(emitter, end).offset(-2, -2, -2);
         BlockPos max = BlockPos.max(emitter, end).offset(2, 2, 2);
@@ -106,19 +104,25 @@ final class StraightLaserQuery implements DoubleLineConsumer {
                         continue;
                     }
 
+                    Block block = state.getBlock();
                     boolean offAxis = a != 0 || b != 0;
-                    if (offAxis && state.getBlock() instanceof Block) {
-                        continue;
-                    }
+                    boolean solidOptic = false;
+                    if (block instanceof LaserOpticBlock provider) {
+                        boolean onShip = SubLevelBridge.resolve(level, owner).inSubLevel() || SubLevelBridge.resolve(level, emitter).inSubLevel();
+                        LaserOptic optic = onShip ? null : provider.findLaserOptic(blocks, owner, state);
+                        solidOptic = onShip || optic != null;
+                        if (offAxis && solidOptic && provider instanceof AxialLens.Block) {
+                            continue;
+                        }
 
-                    if (state.getBlock() instanceof LaserOpticBlock provider && !SubLevelBridge.resolve(level, owner).inSubLevel() && !SubLevelBridge.resolve(level, emitter).inSubLevel()) {
-                        LaserOptic optic = provider.findLaserOptic(blocks, owner, state);
                         if (optic instanceof AxialLens lens) {
                             if (!offAxis && slice >= 0 && lens.facing().getAxis() == axis) {
                                 lens.frame().forAllBoxes(query);
                                 double entry = slice - 0.5;
                                 if (entry >= 0 && query.wins(entry)) {
-                                    query.recordOptic(entry, null, null, null, lens);
+                                    BeamWidthProfile outgoing = new BeamWidthProfile(BeamWidthProfile.PIXEL, lens.slopeChange(BeamWidthProfile.PIXEL));
+                                    Pass pass = new Pass(outgoing, lens.frame(), Vec3.atLowerCornerOf(facing.getNormal()));
+                                    query.recordOptic(entry, null, null, pass);
                                 }
                                 continue;
                             }
@@ -126,9 +130,9 @@ final class StraightLaserQuery implements DoubleLineConsumer {
                         else if (optic != null) {
                             Vec3 start = Vec3.atCenterOf(emitter).relative(facing, 0.5);
                             TaperedBeamSweep sweep = new TaperedBeamSweep(Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()), BeamWidthProfile.ONE_PIXEL, limit);
-                            OpticStrike strike = OpticStrike.resolve(optic, owner, start, sweep, false, true, facing, query.distance, 1);
+                            OpticStrike strike = OpticStrike.resolve(optic, owner, start, sweep, false, facing, query.distance, 1);
                             if (strike != null && query.wins(strike.distance())) {
-                                query.recordOptic(strike.distance(), strike.impact(), strike.mirrorNormal(), strike.pass(), null);
+                                query.recordOptic(strike.distance(), strike.impact(), strike.mirrorNormal(), strike.pass());
                             }
                             continue;
                         }
@@ -141,14 +145,17 @@ final class StraightLaserQuery implements DoubleLineConsumer {
                     if (chamber) {
                         CCBShapes.PHOTOTHERMAL_CHAMBER.forAllBoxes(query);
                     }
+                    else if (!solidOptic && !state.is(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get())) {
+                        state.getCollisionShape(blocks, owner).forAllBoxes(occlusion);
+                    }
                     else {
                         state.getCollisionShape(blocks, owner).forAllBoxes(query);
                     }
-                    if (reusable && !chamber && state.getBlock().hasDynamicShape()) {
+                    if (reusable && !chamber && block.hasDynamicShape()) {
                         boolean outsideBeam = offAxis || slice < 0 || slice - FIBER_PORT_REACH > query.distance;
                         reusable = outsideBeam && state.is(CCBBlocks.OPTICAL_FIBER_BLOCK.get());
                     }
-                    if (a != 0 || b != 0 || !chamber) {
+                    if (offAxis || !chamber) {
                         continue;
                     }
 
@@ -162,43 +169,78 @@ final class StraightLaserQuery implements DoubleLineConsumer {
                     query.testingPort = null;
                 }
             }
+            StraightLaserHit blocked = occlusion.blocked(Math.min(slice - OWNER_PADDING, query.distance), false);
+            if (blocked != null) {
+                return new Trace(blocked, reusable);
+            }
         }
 
         Vec3 center = Vec3.atCenterOf(emitter).relative(facing, 0.5 + query.distance);
+        double depth = query.distance;
+        if (query.hitPort != null && query.obstacle != null) {
+            Vec3 local = center.subtract(Vec3.atLowerCornerOf(query.obstacle));
+            depth = PortFootprint.axialDistance(query.hitPort.getDirection(), query.hitPort.getReceivingShape().bounds(), local, depth);
+        }
+
+        StraightLaserHit blocked = occlusion.blocked(depth, query.reason == Stop.RANGE);
+        if (blocked != null) {
+            return new Trace(blocked, reusable);
+        }
+
+        if (query.hitPort != null || query.reason != Stop.BLOCK) {
+            StraightLaserHit endHit = new StraightLaserHit(query.distance, center, query.reason, query.obstacle, query.hitPort);
+            return new Trace(occlusion.finish(endHit, depth), reusable);
+        }
+
+        Vec3 normal = query.mirrorNormal;
+        Pass pass = query.opticPass;
+        if (depth < range && (normal != null || pass != null)) {
+            Vec3 start = Vec3.atCenterOf(emitter).relative(facing, 0.5);
+            Vec3 direction = Vec3.atLowerCornerOf(facing.getNormal());
+            Vec3 transverse = Vec3.atLowerCornerOf(first.getNormal());
+            StraightLaserHit contact = new StraightLaserHit(depth, center, Stop.BLOCK, query.obstacle);
+            OpticalOcclusion pathLight = new OpticalOcclusion(start, new SquareBeamSweep(direction, transverse), occlusion.finish(contact, depth), pass == null ? normal : pass.normal(), normal != null);
+            Trace result;
+            if (normal != null) {
+                MirrorTurn turn = MirrorTurn.at(contact, normal, direction, transverse, range - depth);
+                Trace next = ObliqueLaserQuery.solve(level, contact.obstacle(), center, turn.direction(), turn.width(), range - depth, pathLight);
+                result = new Trace(turn.join(next.hit()), reusable && next.reusable());
+            }
+            else {
+                result = TaperedLaserQuery.throughOptic(level, new Trace(contact, reusable), pass, direction, transverse, range - depth, facing, pathLight);
+            }
+            return new Trace(pathLight.complete(result.hit()), result.reusable());
+        }
+
+        if (occlusion.hasCuts()) {
+            return TaperedLaserQuery.project(level, emitter, facing, range, null, null, null);
+        }
+
         if (query.crystal != null && query.crystal.equals(query.obstacle)) {
             Vec3 start = Vec3.atCenterOf(emitter).relative(facing, 0.5);
             SquareBeamSweep frame = new SquareBeamSweep(Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()));
             return new Trace(new StraightLaserHit(query.distance, center, query.reason, query.obstacle, null, null, null, CrystalFootprint.measure(query.obstacle, start, frame, new BeamWidthProfile(BeamWidthProfile.PIXEL, 0), limit)).surface(query.impact), reusable);
         }
 
-        StraightLaserHit hit = new StraightLaserHit(query.distance, center, query.reason, query.obstacle, query.hitPort).surface(query.impact);
+        StraightLaserHit hit = new StraightLaserHit(query.distance, center, query.reason, query.obstacle, null).surface(query.impact);
         if (query.reason == Stop.BLOCK && query.obstacle != null && blocks.getBlockState(query.obstacle).is(CCBBlocks.AMETHYST_CAPTURE_CAGE_BLOCK.get())) {
             Vec3 start = Vec3.atCenterOf(emitter).relative(facing, 0.5);
             SquareBeamSweep frame = new SquareBeamSweep(Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()));
-            return new Trace(hit.atCage(CageLaserInputs.fraction(query.obstacle, start, frame, BeamWidthProfile.ONE_PIXEL, limit)), reusable);
+            return new Trace(hit.atCage(CageLaserInputs.fraction(query.obstacle, start, frame, limit)), reusable);
         }
 
-        Trace trace = new Trace(hit, reusable);
-        if (query.opticPass != null && query.distance < range) {
-            return TaperedLaserQuery.throughOptic(level, trace, query.opticPass, Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()), range - query.distance, facing);
-        }
-
-        if (query.lens != null && query.distance < range) {
-            BeamWidthProfile profile = new BeamWidthProfile(BeamWidthProfile.PIXEL, query.lens.slopeChange(BeamWidthProfile.PIXEL));
-            Trace next = TaperedLaserQuery.transmit(level, query.obstacle, query.lens.frame(), center, facing, Vec3.atLowerCornerOf(first.getNormal()), profile, range - query.distance);
-            Transmission transmission = new Transmission(profile, next.hit());
-            return new Trace(new StraightLaserHit(query.distance, center, query.reason, query.obstacle, null, null, transmission), reusable && next.reusable());
-        }
-
-        if (query.mirrorNormal == null || query.distance >= range) {
-            return trace;
-        }
-
-        return trace.reflect(level, query.mirrorNormal, Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(first.getNormal()), range - query.distance);
+        return new Trace(hit, reusable);
     }
 
     static int lastOwnerStep(double distance) {
         return (int) distance + 1 + OWNER_PADDING;
+    }
+
+    static @Nullable BeamContact contact(Direction facing, double entry, AABB box) {
+        Vec3 direction = Vec3.atLowerCornerOf(facing.getNormal());
+        Vec3 center = new Vec3(0.5, 0.5, 0.5).relative(facing, 0.5 + entry);
+        Vec3 across = facing.getAxis().isVertical() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
+        return BeamContact.onBox(box, center, direction, across, BeamWidthProfile.PIXEL);
     }
 
     static double axialEntry(Axis axis, boolean positive, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
@@ -251,13 +293,9 @@ final class StraightLaserQuery implements DoubleLineConsumer {
         reason = Stop.BLOCK;
         obstacle = owner.immutable();
         Direction facing = Direction.fromAxisAndDirection(axis, positive ? AxisDirection.POSITIVE : AxisDirection.NEGATIVE);
-        Vec3 direction = Vec3.atLowerCornerOf(facing.getNormal());
-        Vec3 center = new Vec3(0.5, 0.5, 0.5).relative(facing, 0.5 + entry);
-        Vec3 across = axis.isVertical() ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
-        impact = testingPort == null ? BeamContact.onBox(new AABB(minX, minY, minZ, maxX, maxY, maxZ), center, direction, across, BeamWidthProfile.PIXEL) : null;
+        impact = testingPort == null ? contact(facing, entry, new AABB(minX, minY, minZ, maxX, maxY, maxZ)) : null;
         hitPort = testingPort;
         mirrorNormal = null;
-        lens = null;
         opticPass = null;
     }
 
@@ -265,7 +303,7 @@ final class StraightLaserQuery implements DoubleLineConsumer {
         return entry < distance || entry == distance && reason != Stop.UNLOADED && (obstacle == null || owner.compareTo(obstacle) < 0);
     }
 
-    private void recordOptic(double entry, @Nullable BeamContact contact, @Nullable Vec3 normal, @Nullable Pass pass, @Nullable AxialLens axialLens) {
+    private void recordOptic(double entry, @Nullable BeamContact contact, @Nullable Vec3 normal, @Nullable Pass pass) {
         distance = entry;
         reason = Stop.BLOCK;
         obstacle = owner.immutable();
@@ -273,15 +311,9 @@ final class StraightLaserQuery implements DoubleLineConsumer {
         impact = contact;
         mirrorNormal = normal;
         opticPass = pass;
-        lens = axialLens;
     }
 
     record Trace(StraightLaserHit hit, boolean reusable) {
-        Trace reflect(Level level, Vec3 normal, Vec3 incident, Vec3 transverse, double remaining) {
-            MirrorTurn turn = MirrorTurn.at(hit, normal, incident, transverse, remaining);
-            Trace next = hit.reason() == Stop.MOVING_BLOCK ? ObliqueLaserQuery.afterBearing(level, hit.obstacle(), hit.center(), turn.direction(), turn.width(), remaining) : ObliqueLaserQuery.solve(level, hit.obstacle(), hit.center(), turn.direction(), turn.width(), remaining, true);
-            return new Trace(turn.join(next.hit()), reusable && next.reusable());
-        }
     }
 
     record MirrorTurn(StraightLaserHit hit, Vec3 front, Vec3 direction, Vec3 width, double remaining) {

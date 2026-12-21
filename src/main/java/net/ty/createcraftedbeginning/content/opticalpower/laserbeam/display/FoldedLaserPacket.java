@@ -1,22 +1,16 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import io.netty.handler.codec.DecoderException;
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamSkin.Material;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamSkin.Run;
-import net.ty.createcraftedbeginning.registry.CCBPackets;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -25,14 +19,14 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, long column, List<List<Vec3>> faces, BlockPos anchor, @Nullable ShipBeamBasis basis, List<Run> runs) implements ClientboundPacketPayload {
-    public static final StreamCodec<RegistryFriendlyByteBuf, FoldedLaserPacket> STREAM_CODEC = StreamCodec.ofMember(FoldedLaserPacket::write, FoldedLaserPacket::read);
+record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, long column, List<List<Vec3>> faces, BlockPos anchor, @Nullable ShipBeamBasis basis, List<Run> runs) implements LaserPiece {
+    static final StreamCodec<RegistryFriendlyByteBuf, FoldedLaserPacket> STREAM_CODEC = StreamCodec.ofMember(FoldedLaserPacket::write, FoldedLaserPacket::read);
 
     private static final int VERTEX_BYTES = 3 * Float.BYTES;
     private static final int ANCHOR_MARKER = -1;
     private static final int ANCHOR_WITH_BASIS_MARKER = -2;
 
-    public FoldedLaserPacket {
+    FoldedLaserPacket {
         runs = List.copyOf(runs);
         faces = faces.stream().map(List::copyOf).toList();
     }
@@ -107,21 +101,6 @@ public record FoldedLaserPacket(ResourceLocation dimension, BlockPos source, lon
         buf.writeFloat((float) vertex.x);
         buf.writeFloat((float) vertex.y);
         buf.writeFloat((float) vertex.z);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void handle(LocalPlayer player) {
-        if (!(player.level() instanceof ClientLevel level) || !level.dimension().location().equals(dimension)) {
-            return;
-        }
-
-        LensAndFoldedBeamDisplay.receive(level, this);
-    }
-
-    @Override
-    public PacketTypeProvider getTypeProvider() {
-        return CCBPackets.FOLDED_LASER_FACES;
     }
 
     private void write(RegistryFriendlyByteBuf buf) {

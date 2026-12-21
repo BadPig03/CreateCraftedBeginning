@@ -1,32 +1,26 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamContact.Surface;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.ImpactSite.Section;
-import net.ty.createcraftedbeginning.registry.CCBPackets;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record ImpactPacket(ResourceLocation dimension, BlockPos source, long column, @Nullable ImpactSite site, short brightness) implements ClientboundPacketPayload {
+record ImpactPacket(ResourceLocation dimension, BlockPos source, long column, @Nullable ImpactSite site, short brightness) {
     static final short REMOVE = -1;
-    public static final StreamCodec<RegistryFriendlyByteBuf, ImpactPacket> STREAM_CODEC = StreamCodec.ofMember(ImpactPacket::write, ImpactPacket::read);
+    static final StreamCodec<RegistryFriendlyByteBuf, ImpactPacket> STREAM_CODEC = StreamCodec.ofMember(ImpactPacket::write, ImpactPacket::read);
 
-    public ImpactPacket {
-        brightness = BeamBrightnessPacket.standard(brightness);
+    ImpactPacket {
+        brightness = BeamBrightness.standard(brightness);
     }
 
     private static ImpactPacket read(RegistryFriendlyByteBuf buf) {
@@ -52,27 +46,6 @@ public record ImpactPacket(ResourceLocation dimension, BlockPos source, long col
         buf.writeFloat((float) direction.x);
         buf.writeFloat((float) direction.y);
         buf.writeFloat((float) direction.z);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void handle(LocalPlayer player) {
-        if (!(player.level() instanceof ClientLevel level) || !level.dimension().location().equals(dimension)) {
-            return;
-        }
-
-        ImpactSparks.receive(level, this);
-        if (site == null && brightness != REMOVE) {
-            WallSpots.tint(level, source, column, brightness);
-            return;
-        }
-
-        WallSpots.receive(level, this);
-    }
-
-    @Override
-    public PacketTypeProvider getTypeProvider() {
-        return CCBPackets.LASER_IMPACT;
     }
 
     private void write(RegistryFriendlyByteBuf buf) {

@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLase
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Fold;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reception;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Transmission;
@@ -23,6 +24,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.Ph
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberPort;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge.CoordinateTransform;
+import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -90,7 +92,9 @@ final class AmethystMirrorReflectionPlanner {
 
         Vec3 start = selected.start();
         double remaining = source.getBeamRange();
-        StraightLaserHit hit = mirror.traceAim(rotation, source, level);
+        StraightLaserHit path = mirror.traceAim(rotation, source, level);
+        StraightLaserHit hit = path;
+        int section = 0;
         while (true) {
             remaining -= hit.distance();
             Leg leg = hit.outgoing();
@@ -106,12 +110,19 @@ final class AmethystMirrorReflectionPlanner {
                     return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BEAM_RANGE);
                 }
 
+                int segment = section + 1;
                 StraightLaserHit end = reflected.end();
                 Stop targetStop = mounted ? Stop.MOVING_BLOCK : Stop.BLOCK;
                 Fold fold = reflected.fold();
                 BeamWidthProfile profile = fold == null ? BeamWidthProfile.ONE_PIXEL : fold.profile();
                 Vec3 segmentStart = turn;
-                while (end.reason() != targetStop || !targetPos.equals(end.obstacle())) {
+                PhotothermalChamberPort requested = PhotothermalChamberPort.facing(aim.getDirection());
+                while (true) {
+                    end = receiver(path, segment, end, targetStop, targetPos, requested);
+                    if (end.reason() == targetStop && targetPos.equals(end.obstacle())) {
+                        break;
+                    }
+
                     Transmission transmission = end.transmission();
                     if (transmission == null) {
                         break;
@@ -120,6 +131,7 @@ final class AmethystMirrorReflectionPlanner {
                     segmentStart = end.center();
                     profile = transmission.profile();
                     end = transmission.end();
+                    segment++;
                 }
                 if (target.subtract(segmentStart).dot(direction) > 0 && end.reason() == targetStop && targetPos.equals(end.obstacle())) {
                     if (level.getBlockEntity(targetPos) instanceof AmethystMirrorBlockEntity nextMirror) {
@@ -137,8 +149,7 @@ final class AmethystMirrorReflectionPlanner {
                     }
 
                     if (targetState.getBlock() instanceof PhotothermalChamberBlock) {
-                        PhotothermalChamberPort port = PhotothermalChamberPort.facing(aim.getDirection());
-                        if (port != null && port.illuminatedArea(targetPos, localTarget, POINT_TOLERANCE) > 0 && end.port() != port) {
+                        if (requested != null && requested.illuminatedArea(targetPos, localTarget, POINT_TOLERANCE) > 0 && end.port() != requested) {
                             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
                         }
                     }
@@ -159,7 +170,18 @@ final class AmethystMirrorReflectionPlanner {
 
             start = hit.center();
             hit = leg.end();
+            section++;
         }
+    }
+
+    private static StraightLaserHit receiver(StraightLaserHit path, int segment, StraightLaserHit end, Stop reason, BlockPos pos, @Nullable PhotothermalChamberPort port) {
+        for (Reception reception : path.receptions()) {
+            StraightLaserHit hit = reception.hit();
+            if (reception.section() == segment && hit.reason() == reason && pos.equals(hit.obstacle()) && (hit.port() == null || hit.port() == port)) {
+                return hit;
+            }
+        }
+        return end;
     }
 
     private static Vec3 heading(Vec3 start, Reflection reflection) {

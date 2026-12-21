@@ -1,15 +1,10 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam;
 
-import com.simibubi.create.content.contraptions.Contraption;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.MountedPose.Basis;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.BoxEntry;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterBeamClip.Panel;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -19,6 +14,12 @@ record BearingBeamFrame(Vec3 start, Vec3 direction, Vec3 transverse, double leng
     static BearingBeamFrame axial(Vec3 face, Direction facing, double length) {
         Direction across = facing.getAxis().isVertical() ? Direction.EAST : Direction.UP;
         return new BearingBeamFrame(face, Vec3.atLowerCornerOf(facing.getNormal()), Vec3.atLowerCornerOf(across.getNormal()), length, BeamWidthProfile.ONE_PIXEL, true);
+    }
+
+    static AABB axialBounds(BlockPos source, Direction facing, Vec3 end) {
+        Vec3 start = Vec3.atCenterOf(source).relative(facing, 0.5);
+        double half = StraightLaserQuery.HALF_WIDTH;
+        return new AABB(start, end).inflate(half * (1 - Math.abs(facing.getStepX())), half * (1 - Math.abs(facing.getStepY())), half * (1 - Math.abs(facing.getStepZ())));
     }
 
     AABB bounds(Vec3 from, Vec3 to, SquareBeamSweep frame) {
@@ -36,21 +37,8 @@ record BearingBeamFrame(Vec3 start, Vec3 direction, Vec3 transverse, double leng
         return (x0, y0, z0, x1, y1, z1) -> sweep.firstContact(x0, y0, z0, x1, y1, z1, direct);
     }
 
-    double distance(Contraption contraption, Vec3 anchor, Axis axis, double angle) {
-        return strike(contraption, MountedPose.axial(anchor, axis, angle), false, null).distance;
-    }
-
-    ShutterBeamClip strike(Contraption contraption, MountedPose pose, boolean reflect, @Nullable Panel departing) {
-        Basis basis = pose.basis();
-        SquareBeamSweep frame = new SquareBeamSweep(basis.local(direction), basis.local(transverse));
-        ShutterBeamClip hit = ShutterBeamClip.rotatedDistance(contraption, pose.localPoint(start), frame, this, reflect, departing);
-        if (hit.impact != null) {
-            hit.impact = hit.impact.rotated(basis::world);
-        }
-        if (hit.panel != null) {
-            Panel panel = hit.panel;
-            hit.panel = new Panel(contraption, panel.pos(), basis.world(panel.normal()), panel.transmission());
-        }
-        return hit;
+    @FunctionalInterface
+    interface BoxEntry {
+        double first(double x0, double y0, double z0, double x1, double y1, double z1);
     }
 }

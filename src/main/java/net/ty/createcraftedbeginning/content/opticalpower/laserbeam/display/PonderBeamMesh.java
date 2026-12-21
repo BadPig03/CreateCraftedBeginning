@@ -35,9 +35,20 @@ public final class PonderBeamMesh {
 
     public void update(StraightLaserBeam beam, BlockGetter blocks) {
         sections.clear();
-        short brightness = BeamBrightnessPacket.of(beam.fluxLm());
-        particleBrightness = BeamBrightnessPacket.standard(brightness);
+        short brightness = BeamBrightness.of(beam.fluxLm());
+        particleBrightness = BeamBrightness.standard(brightness);
         BlockPos emitter = beam.emitter();
+        if (!beam.hit().opticalSections().isEmpty()) {
+            FoldedLaserMesh clipped = OpticalLaserMesh.project(emitter, beam, column -> true);
+            wall = null;
+            site = clipped == null ? null : OpticalLaserMesh.impact(emitter, beam.hit().opticalSections());
+            if (clipped != null) {
+                clipped.brightness = brightness;
+                sections.add(clipped);
+            }
+            return;
+        }
+
         for (FoldedLaserColumn part : FoldedLaserColumn.split(beam, null, blocks).values()) {
             FoldedLaserMesh mesh = FoldedLaserMesh.of(emitter, part.faces(), part.runs());
             mesh.brightness = brightness;
@@ -71,7 +82,7 @@ public final class PonderBeamMesh {
 
         boolean reduced = setting == ParticleStatus.DECREASED;
         Dots dots = new Dots(pose.pose(), buffers.getBuffer(BeamInk.MOTES));
-        double exposure = particleBrightness / (double) BeamBrightnessPacket.FULL;
+        double exposure = particleBrightness / (double) BeamBrightness.FULL;
         for (FoldedLaserMesh mesh : sections) {
             mesh.flow().draw(dots, source, tick, reduced, partial, exposure);
         }

@@ -42,7 +42,7 @@ final class ShipBeamDisplay {
                 return;
             }
 
-            if (source.mesh != null) {
+            if (source.projected()) {
                 mask(column, owner, false);
             }
             source.attached.remove(column);
@@ -57,7 +57,7 @@ final class ShipBeamDisplay {
         }
 
         Source source = sources.computeIfAbsent(owner, Source::new);
-        if (source.columns.add(column) && source.mesh != null) {
+        if (source.columns.add(column) && source.projected()) {
             mask(column, owner, true);
         }
         if (patch == null) {
@@ -93,7 +93,7 @@ final class ShipBeamDisplay {
 
     void update(ClientLevel level, float partialTick, Map<Long, FoldedLaserBatch> batches) {
         for (Source source : sources.values()) {
-            boolean wasProjected = source.mesh != null;
+            boolean wasProjected = source.projected();
             source.update(level, partialTick);
             FoldedLaserMesh mesh = source.mesh;
             FoldedLaserBatch shipBatch = source.batch;
@@ -104,7 +104,7 @@ final class ShipBeamDisplay {
                 source.tintDirty = false;
             }
 
-            boolean isProjected = mesh != null;
+            boolean isProjected = source.projected();
             if (wasProjected == isProjected) {
                 continue;
             }
@@ -158,7 +158,7 @@ final class ShipBeamDisplay {
         private long section;
         @Nullable FoldedLaserBatch batch;
         @Nullable FoldedLaserMesh mesh;
-        private short brightness = BeamBrightnessPacket.FULL;
+        private short brightness = BeamBrightness.FULL;
         private boolean tintDirty;
         private boolean changed = true;
         private int transparencyRevision;
@@ -175,6 +175,10 @@ final class ShipBeamDisplay {
 
             brightness = next;
             tintDirty = true;
+        }
+
+        private boolean projected() {
+            return mesh != null || last != null && !last.hit().opticalSections().isEmpty();
         }
 
         private void update(ClientLevel level, float partialTick) {
@@ -201,6 +205,17 @@ final class ShipBeamDisplay {
             }
 
             BlockPos anchor = BlockPos.containing(beam.start());
+            if (!beam.hit().opticalSections().isEmpty()) {
+                FoldedLaserMesh clipped = OpticalLaserMesh.project(anchor, beam, column -> level.hasChunk(ChunkPos.getX(column), ChunkPos.getZ(column)));
+                if (clipped == null) {
+                    close();
+                    return;
+                }
+
+                upload(anchor, clipped);
+                return;
+            }
+
             List<List<Vec3>> faces = new ArrayList<>();
             List<Run> runs = new ArrayList<>();
             FoldedLaserColumn.split(beam, null, level).forEach((column, part) -> {

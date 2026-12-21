@@ -195,7 +195,7 @@ public final class AmethystMirrorScenes {
         setPose(scene, mirrorSelection, firstAim.angle(), 0);
 
         scene.idle(40);
-        scene.overlay().showText(60).text("The mirror's frame or blocks along the path can stop the entire laser beam").colored(PonderPalette.RED).pointAt(blockerVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The beam stops if it hits the mirror frame or a block covers it completely").colored(PonderPalette.RED).pointAt(blockerVec).placeNearTarget().attachKeyFrame();
         scene.world().restoreBlocks(blockerSelection);
         scene.world().showSection(blockerSelection, Direction.DOWN);
 

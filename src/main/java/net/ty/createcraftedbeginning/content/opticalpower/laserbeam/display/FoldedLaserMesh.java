@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamContact.Surface;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamShell.Cut;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamShell.Face;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamSkin.Material;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamSkin.Run;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.ImpactSite.Section;
@@ -110,7 +111,7 @@ final class FoldedLaserMesh extends DrawUnit {
                 material = group.material();
                 ends = material == Material.LAYERED || material == Material.FLOW ? BeamShell.cuts(skin, faces.subList(index, nextFace)) : List.of();
                 Vec3 direction = skin.direction();
-                cuts = ends.stream().filter(cut -> cut.clipsSide(direction)).toList();
+                cuts = ends.isEmpty() ? List.of() : ends.stream().filter(cut -> cut.clipsSide(direction)).toList();
                 int capIndex = group.capIndex();
                 capFace = capIndex < 0 ? -1 : index + capIndex;
             }
@@ -129,6 +130,48 @@ final class FoldedLaserMesh extends DrawUnit {
         AABB coreBounds = counts[core] == 0 ? bounds : writer.bounds(origin, firstCore, writer.capVertex);
         writer.finishPart(origin, skin, firstVertices, parts);
         return new FoldedLaserMesh(hasRuns && runs.getFirst().skin().boundary().path().hitsBlock(), origin, bounds, writer.positions, writer.samples, writer.starts, coreBounds, List.copyOf(parts), rails, null);
+    }
+
+    static FoldedLaserMesh axial(Vec3 origin, BeamSkin skin, List<Face> faces, List<FlowRail> rails) {
+        int[] counts = new int[BeamShell.LAYERS.size()];
+        Arrays.fill(counts, faces.size() * QUAD_VERTICES);
+        int caps = 0;
+        for (Face face : faces) {
+            if (!face.cap()) {
+                continue;
+            }
+
+            caps += 2 * QUAD_VERTICES;
+        }
+
+        LayerWriter writer = new LayerWriter(counts, caps);
+        int[] offsets = writer.offsets();
+        Vec3 direction = skin.direction();
+        Vec3 lift = direction.scale(-BeamInk.CAP_LIFT);
+        Vec3 outerAxes = new Vec3(1 - Math.abs(direction.x), 1 - Math.abs(direction.y), 1 - Math.abs(direction.z));
+        double width = skin.profile().signedWidth();
+        for (Face face : faces) {
+            for (Vec3 point : face.vertices()) {
+                int sample = BeamInk.sample(skin, point);
+                Vec3 radial = point.multiply(outerAxes);
+                double half = width / 2;
+                Vec3 rim = new Vec3(Math.abs(radial.x) == half ? radial.x : 0, Math.abs(radial.y) == half ? radial.y : 0, Math.abs(radial.z) == half ? radial.z : 0);
+                for (BeamShell layer : BeamShell.LAYERS) {
+                    double extra = layer.radius(width) / half - 1;
+                    writer.put(writer.cursors[layer.ordinal()]++, point.add(rim.scale(extra)), sample);
+                }
+            }
+            if (!face.cap()) {
+                continue;
+            }
+
+            writer.cap(lift);
+        }
+
+        List<DepthPart> parts = new ArrayList<>(1);
+        writer.finishPart(origin, skin, offsets, parts);
+        AABB core = writer.bounds(origin, writer.starts[BeamShell.CORE.ordinal()], writer.capVertex);
+        return new FoldedLaserMesh(skin.boundary().path().hitsBlock(), origin, parts.getFirst().bounds(), writer.positions, writer.samples, writer.starts, core, List.copyOf(parts), rails, null);
     }
 
     static FoldedLaserMesh wall(ImpactSite hit) {
@@ -225,7 +268,7 @@ final class FoldedLaserMesh extends DrawUnit {
 
     void drawScene(VertexConsumer vertices, Pose pose) {
         if (wall != null) {
-            writeWall(vertices, pose, Vec3.ZERO, wall);
+            writeWall(vertices, pose, Vec3.ZERO, wall, brightness);
             return;
         }
 
@@ -235,9 +278,9 @@ final class FoldedLaserMesh extends DrawUnit {
         }
     }
 
-    void write(VertexConsumer vertices, Vec3 anchor) {
+    void write(VertexConsumer vertices, Vec3 anchor, short brightness) {
         if (wall != null) {
-            writeWall(vertices, null, anchor, wall);
+            writeWall(vertices, null, anchor, wall, brightness);
             return;
         }
 
@@ -254,7 +297,7 @@ final class FoldedLaserMesh extends DrawUnit {
         }
     }
 
-    private void writeWall(VertexConsumer vertices, @Nullable Pose pose, Vec3 anchor, ImpactSite site) {
+    private void writeWall(VertexConsumer vertices, @Nullable Pose pose, Vec3 anchor, ImpactSite site, short brightness) {
         Section section = site.section();
         Vec3 across = section.across();
         Vec3 dir = site.incoming();
@@ -385,14 +428,18 @@ final class FoldedLaserMesh extends DrawUnit {
                     continue;
                 }
 
-                for (int k = 0; k < 8; k++) {
-                    int source = cursors[BeamShell.CORE.ordinal()] - QUAD_VERTICES + (k < QUAD_VERTICES ? k : 7 - k);
-                    samples[capVertex] = BeamInk.endFace(samples[source]);
-                    positions[capVertex * 3] = (float) (positions[source * 3] + capLift.x);
-                    positions[capVertex * 3 + 1] = (float) (positions[source * 3 + 1] + capLift.y);
-                    positions[capVertex * 3 + 2] = (float) (positions[source * 3 + 2] + capLift.z);
-                    capVertex++;
-                }
+                cap(capLift);
+            }
+        }
+
+        private void cap(Vec3 lift) {
+            for (int k = 0; k < 8; k++) {
+                int source = cursors[BeamShell.CORE.ordinal()] - QUAD_VERTICES + (k < QUAD_VERTICES ? k : 7 - k);
+                samples[capVertex] = BeamInk.endFace(samples[source]);
+                positions[capVertex * 3] = (float) (positions[source * 3] + lift.x);
+                positions[capVertex * 3 + 1] = (float) (positions[source * 3 + 1] + lift.y);
+                positions[capVertex * 3 + 2] = (float) (positions[source * 3 + 2] + lift.z);
+                capVertex++;
             }
         }
 

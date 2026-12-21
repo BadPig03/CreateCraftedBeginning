@@ -11,6 +11,7 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 @Internal
 public record BeamWidthProfile(double signedWidth, double slope) {
+    public static final double OUTER_SCALE = 4;
     static final double PIXEL = 2 * StraightLaserQuery.HALF_WIDTH;
     private static final double MIN_WIDTH = PIXEL / 2;
 
@@ -60,6 +61,23 @@ public record BeamWidthProfile(double signedWidth, double slope) {
 
     public List<Span> visualSpans(double range) {
         return spans(range, 0);
+    }
+
+    boolean expandsFromStart() {
+        return signedWidth * slope >= 0;
+    }
+
+    double envelopeWidth(double distance) {
+        if (!expandsFromStart()) {
+            return widthAt(distance);
+        }
+
+        return Math.max(widthAt(distance), OUTER_SCALE * visualWidthAt(distance));
+    }
+
+    BeamWidthProfile scaled(double scale) {
+        double width = slope == 0 ? Math.copySign(widthAt(0), signedWidth) : signedWidth;
+        return new BeamWidthProfile(width * scale, slope * scale);
     }
 
     double signedWidthAt(double distance) {

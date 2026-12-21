@@ -58,30 +58,6 @@ final class WallSpots {
         column.batch.invalidate();
     }
 
-    static void tint(ClientLevel level, BlockPos source, long columnKey, short brightness) {
-        if (level != world) {
-            return;
-        }
-
-        Column column = COLUMNS.get(columnKey);
-        if (column == null) {
-            return;
-        }
-
-        List<DrawUnit> spots = column.members.get(source);
-        if (spots == null) {
-            return;
-        }
-
-        DrawUnit spot = spots.getFirst();
-        if (spot.brightness == brightness) {
-            return;
-        }
-
-        spot.brightness = brightness;
-        column.batch.invalidate();
-    }
-
     static void collect(ClientLevel level, BeamCoverage coverage) {
         if (level != world) {
             return;

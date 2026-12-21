@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -243,12 +242,8 @@ record FoldedLaserColumn(List<List<Vec3>> faces, @Nullable BlockPos anchor, @Nul
     }
 
     @Override
-    public ClientboundPacketPayload packet(ServerLevel level, long column, BlockPos source, boolean remove) {
+    public LaserPiece packet(ServerLevel level, long column, BlockPos source) {
         BlockPos packetAnchor = Objects.requireNonNullElse(anchor, source);
-        if (remove) {
-            return new FoldedLaserPacket(level.dimension().location(), source, column, List.of(), packetAnchor, null, List.of());
-        }
-
         return new FoldedLaserPacket(level.dimension().location(), source, column, faces, packetAnchor, basis, runs);
     }
 

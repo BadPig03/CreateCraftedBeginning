@@ -11,12 +11,13 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 enum BeamShell {
-    OUTER(3),
+    OUTER(BeamWidthProfile.OUTER_SCALE - 1),
     MIDDLE(1.8),
     INNER(1),
     GOLD(0.4),
     CORE(0);
 
+    static final double MAX_CUT_STEP = 4;
     static final List<BeamShell> LAYERS = List.of(values());
     private static final double EPSILON = 1.0E-5;
     private static final double MIN_NORMAL_LENGTH_SQUARED = 1.0E-20;
@@ -64,8 +65,31 @@ enum BeamShell {
         return width * (1 + extraRadius) / 2;
     }
 
-    Vec3 offset(BeamSkin skin, Vec3 point, List<Cut> cuts) {
+    Vec3 jointOffset(BeamSkin skin, Vec3 point, Vec3 side, Cut cut) {
         if (this == CORE) {
+            return point;
+        }
+
+        Vec3 normal = cut.normal();
+        double across = Math.abs(skin.across().dot(normal));
+        double height = Math.abs(side.dot(normal));
+        double incidence = Math.abs(skin.direction().dot(normal));
+        double spread = Math.abs(skin.profile().slope()) * (across + height) / 2;
+        double limit = Math.hypot(across, height) / MAX_CUT_STEP;
+        double expansion = extraRadius;
+        if (incidence < limit + (1 + extraRadius) * spread) {
+            expansion *= Math.max(0, incidence - spread) / (limit + extraRadius * spread);
+        }
+
+        return offset(skin, point, List.of(cut), expansion);
+    }
+
+    Vec3 offset(BeamSkin skin, Vec3 point, List<Cut> cuts) {
+        return offset(skin, point, cuts, extraRadius);
+    }
+
+    private Vec3 offset(BeamSkin skin, Vec3 point, List<Cut> cuts, double expansion) {
+        if (expansion == 0) {
             return point;
         }
 
@@ -73,7 +97,7 @@ enum BeamShell {
         Vec3 direction = skin.direction();
         double along = delta.dot(direction);
         Vec3 cross = delta.subtract(direction.scale(along));
-        Vec3 radial = cross.scale(extraRadius);
+        Vec3 radial = cross.scale(expansion);
         if (cuts.isEmpty()) {
             return point.add(radial);
         }
@@ -87,7 +111,8 @@ enum BeamShell {
         }
 
         double slope = Math.signum(signedWidth) * profileSlope;
-        Vec3 tangent = direction.add(cross.scale((1 + extraRadius) * slope / width));
+        Vec3 tangent = direction.add(cross.scale((1 + expansion) * slope / width));
+        double maxStep = MAX_CUT_STEP * (extraRadius / expansion);
         for (Cut cut : cuts) {
             Vec3 normal = cut.normal();
             if (Math.abs(cut.point().subtract(point).dot(normal)) > EPSILON) {
@@ -95,14 +120,19 @@ enum BeamShell {
             }
 
             double step = radial.dot(normal);
-            double incidence = tangent.dot(normal);
-            double absIncidence = Math.abs(incidence);
-            if (absIncidence > EPSILON && Math.abs(step) <= 4 * radial.length() * absIncidence) {
-                radial = radial.subtract(tangent.scale(step / incidence));
+            if (step == 0) {
                 continue;
             }
 
-            radial = radial.subtract(normal.scale(step));
+            double core = direction.dot(normal) + cross.dot(normal) * slope / width;
+            double incidence = tangent.dot(normal);
+            double limit = maxStep * radial.length();
+            if (Math.abs(step) > limit * Math.copySign(1, core) * incidence) {
+                double bounded = Math.copySign(Math.abs(step) / limit, core);
+                radial = radial.scale(incidence / bounded);
+                incidence = bounded;
+            }
+            radial = radial.subtract(tangent.scale(step / incidence));
         }
         double scale = 1;
         for (Cut cut : cuts) {

@@ -74,25 +74,29 @@ void main() {
     for (int pass = 0; pass < SurfaceCount; ++pass) {
         vec4 nearest = vec4(0);
         int rank = -1;
-        int nextFamily = -1;
+        bool more = false;
         for (int i = 0; i < SurfaceCount; ++i) {
             ivec2 origin = ivec2(i % Columns, i / Columns) * stride;
             vec4 candidate = texelFetch(Surfaces, origin + local, 0);
             float depth = candidate.x;
-            if (depth <= 0.0 || depth < nearest.x || (pass > 0 && depth > previous)) {
+            if (depth <= 0.0 || (pass > 0 && depth > previous) || (depth == previous && i <= previousRank)) {
                 continue;
             }
-            ivec2 key = ivec2(texelFetch(Surfaces, origin + ivec2(0, TileSize.y), 0).rg);
-            if ((depth == previous && key.y <= previousRank) || (depth == nearest.x && key.y >= rank)) {
+
+            more = more || rank >= 0;
+            if (depth <= nearest.x) {
                 continue;
             }
+
             nearest = candidate;
-            nextFamily = key.x;
-            rank = key.y;
+            rank = i;
         }
-        if (nextFamily < 0) {
+        if (rank < 0) {
             break;
         }
+
+        ivec2 header = ivec2(rank % Columns, rank / Columns) * stride + ivec2(0, TileSize.y);
+        int nextFamily = int(texelFetch(Surfaces, header, 0).r);
         uint detail = uint(max(-nearest.w, 0.0));
         ivec2 nextLinks = mirrorLinks(detail);
         if (family != nextFamily && links.x != nextLinks.y && links.y != nextLinks.x) {
@@ -121,6 +125,9 @@ void main() {
         }
         previous = nearest.x;
         previousRank = rank;
+        if (!more) {
+            break;
+        }
     }
     compose(beam, 0.0, sharedGlow, result);
     fragColor = result;

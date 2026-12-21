@@ -130,6 +130,7 @@ final class LensAndFoldedBeamDisplay {
     }
 
     static void collect(ClientLevel level, float partialTick, BeamCoverage coverage) {
+        AxialLaserDisplay.collect(level, coverage);
         if (level != world) {
             return;
         }
@@ -195,6 +196,7 @@ final class LensAndFoldedBeamDisplay {
 
     private static void replace(ClientLevel level, BlockPos source, long column, BlockPos anchor, List<DrawUnit> path) {
         useLevel(level);
+
         boolean projected = SHIPS.projected(column, source);
         if (!projected) {
             SHIPS.invalidate(column);
@@ -262,7 +264,7 @@ final class LensAndFoldedBeamDisplay {
     }
 
     abstract static class DrawUnit {
-        short brightness = BeamBrightnessPacket.FULL;
+        short brightness = BeamBrightness.FULL;
 
         abstract AABB bounds();
 

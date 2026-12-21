@@ -87,7 +87,7 @@ public abstract class LevelChunkSectionMixin implements ExperienceCrystalSection
         }
 
         if (ccb$laserChanges != null) {
-            ccb$laserChanges.changed(x, y, z);
+            ccb$laserChanges.changed(x, y, z, callback.getReturnValue(), state);
         }
         if (ccb$crystalIndex != null) {
             ccb$crystalIndex.changed(x, y, z, state);

@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterMotion.Target;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam.Launch;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmitterBlock;
@@ -99,17 +98,8 @@ public final class ShipBeamProjection {
             return visible();
         }
 
-        List<Target> targets = List.copyOf(shutters);
-        StraightLaserHit world = ObliqueLaserQuery.fromShip(level, launch, range).hit();
-        ShutterBeamClip shutter = ShutterBeamClip.fromShip(targets, source, launch, world);
-        StraightLaserHit hit;
-        if (shutter != null) {
-            hit = shutter.follow(level, source, launch.frame(range), range, targets).hit();
-        }
-        else {
-            ShutterOpticalPath path = launch.path(world);
-            hit = path == null ? world : path.trace(level, source, range, null, targets).hit();
-        }
+        MountedTrace moving = new MountedTrace(level, source, List.copyOf(shutters));
+        StraightLaserHit hit = TaperedLaserQuery.project(level, source, facing, range, launch, moving, null).hit();
         beam = new StraightLaserBeam(source, facing, range, 0, hit, launch);
         firstBounds = launch.frame(hit.distance()).bounds(start, hit.center(), new SquareBeamSweep(launch.direction(), launch.transverse()));
         rest = launch.path(hit);

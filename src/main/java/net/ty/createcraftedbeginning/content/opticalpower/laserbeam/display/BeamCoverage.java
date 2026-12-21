@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -60,6 +61,7 @@ final class BeamCoverage {
     private final Pose pose;
     private final Matrix4f modelView;
     private final Matrix4f view;
+    private final Matrix4f batchView = new Matrix4f();
     private final Matrix4f projection;
     private final Matrix4f clip;
 
@@ -292,10 +294,7 @@ final class BeamCoverage {
                     layer.parts.add(part.projectFootprint(eye, clip, width, height));
                     layer.regions.add(part.region);
                 }
-                for (Group layer : layers) {
-                    layer.rank = groups.size();
-                    groups.add(layer);
-                }
+                groups.addAll(layers);
             }
         }
         ShaderInstance shader = BeamInk.coverageShader(cloudDepth);
@@ -386,7 +385,7 @@ final class BeamCoverage {
             int cellY = i / columns * rowStride;
             coverageTarget.store(atlas, area, left - cellX, bottom - cellY);
             RenderSystem.enableScissor(cellX, cellY + height, 1, 1);
-            GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[]{group.family, group.rank, 0, 0});
+            GL30.glClearBufferfv(GL11.GL_COLOR, 0, new float[]{group.family, 0, 0, 0});
         }
         destination.bindWrite(true);
         RenderSystem.enableBlend();
@@ -409,6 +408,7 @@ final class BeamCoverage {
         RenderSystem.enableBlend();
         RenderSystem.blendEquation(GL14.GL_MAX);
         MirrorLinks active = MirrorLinks.NONE;
+        boolean bound = false;
         try {
             for (Placement part : group.parts) {
                 Slice slice = part.piece.slice;
@@ -416,11 +416,15 @@ final class BeamCoverage {
                     continue;
                 }
 
+                if (!bound) {
+                    bindBatch(shader);
+                    bound = true;
+                }
                 if (active != part.links) {
                     active = part.links;
                     active.apply(shader);
                 }
-                slice.draw(eye, view, projection, shader);
+                slice.draw(eye, view, batchView, shader);
             }
         }
         finally {
@@ -468,10 +472,16 @@ final class BeamCoverage {
         RenderSystem.blendEquation(GL14.GL_FUNC_ADD);
         RenderSystem.blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         ShaderInstance shader = BeamInk.wallShader(cloudDepth);
+        bindBatch(shader);
         for (Slice wall : walls) {
-            wall.draw(eye, view, projection, shader);
+            wall.draw(eye, view, batchView, shader);
         }
         shader.clear();
+    }
+
+    private void bindBatch(ShaderInstance shader) {
+        shader.setDefaultUniforms(Mode.QUADS, view, projection, Minecraft.getInstance().getWindow());
+        shader.apply();
     }
 
     private record ShaderPackLayer(RenderTarget scene, RenderTarget color, BeamScissor bounds) {
@@ -496,7 +506,6 @@ final class BeamCoverage {
         private final List<Placement> parts = new ArrayList<>();
         private final List<BeamScissor> regions = new ArrayList<>();
         private final int family;
-        private int rank;
 
         private Group(int family) {
             this.family = family;
@@ -504,7 +513,7 @@ final class BeamCoverage {
 
         private static Group available(List<Group> groups, BeamScissor region, int family) {
             for (Group candidate : groups) {
-                if (candidate.regions.stream().anyMatch(region::overlaps)) {
+                if (candidate.overlaps(region)) {
                     continue;
                 }
 
@@ -515,11 +524,19 @@ final class BeamCoverage {
             return added;
         }
 
+        private boolean overlaps(BeamScissor region) {
+            for (BeamScissor other : regions) {
+                if (region.overlaps(other)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private static List<Group> clip(List<Group> groups, BeamScissor tile) {
             List<Group> clipped = new ArrayList<>();
             for (Group group : groups) {
                 Group result = new Group(group.family);
-                result.rank = group.rank;
                 for (Placement part : group.parts) {
                     Placement visible = part.clipTo(tile);
                     if (visible == null) {
@@ -650,7 +667,13 @@ final class BeamCoverage {
         }
 
         private void apply(ShaderInstance shader) {
-            shader.safeGetUniform("MirrorLinks").set(entryEnd, exitStart, run & 127, run >> 7);
+            Uniform uniform = shader.getUniform("MirrorLinks");
+            if (uniform == null) {
+                return;
+            }
+
+            uniform.set(entryEnd, exitStart, run & 127, run >> 7);
+            uniform.upload();
         }
     }
 
@@ -687,13 +710,13 @@ final class BeamCoverage {
                 return null;
             }
 
-            return new Placement(piece, occupied, footprint, links);
+            return occupied.equals(region) ? this : new Placement(piece, occupied, footprint, links);
         }
     }
 
     private record Slice(FoldedLaserBatch batch, int first, int end) {
-        private void draw(Vec3 eye, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
-            batch.draw(first, end, eye, view, projection, shader);
+        private void draw(Vec3 eye, Matrix4f view, Matrix4f batchView, ShaderInstance shader) {
+            batch.draw(first, end, eye, view, batchView, shader);
         }
     }
 }

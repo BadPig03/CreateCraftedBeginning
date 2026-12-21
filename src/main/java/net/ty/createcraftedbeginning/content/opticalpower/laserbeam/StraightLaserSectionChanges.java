@@ -4,8 +4,10 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberBlock;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -34,6 +36,14 @@ public final class StraightLaserSectionChanges {
         ((StraightLaserSectionAccess) section).ccb$getLaserChanges().changed(SectionPos.sectionRelative(x), SectionPos.sectionRelative(y), SectionPos.sectionRelative(z));
     }
 
+    public void changed(int x, int y, int z, BlockState previous, BlockState next) {
+        // The chamber's heat output changes neither the housing nor its optical ports.
+        if (previous.getBlock() instanceof PhotothermalChamberBlock && next.is(previous.getBlock()) && previous.getValue(PhotothermalChamberBlock.FACING) == next.getValue(PhotothermalChamberBlock.FACING)) {
+            return;
+        }
+        changed(x, y, z);
+    }
+
     public void changed(int x, int y, int z) {
         for (Watch watch : watches) {
             if (x < watch.minX || x > watch.maxX || y < watch.minY || y > watch.maxY || z < watch.minZ || z > watch.maxZ) {
@@ -46,6 +56,7 @@ public final class StraightLaserSectionChanges {
 
     public void invalidateAll() {
         for (Watch watch : watches) {
+            watch.index = -1;
             watch.invalidate();
         }
         watches.clear();
@@ -65,6 +76,7 @@ public final class StraightLaserSectionChanges {
         private final int maxY;
         private final int maxZ;
         private final LaserBeamTracker owner;
+        private int index = watches.size();
         private boolean dirty;
 
         private Watch(int minX, int minY, int minZ, int maxX, int maxY, int maxZ, LaserBeamTracker owner) {
@@ -82,7 +94,16 @@ public final class StraightLaserSectionChanges {
         }
 
         void remove() {
-            watches.remove(this);
+            if (index < 0) {
+                return;
+            }
+
+            Watch last = watches.removeLast();
+            if (last != this) {
+                watches.set(index, last);
+                last.index = index;
+            }
+            index = -1;
         }
 
         private void invalidate() {

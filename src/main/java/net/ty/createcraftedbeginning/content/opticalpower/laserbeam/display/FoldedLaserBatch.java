@@ -1,17 +1,18 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexBuffer.Usage;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.IndexType;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +21,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -70,7 +72,6 @@ final class FoldedLaserBatch implements AutoCloseable {
             return;
         }
 
-        dirty = false;
         List<Entry<BlockPos, FoldedLaserMesh>> paths = new ArrayList<>();
         for (Entry<BlockPos, List<DrawUnit>> member : members.entrySet()) {
             if (!(member.getValue().getFirst() instanceof FoldedLaserMesh mesh)) {
@@ -81,32 +82,61 @@ final class FoldedLaserBatch implements AutoCloseable {
         }
         paths.sort(Entry.comparingByKey(Comparator.comparingLong(BlockPos::asLong)));
         int groupCount = paths.size();
-        owners = new BlockPos[groupCount];
-        meshes = new FoldedLaserMesh[groupCount];
+        BlockPos[] sources = new BlockPos[groupCount];
+        FoldedLaserMesh[] geometry = new FoldedLaserMesh[groupCount];
         for (int i = 0; i < groupCount; i++) {
             Entry<BlockPos, FoldedLaserMesh> path = paths.get(i);
-            owners[i] = path.getKey();
-            meshes[i] = path.getValue();
+            sources[i] = path.getKey();
+            geometry[i] = path.getValue();
         }
         if (groupCount == 0) {
+            owners = sources;
+            meshes = geometry;
+            dirty = false;
             return;
         }
 
-        int vertices = 0;
-        for (FoldedLaserMesh mesh : meshes) {
-            vertices += mesh.vertexCount();
+        try (Packed packed = pack(sources, geometry)) {
+            upload(packed);
         }
+    }
+
+    Packed pack(BlockPos[] sources, FoldedLaserMesh[] geometry) {
+        return pack(sources, geometry, (short) -1);
+    }
+
+    Packed pack(BlockPos[] sources, FoldedLaserMesh[] geometry, short tint) {
+        int vertices = 0;
+        for (FoldedLaserMesh mesh : geometry) {
+            vertices = Math.addExact(vertices, mesh.vertexCount());
+        }
+
+        ByteBufferBuilder storage = new ByteBufferBuilder(Math.multiplyExact(vertices, format.getVertexSize()));
+        try {
+            BufferBuilder builder = new BufferBuilder(storage, Mode.QUADS, format);
+            for (FoldedLaserMesh mesh : geometry) {
+                mesh.write(builder, origin, tint < 0 ? mesh.brightness : tint);
+            }
+            return new Packed(sources, geometry, storage, builder.buildOrThrow());
+        }
+        catch (RuntimeException | Error failure) {
+            storage.close();
+            throw failure;
+        }
+    }
+
+    void upload(Packed packed) {
+        RenderSystem.assertOnRenderThread();
         if (buffer == null) {
             buffer = new VertexBuffer(Usage.STATIC);
         }
 
         buffer.bind();
-        try (ByteBufferBuilder storage = new ByteBufferBuilder(vertices * format.getVertexSize())) {
-            BufferBuilder builder = new BufferBuilder(storage, Mode.QUADS, format);
-            for (FoldedLaserMesh mesh : meshes) {
-                mesh.write(builder, origin);
-            }
-            buffer.upload(builder.buildOrThrow());
+        try {
+            buffer.upload(packed.data);
+            owners = packed.owners;
+            meshes = packed.meshes;
+            dirty = false;
         }
         finally {
             VertexBuffer.unbind();
@@ -122,11 +152,15 @@ final class FoldedLaserBatch implements AutoCloseable {
         }
     }
 
-    void draw(int first, int end, Vec3 eye, Matrix4f view, Matrix4f projection, ShaderInstance shader) {
+    void draw(int first, int end, Vec3 eye, Matrix4f view, Matrix4f batchView, ShaderInstance shader) {
         Objects.requireNonNull(buffer, "Drawing a folded laser batch requires a prepared vertex buffer.").bind();
-        Matrix4f model = new Matrix4f(view).translate((float) (origin.x - eye.x), (float) (origin.y - eye.y), (float) (origin.z - eye.z));
-        shader.setDefaultUniforms(Mode.QUADS, model, projection, Minecraft.getInstance().getWindow());
-        shader.apply();
+        Uniform model = shader.MODEL_VIEW_MATRIX;
+        if (model != null) {
+            batchView.set(view).translate((float) (origin.x - eye.x), (float) (origin.y - eye.y), (float) (origin.z - eye.z));
+            model.set(batchView);
+            model.upload();
+        }
+
         IndexType indexType = RenderSystem.getSequentialBuffer(Mode.QUADS).type();
         GlStateManager._drawElements(Mode.QUADS.asGLMode, end - first, indexType.asGLType, (long) first * indexType.bytes);
     }
@@ -151,5 +185,34 @@ final class FoldedLaserBatch implements AutoCloseable {
         }
 
         coverage.wall(this, start, cursor);
+    }
+
+    static final class UploadBuffers implements AutoCloseable {
+        private final ArrayDeque<VertexBuffer> retired = new ArrayDeque<>();
+
+        void retire(FoldedLaserBatch batch) {
+            if (batch.buffer != null) {
+                retired.addLast(batch.buffer);
+                batch.buffer = null;
+            }
+        }
+
+        void upload(FoldedLaserBatch batch, Packed packed) {
+            batch.buffer = retired.pollFirst();
+            batch.upload(packed);
+        }
+
+        @Override
+        public void close() {
+            retired.forEach(VertexBuffer::close);
+        }
+    }
+
+    record Packed(BlockPos[] owners, FoldedLaserMesh[] meshes, ByteBufferBuilder storage, MeshData data) implements AutoCloseable {
+        @Override
+        public void close() {
+            data.close();
+            storage.close();
+        }
     }
 }

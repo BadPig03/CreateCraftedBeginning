@@ -15,7 +15,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 record LensStrike(double distance, boolean transmits, @Nullable BeamContact impact) {
-    static @Nullable OpticStrike find(AxialLens lens, BlockPos pos, Vec3 start, TaperedBeamSweep sweep, boolean leaving, boolean interact, @Nullable Direction travel) {
+    static @Nullable OpticStrike find(AxialLens lens, BlockPos pos, Vec3 start, TaperedBeamSweep sweep, boolean leaving, @Nullable Direction travel) {
         SquareBeamSweep frame = sweep.frame;
         Direction facing = lens.facing();
         Axis axis = facing.getAxis();
@@ -26,7 +26,7 @@ record LensStrike(double distance, boolean transmits, @Nullable BeamContact impa
             return new OpticStrike(depth, null, null, sweep.surface(depth));
         }
 
-        if (!interact || travel != null && (travel.getAxis() != axis || Vec3.atCenterOf(pos).subtract(start).with(axis, 0).lengthSqr() != 0)) {
+        if (travel != null && (travel.getAxis() != axis || Vec3.atCenterOf(pos).subtract(start).with(axis, 0).lengthSqr() != 0)) {
             return null;
         }
 

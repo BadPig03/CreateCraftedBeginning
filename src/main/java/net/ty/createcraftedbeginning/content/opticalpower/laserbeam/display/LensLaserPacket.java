@@ -1,19 +1,13 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import io.netty.handler.codec.DecoderException;
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LensLaserColumn.Span;
-import net.ty.createcraftedbeginning.registry.CCBPackets;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
@@ -21,10 +15,10 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public record LensLaserPacket(ResourceLocation dimension, BlockPos source, long column, Direction facing, List<Span> spans) implements ClientboundPacketPayload {
-    public static final StreamCodec<RegistryFriendlyByteBuf, LensLaserPacket> STREAM_CODEC = StreamCodec.ofMember(LensLaserPacket::write, LensLaserPacket::read);
+record LensLaserPacket(ResourceLocation dimension, BlockPos source, long column, Direction facing, List<Span> spans) implements LaserPiece {
+    static final StreamCodec<RegistryFriendlyByteBuf, LensLaserPacket> STREAM_CODEC = StreamCodec.ofMember(LensLaserPacket::write, LensLaserPacket::read);
 
-    public LensLaserPacket {
+    LensLaserPacket {
         spans = List.copyOf(spans);
     }
 
@@ -45,21 +39,6 @@ public record LensLaserPacket(ResourceLocation dimension, BlockPos source, long 
             spans.add(new Span(buf.readDouble(), buf.readDouble(), buf.readDouble(), buf.readDouble(), BeamBoundary.read(buf)));
         }
         return new LensLaserPacket(dimension, source, column, facing, spans);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void handle(LocalPlayer player) {
-        if (!(player.level() instanceof ClientLevel level) || !level.dimension().location().equals(dimension)) {
-            return;
-        }
-
-        LensAndFoldedBeamDisplay.receive(level, this);
-    }
-
-    @Override
-    public PacketTypeProvider getTypeProvider() {
-        return CCBPackets.LENS_LASER_SPANS;
     }
 
     private void write(RegistryFriendlyByteBuf buf) {

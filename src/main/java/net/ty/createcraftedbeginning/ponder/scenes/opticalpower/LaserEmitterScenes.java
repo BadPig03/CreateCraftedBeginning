@@ -110,7 +110,7 @@ public final class LaserEmitterScenes {
         setReceiverPower(scene, receiverPos, 10);
 
         scene.idle(60);
-        scene.overlay().showText(60).text("If any part of the beam hits an obstacle, the whole beam stops there").colored(PonderPalette.RED).pointAt(blockerVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Only the part of the beam that hits the block stops").colored(PonderPalette.RED).pointAt(blockerVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(7);
         scene.world().restoreBlocks(blockerSelection);

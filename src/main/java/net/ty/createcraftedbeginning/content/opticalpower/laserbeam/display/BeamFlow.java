@@ -107,7 +107,7 @@ final class BeamFlow implements Sink {
 
         Visible visible = VISIBLE.computeIfAbsent(source, ignored -> new Visible());
         double fade = visible.updateFade(tick, partial);
-        unit.flow().draw(this, source, tick, reduced, partial, fade * BeamBrightnessPacket.standard(unit.brightness) / BeamBrightnessPacket.FULL);
+        unit.flow().draw(this, source, tick, reduced, partial, fade * BeamBrightness.standard(unit.brightness) / BeamBrightness.FULL);
     }
 
     private void drawNearby() {
@@ -129,6 +129,7 @@ final class BeamFlow implements Sink {
             }
         }
         LensAndFoldedBeamDisplay.projectedFlow(this);
+        AxialLaserDisplay.flow(this);
         if (vertices == null) {
             return;
         }

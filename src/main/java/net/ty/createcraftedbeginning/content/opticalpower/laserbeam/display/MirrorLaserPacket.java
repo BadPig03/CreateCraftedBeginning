@@ -1,18 +1,12 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
 import io.netty.handler.codec.DecoderException;
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.MirrorLaserColumn.Span;
-import net.ty.createcraftedbeginning.registry.CCBPackets;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -22,18 +16,14 @@ import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class MirrorLaserPacket implements ClientboundPacketPayload {
-    public static final StreamCodec<RegistryFriendlyByteBuf, MirrorLaserPacket> STREAM_CODEC = StreamCodec.ofMember(MirrorLaserPacket::write, MirrorLaserPacket::read);
+final class MirrorLaserPacket implements LaserPiece {
+    static final StreamCodec<RegistryFriendlyByteBuf, MirrorLaserPacket> STREAM_CODEC = StreamCodec.ofMember(MirrorLaserPacket::write, MirrorLaserPacket::read);
 
     private final ResourceLocation dimension;
     private final BlockPos source;
     private final long column;
     private final List<Span> spans;
     private final boolean mountedDirect;
-
-    MirrorLaserPacket(ResourceLocation dimension, BlockPos source, long column, List<Span> spans) {
-        this(dimension, source, column, spans, false);
-    }
 
     MirrorLaserPacket(ResourceLocation dimension, BlockPos source, long column, List<Span> spans, boolean mountedDirect) {
         this.dimension = dimension;
@@ -61,21 +51,6 @@ public final class MirrorLaserPacket implements ClientboundPacketPayload {
             spans.add(new Span(buf.readVec3(), buf.readVec3(), buf.readVec3(), buf.readDouble(), BeamBoundary.read(buf), buf.readBoolean()));
         }
         return new MirrorLaserPacket(dimension, source, column, spans, mountedDirect);
-    }
-
-    @Override
-    @OnlyIn(Dist.CLIENT)
-    public void handle(LocalPlayer player) {
-        if (!(player.level() instanceof ClientLevel level) || !level.dimension().location().equals(dimension)) {
-            return;
-        }
-
-        MirrorLaserRenderer.receive(level, this);
-    }
-
-    @Override
-    public PacketTypeProvider getTypeProvider() {
-        return CCBPackets.MIRROR_LASER_SPANS;
     }
 
     @Override

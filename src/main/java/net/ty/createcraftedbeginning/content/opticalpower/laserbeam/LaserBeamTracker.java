@@ -10,17 +10,20 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.DirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.EntityBeamPath.Blockage;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterMotion.Mounted;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterMotion.Target;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam.Launch;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserQuery.Trace;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.TaperedLaserQuery.Stationary;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.List;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.DoubleSupplier;
@@ -41,13 +44,15 @@ public final class LaserBeamTracker {
     private @Nullable StraightLaserRuntime runtime;
     private @Nullable StraightLaserCache cache;
     private @Nullable EntityBeamPath entityPath;
-    private @Nullable Entity blocker;
+    private List<Entity> blockers = List.of();
     private @Nullable StraightLaserBeam published;
     private @Nullable StraightLaserHit publishedWorld;
     private @Nullable AABB directBounds;
+    private @Nullable AABB extendedBounds;
     private @Nullable ShutterOpticalPath opticalPath;
     private @Nullable ShutterOpticalPath redirectedPath;
     private boolean retryReflection;
+    private boolean motionDirty;
 
     public LaserBeamTracker(BlockEntity owner, IntSupplier rangeSetting, DoubleSupplier allocatedFlux, Consumer<@Nullable StraightLaserHit> onPublication) {
         this.owner = owner;
@@ -64,7 +69,7 @@ public final class LaserBeamTracker {
             return StraightLaserQuery.trace(level, pos, facing, range);
         }
 
-        return ObliqueLaserQuery.fromShip(level, launch, range);
+        return TaperedLaserQuery.project(level, pos, facing, range, launch, null, null);
     }
 
     public void supply(ServerLevel level, boolean assigned) {
@@ -136,7 +141,7 @@ public final class LaserBeamTracker {
         Launch launch = Launch.of(level, pos, facing);
         StraightLaserHit hit = clip(level, pos, facing, range, geometry(level, pos, facing, range, launch), launch).hit();
         StraightLaserBeam beam = new StraightLaserBeam(pos, facing, range, flux, hit, launch);
-        Blockage blockage = resolveEntityPath(beam).sample(level);
+        Blockage blockage = resolveEntityPath(beam).sample(level, cache);
         if (blockage == null) {
             return hit;
         }
@@ -158,19 +163,20 @@ public final class LaserBeamTracker {
         return retryReflection || beam == null || worldCache == null || worldCache.tagsChanged() || publishedWorld != worldCache.hit || beam.fluxLm() != flux;
     }
 
+    void motionChanged() {
+        motionDirty = true;
+    }
+
+    private static AABB directBounds(BlockPos pos, Direction facing, StraightLaserHit world, @Nullable Launch launch) {
+        return launch == null ? BearingBeamFrame.axialBounds(pos, facing, world.center()) : new AABB(launch.start(), world.center()).inflate(BEAM_HALF_DIAGONAL);
+    }
+
+    private static boolean crosses(@Nullable AABB direct, @Nullable ShutterOpticalPath path, AABB bounds, @Nullable ShipShutter ship) {
+        return direct != null && bounds.intersects(direct) && (ship == null || ship.overlaps(direct)) || path != null && path.crosses(bounds, ship);
+    }
+
     boolean crosses(AABB bounds, @Nullable ShipShutter ship) {
-        AABB direct = directBounds;
-        if (direct != null && bounds.intersects(direct) && (ship == null || ship.overlaps(direct))) {
-            return true;
-        }
-
-        ShutterOpticalPath path = opticalPath;
-        if (path != null && path.crosses(bounds, ship)) {
-            return true;
-        }
-
-        ShutterOpticalPath redirect = redirectedPath;
-        return redirect != null && redirect.crosses(bounds, ship);
+        return crosses(directBounds, opticalPath, bounds, ship) || crosses(extendedBounds, redirectedPath, bounds, ship);
     }
 
     void refresh(ServerLevel level) {
@@ -190,27 +196,50 @@ public final class LaserBeamTracker {
         int range = rangeSetting.getAsInt();
         Launch launch = Launch.of(level, pos, facing);
         StraightLaserHit world = geometry(level, pos, facing, range, launch);
+        boolean reuse = world == publishedWorld && !motionDirty && !retryReflection && entityPath != null;
         if (world != publishedWorld) {
             publishedWorld = world;
-            directBounds = launch == null ? ShutterBeamClip.bounds(pos, facing, world.center()) : new AABB(launch.start(), world.center()).inflate(BEAM_HALF_DIAGONAL);
+            directBounds = directBounds(pos, facing, world, launch);
             opticalPath = launch == null ? ShutterOpticalPath.of(world, facing) : launch.path(world);
         }
 
-        Trace trace = clip(level, pos, facing, range, world, launch);
+        Trace trace = reuse ? new Trace(entityPath.beam.hit(), true) : clip(level, pos, facing, range, world, launch);
+        motionDirty = false;
         StraightLaserHit hit = trace.hit();
         retryReflection = !trace.reusable();
         StraightLaserHit redirect = null;
         Reflection incoming = null;
+        extendedBounds = null;
         if (hit != world) {
+            StraightLaserHit stationary = world;
+            StraightLaserHit previous = null;
             StraightLaserHit turn = hit;
-            for (Leg leg = turn.outgoing(); leg != null; leg = turn.outgoing()) {
+            while (true) {
+                Leg leg = turn.outgoing();
+                Leg original = stationary.outgoing();
+                if (turn.distance() > stationary.distance() || original == null && leg != null) {
+                    redirect = previous == null ? hit : previous;
+                    if (previous == null && turn.distance() > stationary.distance()) {
+                        extendedBounds = directBounds(pos, facing, hit, launch);
+                    }
+                    break;
+                }
+
+                if (leg == null) {
+                    break;
+                }
+
                 if (turn.reason() == Stop.MOVING_BLOCK) {
                     redirect = turn;
                     break;
                 }
 
-                incoming = turn.reflection();
+                if (leg instanceof Reflection mirror) {
+                    incoming = mirror;
+                }
+                previous = turn;
                 turn = leg.end();
+                stationary = original.end();
             }
         }
 
@@ -227,7 +256,7 @@ public final class LaserBeamTracker {
             }
         }
         if (cache != null) {
-            cache.redirect(redirect, incoming);
+            cache.redirect(redirect, incoming, extendedBounds != null);
         }
         StraightLaserBeam base = new StraightLaserBeam(pos.immutable(), facing, range, flux, hit, launch);
         EntityBeamPath nextPath = resolveEntityPath(base);
@@ -253,33 +282,31 @@ public final class LaserBeamTracker {
         StraightLaserBeam base = path.beam;
         Blockage blockage = null;
         if (damage) {
-            blockage = path.sample(level);
+            blockage = path.sample(level, cache);
         }
-        else if (blocker != null) {
-            blockage = path.reclip(blocker);
+        else if (!blockers.isEmpty()) {
+            blockage = path.reclip(level, cache, blockers);
         }
+        StraightLaserBeam current = base;
         if (blockage == null) {
-            blocker = null;
-            publish(base);
-            BlockPos pos = path.terminalBlock;
-            if (!damage || pos == null || !level.isLoaded(pos)) {
-                return;
-            }
-
-            if (runtime != null && base.hit().terminal().cageFraction() >= 0) {
-                runtime.cages.hit(pos);
-            }
-            return;
+            blockers = List.of();
         }
-
-        Entity target = blockage.entity();
-        blocker = target;
-        publish(new StraightLaserBeam(base.emitter(), base.facing(), base.range(), base.fluxLm(), blockage.stop(), base.mounted()));
+        else {
+            blockers = blockage.targets();
+            current = new StraightLaserBeam(base.emitter(), base.facing(), base.range(), base.fluxLm(), blockage.stop(), base.mounted());
+        }
+        publish(current);
         if (!damage) {
             return;
         }
 
-        LaserDamage.hit(level, target);
+        StraightLaserHit hit = current.hit();
+        if (runtime != null) {
+            runtime.cages.hit(hit);
+        }
+        for (Entity target : blockers) {
+            LaserDamage.hit(level, target);
+        }
     }
 
     private EntityBeamPath resolveEntityPath(StraightLaserBeam beam) {
@@ -309,26 +336,30 @@ public final class LaserBeamTracker {
     }
 
     private Trace clip(ServerLevel level, BlockPos pos, Direction facing, int range, StraightLaserHit world, @Nullable Launch launch) {
-        ShutterBeamClip shutter = launch == null ? ShutterBeamClip.clip(level, pos, facing, world) : ShutterBeamClip.fromShip(level, pos, launch, world);
-        if (shutter != null) {
-            Vec3 face = Vec3.atCenterOf(pos).relative(facing, 0.5);
-            BearingBeamFrame incident = launch == null ? BearingBeamFrame.axial(face, facing, range) : launch.frame(range);
-            return shutter.follow(level, pos, incident, range, StraightLaserRuntime.mountedTargets(level));
-        }
-
-        if (world.outgoing() == null) {
+        List<Target> targets = StraightLaserRuntime.mountedTargets(level);
+        if (targets.isEmpty()) {
             return new Trace(world, true);
         }
 
+        AABB direct = directBounds;
         ShutterOpticalPath path = opticalPath;
         if (world != publishedWorld) {
+            direct = directBounds(pos, facing, world, launch);
             path = launch == null ? ShutterOpticalPath.of(world, facing) : launch.path(world);
         }
-        if (path == null) {
-            return new Trace(world, true);
-        }
+        for (Target target : targets) {
+            boolean intersects = switch (target) {
+                case ShipShutter ship -> crosses(direct, path, ship.bounds(), ship);
+                case Mounted mounted -> crosses(direct, path, mounted.reach(), null);
+            };
+            if (!intersects) {
+                continue;
+            }
 
-        return path.trace(level, pos, range);
+            List<Stationary> prefix = cache != null && world == cache.hit ? cache.prefix() : null;
+            return TaperedLaserQuery.project(level, pos, facing, range, launch, new MountedTrace(level, pos, targets), prefix);
+        }
+        return new Trace(world, true);
     }
 
     private StraightLaserHit geometry(ServerLevel level, BlockPos pos, Direction facing, int range, @Nullable Launch launch) {
@@ -359,8 +390,9 @@ public final class LaserBeamTracker {
         published = null;
         publishedWorld = null;
         entityPath = null;
-        blocker = null;
+        blockers = List.of();
         directBounds = null;
+        extendedBounds = null;
         opticalPath = null;
         redirectedPath = null;
         retryReflection = false;

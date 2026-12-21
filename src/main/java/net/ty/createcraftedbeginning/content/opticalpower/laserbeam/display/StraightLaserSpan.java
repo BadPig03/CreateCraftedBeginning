@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -57,8 +56,8 @@ record StraightLaserSpan(Direction facing, int start, int end, BeamBoundary boun
     }
 
     @Override
-    public @Unmodifiable ClientboundPacketPayload packet(ServerLevel level, long column, BlockPos source, boolean remove) {
-        return StraightLaserSpanPacket.of(level, source, this, remove);
+    public @Unmodifiable LaserPiece packet(ServerLevel level, long column, BlockPos source) {
+        return StraightLaserSpanPacket.of(level, source, this);
     }
 
     byte tip() {

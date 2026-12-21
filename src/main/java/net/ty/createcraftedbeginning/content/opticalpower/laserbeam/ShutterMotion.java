@@ -143,9 +143,10 @@ final class ShutterMotion {
 
     sealed interface Target permits Mounted, ShipShutter {}
 
-    record Mounted(Contraption carrier, AABB localBounds, MountedPose pose, AABB bounds) implements Target {
+    record Mounted(Contraption carrier, AABB localBounds, MountedPose pose, AABB bounds, AABB reach) implements Target {
         private static Mounted of(Contraption carrier, MountedPose pose, AABB localBounds) {
-            return new Mounted(carrier, localBounds, pose, pose.worldBounds(localBounds));
+            AABB bounds = pose.worldBounds(localBounds);
+            return new Mounted(carrier, localBounds, pose, bounds, bounds.inflate(StraightLaserQuery.OWNER_PADDING));
         }
     }
 }

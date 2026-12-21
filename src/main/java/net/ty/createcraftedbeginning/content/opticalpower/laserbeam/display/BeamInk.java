@@ -146,6 +146,7 @@ public final class BeamInk {
         event.registerShader(new ShaderInstance(resources, CCBAPI.asResource("beam_coverage"), DefaultVertexFormat.POSITION_COLOR_LIGHTMAP), loaded -> {
             coverageShader = loaded;
             try (CloudDrawState ignored = new CloudDrawState()) {
+                AxialLaserDisplay.reload();
                 BeamCoverage.release();
             }
         });

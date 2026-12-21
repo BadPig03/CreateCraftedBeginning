@@ -23,8 +23,8 @@ public final class CrystalFootprint {
     private static final VoxelShape MIDDLE = Block.box(5, 11, 5, 11, 17, 11);
     private static final VoxelShape TIP = Block.box(6, 17, 6, 10, 18, 10);
     static final VoxelShape SHAPE = Shapes.or(CCBShapes.AMETHYST_SOUND_SUPPRESSOR_COLLISION_SHAPE, BODY, MIDDLE, TIP);
-    private static final List<AABB> SOLIDS = List.of(CCBShapes.AMETHYST_SOUND_SUPPRESSOR_COLLISION_SHAPE.bounds(), BODY.bounds(), MIDDLE.bounds(), TIP.bounds());
-    private static final int FIRST_RECEIVING_SOLID = 1;
+    static final List<AABB> SOLIDS = List.of(CCBShapes.AMETHYST_SOUND_SUPPRESSOR_COLLISION_SHAPE.bounds(), BODY.bounds(), MIDDLE.bounds(), TIP.bounds());
+    static final int FIRST_RECEIVING_SOLID = 1;
 
     private CrystalFootprint() {
     }
@@ -36,7 +36,7 @@ public final class CrystalFootprint {
 
     static @Unmodifiable List<Spot> measure(BlockPos owner, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range) {
         Vec3 localStart = start.subtract(Vec3.atLowerCornerOf(owner));
-        return VisibleBeamFaces.measure(localStart, frame, profile, range, SOLIDS, FIRST_RECEIVING_SOLID, null, Spot::new);
+        return VisibleBeamFaces.measure(localStart, frame, profile, range, SOLIDS, FIRST_RECEIVING_SOLID, Spot::new);
     }
 
     public record Spot(Surface surface, Patch patch, double fraction) {

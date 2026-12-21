@@ -14,9 +14,15 @@ float packBytes(vec3 channels) {
 
 void main() {
     ivec2 pixel = ivec2(gl_FragCoord.xy) + SourceOffset;
+    float depth = texelFetch(NearDepth, pixel, 0).r;
+    if (depth <= 0.0) {
+        surface = vec4(0);
+        return;
+    }
+
     vec4 shells = texelFetch(Shells, pixel, 0);
     vec4 beam = texelFetch(Core, pixel, 0);
     vec4 cap = texelFetch(Highlight, pixel, 0);
     float detail = cap.a > 0.0 ? packBytes(cap.rgb) : -packBytes(beam.gba);
-    surface = vec4(texelFetch(NearDepth, pixel, 0).r, packBytes(shells.rgb), packBytes(vec3(shells.a, beam.r, cap.a)), detail);
+    surface = vec4(depth, packBytes(shells.rgb), packBytes(vec3(shells.a, beam.r, cap.a)), detail);
 }

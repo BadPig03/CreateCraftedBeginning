@@ -19,22 +19,26 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class CageLaserInputs {
-    private static final List<AABB> RECEIVING_SHAPE = List.of(new AABB(0, 0, 0, 1, 1, 1));
+    static final List<AABB> RECEIVING_SHAPE = List.of(new AABB(0, 0, 0, 1, 1, 1));
 
     private final Map<BlockPos, Receiver> receivers = new HashMap<>();
     private final Set<BlockPos> hits = new HashSet<>();
     private Receiver @Nullable [] snapshot;
 
-    static double fraction(BlockPos pos, Vec3 start, SquareBeamSweep frame, BeamWidthProfile profile, double range) {
-        List<Double> fractions = VisibleBeamFaces.measure(start.subtract(Vec3.atLowerCornerOf(pos)), frame, profile, range, RECEIVING_SHAPE, 0, null, (side, patch, share) -> share);
+    static double fraction(BlockPos pos, Vec3 start, SquareBeamSweep frame, double range) {
+        List<Double> fractions = VisibleBeamFaces.measure(start.subtract(Vec3.atLowerCornerOf(pos)), frame, BeamWidthProfile.ONE_PIXEL, range, RECEIVING_SHAPE, 0, (side, patch, share) -> share);
         return Math.min(1, fractions.stream().mapToDouble(Double::doubleValue).sum());
     }
 
     void change(@Nullable StraightLaserBeam previous, @Nullable StraightLaserBeam next) {
         if (previous != null) {
-            StraightLaserHit end = previous.hit().terminal();
-            if (end.cageFraction() >= 0) {
-                Receiver receiver = receivers.get(end.obstacle());
+            for (StraightLaserHit end : previous.hit().receivers()) {
+                BlockPos target = end.obstacle();
+                if (target == null || end.cageFraction() <= 0) {
+                    continue;
+                }
+
+                Receiver receiver = receivers.get(target);
                 receiver.sources.remove(previous.emitter());
                 receiver.dirty = true;
             }
@@ -43,20 +47,26 @@ final class CageLaserInputs {
             return;
         }
 
-        StraightLaserHit end = next.hit().terminal();
-        BlockPos target = end.obstacle();
-        double fraction = end.cageFraction();
-        if (target == null || fraction < 0) {
-            return;
-        }
+        for (StraightLaserHit end : next.hit().receivers()) {
+            BlockPos target = end.obstacle();
+            double fraction = end.cageFraction();
+            if (target == null || fraction <= 0) {
+                continue;
+            }
 
-        Receiver receiver = receivers.computeIfAbsent(target, Receiver::new);
-        receiver.sources.put(next.emitter(), next.fluxLm() * fraction);
-        receiver.dirty = true;
+            Receiver receiver = receivers.computeIfAbsent(target.immutable(), Receiver::new);
+            receiver.sources.merge(next.emitter(), next.fluxLm() * fraction, Double::sum);
+            receiver.dirty = true;
+        }
     }
 
-    void hit(BlockPos pos) {
-        hits.add(pos);
+    void hit(StraightLaserHit path) {
+        for (StraightLaserHit end : path.receivers()) {
+            BlockPos target = end.obstacle();
+            if (target != null && end.cageFraction() > 0) {
+                hits.add(target.immutable());
+            }
+        }
     }
 
     void settle(ServerLevel level) {

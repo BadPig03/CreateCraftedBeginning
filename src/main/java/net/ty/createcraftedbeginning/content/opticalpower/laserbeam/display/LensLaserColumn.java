@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -145,9 +144,8 @@ record LensLaserColumn(Direction facing, List<Span> spans) implements LaserColum
     }
 
     @Override
-    public ClientboundPacketPayload packet(ServerLevel level, long column, BlockPos source, boolean remove) {
-        List<Span> outgoing = remove ? List.of() : spans;
-        return new LensLaserPacket(level.dimension().location(), source, column, facing, outgoing);
+    public LaserPiece packet(ServerLevel level, long column, BlockPos source) {
+        return new LensLaserPacket(level.dimension().location(), source, column, facing, spans);
     }
 
     record Span(double start, double end, double startWidth, double endWidth, BeamBoundary boundary) {

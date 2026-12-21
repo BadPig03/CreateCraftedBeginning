@@ -15,8 +15,10 @@ import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLase
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Fold;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Transmission;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserSectionChanges.Watch;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.TaperedLaserQuery.Stationary;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -42,6 +44,8 @@ final class StraightLaserCache {
     private final List<Column> columns = new ArrayList<>();
 
     private @Nullable Redirect redirect;
+    private @Nullable List<Stationary> prefix;
+    private int terminalIndex;
 
     StraightLaserCache(ServerLevel level, BlockPos origin, Direction facing, int range, StraightLaserHit hit, LaserBeamTracker owner, @Nullable StraightLaserRuntime runtime, @Nullable Launch launch) {
         this.launch = launch;
@@ -82,6 +86,24 @@ final class StraightLaserCache {
         return new Vec3(Math.abs(transverse.x) + Math.abs(other.x), Math.abs(transverse.y) + Math.abs(other.y), Math.abs(transverse.z) + Math.abs(other.z));
     }
 
+    List<Stationary> prefix() {
+        if (prefix == null) {
+            prefix = new ArrayList<>();
+            StraightLaserHit terminal = hit;
+            for (Leg leg = terminal.outgoing(); leg != null; leg = terminal.outgoing()) {
+                terminal = leg.end();
+                terminalIndex++;
+            }
+            if (terminal.reason() != Stop.BLOCK) {
+                terminalIndex = Integer.MAX_VALUE;
+            }
+        }
+        else if (prefix.size() > terminalIndex && !prefix.get(terminalIndex).candidates().detectors().isEmpty()) {
+            prefix.subList(terminalIndex, prefix.size()).clear();
+        }
+        return prefix;
+    }
+
     boolean tagsChanged() {
         return transparencyRevision != LaserTransparency.revision();
     }
@@ -107,9 +129,9 @@ final class StraightLaserCache {
         return true;
     }
 
-    void redirect(@Nullable StraightLaserHit turn, @Nullable Reflection incoming) {
+    void redirect(@Nullable StraightLaserHit turn, @Nullable Reflection incoming, boolean extendDirect) {
         if (redirect != null) {
-            if (redirect.path().equals(turn)) {
+            if (redirect.extendDirect() == extendDirect && redirect.path().equals(turn)) {
                 return;
             }
 
@@ -130,10 +152,13 @@ final class StraightLaserCache {
             return;
         }
 
-        redirect = new Redirect(turn, watches.size(), columns.size());
+        redirect = new Redirect(turn, watches.size(), columns.size(), extendDirect);
         LongOpenHashSet covered = new LongOpenHashSet();
         for (Column column : columns) {
             covered.add(ChunkPos.asLong(column.x(), column.z()));
+        }
+        if (extendDirect) {
+            watchLeg(hit.center(), turn.center(), covered);
         }
         watchOptics(turn, covered, incoming);
     }
@@ -197,11 +222,11 @@ final class StraightLaserCache {
         int slices = Math.max(1, (int) Math.ceil(length));
         int pad = StraightLaserQuery.OWNER_PADDING;
         Vec3 from = start;
-        double half = profile.widthAt(0) / 2;
+        double half = profile.envelopeWidth(0) / 2;
         for (int i = 1; i <= slices; i++) {
             double t = length * i / slices;
             Vec3 to = start.add(direction.scale(t));
-            double nextHalf = profile.widthAt(t) / 2;
+            double nextHalf = profile.envelopeWidth(t) / 2;
             double radius = Math.max(half, nextHalf);
             double x = radius * extent.x;
             double y = radius * extent.y;
@@ -260,7 +285,7 @@ final class StraightLaserCache {
         }
     }
 
-    private record Redirect(StraightLaserHit path, int firstWatch, int firstColumn) {
+    private record Redirect(StraightLaserHit path, int firstWatch, int firstColumn, boolean extendDirect) {
     }
 
     private record Column(int x, int z, boolean loaded, @Nullable WeakReference<LevelChunk> reference) {

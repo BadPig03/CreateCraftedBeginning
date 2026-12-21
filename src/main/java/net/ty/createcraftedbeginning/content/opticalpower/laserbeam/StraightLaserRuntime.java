@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
 import net.minecraft.server.level.ChunkLevel;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
@@ -19,12 +20,14 @@ import net.neoforged.neoforge.event.level.ChunkEvent.Load;
 import net.neoforged.neoforge.event.level.ChunkTicketLevelUpdatedEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent.Sent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent.UnWatch;
+import net.neoforged.neoforge.event.level.LevelEvent;
 import net.neoforged.neoforge.event.level.LevelEvent.Unload;
 import net.neoforged.neoforge.event.tick.LevelTickEvent.Post;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.ShutterMotion.Target;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Leg;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LaserReceiptPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.StraightLaserDisplay;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalInputs;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalInputs.Light;
@@ -59,6 +62,13 @@ public final class StraightLaserRuntime {
     private Set<LaserBeamTracker> processing = new HashSet<>();
 
     private StraightLaserRuntime() {
+    }
+
+    public static void received(ServerPlayer player, LaserReceiptPacket receipt) {
+        StraightLaserRuntime runtime = LEVELS.get(player.serverLevel());
+        if (runtime != null) {
+            runtime.display.received(player, receipt);
+        }
     }
 
     public static void bodyBlockChanged(ServerLevel level, BlockPos pos) {
@@ -113,11 +123,20 @@ public final class StraightLaserRuntime {
         Vec3 center = Vec3.atCenterOf(pos);
         for (LaserBeamTracker source : runtime.supplied) {
             StraightLaserBeam beam = source.current();
-            if (beam == null || beam.start().distanceToSqr(center) > Mth.square(beam.range() + 1)) {
+            if (beam == null) {
                 continue;
             }
 
             StraightLaserHit hit = beam.hit();
+            if (hit.receivers().stream().anyMatch(receiver -> receiver.reason() == Stop.BLOCK && pos.equals(receiver.obstacle()))) {
+                beams.add(beam);
+                continue;
+            }
+
+            if (beam.start().distanceToSqr(center) > Mth.square(beam.range() + 1)) {
+                continue;
+            }
+
             while (hit != null) {
                 if (hit.reason() == Stop.BLOCK && pos.equals(hit.obstacle())) {
                     beams.add(beam);
@@ -142,6 +161,13 @@ public final class StraightLaserRuntime {
         }
 
         return runtime.publishingTargets;
+    }
+
+    @SubscribeEvent
+    private static void onLevelLoad(LevelEvent.Load event) {
+        if (event.getLevel() instanceof ServerLevel level) {
+            in(level);
+        }
     }
 
     @SubscribeEvent
@@ -199,24 +225,22 @@ public final class StraightLaserRuntime {
 
     @SubscribeEvent
     private static void onChunkSent(Sent event) {
-        ServerLevel level = event.getLevel();
-        StraightLaserRuntime runtime = LEVELS.get(level);
+        StraightLaserRuntime runtime = LEVELS.get(event.getLevel());
         if (runtime == null) {
             return;
         }
 
-        runtime.display.tracking(event.getPlayer(), level, event.getPos().toLong(), false);
+        runtime.display.tracking(event.getPlayer(), event.getPos().toLong(), false);
     }
 
     @SubscribeEvent
     private static void onChunkForgotten(UnWatch event) {
-        ServerLevel level = event.getLevel();
-        StraightLaserRuntime runtime = LEVELS.get(level);
+        StraightLaserRuntime runtime = LEVELS.get(event.getLevel());
         if (runtime == null) {
             return;
         }
 
-        runtime.display.tracking(event.getPlayer(), level, event.getPos().toLong(), true);
+        runtime.display.tracking(event.getPlayer(), event.getPos().toLong(), true);
     }
 
     @SubscribeEvent
@@ -294,6 +318,7 @@ public final class StraightLaserRuntime {
                         continue;
                     }
 
+                    beam.motionChanged();
                     pending.add(beam);
                 }
             }

@@ -33,11 +33,16 @@ final class MirrorSeam {
             List<Vec3> vertices = face.vertices();
             Vec3 area = areaNormal(vertices);
             double lengthSquared = area.lengthSqr();
-            if (lengthSquared <= EPSILON_SQUARED) {
+            Vec3 first = vertices.getFirst();
+            double spanSquared = 0;
+            for (Vec3 point : vertices) {
+                spanSquared = Math.max(spanSquared, first.distanceToSqr(point));
+            }
+            if (lengthSquared <= EPSILON_SQUARED * spanSquared) {
                 continue;
             }
 
-            planes.add(new Plane(vertices.getFirst(), area.scale(1 / Math.sqrt(lengthSquared))));
+            planes.add(new Plane(first, area.scale(1 / Math.sqrt(lengthSquared))));
         }
     }
 
@@ -94,7 +99,7 @@ final class MirrorSeam {
 
             List<Vec3> inside = polygon;
             for (Plane plane : planes) {
-                if (inside.stream().noneMatch(p -> plane.distance(p) > 0)) {
+                if (!plane.crosses(inside)) {
                     continue;
                 }
 
@@ -112,6 +117,15 @@ final class MirrorSeam {
     }
 
     private record Plane(Vec3 point, Vec3 normal) {
+        private boolean crosses(List<Vec3> polygon) {
+            for (Vec3 vertex : polygon) {
+                if (distance(vertex) > 0) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
         private double distance(Vec3 vertex) {
             double signedDistance = vertex.subtract(point).dot(normal);
             if (Math.abs(signedDistance) < EPSILON) {

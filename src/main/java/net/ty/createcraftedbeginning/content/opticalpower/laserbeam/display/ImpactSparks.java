@@ -48,11 +48,8 @@ final class ImpactSparks {
         }
 
         ImpactSite site = packet.site();
-        short brightness = packet.brightness();
         if (site != null) {
-            Source source = SOURCES.computeIfAbsent(packet.source(), Source::new);
-            source.site = site;
-            source.brightness = brightness;
+            setSite(packet.source(), site, packet.brightness(), false);
             return;
         }
 
@@ -66,21 +63,26 @@ final class ImpactSparks {
             return;
         }
 
-        if (brightness == ImpactPacket.REMOVE) {
-            source.site = null;
-            return;
-        }
-
-        source.brightness = brightness;
+        source.site = null;
     }
 
-    static void tint(ClientLevel level, BlockPos pos, short brightness) {
+    static void axial(ClientLevel level, BlockPos pos, ImpactSite site, short brightness) {
+        if (world != level) {
+            resetWorld(level);
+        }
+
+        setSite(pos, site, brightness, true);
+    }
+
+    static void removeAxial(BlockPos pos, ImpactSite site) {
         Source source = SOURCES.get(pos);
-        if (world != level || source == null) {
+        if (source == null || source.site != site) {
             return;
         }
 
-        source.brightness = brightness;
+        source.site = null;
+        LIVE.removeIf(spark -> spark.source == source);
+        source.liveCount = 0;
     }
 
     @SubscribeEvent
@@ -90,6 +92,13 @@ final class ImpactSparks {
         }
 
         resetWorld(null);
+    }
+
+    private static void setSite(BlockPos pos, ImpactSite site, short brightness, boolean axial) {
+        Source source = SOURCES.computeIfAbsent(pos, Source::new);
+        source.site = site;
+        source.brightness = brightness;
+        source.axial = axial;
     }
 
     private static void resetWorld(@Nullable ClientLevel level) {
@@ -187,7 +196,8 @@ final class ImpactSparks {
         private @Nullable ImpactSite site;
         private long lastEmissionTick = Long.MIN_VALUE;
         private int liveCount;
-        private short brightness = BeamBrightnessPacket.FULL;
+        private boolean axial;
+        private short brightness = BeamBrightness.FULL;
 
         Source(BlockPos pos) {
             seed = pos.asLong();
@@ -202,8 +212,12 @@ final class ImpactSparks {
             double size = Math.clamp(width * SIZE_TO_WIDTH_RATIO, MIN_BASE_SIZE, MAX_BASE_SIZE) * (0.7 + random.nextDouble() * 0.3);
             Vec3 velocity = normal.scale(REBOUND_SPEED).subtract(hit.incoming().scale(REBOUND_SPEED)).add(tangent.scale(TANGENTIAL_SPEED));
             double inward = Math.min(0, velocity.dot(normal));
-            Vec3 origin = hit.point().add(normal.scale(size + 0.004)).add(tangent.scale(size));
-            double opacity = Math.min(1, 2 * effectBrightness / (double) BeamBrightnessPacket.FULL * 0.0625 / width);
+            Vec3 origin = hit.point().add(normal.scale(size + 0.004));
+            if (!axial) {
+                origin = origin.add(tangent.scale(size));
+            }
+
+            double opacity = Math.min(1, 2 * effectBrightness / (double) BeamBrightness.FULL * 0.0625 / width);
             sparks.add(new Spark(this, tick, 10 + random.nextInt(7), origin, new AABB(origin, origin).inflate(0.5), velocity.subtract(normal.scale(inward)), size, opacity));
         }
 

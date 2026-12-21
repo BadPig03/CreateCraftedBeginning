@@ -54,12 +54,8 @@ import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.manage
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerMapSyncPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerRenamePacket;
 import net.ty.createcraftedbeginning.content.opticalpower.chunkstabilizer.management.ChunkStabilizerSyncPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamBrightnessPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.FoldedLaserPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.ImpactPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LensLaserPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.MirrorLaserPacket;
-import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.StraightLaserSpanPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LaserReceiptPacket;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.LaserUpdatePacket;
 import net.ty.createcraftedbeginning.gas.mounted.MountedGasStorageSyncPacket;
 import net.ty.createcraftedbeginning.gas.release.GasReleasePushPacket;
 import net.ty.createcraftedbeginning.gas.visual.GasAreaOutlinePacket;
@@ -116,12 +112,8 @@ public enum CCBPackets implements PacketTypeProvider {
     CHUNK_STABILIZER_MAP_SYNC(ChunkStabilizerMapSyncPacket.class, ChunkStabilizerMapSyncPacket.STREAM_CODEC),
 
     CHUNK_STABILIZER_STATE(ChunkStabilizerStatePacket.class, ChunkStabilizerStatePacket.STREAM_CODEC),
-    BEAM_BRIGHTNESS(BeamBrightnessPacket.class, BeamBrightnessPacket.STREAM_CODEC),
-    FOLDED_LASER_FACES(FoldedLaserPacket.class, FoldedLaserPacket.STREAM_CODEC),
-    LASER_IMPACT(ImpactPacket.class, ImpactPacket.STREAM_CODEC),
-    LENS_LASER_SPANS(LensLaserPacket.class, LensLaserPacket.STREAM_CODEC),
-    MIRROR_LASER_SPANS(MirrorLaserPacket.class, MirrorLaserPacket.STREAM_CODEC),
-    STRAIGHT_LASER_SPAN(StraightLaserSpanPacket.class, StraightLaserSpanPacket.STREAM_CODEC),
+    LASER_RECEIPT(LaserReceiptPacket.class, LaserReceiptPacket.STREAM_CODEC),
+    LASER_UPDATE(LaserUpdatePacket.class, LaserUpdatePacket.STREAM_CODEC),
 
     CHUNK_STABILIZER_OUTLINE(ChunkStabilizerOutlinePacket.class, ChunkStabilizerOutlinePacket.STREAM_CODEC),
 
@@ -146,7 +138,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 100);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 109);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

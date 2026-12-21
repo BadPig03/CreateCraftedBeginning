@@ -8,7 +8,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthProfile.Span;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.PortFootprint.Patch;
-import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -18,12 +17,12 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class VisibleBeamFaces {
-    private static final List<Vec3> APERTURE = List.of(new Vec3(-0.5, -0.5, 0), new Vec3(0.5, -0.5, 0), new Vec3(0.5, 0.5, 0), new Vec3(-0.5, 0.5, 0));
+    static final List<Vec3> APERTURE = List.of(new Vec3(-0.5, -0.5, 0), new Vec3(0.5, -0.5, 0), new Vec3(0.5, 0.5, 0), new Vec3(-0.5, 0.5, 0));
 
     private VisibleBeamFaces() {
     }
 
-    static <T> @Unmodifiable List<T> measure(Vec3 origin, SquareBeamSweep frame, BeamWidthProfile profile, double range, List<AABB> solids, int firstReceiver, @Nullable Direction receivingSide, Sample<T> sample) {
+    static <T> @Unmodifiable List<T> measure(Vec3 origin, SquareBeamSweep frame, BeamWidthProfile profile, double range, List<AABB> solids, int firstReceiver, Sample<T> sample) {
         Vec3 ray = frame.direction;
         Vec3 u = frame.transverse;
         Vec3 v = ray.cross(u);
@@ -63,7 +62,7 @@ public final class VisibleBeamFaces {
                         continue;
                     }
 
-                    faces.add(new Face(mapping, polygon, i >= firstReceiver && (receivingSide == null || receivingSide == side)));
+                    faces.add(new Face(mapping, polygon, i >= firstReceiver));
                 }
             }
         }
@@ -175,7 +174,7 @@ public final class VisibleBeamFaces {
         return remaining;
     }
 
-    private static void subtract(List<Vec3> fragment, List<Vec3> shadow, List<List<Vec3>> remaining) {
+    static void subtract(List<Vec3> fragment, List<Vec3> shadow, List<List<Vec3>> remaining) {
         List<Vec3> inside = fragment;
         Vec3 a = shadow.getLast();
         for (Vec3 b : shadow) {

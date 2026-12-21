@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display;
 
-import net.createmod.catnip.net.base.ClientboundPacketPayload;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.SectionPos;
@@ -11,6 +10,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.BeamWidthPro
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserBeam;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Reflection;
+import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserHit.Stop;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.display.BeamBoundary.Plane;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -53,7 +53,7 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
             turn = stop;
             leg = hit.reflection();
         }
-        boolean mountedDirect = mounted && firstHit.outgoing() == null;
+        boolean mountedDirect = mounted && firstHit.outgoing() == null && firstHit.reason() != Stop.ENTITY;
         Map<Long, MirrorLaserColumn> columns = new HashMap<>();
         pieces.forEach((key, segments) -> columns.put(key, new MirrorLaserColumn(segments, mountedDirect)));
         return columns;
@@ -120,9 +120,8 @@ record MirrorLaserColumn(List<Span> spans, boolean mountedDirect) implements Las
     }
 
     @Override
-    public ClientboundPacketPayload packet(ServerLevel level, long column, BlockPos source, boolean remove) {
-        List<Span> segments = remove ? List.of() : spans;
-        return new MirrorLaserPacket(level.dimension().location(), source, column, segments, mountedDirect);
+    public LaserPiece packet(ServerLevel level, long column, BlockPos source) {
+        return new MirrorLaserPacket(level.dimension().location(), source, column, spans, mountedDirect);
     }
 
     record Span(Vec3 start, Vec3 end, Vec3 transverse, double travel, BeamBoundary boundary, boolean reflected) {

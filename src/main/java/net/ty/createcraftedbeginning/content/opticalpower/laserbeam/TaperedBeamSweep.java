@@ -19,6 +19,7 @@ final class TaperedBeamSweep {
     final double range;
     final BeamWidthProfile profile;
     private @Nullable AABB hitBox;
+    private @Nullable TaperedBeamSweep outer;
 
     TaperedBeamSweep(Vec3 heading, Vec3 transverse, BeamWidthProfile profile, double range) {
         this(new SquareBeamSweep(heading, transverse), profile, range);
@@ -58,6 +59,18 @@ final class TaperedBeamSweep {
             return hit;
         }
         return Double.POSITIVE_INFINITY;
+    }
+
+    boolean touchesOuter(AABB box) {
+        if (!profile.expandsFromStart()) {
+            return false;
+        }
+
+        if (outer == null) {
+            outer = new TaperedBeamSweep(frame, profile.scaled(BeamWidthProfile.OUTER_SCALE), range);
+        }
+
+        return Double.isFinite(outer.firstContact(box.minX, box.minY, box.minZ, box.maxX, box.maxY, box.maxZ));
     }
 
     double firstBlockContact(Vec3 origin, BlockPos owner, VoxelShape shape) {
