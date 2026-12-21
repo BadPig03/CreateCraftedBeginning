@@ -37,93 +37,13 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 @Internal
-public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, Set<BlockPos> totalPos, Set<BlockPos> protectedPos, Set<BlockPos> unbreakablePos, Set<BlockPos> liquidPos, Set<BlockPos> instantDestructionPos, Set<BlockPos> destructionPos, Set<BlockPos> breakSpeedPos, float baseHardness, float totalBreakHardness) {
+public record AirtightHandheldDrillMiningContext(BlockPos basePos, Set<BlockPos> totalPos, Set<BlockPos> protectedPos, Set<BlockPos> unbreakablePos, Set<BlockPos> liquidPos, Set<BlockPos> instantDestructionPos, Set<BlockPos> destructionPos, int billableBlocks) {
     public static AirtightHandheldDrillMiningContext of(ItemStack drill, BlockPos basePos, Level level, Player player) {
-        if (!level.isLoaded(basePos)) {
-            return new AirtightHandheldDrillMiningContext(level, basePos.immutable(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), 0, 0);
-        }
-
-        return of(drill, basePos, level, level.getBlockState(basePos), player);
+        return collect(drill, basePos, level, player, true);
     }
 
-    static AirtightHandheldDrillMiningContext of(ItemStack drill, BlockPos basePos, Level level, BlockState baseState, Player player) {
-        Direction miningDirection = AirtightHandheldDrillSettings.getMiningDirection(drill).resolve(player.getLookAngle());
-        AirtightHandheldDrillMiningTemplates miningTemplate = AirtightHandheldDrillSettings.getMiningTemplate(drill);
-        FilterItemStack filter = getFilter(drill);
-        Map<BlockState, Boolean> filterMatches = new HashMap<>();
-        boolean shouldBreakContainers = HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill);
-        boolean liquidReplacement = LiquidReplacementUpgrade.INSTANCE.canApply(drill);
-        boolean singleBlockMining = AirtightHandheldDrillControls.isSingleBlockMining(player, drill);
-        GameType gameMode = getGameMode(level, player);
-        Set<BlockPos> totalPos;
-        if (singleBlockMining) {
-            totalPos = Set.of(basePos.immutable());
-        }
-        else {
-            totalPos = miningTemplate.getTemplate().getTargetPositions(drill, basePos, level, baseState, miningDirection, (pos, state) -> mayMine(level, player, pos, gameMode) && !isProtected(level, pos, state, filter, filterMatches, shouldBreakContainers) && state.getDestroySpeed(level, pos) >= 0 && (!(state.getBlock() instanceof LiquidBlock) || liquidReplacement));
-        }
-        Set<BlockPos> protectedPos = new LinkedHashSet<>();
-        Set<BlockPos> unbreakablePos = new LinkedHashSet<>();
-        Set<BlockPos> liquidPos = new LinkedHashSet<>();
-        Set<BlockPos> instantDestructionPos = new LinkedHashSet<>();
-        Set<BlockPos> destructionPos = new LinkedHashSet<>();
-        Set<BlockPos> breakSpeedPos = new LinkedHashSet<>();
-        float baseHardness = 0;
-        float totalBreakHardness = 0;
-        for (BlockPos targetPos : totalPos) {
-            if (!level.isLoaded(targetPos)) {
-                continue;
-            }
-
-            BlockState blockState = level.getBlockState(targetPos);
-            if (blockState.isAir()) {
-                continue;
-            }
-
-            boolean isProtectedTarget = !mayMine(level, player, targetPos, gameMode) || isProtected(level, targetPos, blockState, filter, filterMatches, shouldBreakContainers);
-            if (isProtectedTarget) {
-                protectedPos.add(targetPos);
-            }
-
-            float blockHardness = blockState.getDestroySpeed(level, targetPos);
-            boolean isLiquid = blockState.getBlock() instanceof LiquidBlock;
-            boolean isUnbreakable = blockHardness == -1;
-            if (isLiquid && !isUnbreakable) {
-                blockHardness /= LiquidReplacementUpgrade.HARDNESS_DIVISOR;
-            }
-            if (targetPos.equals(basePos)) {
-                baseHardness = blockHardness;
-            }
-
-            boolean isInstantDestruction = blockHardness == 0;
-            if (isUnbreakable) {
-                unbreakablePos.add(targetPos);
-            }
-            if (isLiquid) {
-                liquidPos.add(targetPos);
-            }
-            if (isInstantDestruction) {
-                instantDestructionPos.add(targetPos);
-            }
-
-            if (isProtectedTarget || isUnbreakable || isLiquid && !liquidReplacement) {
-                continue;
-            }
-
-            destructionPos.add(targetPos);
-            if (isInstantDestruction) {
-                continue;
-            }
-
-            breakSpeedPos.add(targetPos);
-            totalBreakHardness += Math.max(0, blockHardness);
-        }
-        AirtightHandheldDrillMiningContext context = new AirtightHandheldDrillMiningContext(level, basePos, immutableView(totalPos), immutableView(protectedPos), immutableView(unbreakablePos), immutableView(liquidPos), immutableView(instantDestructionPos), immutableView(destructionPos), immutableView(breakSpeedPos), baseHardness, totalBreakHardness);
-        if (singleBlockMining || miningTemplate != AirtightHandheldDrillMiningTemplates.CHAIN_MINING || !context.isValidBaseTarget()) {
-            return context;
-        }
-
-        return AirtightHandheldDrillFuel.limitToAffordableTargets(player, context);
+    static AirtightHandheldDrillMiningContext forBreakSpeed(ItemStack drill, BlockPos basePos, Player player) {
+        return collect(drill, basePos, player.level(), player, false);
     }
 
     static @Nullable FilterItemStack getFilter(ItemStack drill) {
@@ -171,6 +91,82 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
         return filter.test(level, new FluidStack(fluid, FluidType.BUCKET_VOLUME));
     }
 
+    private static AirtightHandheldDrillMiningContext collect(ItemStack drill, BlockPos basePos, Level level, Player player, boolean expandChain) {
+        if (!level.isLoaded(basePos)) {
+            return new AirtightHandheldDrillMiningContext(basePos.immutable(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), Set.of(), 0);
+        }
+
+        AirtightHandheldDrillMiningTemplates miningTemplate = AirtightHandheldDrillSettings.getMiningTemplate(drill);
+        FilterItemStack filter = getFilter(drill);
+        Map<BlockState, Boolean> filterMatches = new HashMap<>();
+        boolean shouldBreakContainers = HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill);
+        boolean liquidReplacement = LiquidReplacementUpgrade.INSTANCE.canApply(drill);
+        boolean chainMining = miningTemplate == AirtightHandheldDrillMiningTemplates.CHAIN_MINING;
+        boolean primaryOnly = chainMining && !expandChain || AirtightHandheldDrillControls.isSingleBlockMining(player, drill);
+        GameType gameMode = getGameMode(level, player);
+        Set<BlockPos> totalPos;
+        if (primaryOnly) {
+            totalPos = Set.of(basePos.immutable());
+        }
+        else {
+            Direction miningDirection = AirtightHandheldDrillSettings.getMiningDirection(drill).resolve(player.getLookAngle());
+            BlockState baseState = level.getBlockState(basePos);
+            totalPos = miningTemplate.getTemplate().getTargetPositions(drill, basePos, level, baseState, miningDirection, (pos, state) -> mayMine(level, player, pos, gameMode) && !isProtected(level, pos, state, filter, filterMatches, shouldBreakContainers) && state.getDestroySpeed(level, pos) >= 0 && (!(state.getBlock() instanceof LiquidBlock) || liquidReplacement));
+        }
+        Set<BlockPos> protectedPos = new LinkedHashSet<>();
+        Set<BlockPos> unbreakablePos = new LinkedHashSet<>();
+        Set<BlockPos> liquidPos = new LinkedHashSet<>();
+        Set<BlockPos> instantDestructionPos = new LinkedHashSet<>();
+        Set<BlockPos> destructionPos = new LinkedHashSet<>();
+        int billableBlocks = 0;
+        for (BlockPos targetPos : totalPos) {
+            if (!level.isLoaded(targetPos)) {
+                continue;
+            }
+
+            BlockState blockState = level.getBlockState(targetPos);
+            if (blockState.isAir()) {
+                continue;
+            }
+
+            boolean isProtectedTarget = !mayMine(level, player, targetPos, gameMode) || isProtected(level, targetPos, blockState, filter, filterMatches, shouldBreakContainers);
+            if (isProtectedTarget) {
+                protectedPos.add(targetPos);
+            }
+
+            float blockHardness = blockState.getDestroySpeed(level, targetPos);
+            boolean isLiquid = blockState.getBlock() instanceof LiquidBlock;
+            boolean isUnbreakable = blockHardness == -1;
+            boolean isInstantDestruction = blockHardness == 0;
+            if (isUnbreakable) {
+                unbreakablePos.add(targetPos);
+            }
+            if (isLiquid) {
+                liquidPos.add(targetPos);
+            }
+            if (isInstantDestruction) {
+                instantDestructionPos.add(targetPos);
+            }
+
+            if (isProtectedTarget || isUnbreakable || isLiquid && !liquidReplacement) {
+                continue;
+            }
+
+            destructionPos.add(targetPos);
+            if (isInstantDestruction) {
+                continue;
+            }
+
+            billableBlocks++;
+        }
+        AirtightHandheldDrillMiningContext context = new AirtightHandheldDrillMiningContext(basePos, immutableView(totalPos), immutableView(protectedPos), immutableView(unbreakablePos), immutableView(liquidPos), immutableView(instantDestructionPos), immutableView(destructionPos), billableBlocks);
+        if (primaryOnly || !chainMining || !context.isValidBaseTarget()) {
+            return context;
+        }
+
+        return AirtightHandheldDrillFuel.limitToAffordableTargets(player, context);
+    }
+
     private static @Nullable GameType getGameMode(Level level, Player player) {
         if (player instanceof ServerPlayer serverPlayer) {
             return serverPlayer.gameMode.getGameModeForPlayer();
@@ -191,11 +187,10 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
         Set<BlockPos> limitedPositions = new LinkedHashSet<>();
         Set<BlockPos> limitedLiquids = new LinkedHashSet<>();
         Set<BlockPos> limitedInstantDestruction = new LinkedHashSet<>();
-        Set<BlockPos> limitedBreakSpeed = new LinkedHashSet<>();
-        float limitedHardness = 0;
+        int limitedBillableBlocks = 0;
         for (BlockPos pos : destructionPos) {
-            boolean billable = breakSpeedPos.contains(pos);
-            if (billable && limitedBreakSpeed.size() >= blockLimit && !limitedPositions.isEmpty()) {
+            boolean instant = instantDestructionPos.contains(pos);
+            if (!instant && limitedBillableBlocks >= blockLimit && !limitedPositions.isEmpty()) {
                 break;
             }
 
@@ -203,22 +198,15 @@ public record AirtightHandheldDrillMiningContext(Level level, BlockPos basePos, 
             if (liquidPos.contains(pos)) {
                 limitedLiquids.add(pos);
             }
-            if (instantDestructionPos.contains(pos)) {
+            if (instant) {
                 limitedInstantDestruction.add(pos);
-            }
-            if (!billable) {
                 continue;
             }
 
-            limitedBreakSpeed.add(pos);
-            float hardness = level.getBlockState(pos).getDestroySpeed(level, pos);
-            if (liquidPos.contains(pos)) {
-                hardness /= LiquidReplacementUpgrade.HARDNESS_DIVISOR;
-            }
-            limitedHardness += Math.max(0, hardness);
+            limitedBillableBlocks++;
         }
         Set<BlockPos> selectedPositions = immutableView(limitedPositions);
-        return new AirtightHandheldDrillMiningContext(level, basePos, selectedPositions, Set.of(), Set.of(), immutableView(limitedLiquids), immutableView(limitedInstantDestruction), selectedPositions, immutableView(limitedBreakSpeed), baseHardness, limitedHardness);
+        return new AirtightHandheldDrillMiningContext(basePos, selectedPositions, Set.of(), Set.of(), immutableView(limitedLiquids), immutableView(limitedInstantDestruction), selectedPositions, limitedBillableBlocks);
     }
 
     boolean isValidBaseTarget() {

@@ -29,7 +29,7 @@ final class AirtightHandheldDrillFuel {
     }
 
     static AirtightHandheldDrillMiningContext limitToAffordableTargets(Player player, AirtightHandheldDrillMiningContext context) {
-        int billableBlocks = context.breakSpeedPos().size();
+        int billableBlocks = context.billableBlocks();
         if (context.destructionPos().size() <= 1 || billableBlocks == 0 || findAffordableDrillFuel(player, billableBlocks).isPresent()) {
             return context;
         }

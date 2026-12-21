@@ -10,7 +10,6 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -18,7 +17,6 @@ import net.minecraft.world.item.component.Unbreakable;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -36,7 +34,6 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.function.BiPredicate;
 
 @ParametersAreNonnullByDefault
@@ -47,8 +44,6 @@ public final class AirtightHandheldDrillMining {
     static final float INSUFFICIENT_GAS = -1;
     private static final int MINI_TUNNEL_BORER_REQUIRED_BLOCKS = 64;
     private static final float DUAL_DRILL_SPEED_MULTIPLIER = 2;
-    private static final int MINING_SIZE_LOG_OFFSET = 9;
-    private static final float MIN_MINING_SIZE_MULTIPLIER = 0.01f;
     private static final int MAX_ADDITIONAL_BREAK_PARTICLE_BLOCKS = 64;
     private static final ThreadLocal<MiningStep> ADDITIONAL_BLOCK_BREAK = new ThreadLocal<>();
 
@@ -69,7 +64,7 @@ public final class AirtightHandheldDrillMining {
             return false;
         }
 
-        MiningPlan plan = step == null ? prepareMining(drill, level, baseState, basePos, player) : null;
+        MiningPlan plan = step == null ? prepareMining(drill, level, basePos, player) : null;
         boolean paid;
         if (step != null) {
             paid = step.consumption().execute(step.rawCost(), harvest::execute);
@@ -122,13 +117,12 @@ public final class AirtightHandheldDrillMining {
     }
 
     static float calculateFinalBreakSpeed(float breakSpeed, Player player, ItemStack drill, BlockPos basePos) {
-        Level level = player.level();
-        AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.of(drill, basePos, level, player);
+        AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.forBreakSpeed(drill, basePos, player);
         if (!context.isValidBaseTarget()) {
             return INVALID_MINING_TARGET;
         }
 
-        if (AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.breakSpeedPos().size()).isEmpty()) {
+        if (AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.billableBlocks()).isEmpty()) {
             return INSUFFICIENT_GAS;
         }
 
@@ -136,8 +130,6 @@ public final class AirtightHandheldDrillMining {
             return 1;
         }
 
-        breakSpeed *= calculateMiningSizeMultiplier(context);
-        breakSpeed *= calculateMiningHardnessMultiplier(context);
         if (!player.getOffhandItem().is(CCBItems.AIRTIGHT_HANDHELD_DRILL)) {
             return breakSpeed;
         }
@@ -161,8 +153,8 @@ public final class AirtightHandheldDrillMining {
         return player.level() == level && player.isAlive() && !player.isSpectator() && !player.isCreative() && player.getMainHandItem() == drill && drill.is(CCBItems.AIRTIGHT_HANDHELD_DRILL);
     }
 
-    private static @Nullable MiningPlan prepareMining(ItemStack drill, ServerLevel level, BlockState baseState, BlockPos basePos, ServerPlayer player) {
-        AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.of(drill, basePos, level, baseState, player);
+    private static @Nullable MiningPlan prepareMining(ItemStack drill, ServerLevel level, BlockPos basePos, ServerPlayer player) {
+        AirtightHandheldDrillMiningContext context = AirtightHandheldDrillMiningContext.of(drill, basePos, level, player);
         if (context.isEmpty() || !context.isValidBaseTarget()) {
             return null;
         }
@@ -176,14 +168,14 @@ public final class AirtightHandheldDrillMining {
             targets.put(pos, level.getBlockState(pos));
         }
 
-        Optional<AffordableFuel> affordableFuel = AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.breakSpeedPos().size());
+        Optional<AffordableFuel> affordableFuel = AirtightHandheldDrillFuel.findAffordableDrillFuel(player, context.billableBlocks());
         if (affordableFuel.isEmpty()) {
             AirtightHandheldDrillFuel.displayInsufficientGasWarning(player);
             return null;
         }
 
         AffordableFuel selectedFuel = affordableFuel.get();
-        boolean areaMining = !context.instantDestructionPos().contains(basePos) || context.breakSpeedPos().isEmpty();
+        boolean areaMining = !context.instantDestructionPos().contains(basePos) || context.billableBlocks() == 0;
         double blockCost = AirtightHandheldDrillFuel.getBlockCost(selectedFuel.gasType());
         return new MiningPlan(context, targets, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, blockCost, LiquidReplacementUpgrade.INSTANCE.canApply(drill));
     }
@@ -230,31 +222,6 @@ public final class AirtightHandheldDrillMining {
         }
 
         CCBAdvancements.MINI_TUNNEL_BORER.awardTo(player);
-    }
-
-    private static float calculateMiningHardnessMultiplier(AirtightHandheldDrillMiningContext context) {
-        Set<BlockPos> breakSpeedPos = context.breakSpeedPos();
-        if (breakSpeedPos.isEmpty()) {
-            return 1;
-        }
-
-        float baseHardness = context.baseHardness();
-        float totalHardness = context.totalBreakHardness();
-        if (baseHardness <= 0 || totalHardness <= 0) {
-            return 1;
-        }
-
-        return baseHardness / totalHardness * breakSpeedPos.size();
-    }
-
-    private static float calculateMiningSizeMultiplier(AirtightHandheldDrillMiningContext context) {
-        int blockCount = context.breakSpeedPos().size();
-        if (blockCount == 0) {
-            return 1;
-        }
-
-        float logarithmicSize = (float) Math.log10(blockCount + MINING_SIZE_LOG_OFFSET);
-        return Mth.clamp(1 / logarithmicSize, MIN_MINING_SIZE_MULTIPLIER, 1);
     }
 
     private static boolean destroyAdditionalBlockAsPlayer(ServerPlayer player, BlockPos pos, MiningStep step) {
