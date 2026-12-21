@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.items.ItemStackHandler;
+import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerRequestProcessor.Deduction;
 import org.jetbrains.annotations.Nullable;
 
@@ -88,16 +89,16 @@ final class GasPackagerLogistics {
     }
 
     private static void addFactoryPanelPromiseQueues(Level level, Set<RequestPromiseQueue> promiseQueues, Direction direction, BlockPos panelPos, BlockState panelState) {
-        if (!(panelState.getBlock() instanceof FactoryPanelBlock) || FactoryPanelBlock.connectedDirection(panelState) != direction || !(level.getBlockEntity(panelPos) instanceof FactoryPanelBlockEntity panel) || !panel.restocker) {
+        if (!(panelState.getBlock() instanceof FactoryPanelBlock) || FactoryPanelBlock.connectedDirection(panelState) != direction || !(level.getBlockEntity(panelPos) instanceof FactoryPanelBlockEntity panel)) {
             return;
         }
 
         for (FactoryPanelBehaviour behaviour : panel.panels.values()) {
-            if (!behaviour.isActive()) {
+            if (!(behaviour instanceof GasFactoryGaugeBehaviour gauge) || !gauge.isActive() || !gauge.isGasRestocker()) {
                 continue;
             }
 
-            promiseQueues.add(behaviour.restockerPromises);
+            promiseQueues.add(gauge.restockerPromises);
         }
     }
 
@@ -107,8 +108,10 @@ final class GasPackagerLogistics {
         }
 
         RequestPromiseQueue queue = Create.LOGISTICS.getQueuedPromises(link.behaviour.freqId);
-        if (queue != null) {
-            promiseQueues.add(queue);
+        if (queue == null) {
+            return;
         }
+
+        promiseQueues.add(queue);
     }
 }
