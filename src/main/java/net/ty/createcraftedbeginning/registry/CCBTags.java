@@ -137,7 +137,6 @@ public class CCBTags {
         BRICKS(COMMON, "bricks"),
 
         DUSTS_AMETHYST(COMMON, "dusts/amethyst"),
-        DUSTS_CHORUS_FLOWER(COMMON, "dusts/chorus_flower"),
         DUSTS_CHORUS_FRUIT(COMMON, "dusts/chorus_fruit"),
         DUSTS_CRYING_OBSIDIAN(COMMON, "dusts/crying_obsidian"),
         INGOTS_END_ALLOY(COMMON, "ingots/end_alloy"),

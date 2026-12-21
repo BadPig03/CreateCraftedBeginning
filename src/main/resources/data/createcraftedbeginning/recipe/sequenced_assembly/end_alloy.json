@@ -1,0 +1,99 @@
+{
+  "type": "create:sequenced_assembly",
+  "ingredient": {
+    "tag": "c:ingots/netherite"
+  },
+  "loops": 1,
+  "results": [
+    {
+      "id": "createcraftedbeginning:end_alloy",
+      "count": 4
+    }
+  ],
+  "sequence": [
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_end_alloy"
+        },
+        {
+          "tag": "c:ingots/zinc"
+        }
+      ],
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_end_alloy"
+        },
+        {
+          "item": "createcraftedbeginning:chorus_fruit_powder"
+        }
+      ],
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ]
+    },
+    {
+      "type": "create:pressing",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ],
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ]
+    },
+    {
+      "type": "createcraftedbeginning:gas_injection",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ],
+      "gas_ingredients": [
+        {
+          "amount": 2000,
+          "ingredient": {
+            "gas": "createcraftedbeginning:ethereal_air"
+          }
+        }
+      ],
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ]
+    },
+    {
+      "type": "createcraftedbeginning:laser_processing",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ],
+      "minimum_flux": 16,
+      "processing_time": 60,
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_end_alloy"
+        }
+      ]
+    }
+  ],
+  "transitional_item": {
+    "id": "createcraftedbeginning:incomplete_end_alloy"
+  }
+}

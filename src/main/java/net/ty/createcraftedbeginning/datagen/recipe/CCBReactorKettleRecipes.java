@@ -43,7 +43,7 @@ public class CCBReactorKettleRecipes extends ReactorKettleRecipeGen {
     private final GeneratedRecipe RED_MUSHROOM = create("red_mushroom", builder -> builder.require(Blocks.RED_MUSHROOM).require(Blocks.MUSHROOM_STEM).require(CCBGases.SPORE_AIR.get(), 1000).duration(0).output(Blocks.RED_MUSHROOM, 2));
     private final GeneratedRecipe CRIMSON_FUNGUS = create("crimson_fungus", builder -> builder.require(Blocks.CRIMSON_FUNGUS).require(Blocks.NETHERRACK).require(CCBGases.SPORE_AIR.get(), 1000).duration(0).output(Blocks.CRIMSON_FUNGUS, 2));
     private final GeneratedRecipe WARPED_FUNGUS = create("warped_fungus", builder -> builder.require(Blocks.WARPED_FUNGUS).require(Blocks.NETHERRACK).require(CCBGases.SPORE_AIR.get(), 1000).duration(0).output(Blocks.WARPED_FUNGUS, 2));
-    private final GeneratedRecipe PURPUR_BLOCK = create("purpur_block", builder -> builder.require(Blocks.END_STONE).require(CCBItems.CHORUS_FLOWER_POWDER).require(CCBGases.ETHEREAL_AIR.get(), 1000).duration(0).output(Blocks.PURPUR_BLOCK));
+    private final GeneratedRecipe PURPUR_BLOCK = create("purpur_block", builder -> builder.require(Blocks.END_STONE).require(CCBItems.CHORUS_FRUIT_POWDER).require(CCBGases.ETHEREAL_AIR.get(), 1000).duration(0).output(Blocks.PURPUR_BLOCK));
     private final GeneratedRecipe SAND = create("sand", builder -> builder.require(Blocks.GRAVEL).require(Fluids.WATER, 250).require(CCBGases.NATURAL_AIR.get(), 1000).duration(0).output(Blocks.SAND).output(0.25f, Items.FLINT));
 
     public CCBReactorKettleRecipes(PackOutput output, CompletableFuture<Provider> registries) {
