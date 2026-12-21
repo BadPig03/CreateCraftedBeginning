@@ -787,6 +787,7 @@
   "createcraftedbeginning.gui.gas_filter.respect_data.description": "Matches gas type and data components exactly.",
   "createcraftedbeginning.gui.gas_filter.whitelist": "Whitelist",
   "createcraftedbeginning.gui.gas_filter.whitelist.description": "Only matches gas types that are in the whitelist. If the whitelist is empty, no gases can match.",
+  "createcraftedbeginning.gui.filter_mesh.installed_type": "Filter Mesh Processing Type:",
   "createcraftedbeginning.gui.filter_mesh.processing_type": "Processing Type: %s",
   "createcraftedbeginning.gui.gas_pipe.flow_rate": "Flow Rate: ",
   "createcraftedbeginning.gui.gas_pipe.pressure_difference": "Pressure Difference: ",

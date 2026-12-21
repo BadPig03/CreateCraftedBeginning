@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshTooltip;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType.ColoredBreezeCloudParticleOptions;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
@@ -28,7 +29,7 @@ final class GasExchangeChamberDisplay {
         this.operation = operation;
     }
 
-    boolean addToGoggleTooltip(List<Component> tooltip) {
+    boolean addToGoggleTooltip(List<Component> tooltip, boolean injectionMode) {
         if (chamber.getLevel() == null) {
             return false;
         }
@@ -36,6 +37,7 @@ final class GasExchangeChamberDisplay {
         GasStorageHandler gasHandler = chamber.getGasTankBehaviour().getPrimaryHandler();
         GasUnitsTooltips.addContainer(tooltip, gasHandler, false, chamber.getGasStorageReadout());
         OverpressureTooltips.addContainerStatus(tooltip, chamber.getOverpressureBehaviour(), gasHandler);
+        FilterMeshTooltip.addToGoggles(tooltip, chamber.getInstalledFilter(), injectionMode);
         return true;
     }
 

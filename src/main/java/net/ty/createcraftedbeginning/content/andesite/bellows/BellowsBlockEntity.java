@@ -7,6 +7,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -16,6 +17,7 @@ import net.minecraft.world.phys.AABB;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshTooltip;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.jetbrains.annotations.Nullable;
 
@@ -37,6 +39,12 @@ public final class BellowsBlockEntity extends KineticBlockEntity implements Filt
         super.addBehaviours(behaviours);
         processing = new BellowsProcessing(this);
         behaviours.add(processing);
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        boolean addedStats = super.addToGoggleTooltip(tooltip, isPlayerSneaking);
+        return FilterMeshTooltip.addToGoggles(tooltip, getInstalledFilter(), true) || addedStats;
     }
 
     @Override

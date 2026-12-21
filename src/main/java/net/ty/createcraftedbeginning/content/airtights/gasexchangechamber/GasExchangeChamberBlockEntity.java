@@ -189,7 +189,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToGoggleTooltip(tooltip);
+        return display.addToGoggleTooltip(tooltip, mode.get() == INJECTION);
     }
 
     @Override

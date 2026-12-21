@@ -69,8 +69,7 @@ public final class FilterMeshItem extends Item {
     @OnlyIn(Dist.CLIENT)
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltips, TooltipFlag flag) {
         super.appendHoverText(stack, context, tooltips, flag);
-        Optional<ResourceLocation> fanProcessingTypeId = getFanProcessingTypeId(stack);
-        Component typeName = fanProcessingTypeId.map(typeId -> Component.translatableWithFallback(typeId.toLanguageKey("fan_processing_type"), typeId.toString()).withStyle(ChatFormatting.AQUA)).orElseGet(() -> Component.translatable("fan_processing_type.empty").withStyle(ChatFormatting.GRAY));
+        Component typeName = FilterMeshTooltip.processingTypeName(stack, true);
         tooltips.add(CCBLang.translateDirect("gui.filter_mesh.processing_type", typeName).withStyle(ChatFormatting.GRAY));
     }
 }
