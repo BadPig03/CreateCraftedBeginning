@@ -23,11 +23,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.capabilities.Capabilities.ItemHandler;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.advancement.GasPackagingAdvancements;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
-import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifiers;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasManipulationBehaviour;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
@@ -40,8 +38,6 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clearable {
-    private static final ItemStackHandler EMPTY_GAS_INVENTORY_HANDLER = new ItemStackHandler(0);
-
     private final GasPackagerPendingGas pendingGas;
     private final GasPackagerController controller;
     private GasManipulationBehaviour gasInventory;
@@ -158,23 +154,12 @@ public class GasPackagerBlockEntity extends PackagerBlockEntity implements Clear
             return null;
         }
 
-        BlockFace targetFace = gasInventory.getTarget().getOpposite();
-        InventoryIdentifier identifier = GasInventoryIdentifiers.get(level, targetFace);
-        if (identifier == null) {
-            return null;
-        }
-
-        return new GasInventorySource(level.dimension(), identifier);
+        return GasInventorySource.at(level, gasInventory.getTarget().getOpposite());
     }
 
     @Nullable
     public IdentifiedInventory getIdentifiedGasInventory() {
-        InventoryIdentifier identifier = getGasInventoryIdentifier();
-        if (identifier == null) {
-            return null;
-        }
-
-        return new IdentifiedInventory(identifier, EMPTY_GAS_INVENTORY_HANDLER);
+        return GasInventorySource.identify(getGasInventoryIdentifier());
     }
 
     void targetChanged(BlockPos neighborPos) {

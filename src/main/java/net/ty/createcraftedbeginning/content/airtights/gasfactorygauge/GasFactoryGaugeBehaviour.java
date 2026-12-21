@@ -10,6 +10,7 @@ import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelConnection
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelEffectPacket;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelSupportBehaviour;
 import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
+import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packagerLink.RequestPromise;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
@@ -33,6 +34,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.advancement.GasPackagingAdvancements;
@@ -41,6 +43,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.VirtualGasItems;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasRequestFormat;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.platform.client.ClientScreenBridge;
@@ -48,7 +51,6 @@ import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-
 import java.util.List;
 import java.util.UUID;
 
@@ -75,6 +77,18 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         int row = Mth.clamp(settings.row(), 0, ROW_MULTIPLIERS.length - 1);
         int settingValue = Mth.clamp(settings.value(), 0, BOARD_MAX_VALUE);
         return Math.min(settingValue * ROW_MULTIPLIERS[row], MAX_TARGET_AMOUNT);
+    }
+
+    private static @Nullable PackagerBlockEntity gasRestockTarget(@Nullable BlockEntity target) {
+        if (target instanceof GasPackagerBlockEntity packager) {
+            return packager;
+        }
+
+        if (target instanceof GasUnpackagerBlockEntity unpackager) {
+            return unpackager;
+        }
+
+        return null;
     }
 
     @Override
@@ -278,7 +292,7 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             return;
         }
 
-        boolean attached = getWorld().getBlockEntity(behind) instanceof GasPackagerBlockEntity;
+        boolean attached = gasRestockTarget(getWorld().getBlockEntity(behind)) != null;
         if (gasRestocker == attached) {
             return;
         }
@@ -309,12 +323,18 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
             return;
         }
 
-        GasPackagerBlockEntity packager = getGasPackager();
-        if (packager == null) {
+        PackagerBlockEntity packager = getGasPackager();
+        IdentifiedInventory excludedInventory;
+        if (packager instanceof GasUnpackagerBlockEntity unpackager) {
+            excludedInventory = unpackager.getIdentifiedGasInventory();
+        }
+        else if (packager instanceof GasPackagerBlockEntity gasPackager) {
+            excludedInventory = gasPackager.getIdentifiedGasInventory();
+        }
+        else {
             return;
         }
 
-        IdentifiedInventory excludedInventory = packager.getIdentifiedGasInventory();
         if (excludedInventory == null) {
             return;
         }
@@ -338,14 +358,14 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         return gasRestocker;
     }
 
-    public @Nullable GasPackagerBlockEntity getGasPackager() {
+    public @Nullable PackagerBlockEntity getGasPackager() {
         Level level = getWorld();
         BlockPos behind = getPos().relative(FactoryPanelBlock.connectedDirection(blockEntity.getBlockState()).getOpposite());
-        if (level != null && level.isLoaded(behind) && level.getBlockEntity(behind) instanceof GasPackagerBlockEntity packager) {
-            return packager;
+        if (level == null || !level.isLoaded(behind)) {
+            return null;
         }
 
-        return null;
+        return gasRestockTarget(level.getBlockEntity(behind));
     }
 
     UUID getConfigurationId() {

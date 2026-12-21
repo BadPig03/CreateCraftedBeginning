@@ -49,6 +49,7 @@
     "compat.deployer.FactoryPanelBlockMixin",
     "compat.fluidlogistics.FluidRepackagerBlockEntityMixin",
     "compat.fluidlogistics.FluidContainerProbeMixin",
+    "compat.fluidlogistics.ResourceFactoryGaugeEnvironmentMixin",
     "compat.fluidlogistics.ResourceFactoryPanelBehaviourMixin",
     "compat.fluidlogistics.FactoryGaugeDropPolicyMixin",
     "common.create.PackagerItemHandlerMixin",

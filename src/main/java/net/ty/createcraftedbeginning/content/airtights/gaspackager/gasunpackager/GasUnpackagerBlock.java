@@ -20,6 +20,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.compat.CCBCompatBootstrap;
+import net.ty.createcraftedbeginning.compat.fluidlogistics.FluidLogisticsGaugeCompat;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackageMachineBlock;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasPackagerPlacement;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -72,7 +74,11 @@ public class GasUnpackagerBlock extends WrenchableDirectionalBlock implements IB
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
         }
 
-        if (AllBlocks.STOCK_LINK.isIn(stack) || AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBItems.GAS_FACTORY_GAUGE.isIn(stack)) {
+        if (AllBlocks.FACTORY_GAUGE.isIn(stack) || CCBItems.GAS_FACTORY_GAUGE.isIn(stack) || CCBCompatBootstrap.hasFactoryGaugeApi() && FluidLogisticsGaugeCompat.isFluidGauge(stack)) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+
+        if (AllBlocks.STOCK_LINK.isIn(stack)) {
             return ItemInteractionResult.FAIL;
         }
 

@@ -5,11 +5,13 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
+import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlockEntity;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -45,8 +47,30 @@ public abstract class FactoryPanelBehaviourMixin {
         return original.call(host);
     }
 
+    @SuppressWarnings("DataFlowIssue")
+    @WrapOperation(method = "getUnloadedLinks", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;getRestockedPackager()Lcom/simibubi/create/content/logistics/packager/PackagerBlockEntity;"))
+    private @Nullable PackagerBlockEntity ccb$getUnloadedLinks(FactoryPanelBlockEntity host, Operation<PackagerBlockEntity> original) {
+        FactoryPanelBehaviour panel = (FactoryPanelBehaviour) (Object) this;
+        PackagerBlockEntity target = panel instanceof GasFactoryGaugeBehaviour gas ? gas.getGasPackager() : original.call(host);
+        if (target instanceof GasUnpackagerBlockEntity unpackager && panel.isActive() && !panel.getFilter().isEmpty() && !unpackager.hasRestockInput(panel)) {
+            return null;
+        }
+
+        return target;
+    }
+
+    @SuppressWarnings("DataFlowIssue")
+    @WrapOperation(method = "getRelevantSummary", at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/packager/PackagerBlockEntity;getAvailableItems()Lcom/simibubi/create/content/logistics/packager/InventorySummary;"))
+    private InventorySummary ccb$getRelevantSummary$input(PackagerBlockEntity packager, Operation<InventorySummary> original) {
+        if (packager instanceof GasUnpackagerBlockEntity unpackager) {
+            return unpackager.getRestockSummary((FactoryPanelBehaviour) (Object) this);
+        }
+
+        return original.call(packager);
+    }
+
     @SuppressWarnings("ConstantValue")
-    @WrapOperation(method = {"getUnloadedLinks", "getRelevantSummary", "getFrogAddress"}, at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;getRestockedPackager()Lcom/simibubi/create/content/logistics/packager/PackagerBlockEntity;"))
+    @WrapOperation(method = {"getRelevantSummary", "getFrogAddress"}, at = @At(value = "INVOKE", target = "Lcom/simibubi/create/content/logistics/factoryBoard/FactoryPanelBlockEntity;getRestockedPackager()Lcom/simibubi/create/content/logistics/packager/PackagerBlockEntity;"))
     private @Nullable PackagerBlockEntity ccb$getRelevantSummary$packager(FactoryPanelBlockEntity host, Operation<PackagerBlockEntity> original) {
         if ((Object) this instanceof GasFactoryGaugeBehaviour gas) {
             return gas.getGasPackager();

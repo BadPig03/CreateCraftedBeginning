@@ -2,16 +2,20 @@ package net.ty.createcraftedbeginning.mixin.common.create;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlock.PanelSlot;
 import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
+import com.tterrag.registrate.util.entry.BlockEntry;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactoryGaugeBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasGaugeSlots;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerBlock;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,6 +30,12 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 @Mixin(value = FactoryPanelBlockEntity.class, remap = false)
 public abstract class FactoryPanelBlockEntityMixin {
+    @SuppressWarnings("MethodMayBeStatic")
+    @WrapOperation(method = "lazyTick", at = @At(value = "INVOKE", target = "Lcom/tterrag/registrate/util/entry/BlockEntry;has(Lnet/minecraft/world/level/block/state/BlockState;)Z", ordinal = 1))
+    private boolean ccb$lazyTick(BlockEntry<?> entry, BlockState state, Operation<Boolean> original) {
+        return original.call(entry, state) || state.getBlock() instanceof GasUnpackagerBlock;
+    }
+
     @SuppressWarnings("DataFlowIssue")
     @Inject(method = "addBehaviours", at = @At("TAIL"))
     private void ccb$addBehaviours(List<BlockEntityBehaviour> behaviours, CallbackInfo callback) {

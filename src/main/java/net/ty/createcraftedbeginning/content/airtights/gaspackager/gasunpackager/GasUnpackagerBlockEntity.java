@@ -4,12 +4,15 @@ import com.simibubi.create.compat.computercraft.FallbackComputerBehaviour;
 import com.simibubi.create.content.contraptions.actors.psi.PortableStorageInterfaceBlockEntity;
 import com.simibubi.create.content.logistics.BigItemStack;
 import com.simibubi.create.content.logistics.box.PackageItem;
+import com.simibubi.create.content.logistics.factoryBoard.FactoryPanelBehaviour;
+import com.simibubi.create.content.logistics.packager.IdentifiedInventory;
 import com.simibubi.create.content.logistics.packager.InventorySummary;
 import com.simibubi.create.content.logistics.packager.PackagerBlockEntity;
 import com.simibubi.create.content.logistics.packager.PackagingRequest;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import com.simibubi.create.foundation.blockEntity.behaviour.inventory.CapManipulationBehaviourBase.InterfaceProvider;
 import com.simibubi.create.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import net.createmod.catnip.math.BlockFace;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -31,6 +34,7 @@ import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.balloon.GasPackageCargo;
+import net.ty.createcraftedbeginning.content.airtights.gaspackager.GasInventorySource;
 import net.ty.createcraftedbeginning.content.airtights.gaspackager.gasunpackager.GasUnpackagerInput.InsertionResult;
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasManipulationBehaviour;
@@ -96,6 +100,7 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
 
         InsertionResult result = pending.deliver(findInput(level), previouslyUnwrapped);
         pending.clear();
+        GasUnpackagerRestock.settle(level, worldPosition, previouslyUnwrapped, result);
         ItemStack remainder = result.returnedPackage();
         if (!remainder.isEmpty()) {
             queuedExitingPackages.addFirst(new BigItemStack(remainder, 1));
@@ -204,6 +209,38 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
         super.destroy();
     }
 
+    public boolean hasRestockInput(FactoryPanelBehaviour panel) {
+        GasUnpackagerInput input = findInput(level);
+        return input != null && GasUnpackagerRestock.hasInput(input, panel);
+    }
+
+    public InventorySummary getRestockSummary(FactoryPanelBehaviour panel) {
+        GasUnpackagerInput input = findInput(level);
+        if (input == null) {
+            return InventorySummary.EMPTY;
+        }
+
+        return GasUnpackagerRestock.summary(input, panel);
+    }
+
+    public @Nullable IdentifiedInventory getIdentifiedGasInventory() {
+        GasUnpackagerInput input = findInput(level);
+        if (input == null || input.gas() == null) {
+            return null;
+        }
+
+        return GasInventorySource.identify(GasInventorySource.at(input.level(), new BlockFace(input.port(), input.side())));
+    }
+
+    public @Nullable BlockEntity getFluidRestockTarget() {
+        GasUnpackagerInput input = findInput(level);
+        if (input == null || input.fluids() == null) {
+            return null;
+        }
+
+        return input.level().getBlockEntity(input.port());
+    }
+
     void targetChanged(BlockPos neighborPos) {
         if (gasInventory != null) {
             gasInventory.onNeighborChanged(neighborPos);
@@ -252,7 +289,11 @@ public class GasUnpackagerBlockEntity extends PackagerBlockEntity implements Cle
     }
 
     @Nullable
-    private GasUnpackagerInput findInput(Level world) {
+    private GasUnpackagerInput findInput(@Nullable Level world) {
+        if (world == null) {
+            return null;
+        }
+
         Direction facing = getBlockState().getValue(BlockStateProperties.FACING);
         BlockPos port = worldPosition.relative(facing.getOpposite());
         if (!world.isLoaded(port)) {
