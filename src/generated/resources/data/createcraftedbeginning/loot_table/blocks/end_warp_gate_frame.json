@@ -1,0 +1,39 @@
+{
+  "type": "minecraft:block",
+  "pools": [
+    {
+      "bonus_rolls": 0.0,
+      "conditions": [
+        {
+          "condition": "minecraft:survives_explosion"
+        }
+      ],
+      "entries": [
+        {
+          "type": "minecraft:alternatives",
+          "children": [
+            {
+              "type": "minecraft:item",
+              "conditions": [
+                {
+                  "block": "createcraftedbeginning:end_warp_gate_frame",
+                  "condition": "minecraft:block_state_property",
+                  "properties": {
+                    "generated": "true"
+                  }
+                }
+              ],
+              "name": "minecraft:end_stone"
+            },
+            {
+              "type": "minecraft:item",
+              "name": "createcraftedbeginning:end_warp_gate_frame"
+            }
+          ]
+        }
+      ],
+      "rolls": 1.0
+    }
+  ],
+  "random_sequence": "createcraftedbeginning:blocks/end_warp_gate_frame"
+}

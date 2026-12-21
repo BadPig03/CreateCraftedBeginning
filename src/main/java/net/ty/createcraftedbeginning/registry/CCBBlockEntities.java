@@ -45,6 +45,7 @@ import net.ty.createcraftedbeginning.content.crates.andesitecrate.AndesiteCrateB
 import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrateBlockEntity;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlockEntity;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.EndWarpGateBlockEntity;
 import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlockEntity;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureCageBlockEntity;
@@ -130,6 +131,7 @@ public class CCBBlockEntities {
     public static final BlockEntityEntry<SturdyCrateBlockEntity> STURDY_CRATE = CCB_REGISTRATE.blockEntity("sturdy_crate", SturdyCrateBlockEntity::new).validBlock(CCBBlocks.STURDY_CRATE_BLOCK).register();
     public static final BlockEntityEntry<CardboardCrateBlockEntity> CARDBOARD_CRATE = CCB_REGISTRATE.blockEntity("cardboard_crate", CardboardCrateBlockEntity::new).validBlock(CCBBlocks.CARDBOARD_CRATE_BLOCK).register();
     public static final BlockEntityEntry<AirVentBlockEntity> AIR_VENT = CCB_REGISTRATE.blockEntity("air_vent", AirVentBlockEntity::new).validBlock(CCBBlocks.AIR_VENT_BLOCK).register();
+    public static final BlockEntityEntry<EndWarpGateBlockEntity> END_WARP_GATE = CCB_REGISTRATE.blockEntity("end_warp_gate", EndWarpGateBlockEntity::new).validBlock(CCBBlocks.END_WARP_GATE).register();
 
     @SuppressWarnings("EmptyMethod")
     public static void register() {

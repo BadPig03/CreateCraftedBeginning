@@ -27,6 +27,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtightle
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.upgrades.AirtightHandheldDrillUpgradeRegistry;
 import net.ty.createcraftedbeginning.content.airtights.handlers.CCBBuiltInAirtightHandlers;
 import net.ty.createcraftedbeginning.content.airtights.handlers.atmosphere.CCBBuiltInAtmosphereProviders;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.GateTracks;
 import net.ty.createcraftedbeginning.datagen.CCBDataGen;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeTypes;
 import net.ty.createcraftedbeginning.recipe.gas.ingredient.GasIngredientTypes;
@@ -118,6 +119,7 @@ public class CreateCraftedBeginning {
             ModLoader.postEvent(new RegisterAirtightHandlersEvent());
             ModLoader.postEvent(new RegisterAtmosphereProvidersEvent());
             CCBUnpackingHandlers.register();
+            GateTracks.register();
         });
     }
 

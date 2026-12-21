@@ -15,9 +15,8 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.common.Tags;
+import net.neoforged.neoforge.common.Tags.Blocks;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.registry.CCBEntityTypes;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -45,7 +44,7 @@ public class CCBRegistrateTags {
 
     private static void genBlockTags(RegistrateTagsProvider<Block> provider) {
         provider.addTag(CCBBlockTags.GAS_SOURCES.tag).addTag(BlockTags.LEAVES);
-        provider.addTag(CCBBlockTags.LASER_TRANSPARENT.tag).addTag(Tags.Blocks.GLASS_BLOCKS).addTag(Tags.Blocks.GLASS_PANES).remove(Tags.Blocks.GLASS_BLOCKS_TINTED);
+        provider.addTag(CCBBlockTags.LASER_TRANSPARENT.tag).addTag(Blocks.GLASS_BLOCKS).addTag(Blocks.GLASS_PANES).remove(Blocks.GLASS_BLOCKS_TINTED);
         provider.addTag(BlockTags.MINEABLE_WITH_PICKAXE).addOptional(CCBAPI.asResource("gas_drawer_1")).addOptional(CCBAPI.asResource("gas_drawer_2")).addOptional(CCBAPI.asResource("gas_drawer_4"));
         Arrays.stream(CCBBlockTags.values()).filter(tag -> tag.alwaysDataGen).map(tag -> tag.tag).forEach(provider::addTag);
     }
@@ -53,7 +52,6 @@ public class CCBRegistrateTags {
     private static void genItemTags(RegistrateTagsProvider<Item> provider) {
         provider.addTag(CCBItemTags.TUFF_BLOCKS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.POLISHED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.TUFF_BRICKS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.CHISELED_TUFF_BRICKS).orElseThrow());
         provider.addTag(CCBItemTags.AIRTIGHT_SHEET_CATALYSTS.tag).add(BuiltInRegistries.ITEM.getResourceKey(AllItems.SUPER_GLUE.get()).orElseThrow()).addOptional(HONEY_GLUE);
-        provider.addTag(CCBItemTags.END_CASING_RAW_MATERIALS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Blocks.CRYING_OBSIDIAN.asItem()).orElseThrow());
         provider.addTag(CCBItemTags.PRESS_HEAD_TOOLS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.HEAVY_CORE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.NETHERITE_UPGRADE_SMITHING_TEMPLATE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_BARS).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.IRON_TRAPDOOR).orElseThrow());
         provider.addTag(CCBItemTags.WIND_CHARGING_CONTAINERS.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.GLASS_BOTTLE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.BOWL).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(Items.BUCKET).orElseThrow());
         provider.addTag(CCBItemTags.WIND_CHARGING_EXCLUDED.tag).add(BuiltInRegistries.ITEM.getResourceKey(Items.OMINOUS_BOTTLE).orElseThrow()).add(BuiltInRegistries.ITEM.getResourceKey(CCBItems.MILK_ICE_CREAM.get()).orElseThrow());

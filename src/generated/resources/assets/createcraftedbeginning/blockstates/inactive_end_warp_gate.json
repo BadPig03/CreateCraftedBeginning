@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "createcraftedbeginning:block/inactive_end_warp_gate"
+    }
+  }
+}

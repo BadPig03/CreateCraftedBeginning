@@ -3,22 +3,25 @@
   "heat_requirement": "superheated",
   "ingredients": [
     {
-      "item": "createcraftedbeginning:chorus_flower_powder"
+      "tag": "c:ingots/iron"
     },
     {
-      "tag": "c:plates/brass"
+      "item": "create:experience_nugget"
     },
     {
-      "tag": "c:plates/obsidian"
+      "item": "createcraftedbeginning:chorus_fruit_powder"
     },
     {
-      "tag": "c:ender_pearls"
+      "tag": "c:ingots/zinc"
+    },
+    {
+      "tag": "c:ingots/netherite"
     }
   ],
   "results": [
     {
       "id": "createcraftedbeginning:end_alloy",
-      "count": 2
+      "count": 4
     }
   ]
 }

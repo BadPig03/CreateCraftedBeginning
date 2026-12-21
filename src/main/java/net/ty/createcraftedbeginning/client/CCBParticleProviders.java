@@ -14,6 +14,7 @@ import net.ty.createcraftedbeginning.content.particles.BreezeCloudParticle;
 import net.ty.createcraftedbeginning.content.particles.BreezeCloudParticle.ColoredProvider;
 import net.ty.createcraftedbeginning.content.particles.BubbleWithoutWaterParticle.Provider;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType;
+import net.ty.createcraftedbeginning.content.particles.EndWarpGateOpeningParticle;
 import net.ty.createcraftedbeginning.registry.CCBParticleTypes;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -32,5 +33,6 @@ public final class CCBParticleProviders {
         event.registerSpriteSet((SimpleParticleType) CCBParticleTypes.BUBBLE_WITHOUT_WATER.get(), Provider::new);
         event.registerSpriteSet((AmethystSoundSuppressorRippleParticleType) CCBParticleTypes.AMETHYST_SOUND_SUPPRESSOR_RIPPLE.get(), AmethystSoundSuppressorRippleParticle.Provider::new);
         event.registerSpriteSet((BellowsAirParticleType) CCBParticleTypes.BELLOWS_AIR.get(), BellowsAirParticle.Provider::new);
+        event.registerSpriteSet((SimpleParticleType) CCBParticleTypes.END_WARP_GATE_OPENING.get(), EndWarpGateOpeningParticle.Provider::new);
     }
 }

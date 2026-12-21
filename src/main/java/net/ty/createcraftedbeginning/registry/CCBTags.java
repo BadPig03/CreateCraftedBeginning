@@ -90,7 +90,6 @@ public class CCBTags {
         CRATES,
         AIRTIGHT_COMPONENTS,
         GAS_SOURCES,
-        END_COMPONENTS,
         AMETHYST_COLLECTOR_SKY_OCCLUDERS,
         LASER_TRANSPARENT,
         SABLE_LIGHT(SABLE, "light");
@@ -121,7 +120,6 @@ public class CCBTags {
         AIRTIGHT_COMPONENTS,
         AIRTIGHT_ARMOR,
         AIRTIGHT_SHEET_CATALYSTS,
-        END_CASING_RAW_MATERIALS,
         CRATES,
         WEATHER_FLARE,
         ICE_CREAMS,
@@ -140,9 +138,9 @@ public class CCBTags {
 
         DUSTS_AMETHYST(COMMON, "dusts/amethyst"),
         DUSTS_CHORUS_FLOWER(COMMON, "dusts/chorus_flower"),
+        DUSTS_CHORUS_FRUIT(COMMON, "dusts/chorus_fruit"),
         DUSTS_CRYING_OBSIDIAN(COMMON, "dusts/crying_obsidian"),
         INGOTS_END_ALLOY(COMMON, "ingots/end_alloy"),
-        PLATES_END_ALLOY(COMMON, "plates/end_alloy"),
         PLATES_AMETHYST_CRYSTAL(COMMON, "plates/amethyst_crystal"),
         BRICKS_OBSIDIAN(COMMON, "bricks/obsidian"),
         BRICKS_CRYING_OBSIDIAN(COMMON, "bricks/crying_obsidian");

@@ -75,6 +75,7 @@ import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamber
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberVisual;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerRenderer;
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerVisual;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.EndWarpGateRenderer;
 import net.ty.createcraftedbeginning.content.fluids.CCBFluidClientExtensions;
 import net.ty.createcraftedbeginning.content.fluids.TintedFluidType;
 import net.ty.createcraftedbeginning.content.magmacubeburner.animation.MagmaCubeBurnerRenderer;
@@ -200,6 +201,7 @@ public final class CCBClientRegistrations {
         event.registerBlockEntityRenderer(CCBBlockEntities.STURDY_CRATE.get(), SmartBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.CARDBOARD_CRATE.get(), SmartBlockEntityRenderer::new);
         event.registerBlockEntityRenderer(CCBBlockEntities.AIR_VENT.get(), AirVentRenderer::new);
+        event.registerBlockEntityRenderer(CCBBlockEntities.END_WARP_GATE.get(), EndWarpGateRenderer::new);
 
         event.registerEntityRenderer(CCBEntityTypes.AIRTIGHT_CANNON_WIND_CHARGE_PROJECTILE.get(), AirtightCannonWindChargeProjectileEntityRenderer::new);
         event.registerEntityRenderer(CCBEntityTypes.WEATHER_FLARE_PROJECTILE.get(), WeatherFlareProjectileRenderer::new);

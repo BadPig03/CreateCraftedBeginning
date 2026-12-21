@@ -34,6 +34,7 @@ import net.ty.createcraftedbeginning.content.airtights.gasfactorygauge.GasFactor
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterGhostItemSubmitPacket;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilterScreenPacket;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineNozzlePressureRequest;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.EndWarpGateClosingPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcollectorpanel.AmethystCollectorDaylightPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimPacket;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystmirror.AmethystMirrorAimReplyPacket;
@@ -128,6 +129,7 @@ public enum CCBPackets implements PacketTypeProvider {
     AMETHYST_MIRROR_AIM(AmethystMirrorAimPacket.class, AmethystMirrorAimPacket.STREAM_CODEC),
     AMETHYST_MIRROR_AIM_REPLY(AmethystMirrorAimReplyPacket.class, AmethystMirrorAimReplyPacket.STREAM_CODEC),
 
+    END_WARP_GATE_CLOSING(EndWarpGateClosingPacket.class, EndWarpGateClosingPacket.STREAM_CODEC),
     MOUNTED_GAS_STORAGE_SYNC(MountedGasStorageSyncPacket.class, MountedGasStorageSyncPacket.STREAM_CODEC);
 
     private final PacketType<?> type;
@@ -138,7 +140,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 109);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 110);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

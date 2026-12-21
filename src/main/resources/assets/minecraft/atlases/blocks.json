@@ -39,6 +39,17 @@
     {
       "type": "paletted_permutations",
       "textures": [
+        "create:block/portal_track",
+        "create:block/portal_track_mip"
+      ],
+      "palette_key": "createcraftedbeginning:colormap/end_warp_gate_track_key",
+      "permutations": {
+        "ccb_end_warp_gate": "createcraftedbeginning:colormap/end_warp_gate_track_teal"
+      }
+    },
+    {
+      "type": "paletted_permutations",
+      "textures": [
         "createcraftedbeginning:trims/items/airtight_leggings_trim",
         "createcraftedbeginning:trims/items/airtight_chestplate_trim",
         "createcraftedbeginning:trims/items/airtight_helmet_trim",

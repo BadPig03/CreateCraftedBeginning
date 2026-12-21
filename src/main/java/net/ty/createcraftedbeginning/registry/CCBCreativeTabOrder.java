@@ -46,7 +46,7 @@ final class CCBCreativeTabOrder {
                 take(remaining, ordered, CCBBlocks.CHUNK_STABILIZER_BLOCK, CCBBlocks.AMETHYST_ANTENNA_BLOCK, CCBBlocks.AMETHYST_SOUND_SUPPRESSOR_BLOCK);
                 take(remaining, ordered, CCBBlocks.SMALL_EXPERIENCE_BUD, CCBBlocks.MEDIUM_EXPERIENCE_BUD, CCBBlocks.LARGE_EXPERIENCE_BUD, CCBBlocks.EXPERIENCE_CLUSTER, CCBItems.AMETHYST_CAPTURE_CAGE);
             }
-            case ENDS -> take(remaining, ordered, CCBItems.END_ALLOY, CCBBlocks.END_ALLOY_BLOCK, CCBItems.END_ALLOY_SHEET, CCBBlocks.END_CASING_BLOCK);
+            case ENDS -> take(remaining, ordered, CCBItems.END_ALLOY, CCBBlocks.END_ALLOY_BLOCK, CCBBlocks.END_WARP_GATE_FRAME);
             case DECORATIONS -> {
                 ordered.add(AllBlocks.INDUSTRIAL_IRON_BLOCK.asItem());
                 take(remaining, ordered, CCBBlocks.INDUSTRIAL_IRON_BRICKS, CCBBlocks.SMOOTH_INDUSTRIAL_IRON_BLOCK, CCBBlocks.CHISELED_INDUSTRIAL_IRON_BLOCK, CCBBlocks.INDUSTRIAL_IRON_PILLAR, CCBBlocks.INDUSTRIAL_IRON_DOOR, CCBBlocks.INDUSTRIAL_IRON_TRAPDOOR);

@@ -19,6 +19,7 @@ import net.ty.createcraftedbeginning.ponder.scenes.crates.AndesiteCrateScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.crates.BrassCrateScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.crates.CardboardCrateScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.crates.SturdyCrateScenes;
+import net.ty.createcraftedbeginning.ponder.scenes.end.EndWarpGateScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gascontainers.AirtightTankScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gascontainers.CreativeAirtightTankScenes;
 import net.ty.createcraftedbeginning.ponder.scenes.gasmanipulators.AirtightEngineScenes;
@@ -71,6 +72,8 @@ public class CCBPonderScenes {
         entryHelper.forComponents(CCBBlocks.BRASS_CRATE_BLOCK).addStoryBoard("crates_story_board", BrassCrateScenes::scene, CCBPonderTags.CRATES_TAG_ID);
         entryHelper.forComponents(CCBBlocks.STURDY_CRATE_BLOCK).addStoryBoard("crates_story_board", SturdyCrateScenes::scene, CCBPonderTags.CRATES_TAG_ID);
         entryHelper.forComponents(CCBBlocks.CARDBOARD_CRATE_BLOCK).addStoryBoard("crates_story_board", CardboardCrateScenes::scene, CCBPonderTags.CRATES_TAG_ID);
+
+        entryHelper.forComponents(CCBBlocks.END_WARP_GATE_FRAME, CCBItems.END_ALLOY).addStoryBoard("end_warp_gate_assembly_story_board", EndWarpGateScenes::assembly).addStoryBoard("end_warp_gate_pairing_story_board", EndWarpGateScenes::pairing).addStoryBoard("end_warp_gate_train_story_board", EndWarpGateScenes::train);
 
         entryHelper.forComponents(CCBBlocks.AIRTIGHT_PIPE_BLOCK).addStoryBoard("airtight_pipe_connecting_story_board", AirtightPipeScenes::connecting, CCBPonderTags.GAS_PIPES_TAG_ID).addStoryBoard("airtight_pipe_exchange_story_board", AirtightPipeScenes::exchange, CCBPonderTags.GAS_PIPES_TAG_ID);
         entryHelper.forComponents(CCBBlocks.AIRTIGHT_CHECK_VALVE_BLOCK).addStoryBoard("airtight_check_valve_story_board", AirtightCheckValveScenes::scene, CCBPonderTags.GAS_PIPES_TAG_ID);

@@ -67,7 +67,9 @@ import net.ty.createcraftedbeginning.content.crates.andesitecrate.AndesiteCrateB
 import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlock;
 import net.ty.createcraftedbeginning.content.crates.cardboardcrate.CardboardCrateBlock;
 import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateBlock;
-import net.ty.createcraftedbeginning.content.end.endcasing.EndCasingBlock;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.EndWarpGateBlock;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.EndWarpGateFrameBlock;
+import net.ty.createcraftedbeginning.content.end.endwarpgate.InactiveEndWarpGateBlock;
 import net.ty.createcraftedbeginning.content.magmacubeburner.EmptyMagmaCubeBurnerBlock;
 import net.ty.createcraftedbeginning.content.magmacubeburner.MagmaCubeBurnerBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystantenna.AmethystAntennaBlock;
@@ -195,7 +197,8 @@ public class CCBBlocks {
     public static final BlockEntry<EmptyBreezeCoolerBlock> EMPTY_BREEZE_COOLER_BLOCK = CCB_REGISTRATE.block("empty_breeze_cooler", EmptyBreezeCoolerBlock::new).transform(BreezeRegistration.emptyBreezeCooler()).transform(BreezeRegistration.breezeProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<EmptyMagmaCubeBurnerBlock> EMPTY_MAGMA_CUBE_BURNER = CCB_REGISTRATE.block("empty_magma_cube_burner", EmptyMagmaCubeBurnerBlock::new).transform(MagmaCubeBurnerRegistration.empty()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
     public static final BlockEntry<Block> END_ALLOY_BLOCK = CCB_REGISTRATE.block("end_alloy_block", Block::new).transform(EndRegistration.endAlloyBlock()).transform(EndRegistration.endAlloyBlockProperties()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
-    public static final BlockEntry<EndCasingBlock> END_CASING_BLOCK = CCB_REGISTRATE.block("end_casing", EndCasingBlock::new).transform(EndRegistration.endCasing()).transform(EndRegistration.endCasingProperties()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
+    public static final BlockEntry<EndWarpGateBlock> END_WARP_GATE = CCB_REGISTRATE.block("end_warp_gate", EndWarpGateBlock::new).transform(EndRegistration.gateSurface()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
+    public static final BlockEntry<EndWarpGateFrameBlock> END_WARP_GATE_FRAME = CCB_REGISTRATE.block("end_warp_gate_frame", EndWarpGateFrameBlock::new).transform(EndRegistration.gateFrame()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
     public static final BlockEntry<ExperienceCrystalBlock> EXPERIENCE_CLUSTER = CCB_REGISTRATE.block("experience_cluster", properties -> new ExperienceCrystalBlock(ExperienceCrystalBlock.MATURE_STAGE, properties)).transform(OpticalRegistration.experienceCrystal(() -> Blocks.AMETHYST_CLUSTER, true)).transform(inSection(CCBCreativeTabSection.OPTICAL_POWER)).register();
     public static final BlockEntry<Block> EXPOSED_CHISELED_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_chiseled_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<Block> EXPOSED_INDUSTRIAL_IRON_BLOCK = CCB_REGISTRATE.block("exposed_industrial_iron_block", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
@@ -215,6 +218,7 @@ public class CCBBlocks {
 
     public static final BlockEntry<HorizontalAirtightTankBlock> HORIZONTAL_AIRTIGHT_TANK_BLOCK = CCB_REGISTRATE.block("horizontal_airtight_tank", HorizontalAirtightTankBlock::new).transform(GasStorageRegistration.horizontalAirtightTank()).transform(GasStorageRegistration.airtightTankProperties()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
 
+    public static final BlockEntry<InactiveEndWarpGateBlock> INACTIVE_END_WARP_GATE = CCB_REGISTRATE.block("inactive_end_warp_gate", InactiveEndWarpGateBlock::new).transform(EndRegistration.inactiveGateSurface()).transform(inSection(CCBCreativeTabSection.ENDS)).register();
     public static final BlockEntry<MetalScaffoldingBlock> INDUSTRIAL_IRON_BLOCK_SCAFFOLDING = CCB_REGISTRATE.block("industrial_iron_block_scaffolding", MetalScaffoldingBlock::new).transform(ScaffoldingRegistration.industrialIronBlockScaffolding()).transform(ScaffoldingRegistration.industrialIronBlockScaffoldingProperties()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<Block> INDUSTRIAL_IRON_BRICKS = CCB_REGISTRATE.block("industrial_iron_bricks", Block::new).transform(IndustrialIronRegistration.industrialIronBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<DoorBlock> INDUSTRIAL_IRON_DOOR = CCB_REGISTRATE.block("industrial_iron_door", properties -> new DoorBlock(IndustrialIronDoorRegistration.INDUSTRIAL_IRON, properties)).transform(IndustrialIronDoorRegistration.industrialIronDoor("door")).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();

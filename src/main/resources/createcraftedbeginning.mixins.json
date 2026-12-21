@@ -111,6 +111,7 @@
     "client.create.BasinFluidParticleMixin",
     "client.create.BasinRendererMixin",
     "client.create.BeltRendererMixin",
+    "client.create.CarriageContraptionEntityMixin",
     "client.create.ChainConveyorRendererMixin",
     "client.create.ChainConveyorVisualMixin",
     "client.create.FactoryPanelConnectionHandlerMixin",

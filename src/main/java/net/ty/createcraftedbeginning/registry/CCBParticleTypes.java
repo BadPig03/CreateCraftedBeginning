@@ -26,7 +26,8 @@ public enum CCBParticleTypes {
     COLORED_BREEZE_CLOUD(() -> new ColoredBreezeCloudParticleType(false)),
     BUBBLE_WITHOUT_WATER(() -> new SimpleParticleType(false)),
     AMETHYST_SOUND_SUPPRESSOR_RIPPLE(() -> new AmethystSoundSuppressorRippleParticleType(false)),
-    BELLOWS_AIR(BellowsAirParticleType::new);
+    BELLOWS_AIR(BellowsAirParticleType::new),
+    END_WARP_GATE_OPENING(() -> new SimpleParticleType(false));
 
     private final ParticleEntry<?> entry;
 
