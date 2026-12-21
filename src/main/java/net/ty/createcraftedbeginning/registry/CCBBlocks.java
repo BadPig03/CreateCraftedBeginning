@@ -115,7 +115,7 @@ import static net.ty.createcraftedbeginning.registry.registrate.CCBCreativeSecti
 public class CCBBlocks {
     private static final CreateRegistrate CCB_REGISTRATE = CCBRegistrateProvider.get();
 
-    public static final BlockEntry<HalfTransparentBlock> AEROGEL_BLOCK = CCB_REGISTRATE.block("aerogel_block", HalfTransparentBlock::new).transform(AerogelRegistration.aerogelBlock()).transform(inSection(CCBCreativeTabSection.MISCELLANEOUS)).register();
+    public static final BlockEntry<HalfTransparentBlock> AEROGEL_BLOCK = CCB_REGISTRATE.block("aerogel_block", HalfTransparentBlock::new).transform(AerogelRegistration.aerogelBlock()).transform(inSection(CCBCreativeTabSection.DECORATIONS)).register();
     public static final BlockEntry<AirtightBasinBlock> AIRTIGHT_BASIN_BLOCK = CCB_REGISTRATE.block("airtight_basin", AirtightBasinBlock::new).transform(AirtightMachineRegistration.airtightBasin()).transform(AirtightBlockProperties.airtightComponent()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<AirtightCheckValveBlock> AIRTIGHT_CHECK_VALVE_BLOCK = CCB_REGISTRATE.block("airtight_check_valve", AirtightCheckValveBlock::new).transform(GasPipeRegistration.airtightCheckValve()).transform(AirtightBlockProperties.airtightComponent()).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
     public static final BlockEntry<AirtightEngineBlock> AIRTIGHT_ENGINE_BLOCK = CCB_REGISTRATE.block("airtight_engine", AirtightEngineBlock::new).transform(AirtightMachineRegistration.airtightEngine()).transform(AirtightBlockProperties.airtightComponentWithCapacity(1024)).transform(inSection(CCBCreativeTabSection.AIRTIGHTS)).register();
