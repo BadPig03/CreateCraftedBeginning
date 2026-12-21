@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public abstract class BaseTemplate {
-    private static final int DEFAULT_MAX_AXIS_SIZE = 8;
+    private static final int DEFAULT_MAX_AXIS_SIZE = 16;
 
     BaseTemplate() {
     }
