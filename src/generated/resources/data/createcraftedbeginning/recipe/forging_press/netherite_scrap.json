@@ -1,0 +1,21 @@
+{
+  "type": "createcraftedbeginning:forging_press",
+  "ingredients": [
+    {
+      "item": "createcraftedbeginning:ancient_concentrate"
+    },
+    {
+      "item": "minecraft:heavy_core"
+    },
+    {
+      "type": "neoforge:single",
+      "amount": 250,
+      "fluid": "createcraftedbeginning:brimstone"
+    }
+  ],
+  "results": [
+    {
+      "id": "minecraft:netherite_scrap"
+    }
+  ]
+}
