@@ -1371,7 +1371,7 @@
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.header": "Extracting Gas with a Gas Exchange Chamber",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_1": "Hold right-click at the center of any side panel and select Extraction",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_2": "Extraction can only start when the pressure inside the chamber is below the local atmospheric pressure",
-  "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_3": "Once the chamber extracts 1000GU of Moist Air from the Mud...",
+  "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_3": "Once the chamber extracts 500GU of Moist Air from the Mud...",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_4": "...a block of Dirt is left on the Depot",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_5": "In Extraction mode, the top port lets gas out but not in",
   "createcraftedbeginning.ponder.gas_exchange_chamber_filtering.header": "Reproducing Bulk Processing with a Gas Exchange Chamber",

@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:gas_extraction",
   "gas_results": [
     {
-      "amount": 1000,
+      "amount": 500,
       "id": "createcraftedbeginning:moist_air"
     }
   ],

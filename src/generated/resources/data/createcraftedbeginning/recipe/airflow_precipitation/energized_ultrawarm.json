@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:airflow_precipitation",
   "gas_ingredients": [
     {
-      "amount": 2000,
+      "amount": 1250,
       "ingredient": {
         "gas": "createcraftedbeginning:energized_ultrawarm_air"
       }

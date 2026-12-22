@@ -44,6 +44,7 @@ import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBl
 import net.ty.createcraftedbeginning.content.breezes.breezecooler.BreezeCoolerBlockEntity;
 import net.ty.createcraftedbeginning.gas.multiblock.GasTankMultiblockConnectivity;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
+import net.ty.createcraftedbeginning.recipe.FractionationTowerRecipe;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import net.ty.createcraftedbeginning.registry.CCBFluids;
@@ -427,7 +428,7 @@ public class AirtightFractionationTowerScenes {
 
         scene.idle(20);
         scene.overlay().showControls(inputVec.add(0, 2, 0), Pointing.RIGHT, 53).withItem(moistAirCanister.copy());
-        setLayerContents(scene, util, topPos, ItemStack.EMPTY, FluidStack.EMPTY, new GasStack(CCBGases.MOIST_AIR.get(), 10000));
+        setLayerContents(scene, util, topPos, ItemStack.EMPTY, FluidStack.EMPTY, new GasStack(CCBGases.MOIST_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU));
 
         scene.idle(53);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, firstOutputObject, new AABB(middleVec, middleVec), 3);
@@ -440,8 +441,8 @@ public class AirtightFractionationTowerScenes {
 
         scene.idle(7);
         setLayerContents(scene, util, topPos, ItemStack.EMPTY, FluidStack.EMPTY, GasStack.EMPTY);
-        setLayerContents(scene, util, middlePos, ItemStack.EMPTY, FluidStack.EMPTY, new GasStack(CCBGases.NATURAL_AIR.get(), 9800));
-        setLayerContents(scene, util, bottomPos, ItemStack.EMPTY, new FluidStack(Fluids.WATER, 100), GasStack.EMPTY);
+        setLayerContents(scene, util, middlePos, ItemStack.EMPTY, FluidStack.EMPTY, new GasStack(CCBGases.NATURAL_AIR.get(), FractionationTowerRecipe.DEFAULT_MOIST_AIR_RETURN_GU));
+        setLayerContents(scene, util, bottomPos, ItemStack.EMPTY, new FluidStack(Fluids.WATER, FractionationTowerRecipe.DEFAULT_MOIST_AIR_LIQUID_MB), GasStack.EMPTY);
         scene.overlay().showControls(firstOutputVec, Pointing.RIGHT, 53).withItem(naturalAirCanister.copy());
         scene.overlay().showControls(firstOutputVec.add(0, -1, 0), Pointing.UP, 53).withItem(waterBucketItem.copy());
 
@@ -476,7 +477,7 @@ public class AirtightFractionationTowerScenes {
         scene.idle(20);
         scene.overlay().showControls(inputFunnelVec, Pointing.RIGHT, 30).withItem(ironIngotItem.copyWithCount(4));
         scene.world().flapFunnel(origin.east().north(), false);
-        setLayerContents(scene, util, bottomPos, ironIngotItem.copyWithCount(4), new FluidStack(Fluids.WATER, 100), GasStack.EMPTY);
+        setLayerContents(scene, util, bottomPos, ironIngotItem.copyWithCount(4), new FluidStack(Fluids.WATER, FractionationTowerRecipe.DEFAULT_MOIST_AIR_LIQUID_MB), GasStack.EMPTY);
 
         scene.idle(40);
         scene.world().hideSection(inputFunnelSelection, Direction.NORTH);

@@ -36,6 +36,7 @@ import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType.ColoredBreezeCloudParticleOptions;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.ponder.scenes.andesite.FilterMeshScenes;
+import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
@@ -200,7 +201,7 @@ public class GasExchangeChamberScenes {
         ItemStack mud = new ItemStack(Items.MUD);
         ItemStack dirt = new ItemStack(Items.DIRT);
         ItemStack moistAirCanister = new ItemStack(CCBItems.GAS_CANISTER.get());
-        GasStack moistAir = new GasStack(CCBGases.MOIST_AIR.get(), 1000);
+        GasStack moistAir = new GasStack(CCBGases.MOIST_AIR.get(), GasExtractionRecipe.DEFAULT_MUD_OUTPUT_GU);
         moistAirCanister.set(CCBDataComponents.CANISTER_CONTAINER_CONTENTS, moistAir.copy());
         ColoredBreezeCloudParticleOptions cloud = new ColoredBreezeCloudParticleOptions(moistAir.getHint(), true);
 
@@ -227,7 +228,7 @@ public class GasExchangeChamberScenes {
         scene.world().createItemOnBeltLike(depotPos, Direction.NORTH, mud.copy());
 
         scene.idle(20);
-        scene.overlay().showText(60).text("Once the chamber extracts 1000GU of Moist Air from the Mud...").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Once the chamber extracts " + GasExtractionRecipe.DEFAULT_MUD_OUTPUT_GU + "GU of Moist Air from the Mud...").colored(PonderPalette.GREEN).pointAt(depotVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(10);
         startExchange(scene, chamberSelection);

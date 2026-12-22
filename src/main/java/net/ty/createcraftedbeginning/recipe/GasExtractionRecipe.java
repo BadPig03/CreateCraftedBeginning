@@ -17,6 +17,8 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasExtractionRecipe extends GasExchangeRecipe {
+    public static final int DEFAULT_MUD_OUTPUT_GU = 500;
+
     private final long maximumPressurePa;
 
     public GasExtractionRecipe(GasProcessingRecipeParams params) {

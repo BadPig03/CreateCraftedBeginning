@@ -26,6 +26,10 @@ import java.util.Set;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class FractionationTowerRecipe extends GasProcessingRecipe<RecipeInput, FractionationTowerRecipeParams> implements TemperatureAwareRecipe {
+    public static final int DEFAULT_AIR_CONDENSATION_INPUT_GU = 2000;
+    public static final int DEFAULT_MOIST_AIR_RETURN_GU = 1500;
+    public static final int DEFAULT_MOIST_AIR_LIQUID_MB = 100;
+
     private static final int MAX_INPUTS = 64;
     private static final int MIN_LAYER_OUTPUTS = 2;
 

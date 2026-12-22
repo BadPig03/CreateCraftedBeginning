@@ -22,8 +22,11 @@ import java.util.concurrent.CompletableFuture;
 @MethodsReturnNonnullByDefault
 @SuppressWarnings("unused")
 public class CCBForgingPressRecipes extends ForgingPressRecipeGen {
-    private final GeneratedRecipe DIAMOND_FROM_CHARCOAL = create("diamond_from_charcoal", builder -> builder.require(Items.CHARCOAL).require(Items.HEAVY_CORE).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), 2500, CCBPressureRequirements.PRESSURIZED).output(0.2f, Items.DIAMOND));
-    private final GeneratedRecipe DIAMOND_FROM_COAL_BLOCK = create("diamond_from_coal_block", builder -> builder.require(Items.COAL_BLOCK).require(Items.HEAVY_CORE).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), 12500, CCBPressureRequirements.PRESSURIZED).output(Items.DIAMOND));
+    private static final int CHARCOAL_DIAMOND_GU = 500;
+    private static final int COAL_BLOCK_DIAMOND_GU = 2500;
+
+    private final GeneratedRecipe DIAMOND_FROM_CHARCOAL = create("diamond_from_charcoal", builder -> builder.require(Items.CHARCOAL).require(Items.HEAVY_CORE).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), CHARCOAL_DIAMOND_GU, CCBPressureRequirements.PRESSURIZED).output(0.2f, Items.DIAMOND));
+    private final GeneratedRecipe DIAMOND_FROM_COAL_BLOCK = create("diamond_from_coal_block", builder -> builder.require(Items.COAL_BLOCK).require(Items.HEAVY_CORE).require(CCBGases.ENERGIZED_ULTRAWARM_AIR.get(), COAL_BLOCK_DIAMOND_GU, CCBPressureRequirements.PRESSURIZED).output(Items.DIAMOND));
     private final GeneratedRecipe NETHERITE_SCRAP = create("netherite_scrap", builder -> builder.require(CCBItems.ANCIENT_CONCENTRATE).require(Items.HEAVY_CORE).require(CCBFluids.BRIMSTONE.get(), 250).output(Items.NETHERITE_SCRAP));
     private final GeneratedRecipe IRON_BARS_FROM_IRON_SHEET = create("iron_bars_from_iron_sheet", builder -> builder.require(CCBTags.commonItemTag("plates/iron")).require(Items.IRON_BARS).output(Items.IRON_BARS, 4));
     private final GeneratedRecipe COPPER_BARS_FROM_COPPER_SHEET = create("copper_bars_from_copper_sheet", builder -> builder.require(CCBTags.commonItemTag("plates/copper")).require(Items.IRON_BARS).output(AllBlocks.COPPER_BARS.get(), 4));

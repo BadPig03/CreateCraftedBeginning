@@ -1273,7 +1273,7 @@
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.header": "使用气体交换室抽取气体",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_1": "对准侧面中央，按住右键选择抽气",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_2": "内压低于当地大气压时才能开始抽气",
-  "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_3": "从泥巴中抽出1000GU潮湿空气后……",
+  "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_3": "从泥巴中抽出500GU潮湿空气后……",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_4": "……置物台上便会留下泥土",
   "createcraftedbeginning.ponder.gas_exchange_chamber_extraction.text_5": "抽气时，顶部气口只出不进",
   "createcraftedbeginning.ponder.gas_exchange_chamber_filtering.header": "使用气体交换室复现风扇批量加工",

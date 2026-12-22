@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:gas_injection",
   "gas_ingredients": [
     {
-      "amount": 5000,
+      "amount": 3000,
       "ingredient": {
         "gas": "createcraftedbeginning:ultrawarm_air"
       }

@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:forging_press",
   "gas_ingredients": [
     {
-      "amount": 2500,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:energized_ultrawarm_air"
       },

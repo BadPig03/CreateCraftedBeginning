@@ -2,7 +2,7 @@
   "type": "createcraftedbeginning:gas_injection",
   "gas_ingredients": [
     {
-      "amount": 2000,
+      "amount": 1000,
       "ingredient": {
         "gas": "createcraftedbeginning:sculk_air"
       }

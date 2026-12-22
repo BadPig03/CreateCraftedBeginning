@@ -165,7 +165,9 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class GasPackager extends ConfigBase {
-        public final ConfigInt referenceGasPerBalloon = i(20, 1, "reference_gas_per_balloon", "[Unit: kGU]", "Gas amount corresponding to one standard balloon volume at 1 atm. The local packing limit scales with ambient pressure.");
+        private static final int DEFAULT_REFERENCE_GAS_PER_BALLOON_KGU = 64;
+
+        public final ConfigInt referenceGasPerBalloon = i(DEFAULT_REFERENCE_GAS_PER_BALLOON_KGU, 1, "reference_gas_per_balloon", "[Unit: kGU]", "Gas amount corresponding to one standard balloon volume at 1 atm. The local packing limit scales with ambient pressure.");
 
         @Override
         public String getName() {

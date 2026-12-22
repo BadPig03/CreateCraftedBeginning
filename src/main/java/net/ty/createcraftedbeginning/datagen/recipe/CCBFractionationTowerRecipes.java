@@ -14,6 +14,7 @@ import net.neoforged.neoforge.fluids.crafting.SizedFluidIngredient;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.datagen.recipe.generator.FractionationTowerRecipeGen;
+import net.ty.createcraftedbeginning.recipe.FractionationTowerRecipe;
 import net.ty.createcraftedbeginning.recipe.temperature.TemperatureCondition;
 import net.ty.createcraftedbeginning.registry.CCBFluids;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -26,25 +27,30 @@ import java.util.concurrent.CompletableFuture;
 @MethodsReturnNonnullByDefault
 @SuppressWarnings("unused")
 public final class CCBFractionationTowerRecipes extends FractionationTowerRecipeGen {
+    private static final int SPORE_SCULK_RETURN_GU = 1000;
+
     private final GeneratedRecipe ANCIENT_CONCENTRATE = create("ancient_concentrate", builder -> builder.require(CCBItems.ANCIENT_CONCENTRATE).require(Items.GILDED_BLACKSTONE)
             .require(AllItems.CINDER_FLOUR).require(AllItems.CINDER_FLOUR).require(Fluids.LAVA, 1000)
             .temperatureCondition(TemperatureCondition.SUPERHEATED).duration(200)
             .outputAtLayer(1, new ItemStack(CCBItems.ANCIENT_CONCENTRATE.get(), 3))
             .outputAtLayer(2, new GasStack(CCBGases.ULTRAWARM_AIR.get(), 1000)));
     private final GeneratedRecipe BRIMSTONE = create("brimstone_fractionation", builder -> builder.require(new SizedFluidIngredient(FluidIngredient.of(CCBFluids.BRIMSTONE.get().getSource()), 100)).temperatureCondition(TemperatureCondition.SUPERHEATED).duration(200).outputAtLayer(1, new FluidStack(Fluids.LAVA, 500)).outputAtLayer(2, new GasStack(CCBGases.ULTRAWARM_AIR.get(), 500)));
-    private final GeneratedRecipe MOIST_AIR = create("moist_air_condensation", builder -> builder.require(CCBGases.MOIST_AIR.get(), 10000).temperatureCondition(TemperatureCondition.CHILLED).duration(100).outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), 9800)).outputAtLayer(2, new FluidStack(Fluids.WATER, 100)));
-    private final GeneratedRecipe MOIST_AIR_DEEP = create("moist_air_deep_condensation", builder -> builder.require(CCBGases.MOIST_AIR.get(), 10000)
+    private final GeneratedRecipe MOIST_AIR = create("moist_air_condensation", builder -> builder.require(CCBGases.MOIST_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU)
+            .temperatureCondition(TemperatureCondition.CHILLED).duration(100)
+            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), FractionationTowerRecipe.DEFAULT_MOIST_AIR_RETURN_GU))
+            .outputAtLayer(2, new FluidStack(Fluids.WATER, FractionationTowerRecipe.DEFAULT_MOIST_AIR_LIQUID_MB)));
+    private final GeneratedRecipe MOIST_AIR_DEEP = create("moist_air_deep_condensation", builder -> builder.require(CCBGases.MOIST_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU)
             .temperatureCondition(TemperatureCondition.SUPERCHILLED).duration(160)
-            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), 9800))
-            .outputAtLayer(2, new FluidStack(CCBFluids.SLUSH.get().getSource(), 100)));
-    private final GeneratedRecipe SPORE_AIR = create("spore_air_condensation", builder -> builder.require(CCBGases.SPORE_AIR.get(), 10000)
+            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), FractionationTowerRecipe.DEFAULT_MOIST_AIR_RETURN_GU))
+            .outputAtLayer(2, new FluidStack(CCBFluids.SLUSH.get().getSource(), FractionationTowerRecipe.DEFAULT_MOIST_AIR_LIQUID_MB)));
+    private final GeneratedRecipe SPORE_AIR = create("spore_air_condensation", builder -> builder.require(CCBGases.SPORE_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU)
             .temperatureCondition(TemperatureCondition.CHILLED).duration(160)
-            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), 9000))
+            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), SPORE_SCULK_RETURN_GU))
             .outputAtLayer(2, new ItemStack(Items.BROWN_MUSHROOM))
             .outputAtLayer(3, new ItemStack(Items.RED_MUSHROOM)));
-    private final GeneratedRecipe SCULK_AIR = create("sculk_air_condensation", builder -> builder.require(CCBGases.SCULK_AIR.get(), 10000)
+    private final GeneratedRecipe SCULK_AIR = create("sculk_air_condensation", builder -> builder.require(CCBGases.SCULK_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU)
             .temperatureCondition(TemperatureCondition.CHILLED).duration(160)
-            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), 9000))
+            .outputAtLayer(1, new GasStack(CCBGases.NATURAL_AIR.get(), SPORE_SCULK_RETURN_GU))
             .outputAtLayer(2, new ItemStack(Items.SCULK_VEIN, 2)));
     private final GeneratedRecipe AMETHYST_SUSPENSION = create("amethyst_suspension_fractionation", builder -> builder.require(new SizedFluidIngredient(FluidIngredient.of(CCBFluids.AMETHYST_SUSPENSION.get().getSource()), 1000))
             .temperatureCondition(TemperatureCondition.HEATED).duration(200)

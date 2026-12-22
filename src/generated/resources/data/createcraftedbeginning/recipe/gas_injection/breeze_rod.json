@@ -2,10 +2,11 @@
   "type": "createcraftedbeginning:gas_injection",
   "gas_ingredients": [
     {
-      "amount": 2000,
+      "amount": 500,
       "ingredient": {
         "gas": "createcraftedbeginning:natural_air"
-      }
+      },
+      "minimum_pressure": 200000
     }
   ],
   "ingredients": [

@@ -71,12 +71,12 @@ public class GasRepackagerScenes {
         BlockPos naturalFunnelPos = centerPos.above().north();
         BlockPos naturalBeltPos = centerPos.north();
         BlockPos naturalTankPos = centerPos.above().south();
-        BlockPos naturalTankSupportPos = centerPos.south();
+        BlockPos naturalTankControllerPos = centerPos.south();
         BlockPos steamUnpackagerPos = centerPos.west(2).above();
         BlockPos steamFunnelPos = centerPos.west(2).above().north();
         BlockPos steamBeltPos = centerPos.west(2).north();
         BlockPos steamTankPos = centerPos.west(2).above().south();
-        BlockPos steamTankSupportPos = centerPos.west(2).south();
+        BlockPos steamTankControllerPos = centerPos.west(2).south();
         BlockPos balloonPos = centerPos.west(2).north();
         BlockPos balloon2Pos = centerPos.north();
         BlockPos balloon3Pos = centerPos.east(2).north();
@@ -88,8 +88,8 @@ public class GasRepackagerScenes {
         Selection outputFunnelSelection = util.select().position(outputFunnelPos);
         Selection cacheSelection = util.select().fromTo(cachePos, centerPos.east(2).south());
         Selection cacheChuteSelection = util.select().position(cacheChutePos);
-        Selection naturalReceiverSelection = util.select().fromTo(naturalUnpackagerPos, centerPos).add(util.select().position(naturalFunnelPos)).add(util.select().position(naturalTankPos)).add(util.select().position(naturalTankSupportPos));
-        Selection steamReceiverSelection = util.select().fromTo(steamUnpackagerPos, centerPos.west(2)).add(util.select().position(steamFunnelPos)).add(util.select().position(steamTankPos)).add(util.select().position(steamTankSupportPos));
+        Selection naturalReceiverSelection = util.select().fromTo(naturalUnpackagerPos, centerPos).add(util.select().position(naturalFunnelPos)).add(util.select().position(naturalTankPos)).add(util.select().position(naturalTankControllerPos));
+        Selection steamReceiverSelection = util.select().fromTo(steamUnpackagerPos, centerPos.west(2)).add(util.select().position(steamFunnelPos)).add(util.select().position(steamTankPos)).add(util.select().position(steamTankControllerPos));
 
         Vec3 beltVec = util.vector().topOf(centerPos.north());
         Vec3 repackagerVec = util.vector().centerOf(repackagerPos);
@@ -216,14 +216,14 @@ public class GasRepackagerScenes {
         scene.idle(80);
         scene.overlay().showText(60).text("Each rebuilt balloon still obeys the local atmospheric-pressure packing limit").colored(PonderPalette.RED).pointAt(repackagerVec).placeNearTarget().attachKeyFrame();
         for (ItemStack output : naturalOutputs) {
-            sendRepackedBalloon(scene, repackagerPos, outputFunnelPos, outputBeltPos, naturalFunnelPos, naturalBeltPos, naturalUnpackagerPos, naturalTankPos, output, 25);
+            sendRepackedBalloon(scene, repackagerPos, outputFunnelPos, outputBeltPos, naturalFunnelPos, naturalBeltPos, naturalUnpackagerPos, naturalTankControllerPos, output, 25);
         }
 
         scene.idle(20);
         scene.world().modifyBlock(naturalFunnelPos, state -> state.setValue(BeltFunnelBlock.POWERED, true), false);
         scene.overlay().showText(60).text("Up to ten gases from one completed order can share a balloon").colored(PonderPalette.BLUE).pointAt(repackagerVec).placeNearTarget().attachKeyFrame();
         for (ItemStack output : steamOutputs) {
-            sendRepackedBalloon(scene, repackagerPos, outputFunnelPos, outputBeltPos, steamFunnelPos, steamBeltPos, steamUnpackagerPos, steamTankPos, output, 45);
+            sendRepackedBalloon(scene, repackagerPos, outputFunnelPos, outputBeltPos, steamFunnelPos, steamBeltPos, steamUnpackagerPos, steamTankControllerPos, output, 45);
         }
         scene.world().modifyBlock(naturalFunnelPos, state -> state.setValue(BeltFunnelBlock.POWERED, false), false);
 

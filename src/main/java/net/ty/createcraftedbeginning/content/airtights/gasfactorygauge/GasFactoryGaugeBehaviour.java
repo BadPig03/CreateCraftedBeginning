@@ -67,6 +67,7 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
     private static final String COMPOUND_KEY_TASK_EDITOR_ID = "TaskEditorId";
 
     private boolean gasRestocker;
+    private int virtualStock = -1;
     private UUID configurationId = UUID.randomUUID();
 
     public GasFactoryGaugeBehaviour(FactoryPanelBlockEntity blockEntity, PanelSlot slot) {
@@ -224,6 +225,24 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
     }
 
     @Override
+    public int getLevelInStorage() {
+        if (virtualStock >= 0 && blockEntity.isVirtual()) {
+            return virtualStock;
+        }
+
+        return super.getLevelInStorage();
+    }
+
+    @Override
+    public int getPromised() {
+        if (virtualStock >= 0 && blockEntity.isVirtual()) {
+            return restockerPromises.getTotalPromisedAndRemoveExpired(getFilter(), -1);
+        }
+
+        return super.getPromised();
+    }
+
+    @Override
     public MutableComponent getAmountTip() {
         return CCBLang.translateDirect("gui.gas_factory_gauge.hold_to_set_amount");
     }
@@ -348,6 +367,12 @@ public final class GasFactoryGaugeBehaviour extends FactoryPanelBehaviour {
         }
 
         restockerPromises.add(new RequestPromise(restockResult.promisedGas()));
+    }
+
+    public void setVirtualStock(int amount) {
+        if (blockEntity.isVirtual()) {
+            virtualStock = amount;
+        }
     }
 
     public boolean isGasRestocker() {

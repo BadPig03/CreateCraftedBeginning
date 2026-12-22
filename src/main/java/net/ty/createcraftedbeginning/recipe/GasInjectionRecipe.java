@@ -24,6 +24,8 @@ import java.util.function.Supplier;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class GasInjectionRecipe extends GasExchangeRecipe implements IAssemblyRecipe {
+    public static final int DEFAULT_WIND_CHARGE_GU = 500;
+
     public GasInjectionRecipe(GasProcessingRecipeParams params) {
         super(CCBRecipeTypes.GAS_INJECTION, params);
     }
