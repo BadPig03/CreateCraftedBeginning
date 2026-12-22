@@ -2,38 +2,19 @@ package net.ty.createcraftedbeginning.content.crates.sturdycrate;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item.TooltipContext;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.storage.loot.LootParams.Builder;
-import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
-import net.minecraft.world.phys.HitResult;
-import net.ty.createcraftedbeginning.content.crates.CrateBlock;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.crates.PortableCrateBlock;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
-import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.Collections;
-import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SturdyCrateBlock extends CrateBlock<SturdyCrateBlockEntity> {
+public class SturdyCrateBlock extends PortableCrateBlock<SturdyCrateBlockEntity> {
     public SturdyCrateBlock(Properties properties) {
-        super(properties);
+        super(properties, () -> CCBConfig.server().storage.sturdyCrate.itemCapacity.get());
     }
 
     @Override
@@ -50,62 +31,4 @@ public class SturdyCrateBlock extends CrateBlock<SturdyCrateBlockEntity> {
     public BlockEntityType<? extends SturdyCrateBlockEntity> getBlockEntityType() {
         return CCBBlockEntities.STURDY_CRATE.get();
     }
-
-    @Override
-    public void setPlacedBy(Level level, BlockPos pos, BlockState state, @Nullable LivingEntity entity, ItemStack stack) {
-        super.setPlacedBy(level, pos, state, entity, stack);
-        if (!(level.getBlockEntity(pos) instanceof SturdyCrateBlockEntity crate)) {
-            return;
-        }
-
-        crate.loadFromItem(stack);
-    }
-
-    @Override
-    protected void onCrateRemoved(Level level, BlockPos pos, SturdyCrateBlockEntity crate) {
-    }
-
-    @Override
-    public ItemStack getCloneItemStack(BlockState state, HitResult target, LevelReader level, BlockPos pos, Player player) {
-        ItemStack crateItem = new ItemStack(this);
-        if (!(level.getBlockEntity(pos) instanceof SturdyCrateBlockEntity crate) || !crate.hasStoredData() || !player.isShiftKeyDown()) {
-            return crateItem;
-        }
-
-        crate.saveToItem(crateItem);
-        return crateItem;
-    }
-
-    @Override
-    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-        if (player.isCreative() && !level.isClientSide && level.getBlockEntity(pos) instanceof SturdyCrateBlockEntity crate && crate.hasStoredData()) {
-            ItemStack crateItem = new ItemStack(this);
-            crate.saveToItem(crateItem);
-            Containers.dropItemStack(level, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, crateItem);
-        }
-        super.playerWillDestroy(level, pos, state, player);
-        return state;
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state, entity -> entity instanceof SturdyCrateBlockEntity crate && crate.hasStoredData());
-    }
-
-    @Override
-    public void appendHoverText(ItemStack crateStack, TooltipContext context, List<Component> tooltips, TooltipFlag flag) {
-        SturdyCrateTooltip.append(crateStack, tooltips);
-    }
-
-    @Override
-    public List<ItemStack> getDrops(BlockState state, Builder params) {
-        if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof SturdyCrateBlockEntity crate)) {
-            return super.getDrops(state, params);
-        }
-
-        ItemStack crateItem = new ItemStack(this);
-        crate.saveToItem(crateItem);
-        return Collections.singletonList(crateItem);
-    }
-
 }

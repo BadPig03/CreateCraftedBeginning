@@ -1,5 +1,5 @@
 {
-  "parent": "createcraftedbeginning:a_house_of_gold_in_the_crate",
+  "parent": "createcraftedbeginning:ultimate_storage_strategy",
   "criteria": {
     "0": {
       "trigger": "minecraft:impossible"

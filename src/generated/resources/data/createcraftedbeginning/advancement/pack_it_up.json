@@ -16,14 +16,14 @@
     "announce_to_chat": false,
     "description": {
       "color": "#DBA213",
-      "translate": "advancement.createcraftedbeginning.capacity_upgrade.desc"
+      "translate": "advancement.createcraftedbeginning.pack_it_up.desc"
     },
     "icon": {
       "count": 1,
       "id": "createcraftedbeginning:brass_crate"
     },
     "title": {
-      "translate": "advancement.createcraftedbeginning.capacity_upgrade"
+      "translate": "advancement.createcraftedbeginning.pack_it_up"
     }
   },
   "requirements": [

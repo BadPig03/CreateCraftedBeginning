@@ -13,126 +13,116 @@ import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
+import net.ty.createcraftedbeginning.content.crates.CrateContents;
+import net.ty.createcraftedbeginning.content.crates.PortableCrateStorage;
 import net.ty.createcraftedbeginning.content.crates.brasscrate.BrassCrateBlockEntity;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-
-import static net.ty.createcraftedbeginning.ponder.CCBPonderScenes.generateItemDropVelocity;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public class BrassCrateScenes {
     public static void scene(SceneBuilder builder, SceneBuildingUtil util) {
         CreateSceneBuilder scene = new CreateSceneBuilder(builder);
-        RandomSource random = RandomSource.create();
-
-        scene.title("brass_crate", "Storing Items in Brass Crates");
+        scene.title("brass_crate", "Filtering and Transporting Items with Brass Crates");
         scene.configureBasePlate(0, 0, 5);
+        scene.scaleSceneView(1.3f);
         scene.showBasePlate();
 
         BlockPos cratePos = util.grid().at(2, 1, 2);
         BlockPos chutePos = cratePos.above();
         BlockPos itemPos = cratePos.above(2);
+        BlockPos destination = cratePos.west();
 
         Selection crateSelection = util.select().position(cratePos);
         Selection chuteSelection = util.select().position(chutePos);
+        Selection movedSelection = util.select().position(destination);
 
+        Vec3 crateVec = util.vector().centerOf(cratePos);
         Vec3 filterVec = util.vector().topOf(cratePos).add(0, -0.0625, 0);
         Vec3 itemVec = util.vector().centerOf(itemPos);
-        Vec3 crateVec = util.vector().centerOf(cratePos);
-        Vec3 crateNorthVec = util.vector().blockSurface(cratePos, Direction.NORTH);
+        Vec3 chuteVec = util.vector().topOf(chutePos);
+        Vec3 movedVec = util.vector().centerOf(destination);
+        Vec3 movedFace = util.vector().blockSurface(destination, Direction.NORTH);
+        Vec3 movedTop = util.vector().topOf(destination);
         Vec3 itemDropMotion = Vec3.ZERO.add(0, -0.1, 0);
 
-        ItemStack enderPearlItem = new ItemStack(Items.ENDER_PEARL);
-        ItemStack ironIngotItem = new ItemStack(Items.IRON_INGOT);
-        ItemStack chuteItem = new ItemStack(AllBlocks.CHUTE.asItem());
-        ItemStack brassCrateItem = new ItemStack(CCBBlocks.BRASS_CRATE_BLOCK.asItem());
+        ItemStack pearl = new ItemStack(Items.ENDER_PEARL);
+        ItemStack iron = new ItemStack(Items.IRON_INGOT);
+        ItemStack shulkerBox = new ItemStack(Items.SHULKER_BOX);
+        ItemStack toolbox = new ItemStack(AllBlocks.TOOLBOXES.get(DyeColor.BROWN));
+        ItemStack packedCrate = new ItemStack(CCBBlocks.BRASS_CRATE_BLOCK.asItem());
+        PortableCrateStorage.write(packedCrate, new CrateContents(pearl, 1, pearl));
 
         scene.idle(20);
-        scene.world().setBlock(cratePos, CCBBlocks.BRASS_CRATE_BLOCK.getDefaultState(), false);
+        scene.world().setBlock(cratePos, CCBBlocks.ANDESITE_CRATE_BLOCK.getDefaultState(), false);
         scene.world().showSection(crateSelection, Direction.DOWN);
 
         scene.idle(20);
-        scene.overlay().showText(60).text("By default, Brass Crate has twice the storage capacity of Andesite Crate").colored(PonderPalette.GREEN).pointAt(crateVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("By default, a Brass Crate holds twice as much as an Andesite Crate").colored(PonderPalette.GREEN).pointAt(crateVec).placeNearTarget().attachKeyFrame();
 
-        scene.idle(80);
+        scene.idle(15);
+        scene.world().setBlock(cratePos, CCBBlocks.BRASS_CRATE_BLOCK.getDefaultState(), true);
+
+        scene.idle(65);
         scene.overlay().showFilterSlotInput(filterVec, Direction.UP, 60);
-        scene.overlay().showText(60).text("Items in the filter slot specify what to store").colored(PonderPalette.BLUE).pointAt(filterVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(80);
-        scene.overlay().showControls(filterVec, Pointing.DOWN, 40).rightClick().withItem(enderPearlItem.copy());
+        scene.overlay().showText(60).text("Set a filter on top of the crate to control which items can enter").colored(PonderPalette.BLUE).pointAt(filterVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(filterVec, Pointing.DOWN, 40).rightClick().withItem(pearl.copy());
 
         scene.idle(7);
-        scene.world().setFilterData(crateSelection, BrassCrateBlockEntity.class, enderPearlItem.copy());
+        scene.world().setFilterData(crateSelection, BrassCrateBlockEntity.class, pearl.copy());
 
-        scene.idle(60);
+        scene.idle(53);
         scene.world().setBlock(chutePos, AllBlocks.CHUTE.getDefaultState(), false);
         scene.world().showSection(chuteSelection, Direction.DOWN);
 
         scene.idle(20);
-        ElementLink<EntityElement> firstIronEntity = scene.world().createItemEntity(itemVec, itemDropMotion, ironIngotItem.copy());
+        scene.overlay().showText(60).text("The crate rejects items that do not match the filter").colored(PonderPalette.RED).pointAt(crateVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(chuteVec, Pointing.DOWN, 20).showing(AllIcons.I_MTD_CLOSE).withItem(iron.copy());
+        ElementLink<EntityElement> rejected = scene.world().createItemEntity(itemVec, itemDropMotion, iron.copy());
 
-        scene.idle(2);
-        scene.world().createItemOnBeltLike(chutePos, Direction.DOWN, ironIngotItem.copy());
-        scene.world().modifyEntity(firstIronEntity, Entity::discard);
+        scene.idle(30);
+        scene.world().modifyEntity(rejected, Entity::discard);
+        scene.overlay().showControls(chuteVec, Pointing.DOWN, 25).withItem(pearl.copy());
+        ElementLink<EntityElement> accepted = scene.world().createItemEntity(itemVec, itemDropMotion, pearl.copy());
 
-        scene.idle(20);
-        ElementLink<EntityElement> secondIronEntity = scene.world().createItemEntity(itemVec, itemDropMotion, ironIngotItem.copy());
+        scene.idle(5);
+        scene.world().createItemOnBeltLike(chutePos, Direction.DOWN, pearl.copy());
+        scene.world().modifyEntity(accepted, Entity::discard);
 
-        scene.idle(20);
-        for (int i = 0; i < 10; i++) {
-            scene.idle(3);
-            scene.world().incrementBlockBreakingProgress(chutePos);
-        }
-        scene.world().hideSection(chuteSelection, Direction.UP);
-        ElementLink<EntityElement> rejectedIronEntity = scene.world().createItemEntity(crateVec, generateItemDropVelocity(random), ironIngotItem.copy());
-        ElementLink<EntityElement> chuteItemEntity = scene.world().createItemEntity(crateVec, generateItemDropVelocity(random), chuteItem.copy());
-        scene.overlay().showControls(crateNorthVec, Pointing.RIGHT, 60).showing(AllIcons.I_MTD_CLOSE).withItem(ironIngotItem.copy());
-        scene.overlay().showText(60).text("Thus preventing unnecessary items from entering").colored(PonderPalette.GREEN).pointAt(crateVec).attachKeyFrame().placeNearTarget();
-
-        scene.idle(80);
-        scene.world().hideSection(crateSelection, Direction.UP);
-
-        scene.idle(10);
-        scene.world().modifyEntity(secondIronEntity, Entity::discard);
-        scene.world().modifyEntity(rejectedIronEntity, Entity::discard);
-        scene.world().modifyEntity(chuteItemEntity, Entity::discard);
-
-        scene.idle(10);
-        scene.world().setBlock(cratePos, CCBBlocks.BRASS_CRATE_BLOCK.getDefaultState(), false);
-        scene.world().setFilterData(crateSelection, BrassCrateBlockEntity.class, ItemStack.EMPTY);
-        scene.world().showSection(crateSelection, Direction.DOWN);
-
-        scene.idle(20);
-        scene.world().setBlock(chutePos, AllBlocks.CHUTE.getDefaultState(), false);
-        scene.world().showSection(chuteSelection, Direction.DOWN);
-
-        scene.idle(20);
-        ElementLink<EntityElement> pearlEntity = scene.world().createItemEntity(itemVec, itemDropMotion, enderPearlItem.copy());
-
-        scene.idle(2);
-        scene.world().createItemOnBeltLike(chutePos, Direction.DOWN, enderPearlItem.copy());
-        scene.world().modifyEntity(pearlEntity, Entity::discard);
-
-        scene.idle(20);
+        scene.idle(25);
         scene.world().hideSection(chuteSelection, Direction.UP);
 
         scene.idle(20);
-        scene.overlay().showText(60).text("Brass Crate drops itself and contents when broken").colored(PonderPalette.GREEN).pointAt(crateVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The crate keeps its contents and filter when broken").colored(PonderPalette.GREEN).pointAt(crateVec).placeNearTarget().attachKeyFrame();
         for (int i = 0; i < 10; i++) {
             scene.idle(3);
             scene.world().incrementBlockBreakingProgress(cratePos);
         }
-        scene.world().createItemEntity(crateVec, generateItemDropVelocity(random), brassCrateItem.copy());
-        scene.world().createItemEntity(crateVec, generateItemDropVelocity(random), enderPearlItem.copy());
+        ElementLink<EntityElement> packed = scene.world().createItemEntity(crateVec, Vec3.ZERO, packedCrate.copy());
 
         scene.idle(30);
+        scene.world().modifyEntity(packed, Entity::discard);
+        scene.world().setBlock(destination, CCBBlocks.BRASS_CRATE_BLOCK.getDefaultState(), false);
+        scene.world().setFilterData(movedSelection, BrassCrateBlockEntity.class, pearl.copy());
+        scene.world().showSection(movedSelection, Direction.DOWN);
+
+        scene.idle(20);
+        scene.overlay().showText(60).text("Place the crate elsewhere to keep using it with the same filter and contents").colored(PonderPalette.GREEN).pointAt(movedVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(movedFace, Pointing.RIGHT, 50).withItem(pearl.copy());
+
+        scene.idle(80);
+        scene.overlay().showText(60).text("Brass Crates cannot hold Shulker Boxes, Toolboxes or other portable crates").colored(PonderPalette.RED).pointAt(movedVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showControls(movedTop, Pointing.DOWN, 50).showing(AllIcons.I_MTD_CLOSE).withItem(shulkerBox.copy());
+        scene.overlay().showControls(movedFace, Pointing.RIGHT, 50).showing(AllIcons.I_MTD_CLOSE).withItem(toolbox.copy());
+
+        scene.idle(60);
         scene.markAsFinished();
     }
 }

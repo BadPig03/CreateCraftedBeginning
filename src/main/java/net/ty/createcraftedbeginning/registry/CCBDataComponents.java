@@ -22,7 +22,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.tem
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeStatus;
 import net.ty.createcraftedbeginning.content.airtights.balloon.BalloonContents;
 import net.ty.createcraftedbeginning.content.airtights.gasfilter.GasFilters.GasFilterData;
-import net.ty.createcraftedbeginning.content.crates.sturdycrate.SturdyCrateContents;
+import net.ty.createcraftedbeginning.content.crates.CrateContents;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystcapturecage.AmethystCaptureOutput;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
 import org.jetbrains.annotations.NotNull;
@@ -36,7 +36,7 @@ import java.util.function.UnaryOperator;
 public class CCBDataComponents {
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(BuiltInRegistries.DATA_COMPONENT_TYPE, CCBAPI.MOD_ID);
 
-    public static final DataComponentType<SturdyCrateContents> STURDY_CRATE_CONTENTS = register("sturdy_crate_contents", builder -> builder.persistent(SturdyCrateContents.CODEC).networkSynchronized(SturdyCrateContents.STREAM_CODEC));
+    public static final DataComponentType<CrateContents> CRATE_CONTENTS = register("sturdy_crate_contents", builder -> builder.persistent(CrateContents.CODEC).networkSynchronized(CrateContents.STREAM_CODEC));
 
     public static final DataComponentType<GasStack> CANISTER_CONTAINER_CONTENTS = register("canister_container_contents", builder -> builder.persistent(GasStack.OPTIONAL_CODEC).networkSynchronized(GasStack.OPTIONAL_STREAM_CODEC));
     public static final DataComponentType<ItemContainerContents> GAS_CANISTER_PACK_CONTENTS = register("gas_canister_pack_contents", builder -> builder.persistent(ItemContainerContents.CODEC).networkSynchronized(ItemContainerContents.STREAM_CODEC));

@@ -1,5 +1,5 @@
 {
-  "parent": "createcraftedbeginning:ultimate_storage_strategy",
+  "parent": "createcraftedbeginning:root",
   "criteria": {
     "0": {
       "conditions": {

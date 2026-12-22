@@ -5,11 +5,15 @@ import com.simibubi.create.api.contraption.storage.item.MountedItemStorageType;
 import com.simibubi.create.content.contraptions.MountedStorageManager;
 import com.simibubi.create.content.logistics.filter.FilterItemStack;
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
 @ParametersAreNonnullByDefault
@@ -41,8 +45,20 @@ public class FilteredCrateMountedItemStorage<B extends FilteredCrateBlockEntity>
     }
 
     @Override
-    protected boolean canStoreItem(ItemStack stack) {
-        return (level != null || !filter.isFilterItem()) && filter.test(level, stack) && super.canStoreItem(stack);
+    protected final void collectDrops(ServerLevel level, BlockPos pos, BlockState state, Consumer<ItemStack> drop) {
+        ItemStack stored = getStoredItem();
+        int count = getStoredCount();
+        drop.accept(PortableCrateStorage.pack(state.getBlock(), stored, count, getFilterItem()));
+        if (stored.isEmpty() || stored.canFitInsideContainerItems()) {
+            return;
+        }
+
+        CrateDrops.split(stored.copyWithCount(count), drop);
+    }
+
+    @Override
+    protected final boolean canStoreItem(ItemStack stack) {
+        return stack.canFitInsideContainerItems() && (level != null || !filter.isFilterItem()) && filter.test(level, stack) && super.canStoreItem(stack);
     }
 
     protected final ItemStack getFilterItem() {

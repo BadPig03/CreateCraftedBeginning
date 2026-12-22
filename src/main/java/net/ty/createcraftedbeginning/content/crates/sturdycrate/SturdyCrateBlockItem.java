@@ -2,35 +2,34 @@ package net.ty.createcraftedbeginning.content.crates.sturdycrate;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.SlotAccess;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.phys.Vec3;
-import net.ty.createcraftedbeginning.registry.CCBDataComponents;
+import net.ty.createcraftedbeginning.content.crates.PortableCrateBlockItem;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class SturdyCrateBlockItem extends BlockItem {
+public final class SturdyCrateBlockItem extends PortableCrateBlockItem {
     public SturdyCrateBlockItem(Block block, Properties properties) {
         super(block, properties);
     }
 
     @Override
-    public boolean canFitInsideContainerItems() {
-        return false;
+    public boolean overrideStackedOnOther(ItemStack crate, Slot slot, ClickAction action, Player player) {
+        return SturdyCrateMenuTransfer.clickSlot(crate, slot, action, player);
     }
 
     @Override
-    public int getMaxStackSize(ItemStack stack) {
-        if (!stack.has(CCBDataComponents.STURDY_CRATE_CONTENTS)) {
-            return super.getMaxStackSize(stack);
-        }
-
-        return 1;
+    public boolean overrideOtherStackedOnMe(ItemStack crate, ItemStack carried, Slot slot, ClickAction action, Player player, SlotAccess cursor) {
+        return SturdyCrateMenuTransfer.clickCrate(crate, carried, slot, action, player, cursor);
     }
 
     @Override

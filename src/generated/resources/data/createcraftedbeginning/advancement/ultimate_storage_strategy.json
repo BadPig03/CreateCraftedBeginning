@@ -1,5 +1,5 @@
 {
-  "parent": "createcraftedbeginning:capacity_upgrade",
+  "parent": "createcraftedbeginning:pack_it_up",
   "criteria": {
     "0": {
       "conditions": {

@@ -28,8 +28,12 @@ public abstract class FilteredCrateBlockEntity extends CratesBlockEntity {
     }
 
     @Override
-    protected boolean canStoreItem(ItemStack stack) {
-        return filterController == null || filterController.canStoreItem(stack);
+    protected final boolean canStoreItem(ItemStack stack) {
+        return stack.canFitInsideContainerItems() && (filterController == null || filterController.canStoreItem(stack));
+    }
+
+    final boolean hasStoredData() {
+        return getStoredCount() > 0 || !getFilterItem().isEmpty();
     }
 
     public final ItemStack getFilterItem() {

@@ -26,9 +26,8 @@ public class SturdyCrateBlockEntity extends FilteredCrateBlockEntity {
         super(type, pos, state, () -> CCBConfig.server().storage.sturdyCrate.itemCapacity.get());
     }
 
-    @Override
-    protected boolean canStoreItem(ItemStack stack) {
-        return stack.canFitInsideContainerItems() && super.canStoreItem(stack);
+    static boolean qualifiesForLavaSea(ItemStack item, int count) {
+        return count >= REQUIRED_LAVA_BUCKET_COUNT && item.is(Items.LAVA_BUCKET);
     }
 
     @Override
@@ -40,21 +39,9 @@ public class SturdyCrateBlockEntity extends FilteredCrateBlockEntity {
 
     @Override
     protected void onInventoryChanged() {
-        if (advancementBehaviour != null && getStoredItem().is(Items.LAVA_BUCKET) && getStoredCount() >= REQUIRED_LAVA_BUCKET_COUNT) {
+        if (advancementBehaviour != null && qualifiesForLavaSea(getStoredItem(), getStoredCount())) {
             advancementBehaviour.awardPlayer(CCBAdvancements.PORTABLE_LAVA_SEA);
         }
         super.onInventoryChanged();
-    }
-
-    boolean hasStoredData() {
-        return SturdyCratePortableStorage.hasStoredData(this);
-    }
-
-    void saveToItem(ItemStack crateItem) {
-        SturdyCratePortableStorage.saveToItem(this, crateItem);
-    }
-
-    void loadFromItem(ItemStack crateItem) {
-        SturdyCratePortableStorage.loadFromItem(this, crateItem);
     }
 }

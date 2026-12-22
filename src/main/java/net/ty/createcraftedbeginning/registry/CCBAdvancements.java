@@ -111,12 +111,12 @@ public class CCBAdvancements implements DataProvider {
     public static final CCBAdvancement PHANTOM_DIVERS = create("phantom_divers", builder -> builder.icon(CCBItems.AIRTIGHT_BOOTS).title("Phantom Divers").description("Enable every upgrade on a full set of Airtight Armor\n§7(Hidden Advancement)").special(HIDDEN_GOAL).after(SEALED_TO_PERFECTION));
 
     public static final CCBAdvancement ITEM_TANK = create("item_tank", builder -> builder.icon(CCBBlocks.ANDESITE_CRATE_BLOCK).title("Item Tank").description("Obtain an Andesite Crate").whenIconCollected().after(ROOT));
-    public static final CCBAdvancement CAPACITY_UPGRADE = create("capacity_upgrade", builder -> builder.icon(CCBBlocks.BRASS_CRATE_BLOCK).title("Capacity Upgrade").description("Obtain a Brass Crate").whenIconCollected().after(ITEM_TANK));
-    public static final CCBAdvancement ULTIMATE_STORAGE_STRATEGY = create("ultimate_storage_strategy", builder -> builder.icon(CCBBlocks.STURDY_CRATE_BLOCK).title("Ultimate Storage Strategy").description("Obtain a Sturdy Crate").whenIconCollected().after(CAPACITY_UPGRADE));
-    public static final CCBAdvancement TO_VOID = create("to_void", builder -> builder.icon(CCBBlocks.CARDBOARD_CRATE_BLOCK).title("To: Void").description("Obtain a Cardboard Crate").whenIconCollected().after(ULTIMATE_STORAGE_STRATEGY));
+    public static final CCBAdvancement PACK_IT_UP = create("pack_it_up", builder -> builder.icon(CCBBlocks.BRASS_CRATE_BLOCK).title("Pack It Up").description("Obtain a Brass Crate").whenIconCollected().after(ITEM_TANK));
+    public static final CCBAdvancement ULTIMATE_STORAGE_STRATEGY = create("ultimate_storage_strategy", builder -> builder.icon(CCBBlocks.STURDY_CRATE_BLOCK).title("Ultimate Storage Strategy").description("Obtain a Sturdy Crate").whenIconCollected().after(PACK_IT_UP));
+    public static final CCBAdvancement TO_VOID = create("to_void", builder -> builder.icon(CCBBlocks.CARDBOARD_CRATE_BLOCK).title("To: Void").description("Obtain a Cardboard Crate").whenIconCollected().after(ROOT));
     public static final CCBAdvancement CUT_FROM_THE_SAME_CARDBOARD = create("cut_from_the_same_cardboard", builder -> builder.icon(CCBBlocks.CARDBOARD_CRATE_BLOCK).title("Cut from the Same Cardboard").description("Dispose of a Cardboard Package with a Cardboard Crate\n§7(Hidden Advancement)").special(HIDDEN_GOAL).after(TO_VOID));
-    public static final CCBAdvancement A_HOUSE_OF_GOLD_IN_THE_CRATE = create("a_house_of_gold_in_the_crate", builder -> builder.icon(Items.GOLD_INGOT).title("A House of Gold in the Crate").description("Fill a Brass Crate with Gold Ingots").special(GOAL).after(ITEM_TANK));
-    public static final CCBAdvancement PORTABLE_LAVA_SEA = create("portable_lava_sea", builder -> builder.icon(Items.LAVA_BUCKET).title("Portable Lava Sea").description("Store at least 10,000 Lava Buckets in a Sturdy Crate").special(GOAL).after(A_HOUSE_OF_GOLD_IN_THE_CRATE));
+    public static final CCBAdvancement A_HOUSE_OF_GOLD_IN_THE_CRATE = create("a_house_of_gold_in_the_crate", builder -> builder.icon(Items.GOLD_INGOT).title("A House of Gold in the Crate").description("Fill a Brass Crate with Gold Ingots").special(GOAL).after(PACK_IT_UP));
+    public static final CCBAdvancement PORTABLE_LAVA_SEA = create("portable_lava_sea", builder -> builder.icon(Items.LAVA_BUCKET).title("Portable Lava Sea").description("Store at least 10,000 Lava Buckets in a Sturdy Crate").special(GOAL).after(ULTIMATE_STORAGE_STRATEGY));
 
     private final PackOutput output;
     private final CompletableFuture<Provider> registries;

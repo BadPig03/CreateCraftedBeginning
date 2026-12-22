@@ -18,6 +18,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.ty.createcraftedbeginning.api.CCBAPI;
+import net.ty.createcraftedbeginning.recipe.SturdyCrateUpgradeRecipe.UpgradeSerializer;
 import net.ty.createcraftedbeginning.recipe.gas.processing.StandardGasProcessingRecipe;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
@@ -43,6 +44,8 @@ public enum CCBRecipeTypes implements IRecipeTypeInfo, StringRepresentable {
     REACTOR_KETTLE(() -> new ReactorKettleRecipe.Serializer<>(ReactorKettleRecipe::new)),
     AIRFLOW_PRECIPITATION(() -> new StandardGasProcessingRecipe.Serializer<>(AirflowPrecipitationRecipe::new)),
     WIND_CHARGING(WindChargingRecipe.Serializer::new);
+
+    static final Supplier<RecipeSerializer<SturdyCrateUpgradeRecipe>> STURDY_CRATE_UPGRADE = Registers.SERIALIZER_REGISTER.register("sturdy_crate_upgrade", UpgradeSerializer::new);
 
     private final ResourceLocation id;
     private final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<?>> serializerObject;

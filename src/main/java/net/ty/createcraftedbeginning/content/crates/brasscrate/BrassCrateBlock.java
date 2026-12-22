@@ -2,20 +2,19 @@ package net.ty.createcraftedbeginning.content.crates.brasscrate;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.core.BlockPos;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
 import net.minecraft.world.level.block.entity.BlockEntityType;
-import net.ty.createcraftedbeginning.content.crates.CrateBlock;
+import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.crates.PortableCrateBlock;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BrassCrateBlock extends CrateBlock<BrassCrateBlockEntity> {
+public class BrassCrateBlock extends PortableCrateBlock<BrassCrateBlockEntity> {
     public BrassCrateBlock(Properties properties) {
-        super(properties);
+        super(properties, () -> CCBConfig.server().storage.brassCrate.itemCapacity.get());
     }
 
     @Override
@@ -31,11 +30,5 @@ public class BrassCrateBlock extends CrateBlock<BrassCrateBlockEntity> {
     @Override
     public BlockEntityType<? extends BrassCrateBlockEntity> getBlockEntityType() {
         return CCBBlockEntities.BRASS_CRATE.get();
-    }
-
-    @Override
-    protected void onCrateRemoved(Level level, BlockPos pos, BrassCrateBlockEntity crate) {
-        super.onCrateRemoved(level, pos, crate);
-        crate.destroy();
     }
 }
