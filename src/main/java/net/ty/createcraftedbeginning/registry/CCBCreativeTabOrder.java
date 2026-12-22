@@ -73,7 +73,7 @@ final class CCBCreativeTabOrder {
                 take(remaining, ordered, CCBItems.FILTER_MESH, CCBBlocks.BELLOWS_BLOCK, CCBItems.TEST_PAPER);
                 take(remaining, ordered, CCBItems.ICE_CREAM_CONE, CCBItems.ICE_CREAM, CCBItems.MILK_ICE_CREAM, CCBItems.BUILDERS_TEA_ICE_CREAM, CCBItems.AMETHYST_ICE_CREAM, CCBItems.HONEY_ICE_CREAM, CCBItems.CHOCOLATE_ICE_CREAM, CCBItems.GOLDEN_ICE_CREAM, CCBItems.CREATIVE_ICE_CREAM);
                 take(remaining, ordered, CCBBlocks.AIR_VENT_BLOCK);
-                take(remaining, ordered, CCBBlocks.EMPTY_MAGMA_CUBE_BURNER, CCBBlocks.MAGMA_CUBE_BURNER, CCBItems.ANCIENT_CONCENTRATE, CCBFluids.BRIMSTONE.getBucket().orElseThrow());
+                take(remaining, ordered, CCBBlocks.EMPTY_MAGMA_CUBE_BURNER, CCBBlocks.MAGMA_CUBE_BURNER, CCBFluids.BRIMSTONE.getBucket().orElseThrow());
             }
         }
 

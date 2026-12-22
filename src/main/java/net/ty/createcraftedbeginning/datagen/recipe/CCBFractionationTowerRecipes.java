@@ -1,7 +1,6 @@
 package net.ty.createcraftedbeginning.datagen.recipe;
 
 import com.simibubi.create.AllFluids;
-import com.simibubi.create.AllItems;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.data.PackOutput;
@@ -29,11 +28,6 @@ import java.util.concurrent.CompletableFuture;
 public final class CCBFractionationTowerRecipes extends FractionationTowerRecipeGen {
     private static final int SPORE_SCULK_RETURN_GU = 1000;
 
-    private final GeneratedRecipe ANCIENT_CONCENTRATE = create("ancient_concentrate", builder -> builder.require(CCBItems.ANCIENT_CONCENTRATE).require(Items.GILDED_BLACKSTONE)
-            .require(AllItems.CINDER_FLOUR).require(AllItems.CINDER_FLOUR).require(Fluids.LAVA, 1000)
-            .temperatureCondition(TemperatureCondition.SUPERHEATED).duration(200)
-            .outputAtLayer(1, new ItemStack(CCBItems.ANCIENT_CONCENTRATE.get(), 3))
-            .outputAtLayer(2, new GasStack(CCBGases.ULTRAWARM_AIR.get(), 1000)));
     private final GeneratedRecipe BRIMSTONE = create("brimstone_fractionation", builder -> builder.require(new SizedFluidIngredient(FluidIngredient.of(CCBFluids.BRIMSTONE.get().getSource()), 100)).temperatureCondition(TemperatureCondition.SUPERHEATED).duration(200).outputAtLayer(1, new FluidStack(Fluids.LAVA, 500)).outputAtLayer(2, new GasStack(CCBGases.ULTRAWARM_AIR.get(), 500)));
     private final GeneratedRecipe MOIST_AIR = create("moist_air_condensation", builder -> builder.require(CCBGases.MOIST_AIR.get(), FractionationTowerRecipe.DEFAULT_AIR_CONDENSATION_INPUT_GU)
             .temperatureCondition(TemperatureCondition.CHILLED).duration(100)
