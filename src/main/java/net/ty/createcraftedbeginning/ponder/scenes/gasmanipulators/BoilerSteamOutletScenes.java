@@ -75,9 +75,10 @@ public class BoilerSteamOutletScenes {
 
         Vec3 outletVec = util.vector().centerOf(outletPos);
         Vec3 boilerVec = util.vector().centerOf(boilerTankPos);
-        Vec3 outletOutputVec = util.vector().blockSurface(outletPos, Direction.WEST);
+        Vec3 outletOutputVec = util.vector().blockSurface(outletPos, Direction.WEST).add(0, 0.3125, 0);
+        Vec3 outletTopVec = util.vector().topOf(outletPos);
         Vec3 engineVec = util.vector().centerOf(enginePos);
-        Vec3 gasNetworkVec = util.vector().centerOf(innerPipePos);
+        Vec3 engineTopVec = util.vector().topOf(enginePos).add(0, 0, 0.5);
 
         AABB outletArea = new AABB(outletVec, outletVec);
         AABB engineArea = new AABB(engineVec, engineVec);
@@ -89,10 +90,8 @@ public class BoilerSteamOutletScenes {
         Object outletObject = new Object();
         Object engineObject = new Object();
         Object gasPathObject = new Object();
-        Object receivingNetworkObject = new Object();
         Object blockedNetworkObject = new Object();
         Object disabledOutletObject = new Object();
-        Object releasedCapacityObject = new Object();
 
         float mediumSpeed = SpeedLevel.MEDIUM.getSpeedValue();
         FluidStack water = new FluidStack(Fluids.WATER, FluidType.BUCKET_VOLUME);
@@ -133,10 +132,10 @@ public class BoilerSteamOutletScenes {
         scene.idle(3);
         outletArea = outletArea.inflate(0.5);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, outletObject, outletArea, 60);
-        scene.overlay().showText(60).text("Boiler Steam Outlets attach directly to Fluid Tanks in a boiler").pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Attach the Boiler Steam Outlet to a Fluid Tank on the boiler").pointAt(outletVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
-        scene.overlay().showText(60).text("While enabled on an active boiler, the Outlet continuously produces Steam").pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("An enabled Outlet produces Steam while the boiler runs").pointAt(outletVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(12);
         scene.world().modifyBlockEntity(outletPos, BoilerSteamOutletBlockEntity.class, outlet -> setOutletSteam(outlet, 1000));
@@ -151,15 +150,15 @@ public class BoilerSteamOutletScenes {
         engineArea = engineArea.inflate(0.5);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, engineObject, engineArea, 60);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, outletObject, outletArea, 60);
-        scene.overlay().showText(60).text("Steam Engines and enabled Outlets share the same boiler power").pointAt(engineVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Steam Engines and enabled Outlets share the boiler’s power").pointAt(engineTopVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
-        scene.overlay().showText(60).text("If boiler power is insufficient, Steam Engines and Outlets both run below full capacity").colored(PonderPalette.RED).pointAt(boilerVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("With too little power, neither can run at full capacity").colored(PonderPalette.RED).pointAt(boilerVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
         scene.world().showSection(tankSelection, Direction.DOWN);
 
-        scene.idle(20);
+        scene.idle(3);
         scene.world().showSection(pipeSelection, Direction.NORTH);
 
         scene.idle(20);
@@ -171,23 +170,16 @@ public class BoilerSteamOutletScenes {
 
         scene.idle(3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, gasPathObject, gasPathArea.expandTowards(-2, 0, 0), 60);
-        scene.overlay().showText(60).text("Only the outward face can connect to a gas network...").colored(PonderPalette.OUTPUT).pointAt(outletOutputVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Only the outward face can connect to a gas network").colored(PonderPalette.OUTPUT).pointAt(outletOutputVec).placeNearTarget().attachKeyFrame();
 
-        scene.idle(80);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, receivingNetworkObject, receivingTankStartArea, 3);
-        scene.overlay().showText(60).text("...and Steam only flows out when the connected network is at lower pressure").colored(PonderPalette.RED).pointAt(gasNetworkVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(3);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, receivingNetworkObject, receivingTankOutlineArea, 57);
-
-        scene.idle(24);
+        scene.idle(27);
         scene.world().modifyBlockEntity(basePos, AirtightTankBlockEntity.class, tank -> {
             GasTank inventory = tank.getTankInventory();
             inventory.tryReplaceContents(new GasStack(CCBGases.STEAM.get(), Math.min(1000, inventory.getMaxAmount()))).requireAccepted();
         });
         scene.world().modifyBlockEntity(outletPos, BoilerSteamOutletBlockEntity.class, outlet -> setOutletSteam(outlet, 0));
 
-        scene.idle(68);
+        scene.idle(53);
         scene.world().modifyBlockEntity(basePos, AirtightTankBlockEntity.class, tank -> {
             GasTank inventory = tank.getTankInventory();
             inventory.tryReplaceContents(new GasStack(CCBGases.STEAM.get(), inventory.getMaxAmount())).requireAccepted();
@@ -195,39 +187,28 @@ public class BoilerSteamOutletScenes {
         scene.world().modifyBlockEntity(outletPos, BoilerSteamOutletBlockEntity.class, outlet -> setOutletSteam(outlet, Long.MAX_VALUE));
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, blockedNetworkObject, receivingTankStartArea, 3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, disabledOutletObject, outletArea, 60);
-        scene.overlay().showText(60).text("When Steam cannot flow out, the Outlet only buffers a small amount...").colored(PonderPalette.RED).pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("If Steam cannot flow out, it collects in the Outlet...").colored(PonderPalette.RED).pointAt(outletTopVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(3);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, blockedNetworkObject, receivingTankOutlineArea, 57);
 
         scene.idle(77);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, disabledOutletObject, outletArea, 60);
-        scene.overlay().showText(60).text("...once the buffer is full, any further Steam produced is lost").colored(PonderPalette.RED).pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("...once the Outlet is full, any excess Steam is lost").colored(PonderPalette.RED).pointAt(outletTopVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
         scene.world().showSection(redstoneSelection, Direction.DOWN);
 
         scene.idle(20);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.BLUE, disabledOutletObject, outletArea, 60);
-        scene.overlay().showText(60).text("Redstone power can be used to disable the Outlet").colored(PonderPalette.BLUE).pointAt(outletVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("A Redstone Signal stops the Outlet from producing or releasing Steam").colored(PonderPalette.BLUE).pointAt(outletTopVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(12);
         scene.world().modifyBlock(redstonePos, state -> state.setValue(LeverBlock.POWERED, true), false);
         scene.world().modifyBlock(outletPos, state -> state.setValue(BoilerSteamOutletBlock.POWERED, true), false);
         scene.effects().indicateRedstone(redstonePos);
 
-        scene.idle(68);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, disabledOutletObject, outletArea, 60);
-        scene.overlay().showText(60).text("Disabling it also clears its Steam buffer...").colored(PonderPalette.RED).pointAt(outletVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(12);
-        scene.world().modifyBlockEntity(outletPos, BoilerSteamOutletBlockEntity.class, outlet -> setOutletSteam(outlet, 0));
-
-        scene.idle(68);
-        scene.overlay().chaseBoundingBoxOutline(PonderPalette.GREEN, releasedCapacityObject, engineArea, 60);
-        scene.overlay().showText(60).text("...freeing its share of boiler power for other outputs").colored(PonderPalette.GREEN).pointAt(engineVec).placeNearTarget().attachKeyFrame();
-
-        scene.idle(60);
+        scene.idle(48);
         scene.markAsFinished();
     }
 

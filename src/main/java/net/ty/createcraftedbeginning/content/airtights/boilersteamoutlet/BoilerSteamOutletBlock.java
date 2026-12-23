@@ -35,13 +35,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
 import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlock implements IBE<BoilerSteamOutletBlockEntity>, SimpleWaterloggedBlock, IWrenchable {
+public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlock implements IBE<BoilerSteamOutletBlockEntity>, SimpleWaterloggedBlock, IWrenchable, GasConnectable {
     public static final BooleanProperty POWERED = BlockStateProperties.POWERED;
     private static final BooleanProperty WATERLOGGED = BlockStateProperties.WATERLOGGED;
     private static final int SIGNAL_RADIUS = 2;
@@ -139,6 +140,16 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
     }
 
     @Override
+    public boolean canConnectOnFace(BlockState state, Direction face) {
+        return face == getFacing(state);
+    }
+
+    @Override
+    public boolean canAttachAirtightHatch(LevelReader level, BlockPos pos, BlockState state, Direction face) {
+        return false;
+    }
+
+    @Override
     public boolean canSurvive(BlockState state, LevelReader level, BlockPos pos) {
         BlockPos tankPos = getAttachedTankPos(state, pos);
         return (!(level instanceof Level world) || world.isLoaded(tankPos)) && level.getBlockState(tankPos).getBlock() instanceof FluidTankBlock;
@@ -220,8 +231,8 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
             outlet.stopProduction();
         }
 
+        server.invalidateCapabilities(pos);
         if (facingChanged) {
-            server.invalidateCapabilities(pos);
             BlockPos oldTankPos = getAttachedTankPos(oldState, pos);
             FluidTankBlockEntity oldTank = BoilerSteamOutletIntegration.findControllerTank(server, oldTankPos);
             if (oldTank == null || oldTank != BoilerSteamOutletIntegration.findControllerTank(server, tankPos)) {

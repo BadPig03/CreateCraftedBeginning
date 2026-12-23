@@ -15,8 +15,10 @@ import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasTransferSnapshot;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
+import net.ty.createcraftedbeginning.gas.visual.GasStorageObservationSource;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadoutSource;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
@@ -27,7 +29,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageReadoutSource {
+public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, GasStorageReadoutSource, GasStorageObservationSource {
     private static final int LAZY_TICK_RATE = 20;
 
     private final BoilerSteamOutletController controller;
@@ -44,7 +46,8 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
 
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
         event.registerBlockEntity(GasCapabilities.BLOCK, CCBBlockEntities.BOILER_STEAM_OUTLET.get(), (outlet, direction) -> {
-            if (direction != BoilerSteamOutletBlock.getFacing(outlet.getBlockState())) {
+            BlockState state = outlet.getBlockState();
+            if (!BoilerSteamOutletBlock.isActive(state) || direction != BoilerSteamOutletBlock.getFacing(state)) {
                 return null;
             }
 
@@ -95,6 +98,21 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
     }
 
     @Override
+    public BoilerSteamOutletBlockEntity getGasStorageOwner() {
+        return this;
+    }
+
+    @Override
+    public boolean includeGasStorageCapabilities() {
+        return false;
+    }
+
+    @Override
+    public List<GasHandler> getAdditionalObservedGasHandlers() {
+        return List.of(exposedGasHandler);
+    }
+
+    @Override
     public GasStorageReadout getGasStorageReadout() {
         return GasStorageReadout.PRESSURE_ONLY;
     }
@@ -128,9 +146,5 @@ public class BoilerSteamOutletBlockEntity extends SmartBlockEntity implements IH
 
     void addProducedSteam(long amount) {
         exposedGasHandler.addProducedSteam(amount);
-    }
-
-    void clearBufferedSteam() {
-        exposedGasHandler.clearBufferedSteam();
     }
 }

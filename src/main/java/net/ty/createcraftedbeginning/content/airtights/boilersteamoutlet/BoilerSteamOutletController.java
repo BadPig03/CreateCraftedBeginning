@@ -69,7 +69,6 @@ final class BoilerSteamOutletController {
 
     void stopProduction() {
         production.stop();
-        outlet.clearBufferedSteam();
         outlet.sendData();
     }
 

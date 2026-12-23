@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.ty.createcraftedbeginning.api.canister.GasConsumptionMath;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.content.airtights.steampiston.SteamPowerCycle;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -19,7 +20,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class BoilerSteamOutletProduction {
     private static final double FULL_LOAD_RATE = (double) SteamPowerCycle.GAS_UNITS / SteamPowerCycle.TICKS;
-    static final long OUTPUT_VOLUME = 256;
+    static final long OUTPUT_VOLUME = GasUnits.LITERS_PER_PIPE;
     static final long MAXIMUM_OUTPUT_PRESSURE_PA = GasPressure.pascals(5);
     static final long MAXIMUM_OUTPUT_CAPACITY = GasPressure.amount(OUTPUT_VOLUME, MAXIMUM_OUTPUT_PRESSURE_PA);
 
@@ -57,7 +58,6 @@ final class BoilerSteamOutletProduction {
         if (!BoilerSteamOutletBlock.isActive(outlet.getBlockState())) {
             boolean productionRateChanged = currentProductionRate != 0;
             currentProductionRate = 0;
-            outlet.clearBufferedSteam();
             return productionRateChanged;
         }
 

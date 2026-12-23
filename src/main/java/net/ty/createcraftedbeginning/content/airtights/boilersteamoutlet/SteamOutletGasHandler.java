@@ -193,15 +193,6 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
         outlet.steamChanged();
     }
 
-    void clearBufferedSteam() {
-        if (storedSteam <= 0) {
-            return;
-        }
-
-        storedSteam = 0;
-        outlet.steamChanged();
-    }
-
     void write(CompoundTag compoundTag) {
         compoundTag.putLong(COMPOUND_KEY_STORED_STEAM, storedSteam);
     }
@@ -212,6 +203,10 @@ final class SteamOutletGasHandler implements GasStorageHandler, GasPressureCompa
     }
 
     private GasStack drainBuffered(long maxDrain, GasAction action) {
+        if (!BoilerSteamOutletBlock.isActive(outlet.getBlockState())) {
+            return GasStack.EMPTY;
+        }
+
         normalizeStoredSteam();
         long drainedAmount = Mth.clamp(maxDrain, 0L, storedSteam);
         if (drainedAmount <= 0) {
