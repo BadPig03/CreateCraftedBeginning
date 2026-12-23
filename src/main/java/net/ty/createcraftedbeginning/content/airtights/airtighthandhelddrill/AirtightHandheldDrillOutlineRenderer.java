@@ -39,10 +39,9 @@ public final class AirtightHandheldDrillOutlineRenderer {
     private static final ResourceLocation TOTAL_FIRST_KEY = CCBAPI.asResource("outliner/handheld_drill/total_first");
     private static final ResourceLocation TOTAL_SECOND_KEY = CCBAPI.asResource("outliner/handheld_drill/total_second");
     private static final ResourceLocation PROTECTED_KEY = CCBAPI.asResource("outliner/handheld_drill/protected");
-    private static final ResourceLocation INSTANT_KEY = CCBAPI.asResource("outliner/handheld_drill/instant");
     private static final ResourceLocation UNBREAKABLE_KEY = CCBAPI.asResource("outliner/handheld_drill/unbreakable");
     private static final ResourceLocation LIQUID_KEY = CCBAPI.asResource("outliner/handheld_drill/liquid");
-    private static final List<ResourceLocation> OUTLINE_KEYS = List.of(TOTAL_FIRST_KEY, TOTAL_SECOND_KEY, PROTECTED_KEY, INSTANT_KEY, UNBREAKABLE_KEY, LIQUID_KEY);
+    private static final List<ResourceLocation> OUTLINE_KEYS = List.of(TOTAL_FIRST_KEY, TOTAL_SECOND_KEY, PROTECTED_KEY, UNBREAKABLE_KEY, LIQUID_KEY);
 
     private AirtightHandheldDrillOutlineRenderer() {
     }
@@ -82,7 +81,6 @@ public final class AirtightHandheldDrillOutlineRenderer {
         AirtightHandheldDrillMiningContext miningContext = AirtightHandheldDrillMiningContext.of(drill, basePos, level, player);
         Set<BlockPos> targetPositions = miningContext.totalPos();
         boolean hasHighlightedOutline = showHighlightedCluster(outliner, level, PROTECTED_KEY, miningContext.protectedPos(), 0xDBA149);
-        hasHighlightedOutline |= showHighlightedCluster(outliner, level, INSTANT_KEY, miningContext.instantDestructionPos(), 0x4EB483);
         hasHighlightedOutline |= showHighlightedCluster(outliner, level, UNBREAKABLE_KEY, miningContext.unbreakablePos(), 0xFF5D6C);
         hasHighlightedOutline |= showHighlightedCluster(outliner, level, LIQUID_KEY, miningContext.liquidPos(), 0x0091B9);
         if (targetPositions.isEmpty()) {
