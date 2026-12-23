@@ -36,6 +36,7 @@ import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.neoforged.neoforge.common.NeoForge;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasRegistries;
@@ -60,6 +61,7 @@ import net.ty.createcraftedbeginning.compat.jei.category.ReactorKettleCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.WindChargingCategory;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackHelper;
 import net.ty.createcraftedbeginning.compat.jei.category.gas.GasStackRenderer;
+import net.ty.createcraftedbeginning.compat.jei.category.gas.JadeGasTooltip;
 import net.ty.createcraftedbeginning.compat.jei.functionalstorage.FunctionalStorageJEICompat;
 import net.ty.createcraftedbeginning.compat.jei.ghost.AirtightHandheldDrillGhostIngredientHandler;
 import net.ty.createcraftedbeginning.compat.jei.ghost.GasFactoryGaugeGhostIngredientHandler;
@@ -115,6 +117,8 @@ public class CCBJEIPlugin implements IModPlugin {
 
     @Nullable
     private IJeiRuntime runtime;
+    @Nullable
+    private JadeGasTooltip jadeGasTooltip;
 
     private final List<CCBRecipeCategory<?>> allCategories = new ArrayList<>();
 
@@ -240,11 +244,23 @@ public class CCBJEIPlugin implements IModPlugin {
     @Override
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         this.runtime = runtime;
+        if (!CCBCompatMods.JADE.isLoaded()) {
+            return;
+        }
+
+        jadeGasTooltip = new JadeGasTooltip(runtime.getJeiHelpers().getModIdHelper());
+        NeoForge.EVENT_BUS.register(jadeGasTooltip);
     }
 
     @Override
     public void onRuntimeUnavailable() {
         runtime = null;
+        if (jadeGasTooltip == null) {
+            return;
+        }
+
+        NeoForge.EVENT_BUS.unregister(jadeGasTooltip);
+        jadeGasTooltip = null;
     }
 
     private void loadCategories() {

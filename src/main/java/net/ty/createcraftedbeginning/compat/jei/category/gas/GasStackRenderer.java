@@ -19,6 +19,9 @@ import net.minecraft.world.item.TooltipFlag;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.client.gas.CCBGasClientTextures;
+import net.ty.createcraftedbeginning.compat.CCBCompatMods;
+import net.ty.createcraftedbeginning.compat.jei.CCBJEIPlugin;
+import net.ty.createcraftedbeginning.compat.jei.category.gas.JadeGasTooltip.GasTitle;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import org.joml.Matrix4f;
 
@@ -52,17 +55,6 @@ public class GasStackRenderer implements IIngredientRenderer<GasStack> {
         RenderSystem.disableBlend();
     }
 
-    private static void collectTooltips(GasStack stack, List<Component> tooltips) {
-        if (stack.isEmpty()) {
-            return;
-        }
-
-        tooltips.add(stack.getHoverName());
-        Gas gasType = stack.getGasType();
-        tooltips.addAll(gasType.getTooltip(stack));
-        tooltips.add(CCBLang.text(gasType.getResourceLocation().toString()).style(ChatFormatting.DARK_GRAY).component());
-    }
-
     @Override
     public void render(GuiGraphics guiGraphics, GasStack stack) {
         if (stack.isEmpty()) {
@@ -82,14 +74,27 @@ public class GasStackRenderer implements IIngredientRenderer<GasStack> {
         }
 
         List<Component> tooltips = new ArrayList<>();
-        collectTooltips(stack, tooltips);
+        tooltips.add(stack.getHoverName());
+        Gas gasType = stack.getGasType();
+        tooltips.addAll(gasType.getTooltip(stack));
+        if (gasType.isUsableInEquipment()) {
+            tooltips.add(CCBLang.translate("jei.gas.usable_in_equipment").style(ChatFormatting.GREEN).component());
+        }
+
+        if (tooltipFlag.isAdvanced()) {
+            tooltips.add(CCBLang.text(gasType.getResourceLocation().toString()).style(ChatFormatting.DARK_GRAY).component());
+        }
+
         return tooltips;
     }
 
     @Override
     public void getTooltip(ITooltipBuilder builder, GasStack stack, TooltipFlag tooltipFlag) {
-        List<Component> tooltips = new ArrayList<>();
-        collectTooltips(stack, tooltips);
+        List<Component> tooltips = getTooltip(stack, tooltipFlag);
+        if (!tooltips.isEmpty() && CCBCompatMods.JADE.isLoaded()) {
+            tooltips.set(0, new GasTitle(tooltips.getFirst(), CCBJEIPlugin.GAS_STACK_HELPER.getDisplayModId(stack)));
+        }
+
         builder.addAll(tooltips);
     }
 

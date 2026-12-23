@@ -795,6 +795,7 @@
   "createcraftedbeginning.jei.fractionation_tower.output_layer": "产出于输出第%1$s层",
   "createcraftedbeginning.jei.gas.maximum_pressure": "最高压力：%s",
   "createcraftedbeginning.jei.gas.minimum_pressure": "最低压力：%s",
+  "createcraftedbeginning.jei.gas.usable_in_equipment": "可用于装备供能",
   "createcraftedbeginning.command.stabilizer.action.beam": "[设置光束]",
   "createcraftedbeginning.command.stabilizer.action.loading": "[设置加载]",
   "createcraftedbeginning.command.stabilizer.beam": "光束开关：%s",

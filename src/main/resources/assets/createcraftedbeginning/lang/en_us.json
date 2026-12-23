@@ -893,6 +893,7 @@
   "createcraftedbeginning.jei.fractionation_tower.output_layer": "Produced at Output Layer %1$s",
   "createcraftedbeginning.jei.gas.maximum_pressure": "Maximum Pressure: %s",
   "createcraftedbeginning.jei.gas.minimum_pressure": "Minimum Pressure: %s",
+  "createcraftedbeginning.jei.gas.usable_in_equipment": "Can power equipment",
   "createcraftedbeginning.command.stabilizer.action.beam": "[Set beam]",
   "createcraftedbeginning.command.stabilizer.action.loading": "[Set loading]",
   "createcraftedbeginning.command.stabilizer.beam": "Beam setting: %s",
