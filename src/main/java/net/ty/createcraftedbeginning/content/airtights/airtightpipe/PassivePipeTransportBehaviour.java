@@ -27,7 +27,7 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
     private static final String COMPOUND_KEY_ATMOSPHERIC_OUTLETS = "AtmosphericOutlets";
     private @Nullable EnumMap<Direction, GasReleaseState> outletEffects;
 
-    PassivePipeTransportBehaviour(SmartBlockEntity blockEntity) {
+    protected PassivePipeTransportBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
     }
 
@@ -68,7 +68,7 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
     }
 
     @Override
-    public final boolean canConnectOnFace(BlockState state, Direction direction) {
+    public boolean canConnectOnFace(BlockState state, Direction direction) {
         if (!isConnectionFaceEnabled(state, direction)) {
             return false;
         }
@@ -93,7 +93,7 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
         GasReleaseService.release(server, request, effects, false);
     }
 
-    void transformOutlets(StructureTransform transform) {
+    public void transformOutlets(StructureTransform transform) {
         if (outletEffects == null) {
             return;
         }

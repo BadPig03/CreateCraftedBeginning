@@ -86,11 +86,12 @@ public final class GasDeviceRoutes {
     }
 
     public void controlChanged(BlockPos pos) {
-        notifyControlChanged(pos, null);
-    }
+        Route route = members.get(pos);
+        if (route == null || !route.live || route.bound == null) {
+            return;
+        }
 
-    public boolean valveChanged(BlockPos pos, boolean open) {
-        return notifyControlChanged(pos, open);
+        route.bound.controlChanged();
     }
 
     public void storageChanged(BlockPos pos, Object identity) {
@@ -216,26 +217,6 @@ public final class GasDeviceRoutes {
         chunks.computeIfAbsent(chunk, ignored -> new LinkedHashSet<>()).add(route);
     }
 
-    private boolean notifyControlChanged(BlockPos pos, @Nullable Boolean valveOpen) {
-        Route route = members.get(pos);
-        if (route == null || !route.live) {
-            return false;
-        }
-
-        RouteBinding bound = route.bound;
-        if (bound == null) {
-            return true;
-        }
-
-        if (valveOpen == null) {
-            bound.controlChanged();
-            return true;
-        }
-
-        bound.valveChanged(pos, valveOpen);
-        return true;
-    }
-
     private void retire(Route route) {
         if (!route.live) {
             return;
@@ -293,8 +274,6 @@ public final class GasDeviceRoutes {
 
     public interface RouteBinding {
         void controlChanged();
-
-        void valveChanged(BlockPos pos, boolean open);
 
         void retireScheduling();
 

@@ -3,19 +3,14 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlock;
-import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PressureSinkConnection.SinkCapabilityWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDeviceRoutes.RouteBinding;
-import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +25,6 @@ final class BoundRoute implements RouteBinding {
     private final Set<GasBoundaryEdge> boundaries;
     private final List<Link> links = new ArrayList<>();
     private final Map<Object, List<StorageBinding>> storageBindings = new IdentityHashMap<>();
-    private final Set<BlockPos> closedValves = new HashSet<>();
     private final boolean canLinkInventories;
     private @Nullable SinkCapabilityWatch boundaryWatch;
 
@@ -62,7 +56,6 @@ final class BoundRoute implements RouteBinding {
 
     @Override
     public void controlChanged() {
-        boolean connected = canLinkInventories && closedValves.isEmpty();
         for (Link link : links) {
             ScheduledEdge edge = link.edge;
             if (edge instanceof GasBoundaryEdge) {
@@ -70,20 +63,8 @@ final class BoundRoute implements RouteBinding {
                 continue;
             }
 
-            edge.schedulingConnectionChanged(connected);
+            edge.schedulingConnectionChanged(canLinkInventories);
         }
-    }
-
-    @Override
-    public void valveChanged(BlockPos pos, boolean open) {
-        if (open) {
-            closedValves.remove(pos);
-        }
-        else {
-            closedValves.add(pos.immutable());
-        }
-
-        controlChanged();
     }
 
     @Override
@@ -137,24 +118,6 @@ final class BoundRoute implements RouteBinding {
         }
 
         return true;
-    }
-
-    void initializeControls(ServerLevel level, List<GasRouteDevice> devices) {
-        for (GasRouteDevice device : devices) {
-            BlockPos pos = device.pos();
-            if (!GasNetworkChunks.isLoaded(level, pos)) {
-                continue;
-            }
-
-            BlockState state = level.getBlockState(pos);
-            if (!(state.getBlock() instanceof AirtightValveBlock) || state.getValue(AirtightValveBlock.OPEN)) {
-                continue;
-            }
-
-            closedValves.add(pos.immutable());
-        }
-
-        controlChanged();
     }
 
     SinkCapabilityWatch watchBoundary(ServerLevel level, BlockPos pos, BooleanSupplier routeLive, @Nullable Consumer<BlockPos> rebind) {

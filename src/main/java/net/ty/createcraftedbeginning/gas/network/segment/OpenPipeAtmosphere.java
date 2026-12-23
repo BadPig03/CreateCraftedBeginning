@@ -1,17 +1,25 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.advancement.GasIntakeAdvancement;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
@@ -37,13 +45,13 @@ import java.util.function.ObjLongConsumer;
 @MethodsReturnNonnullByDefault
 final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
     private final ServerLevel level;
-    private final AirtightPipeBlockEntity pipe;
+    private final SmartBlockEntity pipe;
     private final PassivePipeTransportBehaviour transport;
     private final Direction face;
     private final BlockPos mouthPos;
     private @Nullable AtmosphereState previousWakeSample;
 
-    private OpenPipeAtmosphere(ServerLevel level, AirtightPipeBlockEntity pipe, PassivePipeTransportBehaviour transport, Direction face) {
+    private OpenPipeAtmosphere(ServerLevel level, SmartBlockEntity pipe, PassivePipeTransportBehaviour transport, Direction face) {
         this.level = level;
         this.pipe = pipe;
         this.transport = transport;
@@ -52,7 +60,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
     }
 
     static @Nullable OpenPipeAtmosphere find(ServerLevel level, BlockPos pipePos, Direction face) {
-        if (!GasNetworkChunks.isLoaded(level, pipePos) || !(level.getBlockEntity(pipePos) instanceof AirtightPipeBlockEntity pipe) || !(pipe.getBehaviour(GasTransportBehaviour.TYPE) instanceof PassivePipeTransportBehaviour transport) || !transport.isConnectionFaceEnabled(pipe.getBlockState(), face) || !GasConnectionResolver.resolveAdjacentConnection(level, pipePos, face).isAtmospheric()) {
+        if (!GasNetworkChunks.isLoaded(level, pipePos) || !(level.getBlockEntity(pipePos) instanceof SmartBlockEntity pipe) || !AirtightPipeConnections.isStoragePipe(pipe.getBlockState().getBlock()) || !(pipe.getBehaviour(GasTransportBehaviour.TYPE) instanceof PassivePipeTransportBehaviour transport) || !transport.isConnectionFaceEnabled(pipe.getBlockState(), face) || !GasConnectionResolver.resolveAdjacentConnection(level, pipePos, face).isAtmospheric()) {
             return null;
         }
 
@@ -62,7 +70,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
     @Override
     public long exhaustPressure(@Nullable GasStack gas) {
         AtmosphereState atmosphere = resolveAtmosphere();
-        if (atmosphere == null) {
+        if (atmosphere == null || !permits(true)) {
             return -1;
         }
 
@@ -72,7 +80,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
     @Override
     public @Nullable AtmosphereState sampleIntake() {
         AtmosphereState atmosphere = resolveAtmosphere();
-        if (atmosphere == null || atmosphere.gas().isEmpty()) {
+        if (atmosphere == null || atmosphere.gas().isEmpty() || !permits(false)) {
             return null;
         }
 
@@ -96,7 +104,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
 
     @Nullable PipeTerminal terminal(long now, @Nullable GasStack gas) {
         AtmosphereState sample = resolveAtmosphere();
-        if (sample == null) {
+        if (sample == null || !permits(gas != null)) {
             return null;
         }
 
@@ -111,14 +119,7 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         return new PipeTerminal(port, null, () -> matchesExchangeAtmosphere(sample, exhaust), PipeTerminal.UNLIMITED, (moved, amount, delivery) -> {
             GasStack actual = moved.copyWithAmount(amount);
             long effectPressure = exhaust ? delivery : pressure;
-            if (exhaust) {
-                transport.releaseToAtmosphere(level, GasReleaseRequest.directional(actual, pos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, effectPressure));
-            }
-            else {
-                recordIntake(now, actual);
-            }
-
-            transport.showMouthOutline(level, face, exhaust, effectPressure, actual);
+            recordMouthFlow(now, actual, exhaust, effectPressure);
         }, mouthPos, null);
     }
 
@@ -141,7 +142,16 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         long ambientPressurePa = atmosphere.pressurePa();
         boolean exhaust = AtmosphericPipeMouth.canExhaustPassively(inventory, inventoryPressurePa, ambientPressurePa);
         Gas ambientGas = atmosphere.gas();
-        if (!exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere) || inventoryPressurePa >= ambientPressurePa)) {
+        if (!permits(exhaust) || !exhaust && (ambientGas.isEmpty() || !quota.allowsAtmosphericIntake(atmosphere))) {
+            return;
+        }
+
+        GasPressureTransferEndpoint port = inventory;
+        if (exhaust || GasPressure.amount(inventory.getVolume(), ambientPressurePa) > 0) {
+            port = quota.atmosphericPort(inventory, !exhaust, exhaust ? stored : new GasStack(ambientGas, 1));
+        }
+
+        if (!exhaust && port == inventory && inventoryPressurePa >= ambientPressurePa) {
             return;
         }
 
@@ -152,25 +162,53 @@ final class OpenPipeAtmosphere implements AtmosphericPipeMouth {
         ObjLongConsumer<GasStack> settleConfirmed = (gas, amount) -> {
             quota.record(direction, gas, amount);
             GasStack moved = exhaust ? stored.copyWithAmount(amount) : new GasStack(ambientGas, amount);
-            if (exhaust) {
-                transport.releaseToAtmosphere(level, GasReleaseRequest.directional(moved, pipePos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, effectPressurePa));
-            }
-            else {
-                recordIntake(now, moved);
+            recordMouthFlow(now, moved, exhaust, effectPressurePa);
+        };
+        GasPressureTransferService.transferAtomically(exhaust ? port : boundary, exhaust ? boundary : port, Long.MAX_VALUE, () -> matchesExchangeAtmosphere(atmosphere, exhaust) && connected.getAsBoolean() && (exhaust || quota.allowsAtmosphericIntake(atmosphere)), null, custody -> custody.settleAndRetain(amount -> settleConfirmed.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, exhaust ? pipePos : mouthPos, exhaust ? mouthPos : pipePos, entry)), settleConfirmed);
+    }
+
+    private boolean permits(boolean exhaust) {
+        if (pipe instanceof AirtightRegulatorPumpBlockEntity pump) {
+            return pump.getFlowRateLimit() > 0 && pump.getOutletSetPressurePa() != 0 && (AirtightRegulatorPumpBlock.getOutputDirection(pump.getBlockState()) == face) == exhaust;
+
+        }
+
+        return !(pipe instanceof AirtightPumpBlockEntity pump) || pump.getPumpFlowRateLimit() > 0 && (pump.getBlockState().getValue(AirtightPumpBlock.FACING) == face) == exhaust;
+    }
+
+    private void recordMouthFlow(long now, GasStack gas, boolean exhaust, long pressurePa) {
+        if (exhaust) {
+            GasReleaseRequest request = GasReleaseRequest.directional(gas, pipe.getBlockPos(), face, GasReleaseCause.ATMOSPHERIC_OUTLET, pressurePa);
+            if (pipe instanceof AirtightRegulatorPumpBlockEntity pump) {
+                pump.releaseExhaust(level, request);
+                return;
             }
 
-            transport.showMouthOutline(level, face, exhaust, effectPressurePa, moved);
-        };
-        GasPressureTransferService.transferAtomically(exhaust ? inventory : boundary, exhaust ? boundary : inventory, Long.MAX_VALUE, () -> matchesExchangeAtmosphere(atmosphere, exhaust) && connected.getAsBoolean() && (exhaust || quota.allowsAtmosphericIntake(atmosphere)), null, custody -> custody.settleAndRetain(amount -> settleConfirmed.accept(custody.gas(), amount), entry -> UnresolvedGasCustody.retainTransfer(level, exhaust ? pipePos : mouthPos, exhaust ? mouthPos : pipePos, entry)), settleConfirmed);
+            transport.releaseToAtmosphere(level, request);
+        }
+        else {
+            recordIntake(now, gas);
+        }
+
+        transport.showMouthOutline(level, face, exhaust, pressurePa, gas);
     }
 
     private void recordIntake(long now, GasStack gas) {
         GasFlowForces.intake(level, pipe.getBlockPos(), face, gas.getAmount());
         transport.recordIncoming(now, gas);
-        pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
+        if (pipe instanceof AbstractAirtightPumpBlockEntity pump) {
+            pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
+            return;
+        }
+
+        GasIntakeAdvancement.award(pipe.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
     }
 
     private boolean matchesExchangeAtmosphere(AtmosphereState atmosphere, boolean exhaust) {
+        if (!permits(exhaust)) {
+            return false;
+        }
+
         if (!exhaust) {
             return atmosphere.equals(resolveAtmosphere());
         }

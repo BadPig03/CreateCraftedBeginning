@@ -105,6 +105,16 @@ public final class GasPressureTransferService {
     }
 
     @Internal
+    public static void resolveRegulatedCollision(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, long pressureRisePa, long outletCeilingPa, BooleanSupplier connected) {
+        PassiveGasTransferPlan plan = PassiveGasTransferPlan.simulateAssisted(source, target, limitGu, pressureRisePa, outletCeilingPa, true);
+        if (!plan.collision() || plan.transferableAmount() <= 0 || !connected.getAsBoolean()) {
+            return;
+        }
+
+        target.resolveCollision(plan.gas(), plan.transferableAmount());
+    }
+
+    @Internal
     public static long transferRegulatedAtomically(GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, long pressureRisePa, long outletCeilingPa, BooleanSupplier connected, Predicate<GasStack> accepted, Consumer<TransferCustody> retain, ObjLongConsumer<GasStack> confirmDelivery) {
         if (!connected.getAsBoolean()) {
             return 0;

@@ -16,24 +16,27 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Map.Entry;
 import java.util.NavigableMap;
+import java.util.NavigableSet;
 import java.util.Objects;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class StraightPipeSpans {
     private final Map<Line, NavigableMap<Integer, Span>> lines = new HashMap<>();
+    private final Map<Line, NavigableSet<Integer>> valveSeams = new HashMap<>();
     private final LinkedHashSet<SeamCut> pendingCuts = new LinkedHashSet<>();
 
-    private static long share(long amount, int cells, int offset, int length) {
-        return amount / cells * length + Math.clamp(amount % cells - offset, 0, length);
+    static long proportionalPrefix(long amount, long through, long halfCells) {
+        return amount / halfCells * through + (amount % halfCells * through + halfCells / 2) / halfCells;
     }
 
     private static Span createSpan(Line line, LocalGasNode first, LocalGasNode last, int firstStart, GasStack gas) {
-        int lastNodeStart = line.coordinate(last);
-        int cells = lastNodeStart - firstStart + last.cells();
-        GasTank tank = requirePageStorage(first).createTank(cells, gas);
-        return new Span(first, last, cells, lastNodeStart, tank, GasPressureTransferEndpoint.compartment(tank));
+        int lastNodeStart = line.halfCoordinate(last);
+        int halfCells = lastNodeStart - firstStart + last.halfCells();
+        GasTank tank = requirePageStorage(first).createTankForVolume(halfCells * LocalGasExchange.HALF_PIPE_LITERS, gas);
+        return new Span(first, last, halfCells, lastNodeStart, tank, GasPressureTransferEndpoint.compartment(tank));
     }
 
     private static void replacePageInventories(@Nullable GasTank first, GasStack firstGas, @Nullable GasTank second, GasStack secondGas) {
@@ -101,8 +104,8 @@ final class StraightPipeSpans {
 
         Line line = Line.of(low);
         NavigableMap<Integer, Span> spans = lines.get(line);
-        Span left = findContainingSpan(spans, line.coordinate(low));
-        Span right = findContainingSpan(spans, line.coordinate(high));
+        Span left = findContainingSpan(spans, line.halfCoordinate(low));
+        Span right = findContainingSpan(spans, line.halfCoordinate(high));
         if (left != null && left == right) {
             throw new IllegalStateException("Duplicate straight storage seam.");
         }
@@ -111,8 +114,8 @@ final class StraightPipeSpans {
         GasStack joined = kind.copyWithAmount(Math.addExact(lower.getAmount(), upper.getAmount()));
         LocalGasNode first = left == null ? low : left.first;
         LocalGasNode last = right == null ? high : right.last;
-        int firstStart = line.coordinate(first);
-        int rightStart = line.coordinate(right == null ? high : right.first);
+        int firstStart = line.halfCoordinate(first);
+        int rightStart = line.halfCoordinate(right == null ? high : right.first);
         Span merged = createSpan(line, first, last, firstStart, joined);
         beforeMerge.run();
         replacePageInventories(left == null ? low.pageTank() : null, GasStack.EMPTY, right == null ? high.pageTank() : null, GasStack.EMPTY);
@@ -125,6 +128,9 @@ final class StraightPipeSpans {
         }
 
         spans.put(firstStart, merged);
+        if (high.upperHalf) {
+            valveSeams.computeIfAbsent(line, ignored -> new TreeSet<>()).add(rightStart);
+        }
         low.spans = this;
         high.spans = this;
         wakeEndpoints(first, last);
@@ -163,13 +169,14 @@ final class StraightPipeSpans {
         Span span = requireSpan(node);
         Line line = Line.of(node);
         GasTank tank = span.tank;
-        long amount = share(tank.getStoredAmount(), span.cells, line.coordinate(node) - line.coordinate(span.first), node.cells());
+        int start = line.halfCoordinate(span.first);
+        long amount = share(line, span, start, line.halfCoordinate(node) - start, node.halfCells());
         return tank.getGasStack().copyWithAmount(amount);
     }
 
     Span requireSpan(LocalGasNode node) {
         Line line = Line.of(node);
-        Span span = findContainingSpan(lines.get(line), line.coordinate(node));
+        Span span = findContainingSpan(lines.get(line), line.halfCoordinate(node));
         if (span == null) {
             throw new IllegalStateException("Missing connected straight inventory.");
         }
@@ -177,20 +184,33 @@ final class StraightPipeSpans {
         return span;
     }
 
+    private long share(Line line, Span span, int start, int offset, int length) {
+        NavigableSet<Integer> valves = valveSeams.get(line);
+        Integer nextValve = valves == null ? null : valves.ceiling(start);
+        long amount = span.tank.getStoredAmount();
+        if (span.first.upperHalf || span.halfCells % 2 != 0 || nextValve != null && nextValve <= span.lastNodeStart) {
+            return proportionalPrefix(amount, offset + length, span.halfCells) - proportionalPrefix(amount, offset, span.halfCells);
+        }
+
+        int cells = span.cells();
+        int count = length / 2;
+        return amount / cells * count + Math.clamp(amount % cells - offset / 2, 0, count);
+    }
+
     private Span cutInventory(LocalGasNode low, LocalGasNode high) {
         Line line = Line.of(low);
         NavigableMap<Integer, Span> spans = lines.get(line);
-        int highStart = line.coordinate(high);
-        Span span = findContainingSpan(spans, line.coordinate(low));
+        int highStart = line.halfCoordinate(high);
+        Span span = findContainingSpan(spans, line.halfCoordinate(low));
         if (spans == null || span == null || findContainingSpan(spans, highStart) != span) {
             throw new IllegalStateException("A straight inventory cut requires both nodes in the same span.");
         }
 
-        int start = line.coordinate(span.first);
+        int start = line.halfCoordinate(span.first);
         int through = highStart - start;
         GasStack contents = span.tank.getGasStack();
         long amount = contents.getAmount();
-        long left = share(amount, span.cells, 0, through);
+        long left = share(line, span, start, 0, through);
         GasStack leftContents = contents.copyWithAmount(left);
         GasStack rightContents = contents.copyWithAmount(amount - left);
         Span lower = span.first == low ? null : createSpan(line, span.first, low, start, leftContents);
@@ -211,6 +231,13 @@ final class StraightPipeSpans {
             spans.put(highStart, upper);
         }
 
+        if (high.upperHalf) {
+            NavigableSet<Integer> valves = valveSeams.get(line);
+            valves.remove(highStart);
+            if (valves.isEmpty()) {
+                valveSeams.remove(line);
+            }
+        }
         if (spans.isEmpty()) {
             lines.remove(line);
         }
@@ -218,7 +245,10 @@ final class StraightPipeSpans {
         return span;
     }
 
-    record Span(LocalGasNode first, LocalGasNode last, int cells, int lastNodeStart, GasTank tank, GasPressureTransferEndpoint endpoint) {
+    record Span(LocalGasNode first, LocalGasNode last, int halfCells, int lastNodeStart, GasTank tank, GasPressureTransferEndpoint endpoint) {
+        int cells() {
+            return Math.ceilDiv(halfCells + first.firstHalf(), 2);
+        }
     }
 
     private record SeamCut(LocalGasNode low, LocalGasNode high) {
@@ -238,9 +268,9 @@ final class StraightPipeSpans {
             return Objects.requireNonNull(node.start, "A straight pipe span node must have a start position.");
         }
 
-        private int coordinate(LocalGasNode node) {
+        private int halfCoordinate(LocalGasNode node) {
             BlockPos pos = requireStart(node);
-            return axis.choose(pos.getX(), pos.getY(), pos.getZ());
+            return 2 * axis.choose(pos.getX(), pos.getY(), pos.getZ()) + node.firstHalf();
         }
     }
 }

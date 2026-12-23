@@ -26,6 +26,10 @@ class LocalGasNode {
     final GasPressureTransferEndpoint endpoint;
     final int maxPorts;
     boolean ordinaryTank;
+    boolean singleFlowmeter;
+    boolean upperHalf;
+    @Nullable GasTransferEdge negativePassage;
+    @Nullable GasTransferEdge positivePassage;
     @Nullable Region fairnessRegion;
     @Nullable PipePageRuntime owner;
     @Nullable StraightPipeSpans spans;
@@ -52,7 +56,19 @@ class LocalGasNode {
     }
 
     int cells() {
-        return Math.toIntExact(pageTank().getVolume() / LocalGasExchange.LITERS_PER_PIPE);
+        return Math.ceilDiv(halfCells(), 2);
+    }
+
+    int firstHalf() {
+        if (upperHalf) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    int halfCells() {
+        return Math.toIntExact(pageTank().getVolume() / LocalGasExchange.HALF_PIPE_LITERS);
     }
 
     GasPressureCompartment contents() {
@@ -64,19 +80,26 @@ class LocalGasNode {
         return current.tank();
     }
 
+    @Nullable SmartPipeGate smartGate() {
+        return owner == null ? null : owner.smartGate();
+    }
+
+    boolean accepts(GasStack gas) {
+        SmartPipeGate filter = smartGate();
+        return filter == null || filter.test(gas);
+    }
+
     GasPressureTransferEndpoint access() {
         Span current = span();
-        if (current == null) {
-            return endpoint;
-        }
-
-        return current.endpoint();
+        GasPressureTransferEndpoint inventoryPort = current == null ? endpoint : current.endpoint();
+        SmartPipeGate filter = smartGate();
+        return filter == null ? inventoryPort : filter.port(this, inventoryPort);
     }
 
     GasPressureTransferEndpoint inletAt(@Nullable PipeEnd end) {
         GasPressureTransferEndpoint port = access();
         PipePageRuntime page = owner;
-        if (page == null || end == null && !page.storage.junction()) {
+        if (page == null || page.smartGate() != null || end == null && !page.storage.junction()) {
             return port;
         }
 

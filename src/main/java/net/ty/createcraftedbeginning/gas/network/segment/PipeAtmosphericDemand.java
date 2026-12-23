@@ -34,7 +34,7 @@ import java.util.function.Consumer;
 final class PipeAtmosphericDemand {
     private static final int SEARCH_CHECKS_PER_TICK = 64;
     private static final int REMAINDER_CHECKS_PER_TICK = 32;
-    private static final long SINGLE_PIPE_UNIT_PA = Math.ceilDiv(GasPressure.REFERENCE_PRESSURE_PA, LocalGasExchange.LITERS_PER_PIPE);
+    private static final long MINIMUM_VOLUME_UNIT_PA = Math.ceilDiv(GasPressure.REFERENCE_PRESSURE_PA, LocalGasExchange.HALF_PIPE_LITERS);
     private final Map<GasBoundaryEdge, Search> mouths = new IdentityHashMap<>();
     private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
     private final ArrayDeque<Search> searches = new ArrayDeque<>();
@@ -173,6 +173,10 @@ final class PipeAtmosphericDemand {
     }
 
     private void refill(Contact contact, long now) {
+        if (contact.edge.crossedPassage(now)) {
+            return;
+        }
+
         LocalGasNode representative = PipeFairnessFrontier.representative(contact.from);
         Set<Search> watching = observers.get(representative);
         if (watching == null) {
@@ -610,7 +614,7 @@ final class PipeAtmosphericDemand {
             }
 
             long pressurePa = supply.pressurePa();
-            if (pressurePa >= SINGLE_PIPE_UNIT_PA) {
+            if (pressurePa >= MINIMUM_VOLUME_UNIT_PA) {
                 return;
             }
 
@@ -734,7 +738,7 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean canRefillBranch(Contact contact) {
-            if (!settling || contact.to.owner == null || contact.edge.hasDrive() || !visited.containsKey(PipeFairnessFrontier.representative(contact.from))) {
+            if (!settling || contact.to.owner == null || contact.edge.hasDrive() || contact.edge.passageCeilingPa() < supply.pressurePa() || !visited.containsKey(PipeFairnessFrontier.representative(contact.from))) {
                 return false;
             }
 
@@ -749,7 +753,7 @@ final class PipeAtmosphericDemand {
                 return;
             }
 
-            boolean driven = edge.hasDrive();
+            boolean driven = edge.hasDrive() || edge.passageCeilingPa() < supply.pressurePa();
             if (!settling && (driven || target.storagePosition != null)) {
                 testDemand(edge, from, target, now);
             }
@@ -793,7 +797,7 @@ final class PipeAtmosphericDemand {
         private void advanceSupply(long now, Visit from, GasTransferEdge edge, LocalGasNode target) {
             Supply upstream = from.driven;
             long inletPa = upstream == null ? supply.pressurePa() : upstream.state.pressurePa();
-            long pressurePa = inletPa;
+            long pressurePa = Math.min(inletPa, edge.passageCeilingPa());
             if (edge.hasDrive()) {
                 GasDevicePath path = edge.settlementPath();
                 PathQuote quote = path == null ? null : path.quotePath(now, gas);
@@ -806,7 +810,14 @@ final class PipeAtmosphericDemand {
 
             Span span = target.span();
             LocalGasNode first = span == null ? target : span.first();
-            pressurePa = Math.min(pressurePa, first.contents().getMaxPressurePa());
+            if (edge.pumpStage() == null || !edge.pumpStage().feedsStage()) {
+                pressurePa = Math.min(pressurePa, first.contents().getMaxPressurePa());
+            }
+
+            if (pressurePa == 0) {
+                return;
+            }
+
             if (upstream == null || pressurePa != inletPa) {
                 AtmosphereState state = new AtmosphereState(atmosphere.gas(), pressurePa);
                 upstream = new Supply(state, AtmosphericSource.at(state, pressurePa));
@@ -841,7 +852,7 @@ final class PipeAtmosphericDemand {
         }
 
         private boolean refill(Contact contact, GasPressureCompartment stock, long now) {
-            if (dirty) {
+            if (dirty || contact.edge.passageCeilingPa() < supply.pressurePa()) {
                 return false;
             }
 

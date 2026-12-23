@@ -10,6 +10,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Serv
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
+import java.util.LinkedHashSet;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -21,6 +22,7 @@ final class DimensionGasWorkQueue {
     private final ActiveGasNetworks networks = new ActiveGasNetworks();
     private final PipeAtmosphericDemand atmosphere = new PipeAtmosphericDemand(edge -> networks.offer(edge, false));
     final PipeBoundarySettlement settlement = new PipeBoundarySettlement();
+    private final LinkedHashSet<PipePumpStage> strokes = new LinkedHashSet<>();
     private long lastTick = Long.MIN_VALUE;
 
     ServiceUsage tick(long now) {
@@ -31,12 +33,21 @@ final class DimensionGasWorkQueue {
         lastTick = now;
         int charged = settlement.resume(now);
         ServiceUsage usage = networks.advance(now, () -> frontier.tick(FRONTIER_CHECKS) + seeds.tick(ENROLLMENT_CHECKS, now));
-        int settlementChecks = atmosphere.tick(now) + settlement.tick(now, charged);
+        int strokesDue = strokes.size();
+        for (int i = 0; i < strokesDue; i++) {
+            strokes.removeFirst().assist(now);
+        }
+
+        int settlementChecks = strokesDue + atmosphere.tick(now) + settlement.tick(now, charged);
         if (settlementChecks == 0) {
             return usage;
         }
 
         return new ServiceUsage(usage.attempts(), usage.checks() + settlementChecks);
+    }
+
+    void schedulePump(PipePumpStage stage) {
+        strokes.add(stage);
     }
 
     @Nullable Service service(LocalGasNode pipe, @Nullable LocalGasNode peer, GasStack gas, long now) {

@@ -11,8 +11,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
-import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.flow.GasFlowForces;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
@@ -22,7 +22,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class RegulatedGasTransport extends GasTransportBehaviour {
+public final class RegulatedGasTransport extends PassivePipeTransportBehaviour {
     private static final String COMPOUND_KEY_EXHAUST = "RegulatorExhaust";
 
     private GasReleaseState exhaust = new GasReleaseState();

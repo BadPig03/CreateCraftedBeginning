@@ -30,7 +30,7 @@ import java.util.List;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AirtightPressureReducingValveBlockEntity extends AbstractAirtightPipeBlockEntity implements RegulatedOutlet, IHaveGoggleInformation, GasPipeReadoutSource {
-    private static final long MAX_FLOW_GU_PER_TICK = 1000;
+    private static final long MAX_RELIEF_GU_PER_TICK = 1000;
     private OutletPressureSetting setting;
     private RegulatedGasTransport transport;
 
@@ -63,6 +63,7 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
     @Override
     public void transform(BlockEntity entity, StructureTransform transform) {
         transport.transformConnections(transform);
+        transport.transformOutlets(transform);
     }
 
     @Override
@@ -83,7 +84,7 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
 
     @Override
     public long getFlowRateLimit() {
-        return MAX_FLOW_GU_PER_TICK;
+        return MAX_RELIEF_GU_PER_TICK;
     }
 
     @Override

@@ -14,16 +14,24 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
-import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightManometerBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlock;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
+import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.ResolvedStoragePort;
+import net.ty.createcraftedbeginning.gas.network.segment.ManometerPaths.Ends;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageConnections.PageContact;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipeContents;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipeOutflow;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipePressures;
+import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
+import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.SegmentGasLedger;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDeviceRoutes;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
@@ -63,11 +71,13 @@ final class SegmentGasNetwork {
     private final LinkedHashSet<BlockPos> pendingBoundaryChanges = new LinkedHashSet<>();
     private final SegmentGasNetworkContext context = new SegmentGasNetworkContext();
     private final Set<PipePageRuntime> prepared = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final ManometerPaths manometers;
     private long servicedTick = Long.MIN_VALUE;
 
     SegmentGasNetwork(ServerLevel level, SegmentGasLedger<PipePageStorage, PumpFaceChambers> ledger) {
         this.level = level;
         this.ledger = ledger;
+        manometers = new ManometerPaths(level, index, prepared);
         GasRouteConnections connections = new GasRouteConnections(level, ledger.portReceipts(), index, context, prepared, pendingBoundaryChanges::add);
         routes = new GasDeviceRoutes(level, connections);
         ledger.forEachPage(pendingRestoration::add);
@@ -82,8 +92,18 @@ final class SegmentGasNetwork {
         notify.accept(storage.origin.relative(storage.direction, storage.length - 1));
     }
 
+    private static @Nullable PipePressures pressureRange(long first, long second) {
+        long maximum = Math.max(first, second);
+        if (maximum == NO_PRESSURE_READING) {
+            return null;
+        }
+
+        long minimum = first == NO_PRESSURE_READING || second == NO_PRESSURE_READING ? maximum : Math.min(first, second);
+        return new PipePressures(minimum, maximum);
+    }
+
     private static @Nullable Direction findStraightDirection(BlockState state) {
-        if (!(state.getBlock() instanceof AirtightPipeBlock)) {
+        if (!AirtightPipeConnections.isStoragePipe(state.getBlock())) {
             return null;
         }
 
@@ -111,12 +131,7 @@ final class SegmentGasNetwork {
     long pressurePaAt(BlockPos pos, Direction face) {
         PipePageRuntime domain = index.findPageAt(pos);
         if (domain == null) {
-            ResolvedStoragePort port = LocalStoragePorts.findPort(level, pos, face, 0);
-            if (port == null || port.handler().getTanks() != 1) {
-                return NO_PRESSURE_READING;
-            }
-
-            return port.access().getPressurePa();
+            return storagePressure(pos, face);
         }
 
         PipePageStorage storage = domain.storage;
@@ -124,7 +139,7 @@ final class SegmentGasNetwork {
             return NO_PRESSURE_READING;
         }
 
-        Run run = storage.run(storage.index(pos));
+        Run run = storage.runAt(pos, face);
         if (run == null) {
             return NO_PRESSURE_READING;
         }
@@ -132,45 +147,105 @@ final class SegmentGasNetwork {
         return run.pressure();
     }
 
+    @Nullable PipePressures readManometer(BlockPos pos) {
+        PipePageRuntime page = straightPageAt(pos);
+        if (page == null) {
+            if (!GasNetworkChunks.isLoaded(level, pos)) {
+                return null;
+            }
+
+            BlockState state = level.getBlockState(pos);
+            if (!(state.getBlock() instanceof AirtightManometerBlock)) {
+                return null;
+            }
+
+            Direction face = Direction.fromAxisAndDirection(state.getValue(AxisGasPipeBlock.AXIS), AxisDirection.POSITIVE);
+            return pressureRange(externalPressure(pos, face), externalPressure(pos, face.getOpposite()));
+        }
+
+        PipePageStorage storage = page.storage;
+        Run run = storage.run(storage.index(pos));
+        if (run == null) {
+            return null;
+        }
+
+        Ends ends = manometers.resolve(page, run);
+        if (ends == null) {
+            long pressure = run.pressure();
+            return new PipePressures(pressure, pressure);
+        }
+
+        return pressureRange(endPressure(ends.first()), endPressure(ends.second()));
+    }
+
     Optional<PipeContents> readPipeContents(BlockPos pos) {
+        return readPipeContents(pos, null);
+    }
+
+    Optional<PipeContents> readPipeContents(BlockPos pos, @Nullable Direction face) {
         PipePageRuntime page = index.findPageAt(pos);
         if (page == null || !prepared.contains(page) || !GasNetworkChunks.isLoaded(level, pos) || !page.accessible()) {
             return Optional.empty();
         }
 
         PipePageStorage storage = page.storage;
-        Run run = storage.run(storage.index(pos));
+        if (storage.valve() && face != null && face.getAxis() != storage.direction.getAxis()) {
+            return Optional.empty();
+        }
+
+        Run run = face == null ? storage.run(storage.index(pos)) : storage.runAt(pos, face);
         if (run == null) {
             return Optional.empty();
         }
 
         LocalGasNode node = run.boundNode();
-        GasPressureCompartment inventory = run.tank();
-        if (node != null) {
-            inventory = node.contents();
+        Span span = node == null ? null : node.span();
+        if (storage.valve() && face == null && (span == null || span != storage.chamber(true).span())) {
+            return Optional.empty();
         }
 
-        long cells = inventory.getVolume() / LocalGasExchange.LITERS_PER_PIPE;
-        return Optional.of(new PipeContents(inventory.getGasStack(), cells));
+        GasPressureCompartment inventory = span == null ? run.tank() : span.tank();
+        long cells = span == null ? run.last() - run.first() + 1L : span.cells();
+        return Optional.of(new PipeContents(inventory.getGasStack(), cells, inventory.getVolume()));
     }
 
     boolean hasStraightPipeInflow(BlockPos pos, Predicate<GasStack> filter) {
-        PipePageRuntime page = index.findPageAt(pos);
-        if (page == null || !prepared.contains(page) || !GasNetworkChunks.isLoaded(level, pos)) {
+        PipePageRuntime page = straightPageAt(pos);
+        if (page == null) {
             return false;
         }
 
         PipePageStorage storage = page.storage;
-        if (storage.junction()) {
+        Run run = storage.run(storage.index(pos));
+        if (run == null) {
             return false;
         }
 
-        Run run = storage.run(storage.index(pos));
-        return run != null && context.straightInflow.hasInflow(run, pos, level.getGameTime() - 1, filter);
+        long tick = level.getGameTime() - 1;
+        if (context.straightInflow.hasInflow(run, pos, tick, filter)) {
+            return true;
+        }
+
+        if (!storage.valve()) {
+            return false;
+        }
+
+        Run upper = storage.chamber(true);
+        Span span = run.span();
+        return (span == null || span != upper.span()) && context.straightInflow.hasInflow(upper, pos, tick, filter);
+    }
+
+    @Nullable PipeOutflow readPipeOutflow(BlockPos pos) {
+        Run run = straightRunAt(pos);
+        if (run == null) {
+            return null;
+        }
+
+        return context.straightInflow.outflowAt(run, pos, level.getGameTime() - 1);
     }
 
     void pipeLoaded(BlockPos pos, BlockState state) {
-        if (state.getBlock() instanceof AirtightPipeBlock) {
+        if (AirtightPipeConnections.isStoragePipe(state.getBlock())) {
             requestPageRestorationAt(pos);
             seeds.add(pos.immutable());
         }
@@ -204,16 +279,17 @@ final class SegmentGasNetwork {
             ledger.portReceipts().forgetReceipt(pos);
         }
 
-        if (beforeBlock instanceof AirtightValveBlock && sameBlock && before.getValue(AirtightValveBlock.AXIS) == after.getValue(AirtightValveBlock.AXIS)) {
+        PipePageRuntime owner = index.findPageAt(pos);
+        if (beforeBlock instanceof AirtightValveBlock && sameBlock && before.getValue(AirtightValveBlock.AXIS) == after.getValue(AirtightValveBlock.AXIS) && owner != null && prepared.contains(owner)) {
             boolean open = after.getValue(AirtightValveBlock.OPEN);
-            if (before.getValue(AirtightValveBlock.OPEN) != open && routes.valveChanged(pos, open)) {
+            if (before.getValue(AirtightValveBlock.OPEN) != open && owner.switchValve(context.spans, open)) {
                 return;
             }
         }
 
         routes.loaded(pos, after);
-        PipePageRuntime owner = index.findPageAt(pos);
-        if (owner != null || afterBlock instanceof AirtightPipeBlock) {
+        boolean storagePipe = AirtightPipeConnections.isStoragePipe(afterBlock);
+        if (owner != null || storagePipe) {
             seeds.add(pos.immutable());
         }
 
@@ -221,7 +297,7 @@ final class SegmentGasNetwork {
             detachInventory(owner);
             owner.blockChanged(pos, before, after);
         }
-        else if (beforeBlock instanceof AirtightPipeBlock && !(afterBlock instanceof AirtightPipeBlock)) {
+        else if (AirtightPipeConnections.isStoragePipe(beforeBlock) && (!storagePipe || AirtightPipeConnections.isSplitPipe(beforeBlock) && !sameBlock)) {
             PipePageStorage storage = requestPageRestorationAt(pos);
             if (storage != null) {
                 storage.remove(storage.index(pos));
@@ -237,6 +313,25 @@ final class SegmentGasNetwork {
     }
 
     void deviceControlChanged(BlockPos pos) {
+        PipePageRuntime page = index.findPageAt(pos);
+        if (page != null && page.storage.valve()) {
+            SmartPipeGate gate = page.smartGate();
+            if (gate != null) {
+                gate.retire();
+            }
+
+            PipeSpanTopologyGuard guard = context.topologyGuard;
+            if (guard.hasProtectedSpans()) {
+                BlockPos location = pos.immutable();
+                if (guard.deferIfAffectsProtectedSpan(index.getWatchingPages(location), () -> deviceControlChanged(location))) {
+                    return;
+                }
+            }
+
+            invalidate(page);
+            return;
+        }
+
         routes.controlChanged(pos);
     }
 
@@ -315,6 +410,77 @@ final class SegmentGasNetwork {
         context.workQueue.tick(now);
     }
 
+    private long endPressure(PipeEnd end) {
+        BlockPos cell = end.cell();
+        Direction face = end.face();
+        BlockPos neighbor = cell.relative(face);
+        if (!GasNetworkChunks.isLoaded(level, neighbor) || !PipePageConnections.isPipeFaceReady(level, cell, face)) {
+            return NO_PRESSURE_READING;
+        }
+
+        Block block = level.getBlockState(neighbor).getBlock();
+        if (AirtightPipeConnections.isSplitPipe(block) || GasRouteDevice.isInlineDevice(block)) {
+            if (!GasConnectionResolver.resolveAdjacentConnection(level, cell, face).hasTransportConnection()) {
+                return NO_PRESSURE_READING;
+            }
+
+            return pressurePaAt(cell, face);
+        }
+
+        if (AirtightPipeConnections.isStoragePipe(block)) {
+            PipePageRuntime peer = index.findPageAt(neighbor);
+            if (peer == null || !prepared.contains(peer)) {
+                return NO_PRESSURE_READING;
+            }
+
+            return pressurePaAt(neighbor, face.getOpposite());
+        }
+
+        return externalPressure(cell, face);
+    }
+
+    private long externalPressure(BlockPos cell, Direction face) {
+        BlockPos neighbor = cell.relative(face);
+        if (!GasNetworkChunks.isLoaded(level, neighbor)) {
+            return NO_PRESSURE_READING;
+        }
+
+        long pressure = storagePressure(neighbor, face.getOpposite());
+        if (pressure != NO_PRESSURE_READING || !GasConnectionResolver.resolveAdjacentConnection(level, cell, face).isAtmospheric()) {
+            return pressure;
+        }
+
+        return AtmosphereStateResolver.resolvePressurePa(level, neighbor);
+    }
+
+    private long storagePressure(BlockPos pos, Direction face) {
+        ResolvedStoragePort port = LocalStoragePorts.findPort(level, pos, face);
+        if (port == null || port.handler().getTanks() != 1) {
+            return NO_PRESSURE_READING;
+        }
+
+        return port.access().getPressurePa();
+    }
+
+    private @Nullable PipePageRuntime straightPageAt(BlockPos pos) {
+        PipePageRuntime page = index.findPageAt(pos);
+        if (page == null || !prepared.contains(page) || !GasNetworkChunks.isLoaded(level, pos) || page.storage.junction()) {
+            return null;
+        }
+
+        return page;
+    }
+
+    private @Nullable Run straightRunAt(BlockPos pos) {
+        PipePageRuntime page = straightPageAt(pos);
+        if (page == null) {
+            return null;
+        }
+
+        PipePageStorage storage = page.storage;
+        return storage.run(storage.index(pos));
+    }
+
     private void recoverChamberGas(BlockPos pos, Direction side, GasTank legacy) {
         if (!GasNetworkChunks.isLoaded(level, pos)) {
             return;
@@ -334,7 +500,7 @@ final class SegmentGasNetwork {
             return;
         }
 
-        Run run = page.storage.run(page.storage.index(pos));
+        Run run = page.storage.runAt(pos, side);
         LocalGasNode node = run == null ? null : run.boundNode();
         PipePageBinding binding = context.bindings.get(page);
         if (node != null && binding != null) {
@@ -498,6 +664,7 @@ final class SegmentGasNetwork {
     }
 
     private void invalidateEdges(PipePageRuntime domain, PipePageBinding binding) {
+        manometers.invalidate(domain);
         if (prepared.remove(domain)) {
             notifyPageEndpoints(domain.storage, routes::changed);
         }
@@ -532,11 +699,37 @@ final class SegmentGasNetwork {
 
         PipePageRuntime center = index.findPageAt(pos);
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof AirtightPipeBlock)) {
+        if (!AirtightPipeConnections.isStoragePipe(state.getBlock())) {
             if (center != null) {
                 split(center, pos);
             }
 
+            return 1;
+        }
+
+        if (AirtightPipeConnections.isSplitPipe(state.getBlock())) {
+            Direction direction = Direction.fromAxisAndDirection(AirtightPipeConnections.inlineAxis(state), AxisDirection.POSITIVE);
+            if (center != null && center.storage.valve()) {
+                if (center.storage.direction == direction) {
+                    return 1;
+                }
+
+                detachInventory(center);
+                PipePageStorage rotated = center.storage.rotateValve(direction);
+                remove(center);
+                add(rotated);
+                return 1;
+            }
+
+            PipePageStorage valve = center == null ? new PipePageStorage(pos, direction, 1) : separateCell(center, pos, direction);
+            valve.makeValve();
+            add(valve);
+            return 1;
+        }
+
+        if (center != null && center.storage.valve()) {
+            split(center, pos);
+            seeds.add(pos.immutable());
             return 1;
         }
 
@@ -675,7 +868,12 @@ final class SegmentGasNetwork {
     }
 
     private boolean isReadyStraightPipe(BlockPos pos, Direction step) {
-        return PipePageConnections.isPipeFaceReady(level, pos, step) && AirtightPipeConnections.straightAxis(level.getBlockState(pos)) == step.getAxis();
+        if (!PipePageConnections.isPipeFaceReady(level, pos, step)) {
+            return false;
+        }
+
+        BlockState state = level.getBlockState(pos);
+        return !AirtightPipeConnections.isSplitPipe(state.getBlock()) && AirtightPipeConnections.straightAxis(state) == step.getAxis();
     }
 
     private @Nullable PipePageRuntime findMergeNeighbor(BlockPos pos, Direction direction) {
@@ -685,11 +883,12 @@ final class SegmentGasNetwork {
         }
 
         PipePageStorage storage = found.storage;
-        if (storage.junction() || storage.direction != direction || !GasNetworkChunks.isLoaded(level, pos)) {
+        if (storage.valve() || storage.junction() || storage.direction != direction || !GasNetworkChunks.isLoaded(level, pos)) {
             return null;
         }
 
-        if (findStraightDirection(level.getBlockState(pos)) != direction) {
+        BlockState state = level.getBlockState(pos);
+        if (AirtightPipeConnections.isSplitPipe(state.getBlock()) || findStraightDirection(state) != direction) {
             return null;
         }
 
@@ -703,7 +902,7 @@ final class SegmentGasNetwork {
 
         PipePageStorage storage = domain.storage;
         Run first = storage.run(0);
-        Run last = storage.run(storage.length - 1);
+        Run last = storage.lastRun();
         if ((first == null || first.span() == null) && (last == null || last.span() == null)) {
             return;
         }
@@ -813,7 +1012,7 @@ final class SegmentGasNetwork {
             }
 
             BlockState state = level.getBlockState(pos);
-            boolean pipe = state.getBlock() instanceof AirtightPipeBlock;
+            boolean pipe = AirtightPipeConnections.isStoragePipe(state.getBlock());
             if (i == -1 || i == line.length) {
                 if (!pipe) {
                     continue;
@@ -841,7 +1040,7 @@ final class SegmentGasNetwork {
                 return false;
             }
 
-            if (findStraightDirection(state) != direction) {
+            if (line.valve() != AirtightPipeConnections.isSplitPipe(state.getBlock()) || findStraightDirection(state) != direction) {
                 return false;
             }
         }
@@ -868,8 +1067,12 @@ final class SegmentGasNetwork {
         ledger.removePage(storage);
     }
 
+    private boolean pendingPage(BlockPos pos) {
+        return seeds.contains(pos) || rebuilding.contains(index.findPageAt(pos));
+    }
+
     private void registerDomain(PipePageStorage storage) {
-        PipePageRuntime domain = new PipePageRuntime(level, storage, ledger.portReceipts(), pendingBoundaryChanges::add, context.straightInflow);
+        PipePageRuntime domain = new PipePageRuntime(level, storage, ledger.portReceipts(), pendingBoundaryChanges::add, context.straightInflow, this::pendingPage);
         index.registerPage(domain);
         context.bindings.put(domain, new PipePageBinding(domain, context));
         notifyPageEndpoints(storage, this::changed);

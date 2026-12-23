@@ -9,6 +9,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipeOutflow;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import org.jetbrains.annotations.Nullable;
 
@@ -33,7 +34,7 @@ final class StraightPipeInflow {
             return;
         }
 
-        observation.discard(start, page.storage.direction.getAxis(), 1);
+        observation.discardHalves(start, page.storage.direction.getAxis(), node.firstHalf(), node.halfCells());
     }
 
     private static int coordinate(Axis axis, BlockPos pos) {
@@ -69,6 +70,10 @@ final class StraightPipeInflow {
         long signedGu = low == incoming ? confirmedGu : -confirmedGu;
         Span span = node.span();
         if (span == null) {
+            if (nodeCells == 1 && !node.singleFlowmeter) {
+                return;
+            }
+
             recordEnd(node, start, axis, nodeCells, now, low, gas, signedGu);
             return;
         }
@@ -84,34 +89,52 @@ final class StraightPipeInflow {
     }
 
     boolean hasInflow(Run run, BlockPos cell, long tick, Predicate<GasStack> filter) {
-        TickReadings frame = latest.tick == tick ? latest : previous;
-        if (frame.tick != tick || frame.inventories.isEmpty()) {
-            return false;
+        Reading reading = readingAt(run, tick);
+        return reading != null && reading.hasInflow(cell, filter);
+    }
+
+    @Nullable PipeOutflow outflowAt(Run run, BlockPos cell, long tick) {
+        Reading reading = readingAt(run, tick);
+        if (reading == null) {
+            return null;
         }
 
-        LocalGasNode node = run.boundNode();
-        if (node == null) {
-            return false;
-        }
-
-        Span span = node.span();
-        Reading reading = frame.inventories.get(span == null ? node : span);
-        return reading != null && reading.tick == tick && reading.hasInflow(cell, filter);
+        return reading.outflowAt(cell);
     }
 
     void discard(BlockPos origin, Axis axis, int cells) {
+        discardHalves(origin, axis, 0, 2 * cells);
+    }
+
+    private void discardHalves(BlockPos origin, Axis axis, int offset, int halfCells) {
         long line = lineKey(axis, origin);
-        int first = coordinate(axis, origin);
-        int limit = first + cells;
+        int first = 2 * coordinate(axis, origin) + offset;
+        int limit = first + halfCells;
         latest.discard(line, first, limit);
         previous.discard(line, first, limit);
     }
 
-    private void recordEnd(Object inventory, BlockPos origin, Axis axis, int cells, long now, boolean low, GasStack gas, long signedGu) {
-        if (cells <= 1) {
-            return;
+    private @Nullable Reading readingAt(Run run, long tick) {
+        TickReadings frame = latest.tick == tick ? latest : previous;
+        if (frame.tick != tick || frame.inventories.isEmpty()) {
+            return null;
         }
 
+        LocalGasNode node = run.boundNode();
+        if (node == null) {
+            return null;
+        }
+
+        Span span = node.span();
+        Reading reading = frame.inventories.get(span == null ? node : span);
+        if (reading == null || reading.tick != tick) {
+            return null;
+        }
+
+        return reading;
+    }
+
+    private void recordEnd(Object inventory, BlockPos origin, Axis axis, int cells, long now, boolean low, GasStack gas, long signedGu) {
         if (latest.tick != now) {
             latest.retireIdleReadings();
             TickReadings reusable = previous;
@@ -123,10 +146,12 @@ final class StraightPipeInflow {
         NetFlow flow = latest.flowFor(inventory, origin, axis, cells, gas);
         if (low) {
             flow.low += signedGu;
+            flow.lowOut += Math.max(0, -signedGu);
             return;
         }
 
         flow.high += signedGu;
+        flow.highOut += Math.max(0, signedGu);
     }
 
     record PipeEnd(BlockPos cell, Direction face) {
@@ -176,8 +201,8 @@ final class StraightPipeInflow {
 
         private void discard(long line, int first, int limit) {
             for (Reading reading = lines.get(line); reading != null; reading = reading.nextOnLine) {
-                int start = coordinate(reading.axis, reading.origin);
-                if (start >= limit || start + reading.cells <= first) {
+                int start = 2 * coordinate(reading.axis, reading.origin) + reading.firstHalf;
+                if (start >= limit || start + reading.halfCells <= first) {
                     continue;
                 }
 
@@ -213,6 +238,8 @@ final class StraightPipeInflow {
         private final BlockPos origin;
         private final Axis axis;
         private final int cells;
+        private final int firstHalf;
+        private final int halfCells;
         private long tick;
         private NetFlow firstFlow;
         private @Nullable Reading previousOnLine;
@@ -223,6 +250,14 @@ final class StraightPipeInflow {
             this.origin = origin.immutable();
             this.axis = axis;
             this.cells = cells;
+            if (inventory instanceof Span span) {
+                firstHalf = span.first().firstHalf();
+                halfCells = span.halfCells();
+            }
+            else {
+                firstHalf = 0;
+                halfCells = 2 * cells;
+            }
             this.tick = tick;
             firstFlow = new NetFlow(gas);
         }
@@ -236,6 +271,8 @@ final class StraightPipeInflow {
 
             firstFlow.low = 0;
             firstFlow.high = 0;
+            firstFlow.lowOut = 0;
+            firstFlow.highOut = 0;
             firstFlow.next = null;
             return firstFlow;
         }
@@ -256,17 +293,46 @@ final class StraightPipeInflow {
             return flow;
         }
 
+        private int offsetOf(BlockPos cell) {
+            if (isOnDifferentLine(axis, origin, cell)) {
+                return -1;
+            }
+
+            return coordinate(axis, cell) - coordinate(axis, origin);
+        }
+
+        private @Nullable PipeOutflow outflowAt(BlockPos cell) {
+            int offset = offsetOf(cell);
+            if (offset < 0 || offset >= cells) {
+                return null;
+            }
+
+            long lowIn = 0;
+            long highIn = 0;
+            long lowOut = 0;
+            long highOut = 0;
+            for (NetFlow flow = firstFlow; flow != null; flow = flow.next) {
+                lowIn += flow.low + flow.lowOut;
+                highIn += flow.highOut - flow.high;
+                lowOut += flow.lowOut;
+                highOut += flow.highOut;
+            }
+
+            return new PipeOutflow(axis, offset, cells, lowIn, highOut, highIn, lowOut, 2 * offset - firstHalf, halfCells);
+        }
+
         private boolean hasInflow(BlockPos cell, Predicate<GasStack> filter) {
-            int offset = coordinate(axis, cell) - coordinate(axis, origin);
-            if (offset < 0 || offset >= cells || isOnDifferentLine(axis, origin, cell)) {
+            int offset = offsetOf(cell);
+            if (offset < 0 || offset >= cells) {
                 return false;
             }
 
-            int next = offset + 1;
+            int begin = 2 * offset - firstHalf;
+            int end = begin + 2;
             for (NetFlow flow = firstFlow; flow != null; flow = flow.next) {
-                long left = (cells - offset) * flow.low + offset * flow.high;
-                long right = (cells - next) * flow.low + next * flow.high;
-                if ((offset > 0 && left > 0 || next < cells && right < 0) && filter.test(flow.gas.copy())) {
+                long left = (halfCells - begin) * flow.low + begin * flow.high;
+                long right = (halfCells - end) * flow.low + end * flow.high;
+                if ((begin > 0 && left > 0 || end < halfCells && right < 0) && filter.test(flow.gas.copy())) {
                     return true;
                 }
             }
@@ -279,6 +345,8 @@ final class StraightPipeInflow {
         private final GasStack gas;
         private long low;
         private long high;
+        private long lowOut;
+        private long highOut;
         private @Nullable NetFlow next;
 
         private NetFlow(GasStack gas) {

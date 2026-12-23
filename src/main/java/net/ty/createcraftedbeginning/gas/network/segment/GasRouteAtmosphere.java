@@ -4,8 +4,6 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.advancement.GasIntakeAdvancement;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
@@ -13,11 +11,9 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.config.CCBConfig;
-import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PassivePipeTransportBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
@@ -68,7 +64,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
     @Override
     public long exhaustPressure(@Nullable GasStack gas) {
         AtmosphereState atmosphere = resolveAtmosphere();
-        if (atmosphere == null || path.driveOutput() != null || gas != null && !path.accepts(path.devices(), face, gas)) {
+        if (atmosphere == null || path.driveOutput() != null || gas != null && !path.accepts(path.devices(), gas)) {
             return -1;
         }
 
@@ -78,7 +74,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
     @Override
     public @Nullable AtmosphereState sampleIntake() {
         AtmosphereState atmosphere = resolveAtmosphere();
-        if (atmosphere == null || atmosphere.gas().isEmpty() || path.driveOutput() != null || !path.accepts(path.devices(), face.getOpposite(), new GasStack(atmosphere.gas(), 1))) {
+        if (atmosphere == null || atmosphere.gas().isEmpty() || path.driveOutput() != null || !path.accepts(path.devices(), new GasStack(atmosphere.gas(), 1))) {
             return null;
         }
 
@@ -101,7 +97,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         if (terminal.entity() instanceof AirtightPumpBlockEntity pump && path.hasSingleDrive(terminal)) {
             if (path.driveOutput() == face) {
                 AtmosphericPumpExhaust exhaust = new AtmosphericPumpExhaust(level, pump, face);
-                GasBoundaryEdge edge = exchange.connectBoundary(node, ignored -> exhaust.sampleChanged(), (now, access, current, quota) -> exhaust.exchange(now, access, inventoryPos, Long.MAX_VALUE, gas -> path.accepts(path.devices(), face, gas) && current.getAsBoolean(), (gas, amount) -> settleRouteDelivery(now, inventoryPos, gas, true, amount, confirmed -> quota.record(FlowDirection.OUT, gas, confirmed), storageReceipt)), connected, true);
+                GasBoundaryEdge edge = exchange.connectBoundary(node, ignored -> exhaust.sampleChanged(), (now, access, current, quota) -> exhaust.exchange(now, access, inventoryPos, Long.MAX_VALUE, gas -> path.accepts(path.devices(), gas) && current.getAsBoolean(), (gas, amount) -> settleRouteDelivery(now, inventoryPos, gas, true, amount, confirmed -> quota.record(FlowDirection.OUT, gas, confirmed), storageReceipt)), connected, true);
                 edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), false, path.devices().size());
                 edge.admitAtmosphericOutlet((now, inlet, gas) -> drawsAtmosphere(now, node, inlet, gas));
                 return edge;
@@ -121,7 +117,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
 
                 GasStack gas = new GasStack(ambientGas, 1);
                 LongConsumer settle = amount -> settleRouteDelivery(now, inventoryPos, gas, false, amount, confirmed -> quota.record(FlowDirection.IN, gas, confirmed), storageReceipt);
-                intake.transferTo(now, state, access, Long.MAX_VALUE, () -> state.equals(resolveAtmosphere()) && path.accepts(path.devices(), face.getOpposite(), gas) && current.getAsBoolean(), inventoryPos, settle);
+                intake.transferTo(now, state, access, Long.MAX_VALUE, () -> state.equals(resolveAtmosphere()) && path.accepts(path.devices(), gas) && current.getAsBoolean(), inventoryPos, settle);
             }, connected, routeLive);
             edge.bindTerminal((tick, gas) -> terminal(tick, inventoryPos, gas), true, path.devices().size());
             return edge;
@@ -155,13 +151,13 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         Direction flow = exhaust ? face : face.getOpposite();
         Direction drive = path.driveOutput();
         GasStack moved = gas == null ? new GasStack(state.gas(), 1) : gas;
-        if (drive != null && drive != flow || !path.accepts(path.devices(), flow, moved)) {
+        if (drive != null && drive != flow || !path.accepts(path.devices(), moved)) {
             return null;
         }
 
         long pressure = state.pressurePa();
         GasPressureTransferEndpoint port = exhaust ? AtmosphericSink.at(pressure) : AtmosphericSource.at(state, pressure);
-        BooleanSupplier valid = () -> state.equals(resolveAtmosphere()) && path.areContactsAvailable(path.devices()) && path.accepts(path.devices(), flow, moved);
+        BooleanSupplier valid = () -> state.equals(resolveAtmosphere()) && path.areContactsAvailable(path.devices()) && path.accepts(path.devices(), moved);
         return new PipeTerminal(port, path, valid, PipeTerminal.UNLIMITED, (sent, amount, delivery) -> GasPressureTransferService.settleConfirmedDelivery(amount,
             filled -> publishConfirmedFlow(now, pos, sent, exhaust, filled),
             filled -> applyAtmosphereEffects(sent.copyWithAmount(filled), exhaust ? delivery : pressure, exhaust)),
@@ -208,7 +204,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             return;
         }
 
-        if (!exhaust && driveOutput == null && (!path.accepts(path.devices(), face.getOpposite(), new GasStack(state.gas(), 1)) || !quota.allowsAtmosphericIntake(state) || drainPressurePa >= ambientPressurePa)) {
+        if (!exhaust && driveOutput == null && (!path.accepts(path.devices(), new GasStack(state.gas(), 1)) || !quota.allowsAtmosphericIntake(state) || drainPressurePa >= ambientPressurePa)) {
             return;
         }
 
@@ -255,9 +251,7 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
             GasFlowForces.intake(level, terminalPos, face, gas.getAmount());
             switch (terminal.entity()) {
                 case AbstractAirtightPumpBlockEntity pump -> pump.awardAtmosphericIntakeAdvancement(gas.getGasType());
-                case AirtightCheckValveBlockEntity valve -> valve.awardAtmosphericIntakeAdvancement(gas.getGasType());
                 case SmartAirtightPipeBlockEntity pipe -> pipe.awardAtmosphericIntakeAdvancement(gas.getGasType());
-                case AirtightValveBlockEntity valve -> GasIntakeAdvancement.award(valve.getBehaviour(CCBAdvancementBehaviour.TYPE), gas.getGasType());
                 default -> {
                 }
             }
@@ -267,14 +261,14 @@ final class GasRouteAtmosphere implements AtmosphericPipeMouth {
         }
 
         GasReleaseRequest request = GasReleaseRequest.directional(gas, terminalPos, face, GasReleaseCause.ATMOSPHERIC_OUTLET, pressurePa);
-        if (terminal.transport() instanceof PassivePipeTransportBehaviour passive) {
-            passive.releaseToAtmosphere(level, request);
-            passive.showMouthOutline(level, face, true, pressurePa, gas);
+        if (terminal.entity() instanceof AbstractAirtightPumpBlockEntity pump) {
+            pump.releaseExhaust(level, request);
             return;
         }
 
-        if (terminal.entity() instanceof AbstractAirtightPumpBlockEntity pump) {
-            pump.releaseExhaust(level, request);
+        if (terminal.transport() instanceof PassivePipeTransportBehaviour passive) {
+            passive.releaseToAtmosphere(level, request);
+            passive.showMouthOutline(level, face, true, pressurePa, gas);
             return;
         }
 

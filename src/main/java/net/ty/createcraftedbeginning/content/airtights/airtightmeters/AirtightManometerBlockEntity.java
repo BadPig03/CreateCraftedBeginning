@@ -2,8 +2,6 @@ package net.ty.createcraftedbeginning.content.airtights.airtightmeters;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -13,9 +11,9 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
-import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasPipeBlock;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipePressures;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Pressure;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
@@ -103,18 +101,13 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
             return;
         }
 
-        Direction face = Direction.fromAxisAndDirection(getBlockState().getValue(AxisGasPipeBlock.AXIS), AxisDirection.POSITIVE);
-        Direction opposite = face.getOpposite();
-        long first = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(face), opposite);
-        long second = SegmentGasNetworkRuntime.pressurePaAt(server, worldPosition.relative(opposite), face);
-        if (first < 0 && second < 0) {
+        PipePressures pressures = SegmentGasNetworkRuntime.readManometer(server, worldPosition);
+        if (pressures == null) {
             clearPressureTelemetry();
             return;
         }
 
-        long maximum = Math.max(first, second);
-        long minimum = first < 0 || second < 0 ? maximum : Math.min(first, second);
-        acceptPressureTelemetry(minimum, maximum);
+        acceptPressureTelemetry(pressures.minimumPa(), pressures.maximumPa());
         long now = server.getGameTime();
         if (sampleTick != now && sampleTick != now - 1) {
             maxWindow.clear();

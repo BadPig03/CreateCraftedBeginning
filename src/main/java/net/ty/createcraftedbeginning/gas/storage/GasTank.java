@@ -359,7 +359,11 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         private final Runnable markDirty;
 
         public PipeTank(long volume, Runnable markDirty) {
-            super(volume, GasPressureLimits.SAFE_PRESSURE_PA);
+            this(volume, GasPressureLimits.SAFE_PRESSURE_PA, markDirty);
+        }
+
+        public PipeTank(long volume, long maxPressurePa, Runnable markDirty) {
+            super(volume, maxPressurePa);
             this.markDirty = markDirty;
         }
 

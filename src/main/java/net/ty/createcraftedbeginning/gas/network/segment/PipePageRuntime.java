@@ -11,21 +11,37 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.events.GasCollisionEvent;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
+import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightFlowmeterBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AbstractAirtightTankBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
+import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
+import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.gas.behaviour.GasFilteringBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
 import net.ty.createcraftedbeginning.gas.network.custody.UnresolvedGasCustody;
+import net.ty.createcraftedbeginning.gas.network.segment.GasRouteConnections.Endpoint;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Recovery;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.IndexedPort;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalStoragePorts.ResolvedStoragePort;
 import net.ty.createcraftedbeginning.gas.network.segment.PipePageStorage.Run;
 import net.ty.createcraftedbeginning.gas.network.segment.PressureSinkConnection.SinkCapabilityWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
+import net.ty.createcraftedbeginning.gas.network.segment.atmosphere.OutletPressureRelief;
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.PortReceipts;
+import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasRouteDevice;
 import net.ty.createcraftedbeginning.gas.storage.GasStorageOwner;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
@@ -38,7 +54,9 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -51,19 +69,23 @@ final class PipePageRuntime {
     private final Map<BlockPos, GasBoundaryEdge> boundaryEdges = new LinkedHashMap<>();
     private final List<SinkCapabilityWatch> boundaryWatches = new ArrayList<>();
     private final @Nullable Consumer<BlockPos> rebindBoundary;
+    private final Predicate<BlockPos> pendingPage;
     private final PortReceipts portReceipts;
     private final @Nullable StraightPipeInflow straightInflow;
     private final boolean[] removed;
     private final PipeInlet[] inlets;
     private @Nullable LocalGasExchange exchange;
+    private @Nullable GasTransferEdge valveSeam;
+    private @Nullable SmartPipeGate smartGate;
     private @Nullable BlockPos startStocklessBoundary;
     private @Nullable BlockPos endStocklessBoundary;
     private boolean dirty = true;
     private boolean servicing;
 
-    PipePageRuntime(ServerLevel level, PipePageStorage storage, PortReceipts portReceipts, @Nullable Consumer<BlockPos> rebindBoundary, @Nullable StraightPipeInflow straightInflow) {
+    PipePageRuntime(ServerLevel level, PipePageStorage storage, PortReceipts portReceipts, @Nullable Consumer<BlockPos> rebindBoundary, @Nullable StraightPipeInflow straightInflow, Predicate<BlockPos> pendingPage) {
         this.level = level;
         this.rebindBoundary = rebindBoundary;
+        this.pendingPage = pendingPage;
         this.storage = storage;
         this.portReceipts = portReceipts;
         this.straightInflow = straightInflow;
@@ -100,7 +122,7 @@ final class PipePageRuntime {
         }
 
         invalidate();
-        if (index < 0 || index >= storage.length || !(before.getBlock() instanceof AirtightPipeBlock) || after.getBlock() instanceof AirtightPipeBlock) {
+        if (index < 0 || index >= storage.length || !AirtightPipeConnections.isStoragePipe(before.getBlock()) || AirtightPipeConnections.isStoragePipe(after.getBlock()) && (!storage.valve() || after.getBlock() == before.getBlock())) {
             return;
         }
 
@@ -114,6 +136,7 @@ final class PipePageRuntime {
 
     void invalidate() {
         dirty = true;
+        closeValve();
         if (straightInflow != null && !storage.junction()) {
             straightInflow.discard(storage.origin, storage.direction.getAxis(), storage.length);
         }
@@ -134,6 +157,7 @@ final class PipePageRuntime {
         boundaryEdges.clear();
         edges.clear();
         tanks.clear();
+        smartGate = null;
         exchange = null;
     }
 
@@ -212,6 +236,165 @@ final class PipePageRuntime {
         return true;
     }
 
+    boolean isIntakeElbow(Direction toPump) {
+        BlockPos pos = storage.origin;
+        if (!storage.junction() || dirty || !GasNetworkChunks.isLoaded(level, pos)) {
+            return false;
+        }
+
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof AirtightPipeBlock) || !AirtightPipeConnections.isOpen(state, toPump)) {
+            return false;
+        }
+
+        Direction inlet = null;
+        for (Direction face : Iterate.directions) {
+            if (face == toPump || !AirtightPipeConnections.isOpen(state, face)) {
+                continue;
+            }
+
+            if (inlet != null || face.getAxis() == toPump.getAxis()) {
+                return false;
+            }
+
+            inlet = face;
+        }
+
+        if (inlet == null) {
+            return false;
+        }
+
+        BlockPos neighbor = pos.relative(inlet);
+        if (!GasNetworkChunks.isLoaded(level, neighbor)) {
+            return false;
+        }
+
+        BlockState other = level.getBlockState(neighbor);
+        if (other.getBlock() instanceof AirtightRegulatorPumpBlock) {
+            return AirtightRegulatorPumpBlock.getOutputDirection(other) != inlet;
+        }
+
+        return !AirtightPumpBlock.isMechanicalPump(other) || other.getValue(AirtightPumpBlock.FACING) != inlet;
+    }
+
+    boolean awaitingNeighbor(boolean positive) {
+        Direction face = positive ? storage.direction : storage.direction.getOpposite();
+        BlockPos next = storage.origin.relative(face, positive ? storage.length : 1);
+        return pendingPage.test(next) && PipePageConnections.isPipeFaceReady(level, next, face.getOpposite());
+    }
+
+    @Nullable SmartPipeGate smartGate() {
+        return smartGate;
+    }
+
+    void closeValve() {
+        GasTransferEdge seam = valveSeam;
+        if (seam == null) {
+            return;
+        }
+
+        valveSeam = null;
+        seam.disconnect();
+    }
+
+    boolean switchValve(StraightPipeSpans spans, boolean open) {
+        LocalGasExchange current = exchange;
+        if (servicing || current == null || dirty || !storage.valve()) {
+            return false;
+        }
+
+        if (!open) {
+            closeValve();
+            return true;
+        }
+
+        BlockPos pos = storage.origin;
+        Direction axis = storage.direction;
+        if (valveSeam != null || !PipePageConnections.isPipeFaceReady(level, pos, axis)) {
+            return true;
+        }
+
+        LocalGasNode lower = current.bindSegment(storage.chamber(false));
+        LocalGasNode upper = current.bindSegment(storage.chamber(true));
+        connectValve(current, spans, lower, upper);
+        return true;
+    }
+
+    boolean buildValve(LocalGasExchange current, StraightPipeSpans spans) {
+        BlockPos pos = storage.origin;
+        Direction axis = storage.direction;
+        Direction opposite = axis.getOpposite();
+        BlockState state = level.getBlockState(pos);
+        if (!AirtightPipeConnections.isSplitPipe(state.getBlock()) || AirtightPipeConnections.inlineAxis(state) != axis.getAxis()) {
+            return false;
+        }
+
+        LocalGasNode lower = current.bindSegment(storage.chamber(false));
+        LocalGasNode upper = current.bindSegment(storage.chamber(true));
+        lower.owner = this;
+        lower.start = pos;
+        upper.owner = this;
+        upper.start = pos;
+        upper.upperHalf = true;
+        dirty = false;
+        exchange = current;
+        if (!PipePageConnections.isPipeFaceReady(level, pos, axis)) {
+            return true;
+        }
+
+        if (state.getBlock() instanceof AirtightCheckValveBlock) {
+            Direction output = AirtightCheckValveBlock.getOutputDirection(state);
+            connectCheckValve(current, lower, upper, output, () -> isCheckValveReady(pos, output), Long.MAX_VALUE);
+        }
+        else if (AirtightPumpBlock.isMechanicalPump(state)) {
+            if (!(level.getBlockEntity(pos) instanceof AirtightPumpBlockEntity pump)) {
+                return false;
+            }
+
+            connectPump(current, lower, upper, pump, state.getValue(AirtightPumpBlock.FACING));
+        }
+        else if (state.getBlock() instanceof AirtightRegulatorPumpBlock) {
+            if (!(level.getBlockEntity(pos) instanceof AirtightRegulatorPumpBlockEntity pump)) {
+                return false;
+            }
+
+            connectRegulator(current, lower, upper, pump, AirtightRegulatorPumpBlock.getOutputDirection(state));
+        }
+        else if (state.getBlock() instanceof AirtightPressureReducingValveBlock) {
+            if (!(level.getBlockEntity(pos) instanceof AirtightPressureReducingValveBlockEntity valve)) {
+                return false;
+            }
+
+            connectReducer(current, lower, upper, valve, AirtightPressureReducingValveBlock.getOutputDirection(state));
+        }
+        else if (state.getBlock() instanceof SmartAirtightPipeBlock) {
+            if (!(level.getBlockEntity(pos) instanceof SmartAirtightPipeBlockEntity pipe)) {
+                return false;
+            }
+
+            GasFilteringBehaviour filter = pipe.getBehaviour(GasFilteringBehaviour.TYPE);
+            if (filter == null) {
+                return false;
+            }
+
+            if (!filter.getFilter().isEmpty()) {
+                smartGate = new SmartPipeGate(filter, lower, upper);
+            }
+
+            connectValve(current, spans, lower, upper);
+        }
+        else if (state.getValue(AirtightValveBlock.OPEN)) {
+            connectValve(current, spans, lower, upper);
+        }
+
+        attach(current, lower, pos.relative(opposite), axis);
+        attach(current, upper, pos.relative(axis), opposite);
+        for (GasTransferEdge edge : edges) {
+            edge.bindDirectTankIntake();
+        }
+        return true;
+    }
+
     boolean buildEdges(LocalGasExchange current) {
         int length = storage.length;
         boolean[] present = new boolean[length];
@@ -236,7 +419,7 @@ final class PipePageRuntime {
                 observeBoundary(pos, state, i < 0);
             }
 
-            if (i < 0 || i == length || !(state.getBlock() instanceof AirtightPipeBlock)) {
+            if (i < 0 || i == length || !AirtightPipeConnections.isStoragePipe(state.getBlock())) {
                 continue;
             }
 
@@ -272,6 +455,7 @@ final class PipePageRuntime {
             node.owner = this;
             BlockPos start = storage.origin.relative(axis, i);
             node.start = start;
+            node.singleFlowmeter = run.last() == i && level.getBlockState(start).getBlock() instanceof AirtightFlowmeterBlock;
             if (joined[i]) {
                 Run previous = storage.run(i - 1);
                 if (previous != null) {
@@ -304,7 +488,7 @@ final class PipePageRuntime {
     boolean buildJunction(PipePageBinding binding) {
         BlockPos center = storage.origin;
         Run run = storage.run(0);
-        if (run == null || !(level.getBlockState(center).getBlock() instanceof AirtightPipeBlock)) {
+        if (run == null || !AirtightPipeConnections.isStoragePipe(level.getBlockState(center).getBlock())) {
             return false;
         }
 
@@ -321,6 +505,94 @@ final class PipePageRuntime {
         }
 
         return true;
+    }
+
+    private GasTransferEdge connectCheckValve(LocalGasExchange current, LocalGasNode lower, LocalGasNode upper, Direction output, BooleanSupplier ready, long ceilingPa) {
+        BlockPos pos = storage.origin;
+        LocalGasNode inlet = output == storage.direction ? lower : upper;
+        LocalGasNode outlet = inlet == lower ? upper : lower;
+        Recovery recovery = (source, target, custody) -> retainTransfer(pos, pos, custody);
+        GasTransferEdge edge = current.connectLocal(inlet, outlet, ready, () -> {}, null, (from, gas) -> from == inlet, false, recovery, null, null);
+        edge.bindCheckValve(ceilingPa);
+        edge.observePipeEnds(new PipeEnd(pos, output), new PipeEnd(pos, output.getOpposite()));
+        valveSeam = edge;
+        return edge;
+    }
+
+    private void connectPump(LocalGasExchange current, LocalGasNode lower, LocalGasNode upper, AirtightPumpBlockEntity pump, Direction output) {
+        BlockPos pos = storage.origin;
+        LocalGasNode inlet = output == storage.direction ? lower : upper;
+        LocalGasNode outlet = inlet == lower ? upper : lower;
+        GasRouteDevice device = new GasRouteDevice(pump, pump.getBehaviour(GasTransportBehaviour.TYPE), storage.direction);
+        GasDevicePath path = new GasDevicePath(level, List.of(device));
+        BooleanSupplier ready = () -> !dirty && accessible() && !device.isContactUnavailable(level) && device.pumpOutputFace() == output && pump.getPumpFlowRateLimit() > 0;
+        GasTransferEdge edge = connectCheckValve(current, lower, upper, output, ready, Long.MAX_VALUE);
+        edge.bindDevicePath(path);
+        edge.setPumpStage(new PipePumpStage(edge, pump, output, inlet, outlet, path));
+    }
+
+    private void connectRegulator(LocalGasExchange current, LocalGasNode lower, LocalGasNode upper, AirtightRegulatorPumpBlockEntity pump, Direction output) {
+        BlockPos pos = storage.origin;
+        LocalGasNode inlet = output == storage.direction ? lower : upper;
+        LocalGasNode outlet = inlet == lower ? upper : lower;
+        GasRouteDevice device = new GasRouteDevice(pump, pump.getRegulatedTransport(), storage.direction);
+        GasDevicePath path = new GasDevicePath(level, List.of(device));
+        BooleanSupplier ready = () -> !dirty && accessible() && !device.isContactUnavailable(level) && device.pumpOutputFace() == output && pump.getFlowRateLimit() > 0;
+        Recovery recovery = (source, target, custody) -> retainTransfer(pos, pos, custody);
+        GasTransferEdge edge = current.connectLocal(inlet, outlet, () -> ready.getAsBoolean() && pump.getOutletSetPressurePa() > 0, () -> {}, null, (from, gas) -> from == inlet, false, recovery, null, null);
+        edge.observePipeEnds(new PipeEnd(pos, output), new PipeEnd(pos, output.getOpposite()));
+        edge.bindDevicePath(path);
+        edge.setPumpStage(new PipePumpStage(edge, pump, output, inlet, outlet, path));
+        valveSeam = edge;
+        connectRelief(current, outlet, pump, output, path, ready).enablePumpedRelief();
+    }
+
+    private void connectReducer(LocalGasExchange current, LocalGasNode lower, LocalGasNode upper, AirtightPressureReducingValveBlockEntity valve, Direction output) {
+        LocalGasNode outlet = output == storage.direction ? upper : lower;
+        GasRouteDevice device = new GasRouteDevice(valve, valve.getRegulatedTransport(), storage.direction);
+        GasDevicePath path = new GasDevicePath(level, List.of(device));
+        long ceiling = valve.getOutletSetPressurePa();
+        BooleanSupplier ready = () -> !dirty && accessible() && !device.isContactUnavailable(level) && device.pressureStageOutput() == output && valve.getOutletSetPressurePa() == ceiling;
+        GasTransferEdge edge = connectCheckValve(current, lower, upper, output, ready, ceiling);
+        edge.bindDevicePath(path);
+        connectRelief(current, outlet, valve, output, path, ready);
+    }
+
+    private GasBoundaryEdge connectRelief(LocalGasExchange current, LocalGasNode outlet, RegulatedOutlet regulator, Direction output, GasDevicePath path, BooleanSupplier ready) {
+        BlockPos pos = storage.origin;
+        Endpoint port = new Endpoint(outlet, pos, pos, null, ready, () -> {}, false);
+        OutletPressureRelief relief = new OutletPressureRelief(level, regulator, output);
+        GasBoundaryEdge edge = GasRouteConnections.bindRelief(current, relief, path, path.devices(), port, () -> !dirty);
+        boundaryEdges.put(pos, edge);
+        return edge;
+    }
+
+    private boolean isCheckValveReady(BlockPos pos, Direction output) {
+        if (dirty || !accessible() || !PipePageConnections.isPipeFaceReady(level, pos, output)) {
+            return false;
+        }
+
+        BlockState state = level.getBlockState(pos);
+        return state.getBlock() instanceof AirtightCheckValveBlock && AirtightCheckValveBlock.getOutputDirection(state) == output;
+    }
+
+    private void connectValve(LocalGasExchange current, StraightPipeSpans spans, LocalGasNode lower, LocalGasNode upper) {
+        BlockPos pos = storage.origin;
+        Direction axis = storage.direction;
+        Recovery recovery = (source, target, custody) -> retainTransfer(pos, pos, custody);
+        GasTransferEdge seam = current.connectSeam(lower, upper, () -> !dirty && accessible() && PipePageConnections.isPipeFaceReady(level, pos, axis) && canJoinChambers(pos), spans, recovery, null);
+        valveSeam = seam;
+        seam.observePipeEnds(new PipeEnd(pos, axis), new PipeEnd(pos, axis.getOpposite()));
+        seam.tryJoinSeam();
+    }
+
+    private boolean canJoinChambers(BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof SmartAirtightPipeBlock) {
+            return smartGate == null || smartGate.canJoin();
+        }
+
+        return state.getBlock() instanceof AirtightValveBlock && state.getValue(AirtightValveBlock.OPEN);
     }
 
     private void observeBoundary(BlockPos pos, BlockState state, boolean atStart) {
@@ -370,13 +642,22 @@ final class PipePageRuntime {
             Direction face = side.getOpposite();
             attachOpenFace(current, segment, cell, face);
             BlockEntity entity = level.getBlockEntity(pos);
-            if (entity instanceof AbstractAirtightTankBlockEntity || GasStorageOwner.find(entity) == null) {
+            boolean regulator = level.getBlockState(cell).getBlock() instanceof AirtightRegulatorPumpBlock;
+            if (entity instanceof AbstractAirtightTankBlockEntity || !regulator && GasStorageOwner.find(entity) == null) {
                 return;
             }
 
-            SinkCapabilityWatch watch = new SinkCapabilityWatch(level, pos, rebindBoundary);
-            boundaryWatches.add(watch);
+            SinkCapabilityWatch watch = entity == null ? null : new SinkCapabilityWatch(level, pos, rebindBoundary);
             GasHandler handler = PressureSinkConnection.resolveHandler(level, pos, side);
+            if (watch == null) {
+                if (handler == null) {
+                    return;
+                }
+
+                watch = new SinkCapabilityWatch(level, pos, rebindBoundary);
+            }
+
+            boundaryWatches.add(watch);
             if (PressureSinkConnection.resolveBoundary(handler) == null || !watch.isCurrent()) {
                 return;
             }

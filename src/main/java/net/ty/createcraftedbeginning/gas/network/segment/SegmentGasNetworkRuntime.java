@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.gas.network.segment;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
@@ -13,6 +14,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.ledger.SegmentGasLedger
 import net.ty.createcraftedbeginning.gas.network.segment.ledger.SegmentGasLedgerReader;
 import net.ty.createcraftedbeginning.mixin.common.accessor.DimensionDataStorageAccessor;
 import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.nio.file.Path;
@@ -65,6 +67,16 @@ public final class SegmentGasNetworkRuntime {
     }
 
     @Internal
+    public static @Nullable PipePressures readManometer(ServerLevel level, BlockPos pos) {
+        SegmentGasNetwork network = ACTIVE_NETWORKS.get(level);
+        if (network == null) {
+            return null;
+        }
+
+        return network.readManometer(pos);
+    }
+
+    @Internal
     public static Optional<PipeContents> readPipeContents(ServerLevel level, BlockPos pos) {
         SegmentGasNetwork network = ACTIVE_NETWORKS.get(level);
         if (network == null) {
@@ -75,9 +87,29 @@ public final class SegmentGasNetworkRuntime {
     }
 
     @Internal
+    public static Optional<PipeContents> readPipeContents(ServerLevel level, BlockPos pos, Direction face) {
+        SegmentGasNetwork network = ACTIVE_NETWORKS.get(level);
+        if (network == null) {
+            return Optional.empty();
+        }
+
+        return network.readPipeContents(pos, face);
+    }
+
+    @Internal
     public static boolean hasStraightPipeInflow(ServerLevel level, BlockPos pos, Predicate<GasStack> filter) {
         SegmentGasNetwork network = ACTIVE_NETWORKS.get(level);
         return network != null && network.hasStraightPipeInflow(pos, filter);
+    }
+
+    @Internal
+    public static @Nullable PipeOutflow readPipeOutflow(ServerLevel level, BlockPos pos) {
+        SegmentGasNetwork network = ACTIVE_NETWORKS.get(level);
+        if (network == null) {
+            return null;
+        }
+
+        return network.readPipeOutflow(pos);
     }
 
     public static void pipeLoaded(ServerLevel level, BlockPos pos, BlockState state) {
@@ -153,6 +185,20 @@ public final class SegmentGasNetworkRuntime {
     }
 
     @Internal
-    public record PipeContents(GasStack gas, long cells) {
+    public record PipePressures(long minimumPa, long maximumPa) {
+    }
+
+    @Internal
+    public record PipeOutflow(Axis axis, int offset, int cells, long lowIn, long highOut, long highIn, long lowOut, int halfOffset, int halfCells) {
+        public PipeOutflow(Axis axis, int offset, int cells, long lowIn, long highOut, long highIn, long lowOut) {
+            this(axis, offset, cells, lowIn, highOut, highIn, lowOut, 2 * offset, 2 * cells);
+        }
+    }
+
+    @Internal
+    public record PipeContents(GasStack gas, long cells, long volumeLiters) {
+        public PipeContents(GasStack gas, long cells) {
+            this(gas, cells, cells * LocalGasExchange.LITERS_PER_PIPE);
+        }
     }
 }

@@ -31,6 +31,10 @@ final class PipePageBinding {
 
     boolean prepare() {
         page.invalidate();
+        if (page.storage.valve()) {
+            return page.buildValve(exchange, context.spans);
+        }
+
         return page.buildEdges(exchange);
     }
 
@@ -47,12 +51,27 @@ final class PipePageBinding {
     void connectSeam(ServerLevel level, LocalGasNode lower, LocalGasNode upper, BlockPos lowCell, BlockPos highCell, BooleanSupplier available) {
         Direction axis = page.storage.direction;
         Recovery recovery = (source, target, custody) -> UnresolvedGasCustody.retainTransfer(level, source == lower ? lowCell : highCell, target == upper ? highCell : lowCell, custody);
-        GasTransferEdge edge = exchange.connectSeam(lower, upper, available, context.spans, recovery, registerLink(lower, upper));
+        GasTransferEdge edge;
+        if (lower.smartGate() != null || upper.smartGate() != null) {
+            edge = connectContact(lower, upper, available, recovery);
+            edge.bindPassage(lower, upper);
+        }
+        else {
+            edge = exchange.connectSeam(lower, upper, available, context.spans, recovery, registerLink(lower, upper));
+        }
+
         edge.observePipeEnds(new PipeEnd(lowCell, axis), new PipeEnd(highCell, axis.getOpposite()));
     }
 
     void detach() {
         CleanupFailures failures = new CleanupFailures(null);
+        try {
+            page.closeValve();
+        }
+        catch (RuntimeException | Error failure) {
+            failures.record(failure);
+        }
+
         while (!links.isEmpty()) {
             disconnect(links.getFirst(), failures);
         }

@@ -21,20 +21,23 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Predicate;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class GasPressureTransferEndpoint {
     private final Access access;
     private final @Nullable BiConsumer<GasStack, GasStack> collision;
+    private final @Nullable Predicate<GasStack> fillFilter;
 
     private GasPressureTransferEndpoint(Access access) {
-        this(access, null);
+        this(access, null, null);
     }
 
-    private GasPressureTransferEndpoint(Access access, @Nullable BiConsumer<GasStack, GasStack> collision) {
+    private GasPressureTransferEndpoint(Access access, @Nullable BiConsumer<GasStack, GasStack> collision, @Nullable Predicate<GasStack> fillFilter) {
         this.access = access;
         this.collision = collision;
+        this.fillFilter = fillFilter;
     }
 
     public static GasPressureTransferEndpoint compartment(GasPressureCompartment compartment) {
@@ -89,7 +92,12 @@ public final class GasPressureTransferEndpoint {
 
     @Internal
     public GasPressureTransferEndpoint atPipeContact(BiConsumer<GasStack, GasStack> onCollision) {
-        return new GasPressureTransferEndpoint(access, onCollision);
+        return new GasPressureTransferEndpoint(access, onCollision, fillFilter);
+    }
+
+    @Internal
+    public GasPressureTransferEndpoint filteredPipe(Predicate<GasStack> filter) {
+        return new GasPressureTransferEndpoint(access, null, filter);
     }
 
     public boolean identifiesSameCompartment(GasPressureTransferEndpoint other) {
@@ -288,6 +296,10 @@ public final class GasPressureTransferEndpoint {
     }
 
     private long fill(GasStack gas, long amount, long sourcePressurePa, GasAction action) {
+        if (fillFilter != null && !fillFilter.test(gas)) {
+            return 0;
+        }
+
         PipeTank pipe = findPipeTank();
         if (pipe != null) {
             return pipe.fillAmount(gas, amount, action);

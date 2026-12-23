@@ -149,17 +149,26 @@ final class PipePressurePlan {
 
     private Pressure drivingPressure(Pressure delivery) {
         int last = contacts.size() - 1;
-        if (source.fixed() || !target.fixed() || delivery.whole < HARD_LIMIT || !assisted[last]) {
+        if (!target.fixed() || delivery.whole < HARD_LIMIT) {
             return delivery;
         }
 
         for (Contact contact : contacts) {
-            if (!contact.natural) {
+            if (!contact.natural && !contact.pump) {
                 return delivery;
             }
         }
 
-        return prefixes[last].before.boost(contacts.getLast().rise, Long.MAX_VALUE);
+        while (last > 0 && contacts.get(last).rise == 0 && contacts.get(last - 1).pipe == null) {
+            last--;
+        }
+
+        Contact stage = contacts.get(last);
+        if (stage.pump || !source.fixed() && assisted[last]) {
+            return prefixes[last].before.boost(stage.rise, Long.MAX_VALUE);
+        }
+
+        return delivery;
     }
 
     record OutletBudget(DoubleToLongFunction capacity, long charged) {
@@ -168,7 +177,11 @@ final class PipePressurePlan {
     record Quote(long amount, long pressurePa, int reserve, long reservePressurePa) {
     }
 
-    record Contact(long rise, long ceiling, long rated, long remaining, boolean natural, @Nullable Stock pipe) {
+    record Contact(long rise, long ceiling, long rated, long remaining, boolean natural, @Nullable Stock pipe, boolean pump) {
+        Contact(long rise, long ceiling, long rated, long remaining, boolean natural, @Nullable Stock pipe) {
+            this(rise, ceiling, rated, remaining, natural, pipe, false);
+        }
+
         private long limit() {
             if (pipe == null) {
                 return ceiling;

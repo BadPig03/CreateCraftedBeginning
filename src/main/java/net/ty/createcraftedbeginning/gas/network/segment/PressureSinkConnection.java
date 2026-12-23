@@ -99,7 +99,7 @@ final class PressureSinkConnection {
 
         long charged = deliveryTick == now ? delivered : 0;
         GasPressureTransferEndpoint port = GasPressureTransferEndpoint.pressureBoundary(sample.boundary);
-        BooleanSupplier current = () -> capabilityWatch.isCurrent() && matchesSinkSample(sample, gas) && !routeRejects(gas) && (deliveryTick == now ? delivered : 0) == charged;
+        BooleanSupplier current = () -> capabilityWatch.isCurrent() && matchesSinkSample(sample, gas) && !routeRejects(gas) && (deliveryTick == now ? delivered : 0) == charged && capabilityWatch.isCurrent();
         return new PipeTerminal(port, path, current, new OutletBudget(sample::capacityAt, charged), (moved, amount, pressure) -> {
             recordDelivery(now, amount);
             if (path == null) {
@@ -214,7 +214,7 @@ final class PressureSinkConnection {
     }
 
     private boolean routeRejects(GasStack gas) {
-        return path != null && !path.accepts(path.devices(), sinkFace.getOpposite(), gas);
+        return path != null && !path.accepts(path.devices(), gas);
     }
 
     private @Nullable SinkSample readSinkSample(GasStack gas) {

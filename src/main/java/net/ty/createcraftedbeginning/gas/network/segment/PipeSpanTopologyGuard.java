@@ -53,7 +53,7 @@ final class PipeSpanTopologyGuard {
     boolean deferIfAffectsProtectedSpan(Set<PipePageRuntime> affectedPages, Runnable change) {
         for (PipePageRuntime page : affectedPages) {
             PipePageStorage storage = page.storage;
-            if ((protectedPages == null || !protectedPages.contains(page)) && isOutsideProtectedSpans(storage.run(0)) && isOutsideProtectedSpans(storage.run(storage.length - 1))) {
+            if ((protectedPages == null || !protectedPages.contains(page)) && isOutsideProtectedSpans(storage.run(0)) && isOutsideProtectedSpans(storage.lastRun())) {
                 continue;
             }
 

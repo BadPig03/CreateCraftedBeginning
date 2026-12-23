@@ -2,17 +2,23 @@ package net.ty.createcraftedbeginning.content.airtights.airtightmeters;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
+import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipeOutflow;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Flow;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
+import org.jetbrains.annotations.ApiStatus.Internal;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -31,6 +37,10 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
     private MeterReadingWindow window = MeterReadingWindow.startingAtZero();
     private long receiptTick = Long.MIN_VALUE;
     private long received;
+    private @Nullable Axis shareAxis;
+    private int shareHalfOffset;
+    private int shareHalfCells;
+    private long shareRemainder;
     private long averageFlowRate;
     private long flowRate;
 
@@ -91,13 +101,23 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     protected void updateDisplayReading() {
-        if (isVirtual() || level == null) {
+        if (isVirtual() || !(level instanceof ServerLevel server)) {
             return;
         }
 
-        long now = level.getGameTime();
+        long now = server.getGameTime();
+        if (sampleTick == now) {
+            return;
+        }
+
         if (sampleTick != Long.MIN_VALUE && sampleTick != now - 1) {
             window = MeterReadingWindow.startingAtZero();
+            shareRemainder = 0;
+        }
+
+        PipeOutflow outflow = SegmentGasNetworkRuntime.readPipeOutflow(server, worldPosition);
+        if (outflow != null) {
+            recordThroughput(now - 1, discharge(outflow));
         }
 
         sampleTick = now;
@@ -136,6 +156,7 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
         averageFlowRate = Math.max(0, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_AVERAGE_FLOW_RATE, 0));
     }
 
+    @Internal
     public void recordThroughput(long tick, long amount) {
         if (receiptTick != tick) {
             receiptTick = tick;
@@ -168,6 +189,33 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
         }
 
         return averageFlowRate;
+    }
+
+    private long discharge(PipeOutflow flow) {
+        int halfCells = flow.halfCells();
+        int begin = flow.halfOffset();
+        Axis axis = flow.axis();
+        if (shareHalfCells != halfCells || shareHalfOffset != begin || shareAxis != axis) {
+            shareHalfCells = halfCells;
+            shareHalfOffset = begin;
+            shareAxis = axis;
+            shareRemainder = 0;
+        }
+
+        if (halfCells == 2) {
+            return flow.lowOut() + flow.highOut();
+        }
+
+        int end = begin + 2;
+        long forward = share(flow.lowIn(), halfCells - end) + share(flow.highOut(), end);
+        long reverse = share(flow.highIn(), begin) + share(flow.lowOut(), halfCells - begin);
+        return forward + reverse;
+    }
+
+    private long share(long amount, int weight) {
+        long scaledRemainder = amount % shareHalfCells * weight + shareRemainder;
+        shareRemainder = scaledRemainder % shareHalfCells;
+        return amount / shareHalfCells * weight + scaledRemainder / shareHalfCells;
     }
 
     private void acceptFlowTelemetry(long flowRate) {

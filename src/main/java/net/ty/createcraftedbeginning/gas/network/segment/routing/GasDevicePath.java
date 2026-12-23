@@ -117,35 +117,12 @@ public final class GasDevicePath {
         return compatibleDriveDirections;
     }
 
-    public boolean canLinkInventories(Direction axis) {
-        if (!availableAtBind || !compatibleDriveDirections) {
-            return false;
-        }
-
-        Direction drive = driveOutput;
-        if (drive != null) {
-            return allowsCheckDirection(drive);
-        }
-
-        Direction reverse = axis.getOpposite();
-        return allowsCheckDirection(axis) || allowsCheckDirection(reverse);
-    }
-
     public boolean wasAvailableAtBind() {
         return availableAtBind;
     }
 
     public boolean permitsTraversal(boolean forward) {
-        if (!compatibleDriveDirections || driveOutput != null && !forward) {
-            return false;
-        }
-
-        if (devices.isEmpty()) {
-            return true;
-        }
-
-        Direction axis = driveOutput == null ? devices.getFirst().positiveFace() : driveOutput;
-        return allowsCheckDirection(forward ? axis : axis.getOpposite());
+        return compatibleDriveDirections && (driveOutput == null || forward);
     }
 
     public boolean areContactsAvailable(List<GasRouteDevice> contacts) {
@@ -158,9 +135,9 @@ public final class GasDevicePath {
         return true;
     }
 
-    public boolean accepts(List<GasRouteDevice> contacts, Direction flow, GasStack gas) {
+    public boolean accepts(List<GasRouteDevice> contacts, GasStack gas) {
         for (GasRouteDevice device : contacts) {
-            if (!device.allowsFlow(flow, gas)) {
+            if (!device.allowsGas(gas)) {
                 return false;
             }
         }
@@ -178,7 +155,7 @@ public final class GasDevicePath {
 
     public @Nullable PathQuote quotePath(long now, GasStack gas) {
         Direction flow = driveOutput;
-        if (flow == null || !compatibleDriveDirections || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
+        if (flow == null || !compatibleDriveDirections || !areContactsAvailable(devices) || !accepts(devices, gas)) {
             return null;
         }
 
@@ -238,7 +215,7 @@ public final class GasDevicePath {
     }
 
     private long atmosphericDeliveryPressure(long now, Direction flow, GasStack gas, long inletPa) {
-        if (!compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, flow, gas)) {
+        if (!compatibleDriveDirections || driveOutput != flow || !areContactsAvailable(devices) || !accepts(devices, gas)) {
             return -1;
         }
 
@@ -264,19 +241,9 @@ public final class GasDevicePath {
         return offeredPressurePa;
     }
 
-    private boolean allowsCheckDirection(Direction direction) {
-        for (GasRouteDevice device : devices) {
-            if (device.isFlowBlockedByCheckValve(direction)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
     private long transfer(long now, GasPressureTransferEndpoint source, GasPressureTransferEndpoint target, long limitGu, Direction flow, BooleanSupplier connected, Consumer<TransferCustody> retain, @Nullable ObjLongConsumer<GasStack> confirmDelivery, @Nullable SinkQuote sinkQuote, @Nullable Runnable retryNextTick, @Nullable InventoryConnection inventoryConnection) {
         long passiveLimitGu = sinkQuote == null ? limitGu : sinkQuote.passiveLimit(limitGu);
-        Predicate<GasStack> accepted = gas -> (sinkQuote == null || sinkQuote.matchesSink(gas)) && accepts(devices, flow, gas) && (inventoryConnection == null || inventoryConnection.isCurrent());
+        Predicate<GasStack> accepted = gas -> (sinkQuote == null || sinkQuote.matchesSink(gas)) && accepts(devices, gas) && (inventoryConnection == null || inventoryConnection.isCurrent());
         if (driveOutput == null) {
             Predicate<GasStack> canCommit = sinkQuote == null ? accepted : gas -> accepted.test(gas) && connected.getAsBoolean();
             return GasPressureTransferService.transferAtomically(source, target, passiveLimitGu, connected, canCommit, retain, confirmDelivery);

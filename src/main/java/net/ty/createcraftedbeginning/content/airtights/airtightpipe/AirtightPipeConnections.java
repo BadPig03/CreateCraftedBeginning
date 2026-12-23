@@ -12,6 +12,14 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
+import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
+import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlock;
+import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
+import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +32,27 @@ public final class AirtightPipeConnections {
     private AirtightPipeConnections() {
     }
 
+    public static boolean isStoragePipe(Block block) {
+        return block instanceof AirtightPipeBlock || block instanceof AbstractAirtightMeterBlock<?> || isSplitPipe(block);
+    }
+
+    public static boolean isSplitPipe(Block block) {
+        return isChamberValve(block) || block instanceof SmartAirtightPipeBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightRegulatorPumpBlock;
+    }
+
+    public static boolean isChamberValve(Block block) {
+        return block instanceof AirtightValveBlock || block instanceof AirtightCheckValveBlock || block instanceof AirtightPressureReducingValveBlock;
+    }
+
+    public static Axis inlineAxis(BlockState state) {
+        return ((AxisGasPipe) state.getBlock()).getAxis(state);
+    }
+
     public static boolean isOpen(BlockState state, Direction face) {
+        if (state.getBlock() instanceof AbstractAirtightMeterBlock<?> || isSplitPipe(state.getBlock())) {
+            return inlineAxis(state) == face.getAxis();
+        }
+
         return state.getValue(AirtightPipeBlock.PROPERTY_BY_DIRECTION.get(face));
     }
 
@@ -37,6 +65,10 @@ public final class AirtightPipeConnections {
 
     @Nullable
     public static Axis straightAxis(BlockState state) {
+        if (state.getBlock() instanceof AbstractAirtightMeterBlock<?> || isSplitPipe(state.getBlock())) {
+            return inlineAxis(state);
+        }
+
         Direction first = null;
         int count = 0;
         for (Direction face : Iterate.directions) {

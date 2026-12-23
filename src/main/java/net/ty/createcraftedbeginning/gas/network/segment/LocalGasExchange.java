@@ -38,6 +38,7 @@ import java.util.function.ObjLongConsumer;
 @MethodsReturnNonnullByDefault
 final class LocalGasExchange {
     static final long LITERS_PER_PIPE = GasUnits.LITERS_PER_PIPE;
+    static final long HALF_PIPE_LITERS = LITERS_PER_PIPE / 2;
     private static final int STRAIGHT_PORTS = 2;
     private final Map<GasPressureCompartment, LocalGasNode> nodes = new IdentityHashMap<>();
     private final Map<LocalGasNode, List<ScheduledEdge>> neighbors = new WeakHashMap<>();
@@ -56,7 +57,7 @@ final class LocalGasExchange {
         }
     }
 
-    private static int portsUsed(List<ScheduledEdge> edges, LocalGasNode node) {
+    static int portsUsed(List<ScheduledEdge> edges, LocalGasNode node) {
         int count = 0;
         for (ScheduledEdge edge : edges) {
             count += edge.holdsPort(node) ? 1 : 0;
@@ -526,6 +527,10 @@ final class LocalGasExchange {
         void record(FlowDirection direction, GasStack gas, long amount);
 
         void retryNextTick();
+
+        default GasPressureTransferEndpoint atmosphericPort(GasPressureTransferEndpoint local, boolean intake, GasStack gas) {
+            return local;
+        }
 
         default long admitOutput(Object identity, GasStack gas, long possible, boolean receiverLimited) {
             return possible;

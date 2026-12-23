@@ -78,7 +78,7 @@ public class AirtightValveScenes {
         connectionArea = connectionArea.inflate(0.3125);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, westClosedObject, connectionArea.move(-0.5, 0, 0), 60);
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.RED, eastClosedObject, connectionArea.move(0.5, 0, 0), 60);
-        scene.overlay().showText(60).text("A closed Airtight Valve completely separates the two sides of a gas line").colored(PonderPalette.RED).pointAt(valveVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("A closed Airtight Valve isolates the two sides, leaving 500 L on each side").colored(PonderPalette.RED).pointAt(valveVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(80);
         scene.world().showSection(driveSelection, Direction.NORTH);

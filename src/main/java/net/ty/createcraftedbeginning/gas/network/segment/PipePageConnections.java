@@ -7,7 +7,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.GasConnectionResolver;
@@ -35,7 +34,7 @@ final class PipePageConnections {
         }
 
         BlockState state = level.getBlockState(pos);
-        if (!(state.getBlock() instanceof AirtightPipeBlock) || !AirtightPipeConnections.isOpen(state, face)) {
+        if (!AirtightPipeConnections.isStoragePipe(state.getBlock()) || !AirtightPipeConnections.isOpen(state, face)) {
             return false;
         }
 
@@ -83,8 +82,8 @@ final class PipePageConnections {
             return connectJunction(binding, peer, page, contact.peerCell, contact.cell, contact.face, contact);
         }
 
-        Run pageRun = page.storage.run(page.storage.index(contact.cell));
-        Run peerRun = peer.storage.run(peer.storage.index(contact.peerCell));
+        Run pageRun = page.storage.runAt(contact.cell, contact.face);
+        Run peerRun = peer.storage.runAt(contact.peerCell, contact.face.getOpposite());
         if (pageRun == null || peerRun == null) {
             return false;
         }
@@ -103,7 +102,7 @@ final class PipePageConnections {
     private static boolean connectJunction(PipePageBinding binding, PipePageRuntime junctionPage, PipePageRuntime neighborPage, BlockPos junctionCell, BlockPos neighborCell, Direction neighborFace, PageContact contact) {
         PipePageStorage neighbor = neighborPage.storage;
         Run junctionRun = junctionPage.storage.run(0);
-        Run neighborRun = neighbor.run(neighbor.index(neighborCell));
+        Run neighborRun = neighbor.runAt(neighborCell, neighborFace);
         if (junctionRun == null || neighborRun == null) {
             return false;
         }

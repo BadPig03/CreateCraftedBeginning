@@ -9,24 +9,18 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
-import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtightcheckvalve.AirtightCheckValveBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AbstractAirtightMeterBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightFlowmeterBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
 import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve.AirtightPressureReducingValveBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlock;
 import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlock;
-import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlock;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeBlockEntity;
 import net.ty.createcraftedbeginning.gas.behaviour.GasFilteringBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
+import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasNetworkChunks;
-import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -39,7 +33,7 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
     private static final Direction[] POSITIVE_FACES = {Direction.EAST, Direction.UP, Direction.SOUTH};
 
     public static boolean isInlineDevice(Block block) {
-        return block instanceof AirtightValveBlock || AirtightPumpBlock.isMechanicalPump(block) || block instanceof AirtightRegulatorPumpBlock || block instanceof AirtightPressureReducingValveBlock || block instanceof AirtightCheckValveBlock || block instanceof SmartAirtightPipeBlock || block instanceof AbstractAirtightMeterBlock<?>;
+        return block instanceof AxisGasPipe && !AirtightPipeConnections.isStoragePipe(block);
     }
 
     static @Nullable GasRouteDevice findAt(ServerLevel level, BlockPos pos) {
@@ -106,19 +100,7 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
         return pumpOutputFace();
     }
 
-    boolean isFlowBlockedByCheckValve(Direction flow) {
-        return entity instanceof AirtightCheckValveBlockEntity check && AirtightCheckValveBlock.getOutputDirection(check.getBlockState()) != flow;
-    }
-
-    boolean allowsFlow(Direction flow, GasStack gas) {
-        if (entity instanceof AirtightValveBlockEntity valve) {
-            return valve.isOpen();
-        }
-
-        if (isFlowBlockedByCheckValve(flow)) {
-            return false;
-        }
-
+    boolean allowsGas(GasStack gas) {
         if (entity instanceof SmartAirtightPipeBlockEntity smart) {
             GasFilteringBehaviour filter = smart.getBehaviour(GasFilteringBehaviour.TYPE);
             return filter != null && filter.test(gas);
@@ -128,15 +110,6 @@ public record GasRouteDevice(BlockEntity entity, GasTransportBehaviour transport
     }
 
     void recordConfirmedFlow(long now, GasStack gas, long confirmedGu) {
-        if (entity instanceof AirtightFlowmeterBlockEntity meter) {
-            GasPressureTransferService.settleConfirmedDelivery(confirmedGu, amount -> meter.recordThroughput(now, amount), amount -> recordObservedInflow(now, gas, amount));
-            return;
-        }
-
-        recordObservedInflow(now, gas, confirmedGu);
-    }
-
-    private void recordObservedInflow(long now, GasStack gas, long confirmedGu) {
         if (gas.isEmpty() || !transport.watchesIncoming(now)) {
             return;
         }

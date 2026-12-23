@@ -6,6 +6,7 @@ import net.ty.createcraftedbeginning.api.gas.Gas;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.AtmosphericOutletDemand;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.Drive;
@@ -46,6 +47,9 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     private final @Nullable BiPredicate<LocalGasNode, GasStack> gate;
     private final boolean sharedRightPort;
     private final @Nullable StraightPipeSpans seamSpans;
+    private long passageCeilingPa = Long.MAX_VALUE;
+    private boolean checkValve;
+    private boolean passage;
     private boolean joined;
     private boolean transparent;
     private @Nullable GasDevicePath devicePath;
@@ -99,7 +103,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     @Override
     boolean isFairOutlet(LocalGasNode pipe) {
         LocalGasNode peer = other(pipe);
-        return peer != null && pipe.owner != null && drive == null && seamSpans == null
+        return peer != null && pipe.owner != null && !hasDrive() && seamSpans == null
             && (!transparent || peer.owner == null) && isFairConnectionAvailable();
     }
 
@@ -145,6 +149,10 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
             return false;
         }
 
+        if (pumpStage != null) {
+            return pumpStage.drawsAtmosphere(sample.pressurePa());
+        }
+
         if (drive != null) {
             AtmosphericOutletDemand demand = atmosphericDriveDemand;
             return demand != null && demand.draws(now, sample, gas);
@@ -156,6 +164,13 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     @Override
     void disconnect() {
         workQueue().settlement.retire(this);
+        if (passage) {
+            LocalGasNode low = left.positivePassage == this ? left : right;
+            LocalGasNode high = low == left ? right : left;
+            low.positivePassage = null;
+            high.negativePassage = null;
+        }
+
         super.disconnect();
         removeFromNeighbors(left);
         removeFromNeighbors(right);
@@ -208,8 +223,12 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
 
         PipePumpStage stage = pumpStage;
         if (stage != null) {
-            stage.exchangeSeries(now);
             if (!isFairConnectionAvailable()) {
+                return;
+            }
+
+            queue.schedulePump(stage);
+            if (stage.regulated()) {
                 return;
             }
         }
@@ -224,6 +243,24 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
 
         double leftPressure = left.pressure();
         double rightPressure = right.pressure();
+        GatedPipeLine line = jointLine(leftPressure, rightPressure);
+        if (line != null) {
+            if (line.awaitsConnection()) {
+                queue.offer(this, false);
+                return;
+            }
+
+            rightPressure = line.pressure();
+        }
+
+        if (checkValve && passageCeilingPa > 0 && leftPressure > passageCeilingPa && rightPressure == passageCeilingPa) {
+            queue.settlement.offer(this, left, right);
+        }
+
+        if (checkValve && leftPressure < rightPressure) {
+            return;
+        }
+
         if (drive == null && leftPressure == rightPressure) {
             if (leftPressure > GasPressure.VACUUM_PA) {
                 queue.offerRemainder(this, left, right);
@@ -231,6 +268,15 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
             }
 
             return;
+        }
+
+        long limit = Long.MAX_VALUE;
+        if (passageCeilingPa < GasPressureLimits.SAFE_PRESSURE_PA) {
+            GasPressureCompartment outlet = right.contents();
+            limit = GasPressure.amount(outlet.getVolume(), passageCeilingPa) - outlet.getStoredAmount();
+            if (limit <= 0) {
+                return;
+            }
         }
 
         boolean forward = drive != null || leftPressure > rightPressure;
@@ -251,17 +297,29 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                     admission.confirm(amount);
                 }
 
+                if (line != null) {
+                    line.confirm(now, gas, amount, target == right);
+                }
+
                 recordDelivery(now, target, gas, amount);
             };
             Consumer<TransferCustody> retain = custody -> custody.settleAndRetain(amount -> confirmDelivery.accept(custody.gas(), amount), entry -> retainTransfer.retain(source, target, entry));
-            attempt.holdPages(source, target);
+            if (line == null) {
+                attempt.holdPages(source, target);
+            }
+            else {
+                attempt.holdRoute(line.pages());
+            }
+
             if (drive != null) {
                 drive.transfer(now, source, target, connection, retain, confirmDelivery);
                 return;
             }
 
             Predicate<GasStack> accepted = gate == null ? null : gas -> gate.test(source, gas) && connection.isCurrent();
-            long confirmed = GasPressureTransferService.transferAtomically(source.access(), target.inletAt(target == left ? leftPipeEnd : rightPipeEnd), Long.MAX_VALUE, connection, accepted, retain, confirmDelivery, admission);
+            GasPressureTransferEndpoint from = line != null && source == right ? line.endpoint() : source.access();
+            GasPressureTransferEndpoint to = line != null && target == right ? line.endpoint() : target.inletAt(target == left ? leftPipeEnd : rightPipeEnd);
+            long confirmed = GasPressureTransferService.transferAtomically(from, to, limit, connection, accepted, retain, confirmDelivery, admission);
             if (admission != null && admission.admitted > confirmed) {
                 admission.reject();
             }
@@ -271,16 +329,22 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 queue.offerRemainder(this, target, source);
             }
 
-            if (confirmed == 0 || directTankIntake == null || target != left || !connection.isCurrent()) {
+            GasBoundaryEdge intake = directTankIntake;
+            if (confirmed == 0 || intake == null || target != left || !connection.isCurrent()) {
                 return;
             }
 
-            long refill = directTankIntake.refillForTank(now, target.contents().getGasStack(), confirmed, connection);
+            boolean connected = line == null ? intake.pipe().contents() == source.contents() : line.reaches(intake.pipe());
+            if (!connected) {
+                return;
+            }
+
+            long refill = intake.refillForTank(now, target.contents().getGasStack(), confirmed, connection, line);
             if (refill <= 0) {
                 return;
             }
 
-            long additional = GasPressureTransferService.transferAtomically(source.access(), target.access(), refill, connection, accepted, retain, confirmDelivery, admission);
+            long additional = GasPressureTransferService.transferAtomically(from, target.access(), refill, connection, accepted, retain, confirmDelivery, admission);
             if (admission != null && admission.admitted > additional) {
                 admission.reject();
             }
@@ -324,12 +388,75 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         this.observation = observation;
     }
 
+    long passageCeilingPa() {
+        return passageCeilingPa;
+    }
+
+    void bindCheckValve(long ceilingPa) {
+        passageCeilingPa = ceilingPa;
+        checkValve = true;
+        bindPassage(left.upperHalf ? right : left, left.upperHalf ? left : right);
+    }
+
+    void bindPassage(LocalGasNode low, LocalGasNode high) {
+        passage = true;
+        low.positivePassage = this;
+        high.negativePassage = this;
+    }
+
+    boolean crossedPassage(long now) {
+        return passage && deliveryTick == now;
+    }
+
+    boolean passageAvailable() {
+        if (!isFairConnectionAvailable()) {
+            return false;
+        }
+
+        if (passageCeilingPa == Long.MAX_VALUE || right.contents().getStoredAmount() > 0) {
+            return true;
+        }
+
+        for (ScheduledEdge next : right.edges) {
+            if (next == this || !(next instanceof GasTransferEdge link) || !link.isFairConnectionAvailable()) {
+                continue;
+            }
+
+            LocalGasNode peer = link.other(right);
+            if (peer != null && peer.storagePosition != null && peer.pressure() >= passageCeilingPa) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    boolean permitsPassageFrom(LocalGasNode node) {
+        return !checkValve || node == left;
+    }
+
+    boolean directional() {
+        return checkValve;
+    }
+
     void bindDirectTankIntake() {
-        if (!left.ordinaryTank || right.owner == null || right.cells() != 1 || right.edges.size() != 2) {
+        PipePageRuntime page = right.owner;
+        if (!left.ordinaryTank || page == null || right.cells() != 1) {
             return;
         }
 
-        for (ScheduledEdge edge : right.edges) {
+        LocalGasNode inlet = right;
+        if (page.storage.valve()) {
+            inlet = page.storage.chamber(!right.upperHalf).boundNode();
+            if (inlet == null) {
+                return;
+            }
+        }
+        else if (right.edges.size() != 2) {
+            return;
+        }
+
+        for (ScheduledEdge edge : inlet.edges) {
             if (!(edge instanceof GasBoundaryEdge boundary) || !boundary.isOpenPipeMouth()) {
                 continue;
             }
@@ -348,8 +475,12 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         rightPipeEnd = right;
     }
 
+    boolean chamberPump() {
+        return pumpStage != null;
+    }
+
     boolean hasDrive() {
-        return drive != null;
+        return drive != null || pumpStage != null;
     }
 
     void admitAtmosphericDrive(AtmosphericOutletDemand demand) {
@@ -359,7 +490,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     @Nullable LocalGasNode atmospherePeer(LocalGasNode from, GasStack gas) {
         LocalGasNode peer = other(from);
         long version = version();
-        if (peer == null || seamSpans != null || drive != null && from != left || !current(version) || !available.getAsBoolean() || gate != null && !gate.test(from, gas) || !current(version)) {
+        if (peer == null || seamSpans != null || !peer.accepts(gas) || drive != null && from != left || !current(version) || !available.getAsBoolean() || gate != null && !gate.test(from, gas) || !current(version)) {
             return null;
         }
 
@@ -396,7 +527,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     boolean permitsRoute(LocalGasNode from) {
-        if (seamSpans != null || !isSchedulable() || !isRouteLive()) {
+        if (seamSpans != null || !permitsPassageFrom(from) || !isSchedulable() || !isRouteLive()) {
             return false;
         }
 
@@ -409,7 +540,16 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     boolean admitsRelay(LocalGasNode from, GasStack gas, long version) {
-        return current(version) && available.getAsBoolean() && (devicePath == null || devicePath.areContactsAvailable(devicePath.devices())) && (gate == null || gate.test(from, gas)) && current(version);
+        LocalGasNode target = from == left ? right : left;
+        if (!current(version) || !available.getAsBoolean() || !target.accepts(gas)) {
+            return false;
+        }
+
+        if (pumpStage != null && pumpStage.regulated() && !pumpStage.acceptsOutput(gas)) {
+            return false;
+        }
+
+        return (devicePath == null || devicePath.areContactsAvailable(devicePath.devices())) && (gate == null || gate.test(from, gas)) && current(version);
     }
 
     void recordDelivery(long now, LocalGasNode target, GasStack gas, long filled) {
@@ -429,11 +569,20 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         right.recordFlow(rightPipeEnd, now, intoRight, gas, filled);
 
         Throwable failure = null;
+        if (pumpStage != null && intoRight) {
+            try {
+                pumpStage.record(now, gas, filled);
+            }
+            catch (RuntimeException | Error pumpFailure) {
+                failure = pumpFailure;
+            }
+        }
+
         try {
             receipt.run();
         }
         catch (RuntimeException | Error receiptFailure) {
-            failure = receiptFailure;
+            failure = retainFailure(failure, receiptFailure);
         }
 
         FlowObservation observer = observation;
@@ -480,6 +629,30 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return null;
     }
 
+    private @Nullable GatedPipeLine jointLine(double leftPressure, double rightPressure) {
+        if (drive != null || left.owner != null || right.owner == null || left.storagePosition == null) {
+            return null;
+        }
+
+        GatedPipeLine line = GatedPipeLine.find(right, rightPipeEnd);
+        if (line == null) {
+            return null;
+        }
+
+        double jointPressure = line.pressure();
+        boolean filling = leftPressure > jointPressure;
+        if ((filling && leftPressure < rightPressure || !filling && leftPressure > rightPressure) && !line.isBalanced()) {
+            return null;
+        }
+
+        LocalGasNode source = filling ? left : right;
+        if (!line.accepts(filling, source.contents().getGasStack())) {
+            return null;
+        }
+
+        return line;
+    }
+
     private boolean isFairConnectionAvailable() {
         return new EdgeConnection(version()).getAsBoolean();
     }
@@ -489,7 +662,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     }
 
     private @Nullable OutletAdmission outletAdmission(LocalGasNode source, LocalGasNode target, long now) {
-        if (source.owner == null || drive != null || transparent && target.owner != null) {
+        if (source.owner == null || hasDrive() || transparent && target.owner != null) {
             return null;
         }
 

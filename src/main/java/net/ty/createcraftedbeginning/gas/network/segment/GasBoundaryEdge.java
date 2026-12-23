@@ -31,6 +31,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
     private final BoundaryTransfer transfer;
     private final BooleanSupplier available;
     private final boolean auxiliary;
+    private boolean pumpedRelief;
     private @Nullable PipeEnd pipeEnd;
     private @Nullable PressureSinkConnection pressureSink;
     private @Nullable Provider terminal;
@@ -121,12 +122,27 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     @Override
     void exchange(long now) {
+        if (pumpedRelief && available.getAsBoolean()) {
+            long before = version();
+            PipePumpStage.relieve(this, now);
+            if (!current(before)) {
+                return;
+            }
+        }
+
         DimensionGasWorkQueue queue = workQueue();
         long version = version();
         ExchangeAttempt attempt = new ExchangeAttempt();
         Throwable exchangeFailure = null;
         try {
-            attempt.holdPages(target, null);
+            GatedPipeLine line = isOpenPipeMouth() ? GatedPipeLine.find(target, pipeEnd) : null;
+            if (line == null) {
+                attempt.holdPages(target, null);
+            }
+            else {
+                attempt.holdRoute(line.pages());
+            }
+
             if (target.owner != null && (atmosphericMouth != null || terminal != null)) {
                 queue.settlement.offer(this, target, intake);
             }
@@ -135,10 +151,21 @@ final class GasBoundaryEdge extends ScheduledEdge {
                 private @Nullable Service service;
                 private @Nullable Object receiver;
                 private long receiverCapacity;
+                private boolean joint;
+
+                @Override
+                public GasPressureTransferEndpoint atmosphericPort(GasPressureTransferEndpoint local, boolean intake, GasStack gas) {
+                    if (line == null || !line.accepts(intake, gas)) {
+                        return local;
+                    }
+
+                    joint = true;
+                    return line.endpoint();
+                }
 
                 @Override
                 public boolean allowsAtmosphericIntake(AtmosphereState sample) {
-                    return current(version) && available.getAsBoolean() && current(version) && queue.allowsAtmosphericIntake(GasBoundaryEdge.this, sample, now);
+                    return current(version) && available.getAsBoolean() && acceptsSample(sample) && current(version) && queue.allowsAtmosphericIntake(GasBoundaryEdge.this, sample, now);
                 }
 
                 @Override
@@ -185,6 +212,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
                         service.confirm(receiver, now, amount, receiverCapacity > 0 && amount >= receiverCapacity);
                     }
 
+                    if (joint && line != null) {
+                        line.confirm(now, gas, amount, direction == FlowDirection.IN);
+                    }
+
                     recordDelivery(now, direction, gas, amount);
                 }
 
@@ -213,6 +244,14 @@ final class GasBoundaryEdge extends ScheduledEdge {
         }
 
         return atmosphericMouth.exhaustPressure(null);
+    }
+
+    boolean isPumpedRelief() {
+        return pumpedRelief;
+    }
+
+    void enablePumpedRelief() {
+        pumpedRelief = true;
     }
 
     boolean permitsRoute(boolean supply) {
@@ -267,7 +306,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return Math.min(sample.pressurePa(), target.contents().getMaxPressurePa());
     }
 
-    long refillForTank(long now, GasStack deliveredGas, long delivered, BooleanSupplier tankConnected) {
+    long refillForTank(long now, GasStack deliveredGas, long delivered, BooleanSupplier tankConnected, @Nullable GatedPipeLine line) {
         if (!(atmosphericMouth instanceof OpenPipeAtmosphere mouth) || pipeEnd == null) {
             return 0;
         }
@@ -284,7 +323,14 @@ final class GasBoundaryEdge extends ScheduledEdge {
             return 0;
         }
 
-        return mouth.refill(now, target.inletAt(pipeEnd), pipeEnd.cell(), sample, supplyPressurePa, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> recordDelivery(now, FlowDirection.IN, gas, amount));
+        GasPressureTransferEndpoint port = line == null ? target.inletAt(pipeEnd) : line.endpoint();
+        return mouth.refill(now, port, pipeEnd.cell(), sample, supplyPressurePa, remaining, () -> current(version) && available.getAsBoolean() && tankConnected.getAsBoolean() && current(version), (gas, amount) -> {
+            if (line != null) {
+                line.confirm(now, gas, 0, false);
+            }
+
+            recordDelivery(now, FlowDirection.IN, gas, amount);
+        });
     }
 
     void bindTerminal(Provider provider, boolean supply, int devices) {
@@ -305,6 +351,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return pressureSink != null || atmosphericOutlet != null;
     }
 
+    private boolean acceptsSample(AtmosphereState sample) {
+        return target.smartGate() == null || target.accepts(new GasStack(sample.gas(), 1));
+    }
+
     @Nullable AtmosphereState sampleIntake() {
         AtmosphericPipeMouth mouth = atmosphericMouth;
         long version = version();
@@ -313,6 +363,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         }
 
         AtmosphereState sample = mouth.sampleIntake();
+        if (sample != null && !acceptsSample(sample)) {
+            return null;
+        }
+
         if (!current(version)) {
             return null;
         }

@@ -1,8 +1,10 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction.AxisDirection;
 import net.minecraft.core.HolderLookup.Provider;
 import net.minecraft.nbt.CompoundTag;
@@ -15,6 +17,7 @@ import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Arrays;
+import java.util.Objects;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -25,6 +28,7 @@ final class PipePageStorage implements LedgerPage {
     final int length;
     private final Run[] cells;
     private @Nullable Runnable onLedgerDirty;
+    private @Nullable Run upperHalf;
     private boolean junction;
     private long released;
 
@@ -105,6 +109,64 @@ final class PipePageStorage implements LedgerPage {
         return cells[index];
     }
 
+    boolean valve() {
+        return upperHalf != null;
+    }
+
+    Run chamber(boolean upper) {
+        Run run = upper ? upperHalf : cells[0];
+        return Objects.requireNonNull(run, "A valve requires both chambers.");
+    }
+
+    @Nullable Run runAt(BlockPos pos, Direction face) {
+        if (upperHalf != null && face == direction) {
+            return upperHalf;
+        }
+
+        return cells[index(pos)];
+    }
+
+    @Nullable Run lastRun() {
+        if (upperHalf != null) {
+            return upperHalf;
+        }
+
+        return cells[length - 1];
+    }
+
+    void makeValve() {
+        if (length != 1 || junction || valve()) {
+            throw new IllegalStateException("A valve requires a single straight cell at " + origin + '.');
+        }
+
+        Run prior = cells[0];
+        GasStack gas = prior == null ? GasStack.EMPTY : prior.tank.getGasStack();
+        long amount = gas.getAmount();
+        long lower = Math.ceilDiv(amount, 2);
+        cells[0] = new Run(0, 0, createTankForVolume(LocalGasExchange.HALF_PIPE_LITERS, gas.copyWithAmount(lower)));
+        upperHalf = new Run(0, 0, createTankForVolume(LocalGasExchange.HALF_PIPE_LITERS, gas.copyWithAmount(amount - lower)));
+        markLedgerDirty();
+    }
+
+    PipePageStorage rotateValve(Direction target) {
+        PipePageStorage rotated = new PipePageStorage(origin, target, 1);
+        rotated.makeValve();
+        boolean swap = false;
+        for (Axis axis : Iterate.axes) {
+            if (axis == direction.getAxis() || axis == target.getAxis()) {
+                continue;
+            }
+
+            swap = direction.getClockWise(axis) != target;
+            break;
+        }
+
+        rotated.chamber(swap).tank.tryReplaceContents(chamber(false).tank.getGasStack().copy()).requireAccepted();
+        rotated.chamber(!swap).tank.tryReplaceContents(chamber(true).tank.getGasStack().copy()).requireAccepted();
+        rotated.addReleased(released);
+        return rotated;
+    }
+
     Run createEmptyRun(int first, int last) {
         return replace(first, last, GasStack.EMPTY);
     }
@@ -179,6 +241,11 @@ final class PipePageStorage implements LedgerPage {
     }
 
     void remove(int index) {
+        if (upperHalf != null) {
+            released = Math.addExact(released, upperHalf.tank.getStoredAmount());
+            upperHalf = null;
+        }
+
         Run run = cells[index];
         if (run == null) {
             return;
@@ -263,7 +330,11 @@ final class PipePageStorage implements LedgerPage {
     }
 
     GasTank createTank(int cellCount, GasStack contents) {
-        GasTank tank = new PipeTank((long) cellCount * LocalGasExchange.LITERS_PER_PIPE, this::markLedgerDirty);
+        return createTankForVolume((long) cellCount * LocalGasExchange.LITERS_PER_PIPE, contents);
+    }
+
+    GasTank createTankForVolume(long volumeLiters, GasStack contents) {
+        GasTank tank = new PipeTank(volumeLiters, this::markLedgerDirty);
         tank.tryReplaceContents(contents).requireAccepted();
         return tank;
     }

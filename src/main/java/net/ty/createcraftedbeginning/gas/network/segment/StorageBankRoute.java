@@ -100,7 +100,7 @@ final class StorageBankRoute extends ScheduledEdge {
                 continue;
             }
 
-            if (!source.available().getAsBoolean() || !path.accepts(path.devices(), flow, gas)) {
+            if (!source.available().getAsBoolean() || !path.accepts(path.devices(), gas)) {
                 slots = null;
                 continue;
             }

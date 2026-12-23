@@ -105,7 +105,7 @@ public class AirtightMeterScenes {
         scene.overlay().chaseBoundingBoxOutline(PonderPalette.OUTPUT, eastFlowObject, eastFlowArea.inflate(0, 0.3125, 0.3125).expandTowards(-1.5, 0, 0), 60);
 
         scene.idle(80);
-        scene.overlay().showText(60).text("Its needle follows the highest pressure at the meter").pointAt(meterVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("The needle shows the higher of the two endpoint pressures").pointAt(meterVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(20);
         scene.world().modifyBlockEntity(meterPos, AirtightManometerBlockEntity.class, manometer -> manometer.setPreviewPressure(minimumPressurePa, raisedMaximumPressurePa));

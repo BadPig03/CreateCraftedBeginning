@@ -21,7 +21,7 @@ interface PressureStageQuote {
             return null;
         }
 
-        return new ValveLimit(device, valve, ceiling, valve.remainingFlow(now));
+        return new ValveLimit(device, valve, ceiling);
     }
 
     @SuppressWarnings("SameReturnValue")
@@ -31,6 +31,7 @@ interface PressureStageQuote {
 
     long remainingDriveGu();
 
+    @SuppressWarnings("SameReturnValue")
     long driveLimitGuPerTick();
 
     boolean isStationaryPump();
@@ -39,7 +40,7 @@ interface PressureStageQuote {
 
     void recordDelivery(long now, long amount);
 
-    record ValveLimit(GasRouteDevice device, AirtightPressureReducingValveBlockEntity valve, long outletCeilingPa, long remainingDriveGu) implements PressureStageQuote {
+    record ValveLimit(GasRouteDevice device, AirtightPressureReducingValveBlockEntity valve, long outletCeilingPa) implements PressureStageQuote {
         @Override
         public long pressureRisePa() {
             return 0;
@@ -47,7 +48,12 @@ interface PressureStageQuote {
 
         @Override
         public long driveLimitGuPerTick() {
-            return valve.getFlowRateLimit();
+            return Long.MAX_VALUE;
+        }
+
+        @Override
+        public long remainingDriveGu() {
+            return Long.MAX_VALUE;
         }
 
         @Override
@@ -57,12 +63,11 @@ interface PressureStageQuote {
 
         @Override
         public boolean isStale(long now, Direction flow) {
-            return device.pressureStageOutput() != flow || outletCeilingPa != valve.getOutletSetPressurePa() || remainingDriveGu != valve.remainingFlow(now);
+            return device.pressureStageOutput() != flow || outletCeilingPa != valve.getOutletSetPressurePa();
         }
 
         @Override
         public void recordDelivery(long now, long amount) {
-            valve.recordFlow(now, amount);
         }
     }
 }

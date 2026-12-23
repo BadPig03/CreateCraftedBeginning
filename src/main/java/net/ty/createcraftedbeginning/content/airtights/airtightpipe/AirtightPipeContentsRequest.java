@@ -11,7 +11,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket.Readout;
+import net.ty.createcraftedbeginning.foundation.BoundedMath;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.registry.CCBPackets;
@@ -42,7 +44,7 @@ public record AirtightPipeContentsRequest(ResourceLocation dimension, BlockPos p
                 return new Readout(CCBLang.translateDirect("gui.gas_container.empty"), 0, false);
             }
 
-            long amountGu = gas.getAmount() / contents.cells();
+            long amountGu = BoundedMath.saturatedMultiplyDivideNonNegative(gas.getAmount(), GasUnits.LITERS_PER_PIPE, contents.volumeLiters());
             return new Readout(gas.getHoverName(), amountGu, amountGu == 0);
         });
         CatnipServices.NETWORK.sendToClient(player, new AirtightPipeContentsPacket(dimension, pos, readout));

@@ -39,6 +39,10 @@ public final class OutletPressureRelief {
         this.output = output;
     }
 
+    public RegulatedOutlet regulator() {
+        return regulator;
+    }
+
     public boolean sampleChanged() {
         long reliefFloorPa = readReliefFloorPa();
         boolean changed = reliefFloorPa != previousReliefFloorPa;

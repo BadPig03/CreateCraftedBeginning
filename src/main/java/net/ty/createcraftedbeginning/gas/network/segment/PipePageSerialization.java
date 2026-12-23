@@ -17,6 +17,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @MethodsReturnNonnullByDefault
 final class PipePageSerialization {
     private static final int FORMAT_VERSION = 1;
+    private static final int VALVE_VERSION = 2;
     private static final String COMPOUND_KEY_VERSION = "Version";
     private static final String COMPOUND_KEY_ORIGIN = "Origin";
     private static final String COMPOUND_KEY_DIRECTION = "Direction";
@@ -34,8 +35,9 @@ final class PipePageSerialization {
     static PipePageStorage load(CompoundTag tag, Provider provider) {
         requireField(tag, COMPOUND_KEY_VERSION, Tag.TAG_INT);
         int version = tag.getInt(COMPOUND_KEY_VERSION);
-        if (version != FORMAT_VERSION) {
-            throw new IllegalArgumentException("Pipe page version must be %d; got %d.".formatted(FORMAT_VERSION, version));
+        boolean valve = version == VALVE_VERSION;
+        if (version != FORMAT_VERSION && !valve) {
+            throw new IllegalArgumentException("Unknown pipe page version " + version + '.');
         }
 
         requireField(tag, COMPOUND_KEY_ORIGIN, Tag.TAG_LONG);
@@ -77,6 +79,14 @@ final class PipePageSerialization {
         }
 
         storage.restoreHeader(junction, released);
+        if (valve) {
+            if (junction || storage.length != 1 || runs.size() != 2) {
+                throw new IllegalArgumentException("Valve at %s requires one straight cell and two chambers.".formatted(origin));
+            }
+
+            storage.makeValve();
+        }
+
         int previous = -1;
         for (int i = 0; i < runs.size(); i++) {
             CompoundTag saved = runs.getCompound(i);
@@ -85,7 +95,11 @@ final class PipePageSerialization {
             requireField(saved, COMPOUND_KEY_AMOUNT, Tag.TAG_LONG);
             int first = saved.getInt(COMPOUND_KEY_FIRST);
             int last = saved.getInt(COMPOUND_KEY_LAST);
-            if (first <= previous || last < first || last >= storage.length) {
+            if (valve && (first != i || last != i)) {
+                throw new IllegalArgumentException("Valve at %s requires ordered chambers; got [%d, %d] at index %d.".formatted(origin, first, last, i));
+            }
+
+            if (!valve && (first <= previous || last < first || last >= storage.length)) {
                 throw new IllegalArgumentException("Pipe page at %s requires ordered, disjoint runs within [0, %d); got [%d, %d] after end %d.".formatted(origin, storage.length, first, last, previous));
             }
 
@@ -94,7 +108,8 @@ final class PipePageSerialization {
                 throw new IllegalArgumentException("Run at cell %d in the pipe page at %s must hold a non-negative amount; got %d GU.".formatted(first, origin, amount));
             }
 
-            GasTank tank = storage.createEmptyRun(first, last).tank();
+            Run run = valve ? storage.chamber(i == 1) : storage.createEmptyRun(first, last);
+            GasTank tank = run.tank();
             tank.read(provider, saved).requireAccepted();
             long restored = tank.getStoredAmount();
             if (restored != amount) {
@@ -108,7 +123,8 @@ final class PipePageSerialization {
     }
 
     static CompoundTag save(PipePageStorage page, CompoundTag tag, Provider provider) {
-        tag.putInt(COMPOUND_KEY_VERSION, FORMAT_VERSION);
+        boolean valve = page.valve();
+        tag.putInt(COMPOUND_KEY_VERSION, valve ? VALVE_VERSION : FORMAT_VERSION);
         tag.putLong(COMPOUND_KEY_ORIGIN, page.origin.asLong());
         tag.putString(COMPOUND_KEY_DIRECTION, page.direction.getName());
         tag.putInt(COMPOUND_KEY_LENGTH, page.length);
@@ -118,16 +134,17 @@ final class PipePageSerialization {
         }
 
         ListTag runs = new ListTag();
-        for (int i = 0; i < page.length; i++) {
-            Run run = page.run(i);
-            if (run == null || i != run.first()) {
+        int count = valve ? 2 : page.length;
+        for (int i = 0; i < count; i++) {
+            Run run = valve ? page.chamber(i == 1) : page.run(i);
+            if (run == null || !valve && i != run.first()) {
                 continue;
             }
 
             GasTank portion = tankForSave(run);
             CompoundTag saved = portion.write(provider, new CompoundTag());
             saved.putInt(COMPOUND_KEY_FIRST, i);
-            saved.putInt(COMPOUND_KEY_LAST, run.last());
+            saved.putInt(COMPOUND_KEY_LAST, valve ? i : run.last());
             saved.putLong(COMPOUND_KEY_AMOUNT, portion.getStoredAmount());
             runs.add(saved);
         }
