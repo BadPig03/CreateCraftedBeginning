@@ -82,7 +82,7 @@ public final class AirtightHandheldDrillMining {
         if (baseState.is(Blocks.REINFORCED_DEEPSLATE)) {
             CCBAdvancements.EVEN_HARDER_THAN_OBSIDIAN.awardTo(player);
         }
-        if (plan != null && plan.areaMining()) {
+        if (plan != null) {
             mineAreaBlocks(drill, level, basePos, player, plan);
         }
         harvest.finish();
@@ -175,9 +175,8 @@ public final class AirtightHandheldDrillMining {
         }
 
         AffordableFuel selectedFuel = affordableFuel.get();
-        boolean areaMining = !context.instantDestructionPos().contains(basePos) || context.billableBlocks() == 0;
         double blockCost = AirtightHandheldDrillFuel.getBlockCost(selectedFuel.gasType());
-        return new MiningPlan(context, targets, new AirtightHandheldDrillConsumption(player, selectedFuel), areaMining, blockCost, LiquidReplacementUpgrade.INSTANCE.canApply(drill));
+        return new MiningPlan(context, targets, new AirtightHandheldDrillConsumption(player, selectedFuel), blockCost, LiquidReplacementUpgrade.INSTANCE.canApply(drill));
     }
 
     private static void mineAreaBlocks(ItemStack drill, ServerLevel level, BlockPos basePos, ServerPlayer player, MiningPlan plan) {
@@ -289,7 +288,7 @@ public final class AirtightHandheldDrillMining {
         }
     }
 
-    private record MiningPlan(AirtightHandheldDrillMiningContext context, Map<BlockPos, BlockState> targets, AirtightHandheldDrillConsumption consumption, boolean areaMining, double blockCost, boolean liquidReplacement) {
+    private record MiningPlan(AirtightHandheldDrillMiningContext context, Map<BlockPos, BlockState> targets, AirtightHandheldDrillConsumption consumption, double blockCost, boolean liquidReplacement) {
         private double costAt(BlockPos pos) {
             if (context.instantDestructionPos().contains(pos)) {
                 return 0;
