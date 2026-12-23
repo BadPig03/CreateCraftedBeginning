@@ -178,8 +178,8 @@ final class PipePressurePlan {
     }
 
     record Contact(long rise, long ceiling, long rated, long remaining, boolean natural, @Nullable Stock pipe, boolean pump) {
-        Contact(long rise, long ceiling, long rated, long remaining, boolean natural, @Nullable Stock pipe) {
-            this(rise, ceiling, rated, remaining, natural, pipe, false);
+        Contact(long ceiling, @Nullable Stock pipe) {
+            this(0, ceiling, Long.MAX_VALUE, Long.MAX_VALUE, true, pipe, false);
         }
 
         private long limit() {

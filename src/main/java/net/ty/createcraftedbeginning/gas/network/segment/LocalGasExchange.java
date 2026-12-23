@@ -39,6 +39,7 @@ import java.util.function.ObjLongConsumer;
 final class LocalGasExchange {
     static final long LITERS_PER_PIPE = GasUnits.LITERS_PER_PIPE;
     static final long HALF_PIPE_LITERS = LITERS_PER_PIPE / 2;
+    static final int JUNCTION_PORTS = 6;
     private static final int STRAIGHT_PORTS = 2;
     private final Map<GasPressureCompartment, LocalGasNode> nodes = new IdentityHashMap<>();
     private final Map<LocalGasNode, List<ScheduledEdge>> neighbors = new WeakHashMap<>();
@@ -52,8 +53,8 @@ final class LocalGasExchange {
     }
 
     static void wake(List<ScheduledEdge> edges) {
-        for (ScheduledEdge edge : edges) {
-            edge.workQueue().offer(edge, false);
+        for (int count = edges.size(), i = 0; i < count; i++) {
+            edges.get(i).wake();
         }
     }
 
@@ -79,7 +80,7 @@ final class LocalGasExchange {
     }
 
     LocalGasNode bindJunction(Run run) {
-        return bindRun(run, 6);
+        return bindRun(run, JUNCTION_PORTS);
     }
 
     LocalGasNode bindPort(GasPressureCompartment tank, GasPressureCompartment access, int maxPorts) {
@@ -103,7 +104,7 @@ final class LocalGasExchange {
         return edge;
     }
 
-    GasTransferEdge connectSeam(LocalGasNode left, LocalGasNode right, BooleanSupplier available, StraightPipeSpans spans, @Nullable Recovery recovery, Consumer<GasTransferEdge> register) {
+    GasTransferEdge connectSeam(LocalGasNode left, LocalGasNode right, BooleanSupplier available, StraightPipeSpans spans, @Nullable Recovery recovery, @Nullable Consumer<GasTransferEdge> register) {
         return connectLocal(left, right, available, () -> {}, null, null, false, recovery, spans, register);
     }
 
@@ -144,8 +145,7 @@ final class LocalGasExchange {
         StraightPipeSpans spans = node.spans;
         if (spans != null) {
             Span span = spans.requireSpan(node);
-            wake(span.first().edges);
-            wake(span.last().edges);
+            StraightPipeSpans.wakeEndpoints(span.first(), span.last());
             return;
         }
 
@@ -156,6 +156,7 @@ final class LocalGasExchange {
         }
 
         wake(edges);
+        LocalGasNode.wakeJointOutlets(node, node);
     }
 
     void clearBindings() {
@@ -214,7 +215,6 @@ final class LocalGasExchange {
         workQueue.topologyChanged(target);
         edges.add(edge);
         workQueue.attach(edge, target, null);
-        workQueue.offer(edge, false);
         return edge;
     }
 
@@ -224,7 +224,6 @@ final class LocalGasExchange {
         neighbors.get(left).add(edge);
         neighbors.get(right).add(edge);
         workQueue.attach(edge, left, right);
-        workQueue.offer(edge, false);
         return edge;
     }
 
@@ -251,6 +250,7 @@ final class LocalGasExchange {
         long queueSequence;
         boolean queuedRetry;
         long blockedThrough = Long.MIN_VALUE;
+        long reducingTick = Long.MIN_VALUE;
         long sharedFlowTick = Long.MIN_VALUE;
         long deliveryTick = Long.MIN_VALUE;
         @Nullable LocalGasNode deliveredTo;
@@ -304,7 +304,7 @@ final class LocalGasExchange {
                 return;
             }
 
-            owner.workQueue.offer(this, false);
+            wake();
         }
 
         final LocalGasExchange owner() {
@@ -332,7 +332,7 @@ final class LocalGasExchange {
             enabled = open;
             switchVersion++;
             if (open) {
-                owner.workQueue.offer(this, false);
+                wake();
                 return;
             }
 
@@ -346,7 +346,11 @@ final class LocalGasExchange {
             }
 
             switchVersion++;
-            owner.workQueue.offer(this, false);
+            if (!open) {
+                return;
+            }
+
+            wake();
         }
 
         void schedulingConnectionChanged(boolean open) {
@@ -371,6 +375,23 @@ final class LocalGasExchange {
 
         final boolean isRouteLive() {
             return routeLive == null || routeLive.getAsBoolean();
+        }
+
+        final void wake() {
+            if (readyBatch != null) {
+                return;
+            }
+
+            owner.workQueue.offer(this, false);
+        }
+
+        final void markForRecheck(long now) {
+            sharedFlowTick = now;
+        }
+
+        final void scheduleRecheck(long now) {
+            sharedFlowTick = now;
+            wake();
         }
 
         final void retryAfter(long tick) {
@@ -408,7 +429,6 @@ final class LocalGasExchange {
         final class ExchangeAttempt {
             private @Nullable PipePageRuntime sourcePage;
             private @Nullable PipePageRuntime targetPage;
-            private @Nullable PipePageRuntime middlePage;
             private @Nullable PipeSpanTopologyGuard heldTopologyGuard;
             private @Nullable Set<PipePageRuntime> routePages;
 
@@ -433,7 +453,6 @@ final class LocalGasExchange {
             void finish(@Nullable Throwable exchangeFailure) {
                 Throwable cleanupFailure = endService(sourcePage, exchangeFailure, null);
                 cleanupFailure = endService(targetPage, exchangeFailure, cleanupFailure);
-                cleanupFailure = endService(middlePage, exchangeFailure, cleanupFailure);
 
                 if (routePages != null) {
                     for (PipePageRuntime page : routePages) {
@@ -475,13 +494,9 @@ final class LocalGasExchange {
             }
 
             void holdPages(LocalGasNode source, @Nullable LocalGasNode target) {
-                holdPages(source, target, null);
-            }
-
-            void holdPages(LocalGasNode source, @Nullable LocalGasNode target, @Nullable LocalGasNode middle) {
-                if (source.spans != null || target != null && target.spans != null || middle != null && middle.spans != null) {
+                if (source.spans != null || target != null && target.spans != null) {
                     PipeSpanTopologyGuard guard = Objects.requireNonNull(owner.topologyGuard, "An exchange using a shared pipe span requires a topology guard.");
-                    guard.protectSpans(source, target, middle);
+                    guard.protectSpans(source, target);
                     heldTopologyGuard = guard;
                 }
 
@@ -492,11 +507,6 @@ final class LocalGasExchange {
                 }
 
                 PipePageRuntime targetOwner = target == null ? null : target.owner;
-                PipePageRuntime middleOwner = middle == null ? null : middle.owner;
-                if (middleOwner != null && middleOwner != sourceOwner && middleOwner != targetOwner) {
-                    middleOwner.beginService();
-                    middlePage = middleOwner;
-                }
                 if (targetOwner == null || targetOwner == sourceOwner) {
                     return;
                 }

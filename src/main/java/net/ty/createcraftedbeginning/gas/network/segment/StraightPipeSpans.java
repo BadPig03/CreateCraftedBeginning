@@ -32,6 +32,15 @@ final class StraightPipeSpans {
         return amount / halfCells * through + (amount % halfCells * through + halfCells / 2) / halfCells;
     }
 
+    static void wakeEndpoints(LocalGasNode first, LocalGasNode last) {
+        LocalGasExchange.wake(first.edges);
+        if (last != first) {
+            LocalGasExchange.wake(last.edges);
+        }
+
+        LocalGasNode.wakeJointOutlets(first, last);
+    }
+
     private static Span createSpan(Line line, LocalGasNode first, LocalGasNode last, int firstStart, GasStack gas) {
         int lastNodeStart = line.halfCoordinate(last);
         int halfCells = lastNodeStart - firstStart + last.halfCells();
@@ -61,15 +70,6 @@ final class StraightPipeSpans {
             GasTransferRollback.restore(firstBefore, failure);
             throw failure;
         }
-    }
-
-    private static void wakeEndpoints(LocalGasNode first, LocalGasNode last) {
-        LocalGasExchange.wake(first.edges);
-        if (last == first) {
-            return;
-        }
-
-        LocalGasExchange.wake(last.edges);
     }
 
     private static @Nullable Span findContainingSpan(@Nullable NavigableMap<Integer, Span> spans, int coordinate) {

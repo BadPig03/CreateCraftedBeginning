@@ -24,14 +24,16 @@ final class PipeOutletFairness {
     private static final long BASE_GRACE_TICKS = 16;
     private static final long GRACE_TICKS_PER_COMPARTMENT = 4;
 
+    final boolean passive;
     private final Region region;
     private final LinkedHashMap<GasStack, Service> services = new LinkedHashMap<>(4, 0.75f, true);
     private final long graceTicks;
     private @Nullable GasStack recentGas;
     private @Nullable Service recentService;
 
-    PipeOutletFairness(Region region) {
+    PipeOutletFairness(Region region, boolean passive) {
         this.region = region;
+        this.passive = passive;
         graceTicks = BASE_GRACE_TICKS + GRACE_TICKS_PER_COMPARTMENT * region.compartments();
     }
 
@@ -42,9 +44,9 @@ final class PipeOutletFairness {
             sample = gas.copyWithAmount(1);
             Service known = services.get(sample);
             if (known == null) {
-                known = new Service(graceTicks);
+                known = new Service();
                 services.put(sample, known);
-                seeds.pending.addLast(new Enrollment(region, known, sample));
+                seeds.pending.addLast(new Enrollment(known, sample));
             }
 
             service = known;
@@ -75,11 +77,15 @@ final class PipeOutletFairness {
     }
 
     boolean hasLead(Object identity, GasStack gas) {
+        if (passive) {
+            return false;
+        }
+
         Service service = findService(gas);
         return service != null && service.hasLead(identity);
     }
 
-    private @Nullable Service findService(GasStack gas) {
+    @Nullable Service findService(GasStack gas) {
         GasStack sample = recentGas;
         if (sample != null && GasStack.isSameGasSameComponents(sample, gas)) {
             return recentService;
@@ -107,18 +113,21 @@ final class PipeOutletFairness {
         }
     }
 
-    static final class Service {
+    final class Service {
+        private static final int WAIT_TICKS = 8;
+        private static final int RECENT_RECEIPT_TICKS = 2;
+        private static final int MAX_YIELD_TICKS = 12;
         private static final int EXPIRY_GRACE_MULTIPLIER = 2;
 
-        private final long graceTicks;
         private final Map<Object, Receiver> byIdentity = new IdentityHashMap<>();
-        private final NavigableSet<Receiver> active = new TreeSet<>(Comparator.comparingLong((Receiver receiver) -> receiver.confirmed).thenComparingLong(receiver -> receiver.order));
+        private final NavigableSet<Receiver> active;
         private long nextOrder;
         private long emptyWatermark;
         private long lastUse;
 
-        private Service(long graceTicks) {
-            this.graceTicks = graceTicks;
+        private Service() {
+            Comparator<Receiver> priority = passive ? Comparator.comparingLong(receiver -> receiver.lastReceipt) : Comparator.comparingLong(receiver -> receiver.confirmed);
+            active = new TreeSet<>(priority.thenComparingLong(receiver -> receiver.order));
         }
 
         void enroll(Object identity, long now) {
@@ -126,7 +135,8 @@ final class PipeOutletFairness {
                 return;
             }
 
-            Receiver receiver = new Receiver(identity, nextOrder++, watermark(), now);
+            long initial = passive ? 0 : watermark();
+            Receiver receiver = new Receiver(identity, nextOrder++, initial, now);
             byIdentity.put(identity, receiver);
             active.add(receiver);
         }
@@ -137,7 +147,10 @@ final class PipeOutletFairness {
                 return;
             }
 
-            emptyWatermark = watermark();
+            if (!passive) {
+                emptyWatermark = watermark();
+            }
+
             active.remove(receiver);
         }
 
@@ -149,12 +162,36 @@ final class PipeOutletFairness {
             enroll(identity, now);
             Receiver receiver = Objects.requireNonNull(byIdentity.get(identity), "A participating outlet must be registered.");
             Receiver waiting = active.getFirst();
-            if (waiting != receiver && now - waiting.lastReceipt > graceTicks) {
-                withdraw(waiting.identity);
+            if (waiting == receiver) {
+                return possible;
             }
 
-            long lead = receiver.confirmed - watermark();
-            return Math.max(0, possible - lead);
+            long idle = now - waiting.lastReceipt;
+            if (idle > graceTicks) {
+                withdraw(waiting.identity);
+                if (passive) {
+                    return possible;
+                }
+            }
+
+            if (!passive) {
+                long lead = receiver.confirmed - watermark();
+                return Math.max(0, possible - lead);
+            }
+
+            if (idle < WAIT_TICKS) {
+                return possible;
+            }
+
+            if (waiting.yieldUntil == 0 && receiver.received && now - receiver.lastReceipt <= RECENT_RECEIPT_TICKS) {
+                waiting.yieldUntil = now + MAX_YIELD_TICKS;
+            }
+
+            if (now >= waiting.yieldUntil) {
+                return possible;
+            }
+
+            return Math.max(0, possible - idle);
         }
 
         void confirm(Object identity, long now, long amount, boolean receiverSatisfied) {
@@ -164,7 +201,14 @@ final class PipeOutletFairness {
             }
 
             active.remove(receiver);
-            receiver.confirmed = Math.addExact(receiver.confirmed, amount);
+            if (passive) {
+                receiver.received = true;
+                receiver.yieldUntil = 0;
+            }
+            else {
+                receiver.confirmed = Math.addExact(receiver.confirmed, amount);
+            }
+
             receiver.lastReceipt = now;
             active.add(receiver);
             if (!receiverSatisfied) {
@@ -196,6 +240,8 @@ final class PipeOutletFairness {
             private final long order;
             private long confirmed;
             private long lastReceipt;
+            private long yieldUntil;
+            private boolean received;
 
             private Receiver(Object identity, long order, long confirmed, long now) {
                 this.identity = identity;
@@ -206,20 +252,18 @@ final class PipeOutletFairness {
         }
     }
 
-    private static final class Enrollment {
-        private final Region region;
+    private final class Enrollment {
         private final Service service;
         private final GasStack gas;
         private int next;
 
-        private Enrollment(Region region, Service service, GasStack gas) {
-            this.region = region;
+        private Enrollment(Service service, GasStack gas) {
             this.service = service;
             this.gas = gas;
         }
 
         private boolean advance(long now) {
-            if (!region.valid() || service.isExpired(now)) {
+            if (!region.valid() || region.fairness != PipeOutletFairness.this || service.isExpired(now)) {
                 return false;
             }
 

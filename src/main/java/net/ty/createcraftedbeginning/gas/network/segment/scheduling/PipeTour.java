@@ -18,6 +18,8 @@ final class PipeTour implements TopologyNode {
     private @Nullable PipeTour parent;
     private int nonTreeVertexCount;
     private int unresolvedLinks;
+    private int rotationBlockers;
+    private int passiveReliefs;
 
     PipeTour(boolean vertex) {
         this.vertex = vertex;
@@ -36,6 +38,8 @@ final class PipeTour implements TopologyNode {
         leafCount = left.leafCount + right.leafCount;
         height = Math.max(left.height, right.height) + 1;
         unresolvedLinks = left.unresolvedLinks + right.unresolvedLinks;
+        rotationBlockers = left.rotationBlockers + right.rotationBlockers;
+        passiveReliefs = left.passiveReliefs + right.passiveReliefs;
         refresh();
     }
 
@@ -125,6 +129,32 @@ final class PipeTour implements TopologyNode {
     private static PipeTour rotateToStart(PipeTour first) {
         SplitParts parts = split(first.root(), first.leafIndex());
         return join(parts.after, parts.before);
+    }
+
+    @Override
+    public boolean allowsRotation() {
+        return rotationBlockers == 0;
+    }
+
+    @Override
+    public void updateRotationBlockers(boolean added) {
+        int delta = added ? 1 : -1;
+        for (PipeTour node = this; node != null; node = node.parent) {
+            node.rotationBlockers += delta;
+        }
+    }
+
+    @Override
+    public boolean allowsPassiveSharing() {
+        return rotationBlockers == passiveReliefs;
+    }
+
+    @Override
+    public void updatePassiveReliefs(boolean added) {
+        int delta = added ? 1 : -1;
+        for (PipeTour node = this; node != null; node = node.parent) {
+            node.passiveReliefs += delta;
+        }
     }
 
     PipeTour root() {

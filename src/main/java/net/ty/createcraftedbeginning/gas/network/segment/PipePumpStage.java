@@ -1,7 +1,5 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
-import java.util.Objects;
-import java.util.function.BooleanSupplier;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,6 +24,8 @@ import org.jetbrains.annotations.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -59,7 +59,7 @@ final class PipePumpStage {
             return;
         }
 
-        relief.workQueue().offer(relief, false);
+        relief.wake();
     }
 
     private static LocalGasNode farEnd(LocalGasNode node) {
@@ -223,7 +223,7 @@ final class PipePumpStage {
             ((AirtightPumpBlockEntity) pump).recordDelivery(now, amount);
         }
 
-        edge.workQueue().offer(edge, false);
+        edge.wake();
         path.recordConfirmedFlow(path.devices(), now, gas, amount);
     }
 

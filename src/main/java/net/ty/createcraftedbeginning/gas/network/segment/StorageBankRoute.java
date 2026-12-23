@@ -71,16 +71,19 @@ final class StorageBankRoute extends ScheduledEdge {
         if (drive == null || drive == axis) {
             leftStart = exchange(now, left, right, axis, leftStart);
         }
-        if (drive == null || drive == axis.getOpposite()) {
-            rightStart = exchange(now, right, left, axis.getOpposite(), rightStart);
+
+        Direction reverse = axis.getOpposite();
+        if (drive != null && drive != reverse) {
+            return;
         }
+
+        rightStart = exchange(now, right, left, reverse, rightStart);
     }
 
     void attach() {
         left.forEach(endpoint -> endpoint.node().edges.add(this));
         right.forEach(endpoint -> endpoint.node().edges.add(this));
         workQueue().attach(this, left.getFirst().node(), right.getFirst().node());
-        workQueue().offer(this, false);
     }
 
     private int exchange(long now, List<Endpoint> sources, List<Endpoint> targets, Direction flow, int start) {
@@ -129,9 +132,11 @@ final class StorageBankRoute extends ScheduledEdge {
                 slots = null;
             }
 
-            if (deliver(now, source, targets, flow, gas, version, false, matchingStart) || deliver(now, source, targets, flow, gas, version, true, emptyStart)) {
-                next = (index + 1) % sources.size();
+            if (!deliver(now, source, targets, flow, gas, version, false, matchingStart) && !deliver(now, source, targets, flow, gas, version, true, emptyStart)) {
+                continue;
             }
+
+            next = (index + 1) % sources.size();
         }
 
         return next;
@@ -169,7 +174,7 @@ final class StorageBankRoute extends ScheduledEdge {
     private void record(long now, Endpoint source, Endpoint target, GasStack gas, long amount) {
         Runnable receipts = () -> runBoth(source.commit(), target.commit());
         Runnable flow = () -> path.recordConfirmedFlow(path.devices(), now, gas, amount);
-        runBoth(receipts, () -> runBoth(flow, () -> workQueue().offer(this, false)));
+        runBoth(receipts, () -> runBoth(flow, this::wake));
     }
 
     private static final class TargetSlots {

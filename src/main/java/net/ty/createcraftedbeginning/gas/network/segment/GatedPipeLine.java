@@ -5,6 +5,8 @@ import net.minecraft.core.Direction.AxisDirection;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeSpans.Span;
 import net.ty.createcraftedbeginning.gas.storage.GasTank;
@@ -27,11 +29,13 @@ final class GatedPipeLine {
     private final boolean positive;
     private final PipeTank combined;
     private final GasPressureTransferEndpoint endpoint;
+    private final boolean active;
+
     private boolean allowsIntake = true;
     private boolean allowsOutput = true;
     private long units;
     private long previous;
-    private boolean active;
+    private @Nullable Service inletService;
 
     private GatedPipeLine(LocalGasNode first, boolean positive) {
         this.positive = positive;
@@ -119,11 +123,15 @@ final class GatedPipeLine {
         return line;
     }
 
-    private static @Nullable GasTransferEdge passage(LocalGasNode node, boolean positive) {
-        return positive ? node.positivePassage : node.negativePassage;
+    static @Nullable GasTransferEdge passage(LocalGasNode node, boolean positive) {
+        if (positive) {
+            return node.positivePassage;
+        }
+
+        return node.negativePassage;
     }
 
-    private static LocalGasNode farEnd(LocalGasNode node, boolean positive) {
+    static LocalGasNode farEnd(LocalGasNode node, boolean positive) {
         Span span = node.span();
         if (span == null) {
             return node;
@@ -134,6 +142,10 @@ final class GatedPipeLine {
         }
 
         return span.first();
+    }
+
+    static boolean opposesLocalPressure(boolean filling, double pressure, double local) {
+        return filling && pressure < local || !filling && pressure > local;
     }
 
     boolean accepts(boolean input, GasStack gas) {
@@ -182,21 +194,61 @@ final class GatedPipeLine {
         return node.contents() == sections.getLast().tank;
     }
 
+    OutletWatch watchOutlet(GasTransferEdge outlet) {
+        OutletWatch watch = new OutletWatch(outlet);
+        for (int i = 1; i < sections.size(); i++) {
+            sections.get(i).far.watchOutlet(positive, watch);
+        }
+
+        return watch;
+    }
+
+    long inletAllowance(long now, GasStack gas, long amount) {
+        inletService = null;
+        Section near = sections.get(sections.size() - 2);
+        long crossing = amount + prefix(previous - amount, near.through) - near.before;
+        if (crossing <= 0) {
+            return amount;
+        }
+
+        LocalGasNode target = near.far;
+        GasTransferEdge edge = Objects.requireNonNull(passage(target, positive));
+        LocalGasNode source = Objects.requireNonNull(edge.other(target));
+        Service service = edge.workQueue().inletService(source, target, gas);
+        if (service == null || !edge.isFairOutlet(source)) {
+            return amount;
+        }
+
+        inletService = service;
+        long allowed = service.allowance(target.inventory.getCompartmentIdentity(), now, crossing);
+        return Math.max(0, amount - (crossing - allowed));
+    }
+
     void confirm(long now, GasStack gas, long nearAmount, boolean filling) {
         previous = combined.getStoredAmount();
+        Section last = sections.getLast();
+        long crossed = 0;
         long total = 0;
         for (Section section : sections) {
             total += section.tank.getStoredAmount();
             long delta = total - section.before;
             section.before = total;
-            if (section == sections.getLast()) {
+            if (section == last) {
+                if (nearAmount > 0 && delta != 0 && crossed == 0) {
+                    last.wakeEndpoint();
+                }
+
                 return;
             }
 
             LocalGasNode far = section.far;
             GasTransferEdge edge = Objects.requireNonNull(passage(far, positive));
-            long crossed = (filling ? nearAmount : -nearAmount) - delta;
+            crossed = (filling ? nearAmount : -nearAmount) - delta;
             LocalGasNode outlet = crossed > 0 ? Objects.requireNonNull(edge.other(far)) : far;
+            if (!filling && crossed < 0 && inletService != null && section == sections.get(sections.size() - 2)) {
+                inletService.confirm(far.inventory.getCompartmentIdentity(), now, -crossed, false);
+            }
+
             edge.recordDelivery(now, outlet, gas, Math.abs(crossed));
         }
     }
@@ -218,11 +270,12 @@ final class GatedPipeLine {
     }
 
     private long prefix(long amount, long through) {
+        long totalUnits = units;
         if (positive) {
-            return StraightPipeSpans.proportionalPrefix(amount, through, units);
+            return StraightPipeSpans.proportionalPrefix(amount, through, totalUnits);
         }
 
-        return amount - StraightPipeSpans.proportionalPrefix(amount, units - through, units);
+        return amount - StraightPipeSpans.proportionalPrefix(amount, totalUnits - through, totalUnits);
     }
 
     private void distribute() {
@@ -240,6 +293,28 @@ final class GatedPipeLine {
         }
     }
 
+    static final class OutletWatch {
+        private @Nullable GasTransferEdge outlet;
+
+        private OutletWatch(GasTransferEdge outlet) {
+            this.outlet = outlet;
+        }
+
+        void cancel() {
+            outlet = null;
+        }
+
+        void wake() {
+            GasTransferEdge edge = outlet;
+            if (edge == null) {
+                return;
+            }
+
+            outlet = null;
+            edge.wake();
+        }
+    }
+
     private static final class Section {
         private final GasTank tank;
         private final long through;
@@ -251,6 +326,18 @@ final class GatedPipeLine {
             this.through = through;
             this.before = before;
             this.far = far;
+        }
+
+        private void wakeEndpoint() {
+            for (ScheduledEdge edge : far.edges) {
+                boolean supportsLine = edge instanceof GasTransferEdge transfer && (transfer.supportsJointLine() || transfer.supportsBendLine())
+                    || edge instanceof GasBoundaryEdge boundary && boundary.isOpenPipeMouth();
+                if (!supportsLine) {
+                    continue;
+                }
+
+                edge.wake();
+            }
         }
     }
 }

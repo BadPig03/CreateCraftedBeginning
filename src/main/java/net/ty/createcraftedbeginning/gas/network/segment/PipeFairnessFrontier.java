@@ -20,21 +20,12 @@ final class PipeFairnessFrontier {
     private final LinkedHashSet<LocalGasNode> waiting = new LinkedHashSet<>();
     private long nextOrder;
 
-    static LocalGasNode representative(LocalGasNode pipe) {
-        Span span = pipe.span();
-        if (span != null) {
-            return span.first();
-        }
-
-        return pipe;
-    }
-
     @Nullable Region assignedRegion(LocalGasNode pipe) {
         if (pipe.owner == null) {
             return null;
         }
 
-        return representative(pipe).fairnessRegion;
+        return pipe.representative().fairnessRegion;
     }
 
     @Nullable Region currentRegion(LocalGasNode pipe) {
@@ -51,7 +42,7 @@ final class PipeFairnessFrontier {
             return null;
         }
 
-        LocalGasNode root = representative(pipe);
+        LocalGasNode root = pipe.representative();
         Region region = root.fairnessRegion;
         if (region != null) {
             if (region.valid()) {
@@ -117,16 +108,18 @@ final class PipeFairnessFrontier {
             direct.survivor().invalidate();
         }
 
-        LocalGasNode first = representative(pipe);
+        LocalGasNode first = pipe.representative();
         if (first == pipe) {
             return;
         }
 
         waiting.remove(first);
         Region region = first.fairnessRegion;
-        if (region != null && region != direct) {
-            region.survivor().invalidate();
+        if (region == null || region == direct) {
+            return;
         }
+
+        region.survivor().invalidate();
     }
 
     private void start(LocalGasNode pipe) {
@@ -137,8 +130,7 @@ final class PipeFairnessFrontier {
 
     private void startWaitingSearches() {
         while (searches.size() < SEARCH_LIMIT && !waiting.isEmpty()) {
-            LocalGasNode pipe = waiting.removeFirst();
-            LocalGasNode root = representative(pipe);
+            LocalGasNode root = waiting.removeFirst().representative();
             Region region = root.fairnessRegion;
             if (region != null && (region.valid() || region.isDiscovering())) {
                 continue;
@@ -166,7 +158,7 @@ final class PipeFairnessFrontier {
         }
 
         boolean includes(LocalGasNode pipe) {
-            return valid() && pipe.owner != null && representative(pipe).fairnessRegion == this;
+            return valid() && pipe.owner != null && pipe.representative().fairnessRegion == this;
         }
 
         int compartments() {
@@ -242,9 +234,11 @@ final class PipeFairnessFrontier {
                 return;
             }
 
-            if (edge.isFairOutlet(pipe) && region.intact) {
-                ports.add(new Port(edge, pipe));
+            if (!edge.isFairOutlet(pipe) || !region.intact) {
+                return;
             }
+
+            ports.add(new Port(edge, pipe));
         }
 
         private void add(LocalGasNode pipe) {

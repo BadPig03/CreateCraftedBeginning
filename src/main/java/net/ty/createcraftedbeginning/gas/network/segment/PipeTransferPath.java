@@ -50,10 +50,6 @@ final class PipeTransferPath {
     private boolean waitingForBudget;
     private boolean limitedByShare;
 
-    PipeTransferPath(List<Link> links, long now, BooleanSupplier connected) {
-        this(links, now, connected, false);
-    }
-
     private PipeTransferPath(List<Link> links, long now, BooleanSupplier connected, boolean pumping) {
         this.links = links;
         this.now = now;
@@ -61,29 +57,75 @@ final class PipeTransferPath {
         this.pumping = pumping;
     }
 
+    static @Nullable PipeTransferPath prepare(List<Link> links, long now, BooleanSupplier connected, boolean pumping) {
+        if (!links.getFirst().canSettle(now, pumping)) {
+            return null;
+        }
+
+        return new PipeTransferPath(links, now, connected, pumping);
+    }
+
     static boolean pump(List<Link> links, long now) {
         return pump(links, now, () -> true);
     }
 
     static boolean pump(List<Link> links, long now, BooleanSupplier connected) {
-        return connected.getAsBoolean() && new PipeTransferPath(links, now, connected, true).settle();
+        if (!connected.getAsBoolean()) {
+            return false;
+        }
+
+        PipeTransferPath path = prepare(links, now, connected, true);
+        return path != null && path.settle();
+    }
+
+    static boolean settleUnit(List<Link> links, long now, BooleanSupplier connected, boolean allowReserve) {
+        PipeTransferPath path = new PipeTransferPath(links, now, connected, false);
+        return path.commit(true, allowReserve);
+    }
+
+    private static long tankShare(Stock tank, Stock side, long change) {
+        long total = tank.amount() + side.amount() + change;
+        long balanced = Math.round((double) total * side.volume() / (tank.volume() + side.volume()));
+        long share = change - (balanced - side.amount());
+        if (change < 0) {
+            return Math.clamp(-share, 1L, -change);
+        }
+
+        return Math.clamp(share, 1L, change);
     }
 
     boolean settle() {
         Set<PipePageRuntime> pages = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (Link link : links) {
-            if (!link.edge.current(link.version)) {
+        links.getFirst().protect(pages);
+        for (int i = 1; i < links.size(); i++) {
+            Link link = links.get(i);
+            if (!link.canSettle(now, pumping)) {
                 return false;
             }
 
             link.protect(pages);
         }
 
+        Link end = links.getLast();
+        if (!pumping && end.from != null) {
+            if (end.to != null && end.to.storagePosition != null || end.edge instanceof GasBoundaryEdge boundary && boundary.isOpenPipeMouth()) {
+                if (ReducingPipeLine.exchange(end.edge, end.from, now)) {
+                    return false;
+                }
+            }
+            else {
+                ReducingBendRoute route = end.edge.workQueue().reducingBend(end.from);
+                if (route != null && route.exchange(end.edge, now)) {
+                    return false;
+                }
+            }
+        }
+
         ExchangeAttempt attempt = links.getFirst().edge.new ExchangeAttempt();
         Throwable failure = null;
         try {
             attempt.holdRoute(pages);
-            return commit();
+            return commit(false, true);
         }
         catch (RuntimeException | Error problem) {
             failure = problem;
@@ -116,12 +158,12 @@ final class PipeTransferPath {
         return false;
     }
 
-    private boolean commit() {
+    private boolean commit(boolean finalUnit, boolean allowReserve) {
         Link start = links.getFirst();
         Link end = links.getLast();
         GasPressureTransferEndpoint source;
         if (start.from == null) {
-            inlet = ((GasBoundaryEdge) start.edge).terminal(now, null);
+            inlet = start.requireBoundary().terminal(now, null);
             if (inlet == null) {
                 return false;
             }
@@ -145,7 +187,7 @@ final class PipeTransferPath {
 
         GasPressureTransferEndpoint target;
         if (end.to == null) {
-            outlet = ((GasBoundaryEdge) end.edge).terminal(now, gas);
+            outlet = end.requireBoundary().terminal(now, gas);
             if (outlet == null) {
                 return false;
             }
@@ -219,7 +261,7 @@ final class PipeTransferPath {
             }
 
             if (drive == null) {
-                contacts.add(new Contact(0, ceiling, Long.MAX_VALUE, Long.MAX_VALUE, true, pipe));
+                contacts.add(new Contact(ceiling, pipe));
             }
             else {
                 boolean pump = link.pumps();
@@ -247,7 +289,11 @@ final class PipeTransferPath {
         }
 
         boolean joint = quote.reserve() >= 0;
-        long requested = requestedAmount(quote, straightDelivery, straightRelief);
+        if (joint && !allowReserve) {
+            return false;
+        }
+
+        long requested = finalUnit ? 1 : requestedAmount(quote, straightDelivery, straightRelief);
         long available = source.simulateDrainAmount(gas, joint ? 2 : requested);
         if (available <= 0 || joint && available != 2) {
             return false;
@@ -305,17 +351,6 @@ final class PipeTransferPath {
         }
 
         return tankShare(inventories.getLast().stock, inventories.get(inventories.size() - 2).stock, amount);
-    }
-
-    private static long tankShare(Stock tank, Stock side, long change) {
-        long total = tank.amount() + side.amount() + change;
-        long balanced = Math.round((double) total * side.volume() / (tank.volume() + side.volume()));
-        long share = change - (balanced - side.amount());
-        if (change < 0) {
-            return Math.clamp(-share, 1L, -change);
-        }
-
-        return Math.clamp(share, 1L, change);
     }
 
     private boolean pumpChamber(int index, Stock stock) {
@@ -458,17 +493,26 @@ final class PipeTransferPath {
 
     record Link(ScheduledEdge edge, @Nullable LocalGasNode from, @Nullable LocalGasNode to, long version) {
         private static void protect(Set<PipePageRuntime> pages, @Nullable LocalGasNode node) {
-            if (node == null || node.owner == null) {
+            if (node == null) {
                 return;
             }
 
-            pages.add(node.owner);
-            PipePageRuntime first = PipeFairnessFrontier.representative(node).owner;
+            PipePageRuntime page = node.owner;
+            if (page == null) {
+                return;
+            }
+
+            pages.add(page);
+            PipePageRuntime first = node.representative().owner;
             if (first == null) {
                 return;
             }
 
             pages.add(first);
+        }
+
+        Link reversed() {
+            return new Link(edge, to, from, version);
         }
 
         boolean pumps() {
@@ -485,27 +529,39 @@ final class PipeTransferPath {
                 return 2 + path.devices().size();
             }
 
-            return 2 + ((GasBoundaryEdge) edge).deviceCount();
+            return 2 + requireBoundary().deviceCount();
         }
 
-        private void protect(Set<PipePageRuntime> pages) {
+        void protect(Set<PipePageRuntime> pages) {
             protect(pages, from);
             protect(pages, to);
         }
 
-        private boolean valid(GasStack gas) {
+        boolean valid(GasStack gas) {
             if (edge instanceof GasTransferEdge transfer) {
                 return from != null && transfer.permitsRoute(from) && transfer.admitsRelay(from, gas, version);
             }
 
             return edge instanceof GasBoundaryEdge boundary && (to == null || to.accepts(gas)) && boundary.permitsRoute(from == null) && boundary.currentRoute(version);
         }
+
+        private boolean canSettle(long now, boolean pumping) {
+            return edge.current(version) && (pumping || edge.reducingTick != now);
+        }
+
+        private GasBoundaryEdge requireBoundary() {
+            if (!(edge instanceof GasBoundaryEdge boundary)) {
+                throw new IllegalStateException("Expected a gas boundary edge, got %s.".formatted(edge.getClass().getSimpleName()));
+            }
+
+            return boundary;
+        }
     }
 
     private record Passage(Link link, @Nullable PathQuote drive, @Nullable PipeTerminal terminal) {
         private void publish(long now, GasStack gas, long amount, long pressure, boolean drained, boolean stored) {
             if (drive != null || terminal != null && terminal.budget() != PipeTerminal.UNLIMITED) {
-                link.edge.sharedFlowTick = now;
+                link.edge.markForRecheck(now);
             }
 
             if (drive == null || link.pumps()) {
@@ -518,7 +574,7 @@ final class PipeTransferPath {
 
         private void record(long now, GasStack gas, long amount, long pressure, boolean drained, boolean stored) {
             if (terminal != null) {
-                GasBoundaryEdge boundary = (GasBoundaryEdge) link.edge;
+                GasBoundaryEdge boundary = link.requireBoundary();
                 runBoth(() -> terminal.receipt().record(gas, amount, pressure), () -> boundary.confirmRoute(now, link.from == null, gas, amount, link.from == null ? stored : drained));
                 return;
             }

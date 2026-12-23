@@ -1,5 +1,7 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import it.unimi.dsi.fastutil.Hash;
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
@@ -21,7 +23,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 
 @ParametersAreNonnullByDefault
@@ -30,10 +31,11 @@ final class PipeBoundarySettlement {
     private static final int WORK_PER_TICK = 32;
     private final Map<ScheduledEdge, Search> outlets = new IdentityHashMap<>();
     private final Map<ScheduledEdge, Search> sources = new IdentityHashMap<>();
-    private final Map<LocalGasNode, Set<Search>> observers = new IdentityHashMap<>();
+    private final PipeSearchObservers<Search> observers = new PipeSearchObservers<>();
     private final LinkedHashSet<Search> waiting = new LinkedHashSet<>();
-    private final LinkedHashSet<Search> pending = new LinkedHashSet<>();
+    private final ReferenceLinkedOpenHashSet<Search> pending = new ReferenceLinkedOpenHashSet<>(Hash.DEFAULT_INITIAL_SIZE, Hash.FAST_LOAD_FACTOR);
     private final LinkedHashSet<Search> retry = new LinkedHashSet<>();
+    private final ReferenceLinkedOpenHashSet<Search> rechecks = new ReferenceLinkedOpenHashSet<>(Hash.DEFAULT_INITIAL_SIZE, Hash.FAST_LOAD_FACTOR);
 
     void offer(GasTransferEdge edge, LocalGasNode from, LocalGasNode to) {
         offer(edge, from, to, from.owner == null);
@@ -49,11 +51,11 @@ final class PipeBoundarySettlement {
     }
 
     boolean hasWork() {
-        return !waiting.isEmpty() || !pending.isEmpty() || !retry.isEmpty();
+        return !waiting.isEmpty() || !pending.isEmpty() || !retry.isEmpty() || !rechecks.isEmpty();
     }
 
     int resume(long now) {
-        int limit = pending.isEmpty() && retry.isEmpty() ? WORK_PER_TICK : WORK_PER_TICK / 2;
+        int limit = pending.isEmpty() && retry.isEmpty() && rechecks.isEmpty() ? WORK_PER_TICK : WORK_PER_TICK / 2;
         int charged = 0;
         while (!waiting.isEmpty() && charged < limit) {
             advance(waiting.getFirst(), now);
@@ -64,10 +66,26 @@ final class PipeBoundarySettlement {
     }
 
     int tick(long now, int charged) {
-        pending.addAll(retry);
-        retry.clear();
-        while (!pending.isEmpty() && charged < WORK_PER_TICK) {
-            advance(pending.removeFirst(), now);
+        if (!retry.isEmpty()) {
+            pending.addAll(retry);
+            retry.clear();
+        }
+
+        boolean preferPending = true;
+        while (charged < WORK_PER_TICK) {
+            boolean hasPending = !pending.isEmpty();
+            if ((!preferPending || !hasPending) && !rechecks.isEmpty() && rechecks.first().deferredTick != now) {
+                advance(rechecks.removeFirst(), now);
+                preferPending = true;
+            }
+            else if (hasPending) {
+                advance(pending.removeFirst(), now);
+                preferPending = false;
+            }
+            else {
+                break;
+            }
+
             charged++;
         }
 
@@ -80,7 +98,7 @@ final class PipeBoundarySettlement {
         }
 
         notifyObservers(node, topology);
-        LocalGasNode first = PipeFairnessFrontier.representative(node);
+        LocalGasNode first = node.representative();
         if (first == node) {
             return;
         }
@@ -102,8 +120,7 @@ final class PipeBoundarySettlement {
             pending.add(search);
         }
         catch (RuntimeException | Error failure) {
-            waiting.remove(search);
-            search.reset = true;
+            search.invalidate();
             pending.add(search);
             throw failure;
         }
@@ -128,27 +145,20 @@ final class PipeBoundarySettlement {
         }
 
         search.retired = true;
-        search.reset = true;
-        waiting.remove(search);
+        search.invalidate();
         retry.remove(search);
         pending.add(search);
     }
 
     private void notifyObservers(LocalGasNode node, boolean topology) {
-        Set<Search> watching = observers.get(node);
-        if (watching == null) {
-            return;
-        }
-
         GasStack held = null;
-        for (Search search : watching) {
+        for (Search search : observers.at(node)) {
             if (search.reset) {
                 continue;
             }
 
             if (topology) {
-                waiting.remove(search);
-                search.reset = true;
+                search.invalidate();
             }
             else {
                 if (search.noSupply && !search.canSupply(node)) {
@@ -175,7 +185,7 @@ final class PipeBoundarySettlement {
                 }
             }
 
-            if (waiting.contains(search) || retry.contains(search)) {
+            if (waiting.contains(search) || retry.contains(search) || rechecks.contains(search)) {
                 continue;
             }
 
@@ -183,7 +193,14 @@ final class PipeBoundarySettlement {
         }
     }
 
+    private enum ReliefStep {
+        SEARCH,
+        CONTINUE,
+        DEFER
+    }
+
     private final class Search {
+        private static final int MAX_RELIEF_CONTACTS = 2;
         private final Link root;
         private final LinkedHashMap<LocalGasNode, GasStack> watched = new LinkedHashMap<>();
         private final ArrayDeque<Walk> frontier = new ArrayDeque<>();
@@ -198,26 +215,33 @@ final class PipeBoundarySettlement {
         private @Nullable Route shortcut;
         private @Nullable Route requested;
         private boolean multiple;
+        private int nextReliefSlot;
+        private int reliefContacts;
+        private boolean reliefInspected;
+        private @Nullable ScheduledEdge reliefContact;
+        private long inspectionTick;
+        private long deferredTick;
 
         private Search(Link root) {
             this.root = root;
         }
 
+        private void invalidate() {
+            reset = true;
+            waiting.remove(this);
+            rechecks.remove(this);
+        }
+
         private boolean step(long now) {
             if (reset) {
-                Entry<LocalGasNode, GasStack> old = watched.pollFirstEntry();
-                if (old != null) {
-                    LocalGasNode node = old.getKey();
-                    Set<Search> watching = observers.get(node);
-                    watching.remove(this);
-                    if (watching.isEmpty()) {
-                        observers.remove(node);
-                    }
-
+                if (observers.removeFirst(this, watched)) {
                     return true;
                 }
 
                 frontier.clear();
+                nextReliefSlot = 0;
+                reliefInspected = false;
+                reliefContact = null;
                 if (retired) {
                     return false;
                 }
@@ -251,6 +275,18 @@ final class PipeBoundarySettlement {
                     return false;
                 }
 
+                ReliefStep relief = inspectRelief(now);
+                if (relief == ReliefStep.CONTINUE) {
+                    return true;
+                }
+
+                if (relief == ReliefStep.DEFER) {
+                    pending.remove(this);
+                    deferredTick = now;
+                    rechecks.add(this);
+                    return false;
+                }
+
                 rescan = false;
                 shortcut = null;
                 multiple = false;
@@ -262,8 +298,7 @@ final class PipeBoundarySettlement {
             }
 
             if (!current()) {
-                waiting.remove(this);
-                reset = true;
+                invalidate();
                 return true;
             }
 
@@ -274,20 +309,93 @@ final class PipeBoundarySettlement {
             return !retry.contains(this);
         }
 
+        private ReliefStep inspectRelief(long now) {
+            if (reliefInspected) {
+                ScheduledEdge contact = reliefContact;
+                if (contact == null || contact.reducingTick != now) {
+                    return ReliefStep.SEARCH;
+                }
+
+                return ReliefStep.DEFER;
+            }
+
+            LocalGasNode node = root.from();
+            if (root.to() != null || node == null || node.owner == null || !(root.edge() instanceof GasBoundaryEdge outlet) || !outlet.isPassiveRelief()) {
+                return ReliefStep.SEARCH;
+            }
+
+            int index = nextReliefSlot;
+            if (index == 0) {
+                watch(node);
+                inspectionTick = now;
+                reliefContacts = 0;
+            }
+
+            Span span = node.span();
+            LocalGasNode first = span == null ? node : span.first();
+            LocalGasNode last = span == null ? node : span.last();
+            int split = first.edges.size();
+            int slots = first == last ? split : split + last.edges.size();
+            if (index >= slots) {
+                reliefInspected = true;
+                reliefContact = null;
+                return ReliefStep.SEARCH;
+            }
+
+            ScheduledEdge edge = index < split ? first.edges.get(index) : last.edges.get(index - split);
+            if (edge != outlet && !(edge instanceof GasTransferEdge transfer && transfer.joined())) {
+                reliefContacts++;
+                if (reliefContacts > MAX_RELIEF_CONTACTS) {
+                    reliefInspected = true;
+                    reliefContact = null;
+                    return ReliefStep.SEARCH;
+                }
+
+                if (edge.reducingTick != now) {
+                    nextReliefSlot = 0;
+                    reliefContact = null;
+                    return ReliefStep.SEARCH;
+                }
+
+                reliefContact = edge;
+            }
+
+            nextReliefSlot = index + 1;
+            if (nextReliefSlot < slots) {
+                return ReliefStep.CONTINUE;
+            }
+
+            reliefInspected = true;
+            if (reliefContact == null) {
+                return ReliefStep.SEARCH;
+            }
+
+            if (inspectionTick != now) {
+                return ReliefStep.CONTINUE;
+            }
+
+            return ReliefStep.DEFER;
+        }
+
         private void readBoundary() {
             backpressure = -1;
             supply = -1;
-            if (root.edge() instanceof GasBoundaryEdge boundary && root.to() == null) {
+            ScheduledEdge edge = root.edge();
+            if (edge instanceof GasBoundaryEdge boundary && root.to() == null) {
                 backpressure = boundary.passiveBackpressure();
             }
-            else if (root.edge() instanceof GasTransferEdge transfer && !transfer.hasDrive()) {
+            else if (edge instanceof GasTransferEdge transfer && !transfer.hasDrive()) {
                 LocalGasNode from = root.from();
                 LocalGasNode to = root.to();
-                if (from != null && from.contents().getPressureModel() == PressureModel.FIXED) {
-                    supply = from.contents().getPressurePa();
+                GasPressureCompartment source = from == null ? null : from.contents();
+                if (source != null && source.getPressureModel() == PressureModel.FIXED) {
+                    supply = source.getPressurePa();
                 }
-                else if (to != null && to.contents().getPressureModel() == PressureModel.FIXED) {
-                    backpressure = to.contents().getPressurePa();
+                else if (to != null) {
+                    GasPressureCompartment target = to.contents();
+                    if (target.getPressureModel() == PressureModel.FIXED) {
+                        backpressure = target.getPressurePa();
+                    }
                 }
             }
 
@@ -295,7 +403,12 @@ final class PipeBoundarySettlement {
         }
 
         private boolean current() {
-            return !reset && root.edge().current(root.version()) && root.edge().isRouteLive();
+            if (reset) {
+                return false;
+            }
+
+            ScheduledEdge edge = root.edge();
+            return edge.current(root.version()) && edge.isRouteLive();
         }
 
         private boolean canSupply(@Nullable LocalGasNode node) {
@@ -316,13 +429,13 @@ final class PipeBoundarySettlement {
                 return;
             }
 
-            LocalGasNode first = PipeFairnessFrontier.representative(node);
+            LocalGasNode first = node.representative();
             if (watched.containsKey(first)) {
                 return;
             }
 
-            watched.put(first, first.owner == null ? GasStack.EMPTY : first.contents().getGasStack());
-            observers.computeIfAbsent(first, ignored -> new LinkedHashSet<>()).add(this);
+            GasStack held = first.owner == null ? GasStack.EMPTY : first.contents().getGasStack();
+            observers.register(this, watched, first, held);
         }
 
         private final class Walk {
@@ -368,7 +481,11 @@ final class PipeBoundarySettlement {
                         }
 
                         boolean resumed = waiting.remove(Search.this);
-                        PipeTransferPath path = new PipeTransferPath(route.links(), now, Search.this::current);
+                        PipeTransferPath path = PipeTransferPath.prepare(route.links(), now, Search.this::current, false);
+                        if (path == null) {
+                            return false;
+                        }
+
                         if (path.settle()) {
                             if (!reset && !resumed && path.needsTurn()) {
                                 credit = 0;
@@ -490,7 +607,7 @@ final class PipeBoundarySettlement {
                     high = low;
                 }
 
-                if (high - low > 1 || !arrivals.add(new Arrival(PipeFairnessFrontier.representative(peer), low, high))) {
+                if (high - low > 1 || !arrivals.add(new Arrival(peer.representative(), low, high))) {
                     return;
                 }
 

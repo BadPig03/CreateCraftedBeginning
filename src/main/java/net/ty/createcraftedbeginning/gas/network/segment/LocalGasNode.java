@@ -6,6 +6,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
+import net.ty.createcraftedbeginning.gas.network.segment.GatedPipeLine.OutletWatch;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
 import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.PipeEnd;
@@ -26,6 +27,9 @@ class LocalGasNode {
     final GasPressureTransferEndpoint endpoint;
     final int maxPorts;
     boolean ordinaryTank;
+    boolean elbow;
+    long pathSearchRevision = Long.MIN_VALUE;
+    @Nullable PassivePipePath passivePath;
     boolean singleFlowmeter;
     boolean upperHalf;
     @Nullable GasTransferEdge negativePassage;
@@ -35,11 +39,43 @@ class LocalGasNode {
     @Nullable StraightPipeSpans spans;
     @Nullable BlockPos start;
     @Nullable BlockPos storagePosition;
+    private @Nullable OutletWatch negativeWatch;
+    private @Nullable OutletWatch positiveWatch;
 
     LocalGasNode(GasPressureCompartment inventory, GasPressureCompartment access, int maxPorts) {
         this.inventory = inventory;
         this.maxPorts = maxPorts;
         endpoint = GasPressureTransferEndpoint.compartment(access);
+    }
+
+    static void wakeJointOutlets(LocalGasNode first, LocalGasNode last) {
+        OutletWatch negative = first.negativeWatch;
+        if (negative != null) {
+            first.negativeWatch = null;
+            negative.wake();
+        }
+
+        OutletWatch positive = last.positiveWatch;
+        if (positive == null) {
+            return;
+        }
+
+        last.positiveWatch = null;
+        positive.wake();
+    }
+
+    void watchOutlet(boolean positive, OutletWatch watch) {
+        OutletWatch previous = positive ? positiveWatch : negativeWatch;
+        if (previous != null) {
+            previous.wake();
+        }
+
+        if (positive) {
+            positiveWatch = watch;
+            return;
+        }
+
+        negativeWatch = watch;
     }
 
     @Nullable Span span() {
@@ -49,6 +85,15 @@ class LocalGasNode {
         }
 
         return current.requireSpan(this);
+    }
+
+    final LocalGasNode representative() {
+        Span current = span();
+        if (current == null) {
+            return this;
+        }
+
+        return current.first();
     }
 
     GasTank pageTank() {
@@ -81,7 +126,12 @@ class LocalGasNode {
     }
 
     @Nullable SmartPipeGate smartGate() {
-        return owner == null ? null : owner.smartGate();
+        PipePageRuntime page = owner;
+        if (page == null) {
+            return null;
+        }
+
+        return page.smartGate();
     }
 
     boolean accepts(GasStack gas) {
@@ -93,7 +143,11 @@ class LocalGasNode {
         Span current = span();
         GasPressureTransferEndpoint inventoryPort = current == null ? endpoint : current.endpoint();
         SmartPipeGate filter = smartGate();
-        return filter == null ? inventoryPort : filter.port(this, inventoryPort);
+        if (filter == null) {
+            return inventoryPort;
+        }
+
+        return filter.port(this, inventoryPort);
     }
 
     GasPressureTransferEndpoint inletAt(@Nullable PipeEnd end) {
@@ -108,15 +162,17 @@ class LocalGasNode {
     }
 
     @Nullable BlockPos position() {
-        if (owner == null) {
+        PipePageRuntime page = owner;
+        if (page == null) {
             return storagePosition;
         }
 
-        if (start == null) {
-            return owner.storage.origin;
+        BlockPos origin = start;
+        if (origin == null) {
+            return page.storage.origin;
         }
 
-        return start;
+        return origin;
     }
 
     double pressure() {

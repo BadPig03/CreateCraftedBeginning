@@ -122,6 +122,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     @Override
     void exchange(long now) {
+        if (isOpenPipeMouth() && ReducingPipeLine.exchange(this, target, now)) {
+            return;
+        }
+
         if (pumpedRelief && available.getAsBoolean()) {
             long before = version();
             PipePumpStage.relieve(this, now);
@@ -221,11 +225,11 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
                 @Override
                 public void retryNextTick() {
-                    if (!current(version) || queue.isWaitingForAllowance(GasBoundaryEdge.this)) {
+                    if (!current(version)) {
                         return;
                     }
 
-                    queue.offer(GasBoundaryEdge.this, false);
+                    wake();
                 }
             });
         }
@@ -244,6 +248,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         }
 
         return atmosphericMouth.exhaustPressure(null);
+    }
+
+    boolean isPassiveRelief() {
+        return auxiliary && !pumpedRelief;
     }
 
     boolean isPumpedRelief() {
@@ -296,6 +304,11 @@ final class GasBoundaryEdge extends ScheduledEdge {
 
     void admitAtmosphericMouth(AtmosphericPipeMouth mouth) {
         atmosphericMouth = mouth;
+        if (membership == null) {
+            return;
+        }
+
+        membership.setRotationBlocked(!(mouth instanceof OpenPipeAtmosphere));
     }
 
     boolean isOpenPipeMouth() {
@@ -351,10 +364,6 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return pressureSink != null || atmosphericOutlet != null;
     }
 
-    private boolean acceptsSample(AtmosphereState sample) {
-        return target.smartGate() == null || target.accepts(new GasStack(sample.gas(), 1));
-    }
-
     @Nullable AtmosphereState sampleIntake() {
         AtmosphericPipeMouth mouth = atmosphericMouth;
         long version = version();
@@ -374,10 +383,10 @@ final class GasBoundaryEdge extends ScheduledEdge {
         return sample;
     }
 
-    long refillRemainder(long now, LocalGasNode recipient, AtmosphereState sample, BooleanSupplier pathCurrent, ObjLongConsumer<GasStack> receipt) {
+    long refillRemainder(long now, LocalGasNode recipient, AtmosphereState sample, boolean wakeTransit, BooleanSupplier pathCurrent, ObjLongConsumer<GasStack> receipt) {
         AtmosphericPipeMouth mouth = atmosphericMouth;
         long version = version();
-        if (mouth == null || !current(version) || !available.getAsBoolean()) {
+        if (reducingTick == now || mouth == null || !current(version) || !available.getAsBoolean()) {
             return 0;
         }
 
@@ -390,7 +399,7 @@ final class GasBoundaryEdge extends ScheduledEdge {
         Throwable exchangeFailure = null;
         try {
             attempt.holdPages(target, recipient);
-            return mouth.refillRemainder(now, recipient.access(), destination, sample, pipeSupplyPressure(sample), () -> current(version) && available.getAsBoolean() && current(version) && pathCurrent.getAsBoolean(), (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> recordDelivery(now, FlowDirection.IN, gas, filled), filled -> receipt.accept(gas, filled)));
+            return mouth.refillRemainder(now, recipient.access(), destination, sample, pipeSupplyPressure(sample), () -> current(version) && available.getAsBoolean() && current(version) && pathCurrent.getAsBoolean(), (gas, amount) -> GasPressureTransferService.settleConfirmedDelivery(amount, filled -> confirmRoute(now, true, gas, filled, wakeTransit), filled -> receipt.accept(gas, filled)));
         }
         catch (RuntimeException | Error failure) {
             exchangeFailure = failure;
@@ -412,11 +421,15 @@ final class GasBoundaryEdge extends ScheduledEdge {
         }
 
         queue.settlement.changed(target, true);
-        queue.offer(this, false);
+        wake();
     }
 
     void observePipeEnd(@Nullable PipeEnd end) {
         pipeEnd = end;
+    }
+
+    private boolean acceptsSample(AtmosphereState sample) {
+        return target.smartGate() == null || target.accepts(new GasStack(sample.gas(), 1));
     }
 
     private void recordDelivery(long now, FlowDirection direction, GasStack gas, long filled) {

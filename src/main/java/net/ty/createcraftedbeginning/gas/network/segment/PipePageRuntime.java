@@ -54,6 +54,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -488,7 +489,8 @@ final class PipePageRuntime {
     boolean buildJunction(PipePageBinding binding) {
         BlockPos center = storage.origin;
         Run run = storage.run(0);
-        if (run == null || !AirtightPipeConnections.isStoragePipe(level.getBlockState(center).getBlock())) {
+        BlockState state = level.getBlockState(center);
+        if (run == null || !AirtightPipeConnections.isStoragePipe(state.getBlock())) {
             return false;
         }
 
@@ -496,7 +498,20 @@ final class PipePageRuntime {
         LocalGasExchange current = binding.exchange;
         exchange = current;
         dirty = false;
+        int openings = 0;
+        Direction first = null;
+        node.elbow = false;
         for (Direction face : Iterate.directions) {
+            if (AirtightPipeConnections.isOpen(state, face)) {
+                openings++;
+                if (first == null) {
+                    first = face;
+                }
+                else {
+                    node.elbow = openings == 2 && first.getAxis() != face.getAxis() && state.getBlock() instanceof AirtightPipeBlock;
+                }
+            }
+
             if (!PipePageConnections.isPipeFaceReady(level, center, face)) {
                 continue;
             }
@@ -520,7 +535,6 @@ final class PipePageRuntime {
     }
 
     private void connectPump(LocalGasExchange current, LocalGasNode lower, LocalGasNode upper, AirtightPumpBlockEntity pump, Direction output) {
-        BlockPos pos = storage.origin;
         LocalGasNode inlet = output == storage.direction ? lower : upper;
         LocalGasNode outlet = inlet == lower ? upper : lower;
         GasRouteDevice device = new GasRouteDevice(pump, pump.getBehaviour(GasTransportBehaviour.TYPE), storage.direction);
@@ -555,7 +569,8 @@ final class PipePageRuntime {
         BooleanSupplier ready = () -> !dirty && accessible() && !device.isContactUnavailable(level) && device.pressureStageOutput() == output && valve.getOutletSetPressurePa() == ceiling;
         GasTransferEdge edge = connectCheckValve(current, lower, upper, output, ready, ceiling);
         edge.bindDevicePath(path);
-        connectRelief(current, outlet, valve, output, path, ready);
+        GasBoundaryEdge relief = connectRelief(current, outlet, valve, output, path, ready);
+        Objects.requireNonNull(relief.membership).markPassiveRelief();
     }
 
     private GasBoundaryEdge connectRelief(LocalGasExchange current, LocalGasNode outlet, RegulatedOutlet regulator, Direction output, GasDevicePath path, BooleanSupplier ready) {

@@ -244,6 +244,13 @@ public final class PipeTopologyForest {
     }
 
     public sealed interface TopologyNode permits PipeTour {
+        boolean allowsRotation();
+
+        void updateRotationBlockers(boolean added);
+
+        boolean allowsPassiveSharing();
+
+        void updatePassiveReliefs(boolean added);
     }
 
     @FunctionalInterface

@@ -16,9 +16,8 @@ final class PipeSpanTopologyGuard {
     private @Nullable Set<PipePageRuntime> protectedPages;
     private @Nullable Span firstProtectedSpan;
     private @Nullable Span secondProtectedSpan;
-    private @Nullable Span middleProtectedSpan;
 
-    void protectSpans(LocalGasNode first, @Nullable LocalGasNode second, @Nullable LocalGasNode middle) {
+    void protectSpans(LocalGasNode first, @Nullable LocalGasNode second) {
         if (hasProtectedSpans()) {
             throw new IllegalStateException("Cannot protect shared pipe spans: a gas exchange already holds them.");
         }
@@ -31,7 +30,6 @@ final class PipeSpanTopologyGuard {
 
         firstProtectedSpan = firstSpan;
         secondProtectedSpan = secondSpan;
-        middleProtectedSpan = middle == null ? null : middle.span();
     }
 
     void protectRoute(Set<PipePageRuntime> pages) {
@@ -43,7 +41,7 @@ final class PipeSpanTopologyGuard {
     }
 
     boolean hasProtectedSpans() {
-        return protectedPages != null || firstProtectedSpan != null || secondProtectedSpan != null || middleProtectedSpan != null;
+        return protectedPages != null || firstProtectedSpan != null || secondProtectedSpan != null;
     }
 
     boolean hasNoDeferredChanges() {
@@ -68,7 +66,6 @@ final class PipeSpanTopologyGuard {
         protectedPages = null;
         firstProtectedSpan = null;
         secondProtectedSpan = null;
-        middleProtectedSpan = null;
         Throwable replayFailure = null;
         while (!deferredChanges.isEmpty()) {
             try {
@@ -97,6 +94,6 @@ final class PipeSpanTopologyGuard {
         }
 
         Span span = run.span();
-        return (span == null || protectedPages == null || !protectedPages.contains(span.first().owner)) && (span == null || span != firstProtectedSpan && span != secondProtectedSpan && span != middleProtectedSpan);
+        return span == null || (protectedPages == null || !protectedPages.contains(span.first().owner)) && span != firstProtectedSpan && span != secondProtectedSpan;
     }
 }
