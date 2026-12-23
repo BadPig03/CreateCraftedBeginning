@@ -110,7 +110,7 @@ public class CCBCommonEvents {
     public static void onModifyDefaultComponents(ModifyDefaultComponentsEvent event) {
         event.modify(CCBItems.AIRTIGHT_HANDHELD_DRILL, builder -> {
             builder.set(CCBDataComponents.AIRTIGHT_UPGRADABLE_INVENTORY, ItemHelper.containerContentsFromHandler(new InventoryHandler(AirtightHandheldDrillMenu.MAX_SLOTS)));
-            builder.set(CCBDataComponents.DRILL_MINING_TEMPLATE, AirtightHandheldDrillMiningTemplates.CUBOID);
+            builder.set(CCBDataComponents.DRILL_MINING_TEMPLATE, AirtightHandheldDrillMiningTemplates.SINGLE_BLOCK);
             builder.set(CCBDataComponents.DRILL_MINING_SIZE, new BlockPos(1, 1, 1));
             builder.set(CCBDataComponents.DRILL_MINING_DIRECTION, DrillMiningDirection.NORTH);
             builder.set(CCBDataComponents.DRILL_MINING_RELATIVE_POSITION, new BlockPos(0, 0, 0));

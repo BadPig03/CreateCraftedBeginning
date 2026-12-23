@@ -47,7 +47,7 @@ public final class AirtightHandheldDrillSettings {
     }
 
     static AirtightHandheldDrillMiningTemplates getMiningTemplate(ItemStack drill) {
-        return drill.getOrDefault(CCBDataComponents.DRILL_MINING_TEMPLATE, AirtightHandheldDrillMiningTemplates.CUBOID);
+        return drill.getOrDefault(CCBDataComponents.DRILL_MINING_TEMPLATE, AirtightHandheldDrillMiningTemplates.SINGLE_BLOCK);
     }
 
     static boolean isRelativePositionValid(AirtightHandheldDrillMiningTemplates template, int[] miningSize, int[] relativePosition) {

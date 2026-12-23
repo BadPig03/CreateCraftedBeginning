@@ -19,7 +19,6 @@ import net.ty.createcraftedbeginning.content.airtights.airtightextendarm.Airtigh
 import net.ty.createcraftedbeginning.content.airtights.airtightfractionationtower.AirtightFractionationTowerFailurePacket;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillGhostItemSubmitPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillParametersPacket;
-import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillSingleBlockPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsRequest;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradeMaterialsSyncPacket;
@@ -74,7 +73,6 @@ public enum CCBPackets implements PacketTypeProvider {
     AIRTIGHT_FRACTIONATION_TOWER_FAILURE(AirtightFractionationTowerFailurePacket.class, AirtightFractionationTowerFailurePacket.STREAM_CODEC),
 
     AIRTIGHT_HANDHELD_DRILL_PARAMETERS(AirtightHandheldDrillParametersPacket.class, AirtightHandheldDrillParametersPacket.STREAM_CODEC),
-    AIRTIGHT_HANDHELD_DRILL_SINGLE_BLOCK(AirtightHandheldDrillSingleBlockPacket.class, AirtightHandheldDrillSingleBlockPacket.STREAM_CODEC),
     AIRTIGHT_HANDHELD_DRILL_GHOST_ITEM_SUBMIT(AirtightHandheldDrillGhostItemSubmitPacket.class, AirtightHandheldDrillGhostItemSubmitPacket.STREAM_CODEC),
 
     TESLA_TURBINE_NOZZLE_PRESSURE_REQUEST(TeslaTurbineNozzlePressureRequest.class, TeslaTurbineNozzlePressureRequest.STREAM_CODEC),
@@ -132,6 +130,8 @@ public enum CCBPackets implements PacketTypeProvider {
     END_WARP_GATE_CLOSING(EndWarpGateClosingPacket.class, EndWarpGateClosingPacket.STREAM_CODEC),
     MOUNTED_GAS_STORAGE_SYNC(MountedGasStorageSyncPacket.class, MountedGasStorageSyncPacket.STREAM_CODEC);
 
+    private static final int PROTOCOL_VERSION = 111;
+
     private final PacketType<?> type;
 
     <T extends BasePacketPayload> CCBPackets(Class<T> clazz, StreamCodec<? super RegistryFriendlyByteBuf, T> codec) {
@@ -140,7 +140,7 @@ public enum CCBPackets implements PacketTypeProvider {
     }
 
     public static void register() {
-        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, 110);
+        CatnipPacketRegistry packetRegistry = new CatnipPacketRegistry(CCBAPI.MOD_ID, PROTOCOL_VERSION);
         Arrays.stream(values()).map(packet -> packet.type).forEach(packetRegistry::registerPacket);
         packetRegistry.registerAllPackets();
         GasReleaseHandlers.registerOutlineSender(GasAreaOutlinePacket::send);

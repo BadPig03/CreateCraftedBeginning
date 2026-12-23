@@ -102,10 +102,9 @@ public record AirtightHandheldDrillMiningContext(BlockPos basePos, Set<BlockPos>
         boolean shouldBreakContainers = HandheldDrillContainerProtectionButton.INSTANCE.canApply(drill);
         boolean liquidReplacement = LiquidReplacementUpgrade.INSTANCE.canApply(drill);
         boolean chainMining = miningTemplate == AirtightHandheldDrillMiningTemplates.CHAIN_MINING;
-        boolean primaryOnly = chainMining && !expandChain || AirtightHandheldDrillControls.isSingleBlockMining(player, drill);
         GameType gameMode = getGameMode(level, player);
         Set<BlockPos> totalPos;
-        if (primaryOnly) {
+        if (chainMining && !expandChain) {
             totalPos = Set.of(basePos.immutable());
         }
         else {
@@ -160,7 +159,7 @@ public record AirtightHandheldDrillMiningContext(BlockPos basePos, Set<BlockPos>
             billableBlocks++;
         }
         AirtightHandheldDrillMiningContext context = new AirtightHandheldDrillMiningContext(basePos, immutableView(totalPos), immutableView(protectedPos), immutableView(unbreakablePos), immutableView(liquidPos), immutableView(instantDestructionPos), immutableView(destructionPos), billableBlocks);
-        if (primaryOnly || !chainMining || !context.isValidBaseTarget()) {
+        if (!chainMining || !expandChain || !context.isValidBaseTarget()) {
             return context;
         }
 
