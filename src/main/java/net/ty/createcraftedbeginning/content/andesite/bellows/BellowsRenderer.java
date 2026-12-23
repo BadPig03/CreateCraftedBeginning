@@ -26,17 +26,19 @@ public final class BellowsRenderer extends ShaftRenderer<BellowsBlockEntity> {
 
     @Override
     protected void renderSafe(BellowsBlockEntity bellows, float partialTicks, PoseStack poseStack, MultiBufferSource buffer, int light, int overlay) {
+        if (VisualizationManager.supportsVisualization(bellows.getLevel())) {
+            return;
+        }
+
         super.renderSafe(bellows, partialTicks, poseStack, buffer, light, overlay);
         float compression = BellowsPart.compression(bellows.getRenderedCycle(partialTicks));
         BlockState state = bellows.getBlockState();
-        if (!VisualizationManager.supportsVisualization(bellows.getLevel())) {
-            Direction facing = state.getValue(BellowsBlock.HORIZONTAL_FACING);
-            VertexConsumer vertices = buffer.getBuffer(RenderType.cutoutMipped());
-            for (BellowsPart part : BellowsPart.PARTS) {
-                SuperByteBuffer model = CachedBuffers.partial(part.model, state);
-                part.pose(model, facing, compression);
-                model.light(light).overlay(overlay).renderInto(poseStack, vertices);
-            }
+        Direction facing = state.getValue(BellowsBlock.HORIZONTAL_FACING);
+        VertexConsumer vertices = buffer.getBuffer(RenderType.cutoutMipped());
+        for (BellowsPart part : BellowsPart.PARTS) {
+            SuperByteBuffer model = CachedBuffers.partial(part.model, state);
+            part.pose(model, facing, compression);
+            model.light(light).overlay(overlay).renderInto(poseStack, vertices);
         }
 
         ItemStack filter = bellows.getInstalledFilter();

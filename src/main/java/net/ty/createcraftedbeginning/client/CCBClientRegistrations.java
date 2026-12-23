@@ -35,6 +35,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.Airt
 import net.ty.createcraftedbeginning.content.airtights.airtightforgingpress.AirtightForgingPressVisual;
 import net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.AirtightHandheldDrillScreen;
 import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightMeterRenderer;
+import net.ty.createcraftedbeginning.content.airtights.airtightmeters.AirtightMeterVisual;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeAttachmentModel;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AirtightPumpRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.ShaftDrivenAirtightPumpRenderer;
@@ -46,6 +47,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.Air
 import net.ty.createcraftedbeginning.content.airtights.airtightreactorkettle.AirtightReactorKettleVisual;
 import net.ty.createcraftedbeginning.content.airtights.airtightregulatorpump.AirtightRegulatorPumpRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankRenderer;
+import net.ty.createcraftedbeginning.content.airtights.airtighttank.AirtightTankVisual;
 import net.ty.createcraftedbeginning.content.airtights.airtightvalve.AirtightValveRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentRenderer;
 import net.ty.createcraftedbeginning.content.airtights.airvents.AirVentVisual;
@@ -64,6 +66,7 @@ import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.Port
 import net.ty.createcraftedbeginning.content.airtights.portablegasinterface.PortableGasInterfaceVisual;
 import net.ty.createcraftedbeginning.content.airtights.smartairtightpipe.SmartAirtightPipeRenderer;
 import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineRenderer;
+import net.ty.createcraftedbeginning.content.airtights.steampiston.TankSteamEngineVisual;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineClientExtensions;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineRenderer;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralClientExtensions;
@@ -93,6 +96,7 @@ import net.ty.createcraftedbeginning.content.opticalpower.laseremitter.LaserEmit
 import net.ty.createcraftedbeginning.content.opticalpower.opticalfiber.OpticalFiberModel;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberClientExtensions;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberRenderer;
+import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberVisual;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBEntityTypes;
@@ -208,7 +212,13 @@ public final class CCBClientRegistrations {
     }
 
     public static void registerVisualizers(FMLClientSetupEvent ignoredEvent) {
-        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BELLOWS.get()).factory(BellowsVisual::new).skipVanillaRender(bellows -> false).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.BELLOWS.get()).factory(BellowsVisual::new).skipVanillaRender(bellows -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_FLOWMETER.get()).factory(AirtightMeterVisual::new).skipVanillaRender(entity -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_MANOMETER.get()).factory(AirtightMeterVisual::new).skipVanillaRender(entity -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIRTIGHT_TANK.get()).factory(AirtightTankVisual::new).skipVanillaRender(entity -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.HORIZONTAL_AIRTIGHT_TANK.get()).factory(AirtightTankVisual::new).skipVanillaRender(entity -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.TANK_STEAM_ENGINE.get()).factory(TankSteamEngineVisual::new).skipVanillaRender(entity -> true).apply();
+        SimpleBlockEntityVisualizer.builder(CCBBlockEntities.PHOTOTHERMAL_CHAMBER.get()).factory(PhotothermalChamberVisual::new).skipVanillaRender(entity -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AMETHYST_MIRROR.get()).factory(AmethystMirrorVisual::new).skipVanillaRender(mirror -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.CHUNK_STABILIZER.get()).factory(ChunkStabilizerVisual::new).skipVanillaRender(loader -> true).apply();
         SimpleBlockEntityVisualizer.builder(CCBBlockEntities.AIR_VENT.get()).factory(AirVentVisual::new).skipVanillaRender(vent -> true).apply();

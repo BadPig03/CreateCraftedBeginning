@@ -5,12 +5,14 @@ import com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual;
 import dev.engine_room.flywheel.api.instance.Instance;
 import dev.engine_room.flywheel.api.visual.DynamicVisual;
 import dev.engine_room.flywheel.api.visualization.VisualizationContext;
+import dev.engine_room.flywheel.lib.instance.FlatLit;
 import dev.engine_room.flywheel.lib.instance.InstanceTypes;
 import dev.engine_room.flywheel.lib.instance.TransformedInstance;
 import dev.engine_room.flywheel.lib.model.Models;
 import dev.engine_room.flywheel.lib.visual.SimpleDynamicVisual;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.Direction;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshInstances;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.function.Consumer;
@@ -19,6 +21,7 @@ import java.util.function.Consumer;
 @MethodsReturnNonnullByDefault
 public final class BellowsVisual extends SingleAxisRotatingVisual<BellowsBlockEntity> implements SimpleDynamicVisual {
     private final TransformedInstance[] parts = new TransformedInstance[BellowsPart.PARTS.size()];
+    private final FilterMeshInstances filter;
     private float lastCompression = Float.NaN;
 
     public BellowsVisual(VisualizationContext context, BellowsBlockEntity bellows, float partialTick) {
@@ -26,6 +29,7 @@ public final class BellowsVisual extends SingleAxisRotatingVisual<BellowsBlockEn
         for (BellowsPart part : BellowsPart.PARTS) {
             parts[part.ordinal()] = instancerProvider().instancer(InstanceTypes.TRANSFORMED, Models.partial(part.model)).createInstance();
         }
+        filter = new FilterMeshInstances(instancerProvider(), visualPos);
         animate(partialTick);
     }
 
@@ -37,7 +41,9 @@ public final class BellowsVisual extends SingleAxisRotatingVisual<BellowsBlockEn
     @Override
     public void updateLight(float partialTick) {
         super.updateLight(partialTick);
-        relight(parts);
+        int light = computePackedLight();
+        FlatLit.relight(light, parts);
+        filter.updateLight(light);
     }
 
     @Override
@@ -46,11 +52,13 @@ public final class BellowsVisual extends SingleAxisRotatingVisual<BellowsBlockEn
         for (TransformedInstance part : parts) {
             consumer.accept(part);
         }
+        filter.collectCrumblingInstances(consumer);
     }
 
     @Override
     protected void _delete() {
         super._delete();
+        filter.delete();
         for (TransformedInstance part : parts) {
             part.delete();
         }
@@ -58,6 +66,7 @@ public final class BellowsVisual extends SingleAxisRotatingVisual<BellowsBlockEn
 
     private void animate(float partialTick) {
         float compression = BellowsPart.compression(blockEntity.getRenderedCycle(partialTick));
+        filter.update(blockEntity.getInstalledFilter(), BellowsPart.filterHeight(compression));
         if (compression == lastCompression) {
             return;
         }

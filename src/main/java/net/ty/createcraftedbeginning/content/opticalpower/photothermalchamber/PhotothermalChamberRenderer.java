@@ -2,10 +2,12 @@ package net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.math.Axis;
 import com.simibubi.create.foundation.blockEntity.renderer.SafeBlockEntityRenderer;
+import dev.engine_room.flywheel.api.visualization.VisualizationManager;
 import dev.engine_room.flywheel.lib.model.baked.PartialModel;
+import dev.engine_room.flywheel.lib.transform.Affine;
 import net.createmod.catnip.render.CachedBuffers;
+import net.createmod.catnip.render.SuperByteBuffer;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -25,53 +27,47 @@ public final class PhotothermalChamberRenderer extends SafeBlockEntityRenderer<P
     public PhotothermalChamberRenderer(Context ignoredContext) {
     }
 
+    static PartialModel getPortModel(PhotothermalChamberPort port, boolean illuminated) {
+        if (port == PhotothermalChamberPort.DOWN) {
+            if (illuminated) {
+                return CCBPartialModels.PHOTOTHERMAL_CHAMBER_VERTICAL_GLOW_PORT;
+            }
+
+            return CCBPartialModels.PHOTOTHERMAL_CHAMBER_VERTICAL_PORT;
+        }
+
+        if (illuminated) {
+            return CCBPartialModels.PHOTOTHERMAL_CHAMBER_HORIZONTAL_GLOW_PORT;
+        }
+
+        return CCBPartialModels.PHOTOTHERMAL_CHAMBER_HORIZONTAL_PORT;
+    }
+
+    static <T extends Affine<T>> void posePort(T model, PhotothermalChamberPort port, Direction facing, boolean illuminated) {
+        Direction direction = port.getDirection();
+        if (direction == Direction.DOWN) {
+            float offset = illuminated ? 2 * SURFACE_OFFSET : SURFACE_OFFSET;
+            model.translateY(-offset).rotateYCenteredDegrees(180 - facing.toYRot());
+            return;
+        }
+
+        model.translate(direction.getStepX() * SURFACE_OFFSET, 0, direction.getStepZ() * SURFACE_OFFSET).rotateYCenteredDegrees(180 - direction.toYRot());
+    }
+
     @Override
     protected void renderSafe(PhotothermalChamberBlockEntity chamber, float partialTick, PoseStack poseStack, MultiBufferSource buffers, int light, int overlay) {
+        if (VisualizationManager.supportsVisualization(chamber.getLevel())) {
+            return;
+        }
+
         BlockState state = chamber.getBlockState();
+        Direction facing = state.getValue(PhotothermalChamberBlock.FACING);
         VertexConsumer consumer = buffers.getBuffer(RenderType.cutoutMipped());
         for (PhotothermalChamberPort port : PhotothermalChamberPort.getPorts()) {
-            Direction direction = port.getDirection();
             boolean illuminated = chamber.isPortIlluminated(port);
-            PartialModel model = CCBPartialModels.PHOTOTHERMAL_CHAMBER_HORIZONTAL_PORT;
-            int portLight = light;
-            if (illuminated) {
-                model = CCBPartialModels.PHOTOTHERMAL_CHAMBER_HORIZONTAL_GLOW_PORT;
-                portLight = LightTexture.FULL_BRIGHT;
-            }
-
-            poseStack.pushPose();
-            try {
-                if (direction != Direction.DOWN || illuminated) {
-                    poseStack.translate(direction.getStepX() * SURFACE_OFFSET, direction.getStepY() * SURFACE_OFFSET, direction.getStepZ() * SURFACE_OFFSET);
-                }
-                if (port == PhotothermalChamberPort.DOWN) {
-                    model = CCBPartialModels.PHOTOTHERMAL_CHAMBER_VERTICAL_PORT;
-                    if (illuminated) {
-                        model = CCBPartialModels.PHOTOTHERMAL_CHAMBER_VERTICAL_GLOW_PORT;
-                    }
-
-                    poseStack.translate(0, -SURFACE_OFFSET, 0);
-                    poseStack.translate(0.5, 0.5, 0.5);
-                    poseStack.mulPose(Axis.YP.rotationDegrees(180 - state.getValue(PhotothermalChamberBlock.FACING).toYRot()));
-                    poseStack.translate(-0.5, -0.5, -0.5);
-                }
-                else {
-                    float rotation = switch (direction) {
-                        case WEST -> 90;
-                        case SOUTH -> 180;
-                        case EAST -> 270;
-                        default -> 0;
-                    };
-                    poseStack.translate(0.5, 0.5, 0.5);
-                    poseStack.mulPose(Axis.YP.rotationDegrees(rotation));
-                    poseStack.translate(-0.5, -0.5, -0.5);
-                }
-
-                CachedBuffers.partial(model, state).light(portLight).overlay(overlay).renderInto(poseStack, consumer);
-            }
-            finally {
-                poseStack.popPose();
-            }
+            SuperByteBuffer model = CachedBuffers.partial(getPortModel(port, illuminated), state);
+            posePort(model, port, facing, illuminated);
+            model.light(illuminated ? LightTexture.FULL_BRIGHT : light).overlay(overlay).renderInto(poseStack, consumer);
         }
     }
 }
