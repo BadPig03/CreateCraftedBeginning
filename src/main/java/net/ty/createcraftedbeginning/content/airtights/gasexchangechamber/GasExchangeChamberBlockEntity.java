@@ -252,15 +252,19 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     }
 
     @Override
-    public ItemStack removeInstalledFilter() {
-        if (!filter.hasInstalledFilter() || isFilterLocked()) {
+    public ItemStack exchangeInstalledFilter(ItemStack replacement) {
+        if (!hasInstalledFilter() || isFilterLocked()) {
             return ItemStack.EMPTY;
         }
 
-        ItemStack removedFilter = filter.remove();
+        ItemStack previous = filter.exchange(replacement);
+        if (previous.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+
         setChanged();
         notifyUpdate();
-        return removedFilter;
+        return previous;
     }
 
     @Internal

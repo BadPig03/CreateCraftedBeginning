@@ -5,6 +5,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -27,18 +28,36 @@ public final class FilterMeshInteraction {
 
         if (FilterMeshItem.isFilter(stack)) {
             if (level.isClientSide) {
-                if (mount.hasInstalledFilter()) {
+                if (mount.isFilterLocked()) {
                     return ItemInteractionResult.CONSUME_PARTIAL;
                 }
 
                 return ItemInteractionResult.SUCCESS;
             }
 
-            if (!mount.installFilter(stack)) {
+            boolean swapping = mount.hasInstalledFilter();
+            ItemStack previous = ItemStack.EMPTY;
+            if (swapping) {
+                previous = mount.exchangeInstalledFilter(stack);
+                if (previous.isEmpty()) {
+                    return ItemInteractionResult.CONSUME_PARTIAL;
+                }
+            }
+            else if (!mount.installFilter(stack)) {
                 return ItemInteractionResult.CONSUME_PARTIAL;
             }
 
             stack.consume(1, player);
+            if (swapping && stack.isEmpty()) {
+                player.setItemInHand(hand, previous);
+            }
+            else if (swapping) {
+                Inventory inventory = player.getInventory();
+                if (!player.hasInfiniteMaterials() || !inventory.contains(previous)) {
+                    inventory.placeItemBackInInventory(previous);
+                }
+            }
+
             CCBAdvancements.PROCESSING_BY_PARTICLE_2_0.awardTo(player);
             level.playSound(null, pos, state.getSoundType(level, pos, player).getPlaceSound(), SoundSource.BLOCKS, 0.75f, 1.1f);
             return ItemInteractionResult.SUCCESS;

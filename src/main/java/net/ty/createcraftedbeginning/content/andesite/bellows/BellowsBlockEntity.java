@@ -68,14 +68,18 @@ public final class BellowsBlockEntity extends KineticBlockEntity implements Filt
     }
 
     @Override
-    public ItemStack removeInstalledFilter() {
+    public ItemStack exchangeInstalledFilter(ItemStack replacement) {
         if (!hasInstalledFilter() || isFilterLocked()) {
             return ItemStack.EMPTY;
         }
 
-        ItemStack removed = filter.remove();
+        ItemStack previous = filter.exchange(replacement);
+        if (previous.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+
         processing.resetJob();
-        return removed;
+        return previous;
     }
 
     @Override

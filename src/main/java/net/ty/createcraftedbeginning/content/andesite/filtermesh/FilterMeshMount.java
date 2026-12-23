@@ -16,5 +16,9 @@ public interface FilterMeshMount {
 
     boolean installFilter(ItemStack stack);
 
-    ItemStack removeInstalledFilter();
+    ItemStack exchangeInstalledFilter(ItemStack replacement);
+
+    default ItemStack removeInstalledFilter() {
+        return exchangeInstalledFilter(ItemStack.EMPTY);
+    }
 }

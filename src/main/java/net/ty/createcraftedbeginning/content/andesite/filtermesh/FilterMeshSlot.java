@@ -29,6 +29,20 @@ public class FilterMeshSlot {
         return true;
     }
 
+    public ItemStack exchange(ItemStack replacement) {
+        if (replacement.isEmpty()) {
+            return remove();
+        }
+
+        if (!hasInstalledFilter() || !FilterMeshItem.isFilter(replacement) || ItemStack.isSameItemSameComponents(installedFilter, replacement)) {
+            return ItemStack.EMPTY;
+        }
+
+        ItemStack previous = installedFilter;
+        installedFilter = replacement.copyWithCount(1);
+        return previous;
+    }
+
     public boolean hasInstalledFilter() {
         return !installedFilter.isEmpty();
     }
