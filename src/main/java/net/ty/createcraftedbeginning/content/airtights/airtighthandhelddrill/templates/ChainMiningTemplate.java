@@ -3,7 +3,6 @@ package net.ty.createcraftedbeginning.content.airtights.airtighthandhelddrill.te
 import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongComparator;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
-import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
@@ -14,12 +13,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags.Blocks;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -30,29 +27,7 @@ import java.util.stream.Stream;
 @MethodsReturnNonnullByDefault
 final class ChainMiningTemplate extends BaseTemplate {
     private static final String ORE_TYPE_PREFIX = "ores/";
-    private static final List<BlockPos> FACE_NEIGHBORS;
-    private static final List<BlockPos> ORE_NEIGHBORS;
-
-    static {
-        List<BlockPos> faceNeighbors = new ArrayList<>(6);
-        for (Direction direction : Iterate.directions) {
-            faceNeighbors.add(new BlockPos(direction.getStepX(), direction.getStepY(), direction.getStepZ()));
-        }
-        FACE_NEIGHBORS = List.copyOf(faceNeighbors);
-        List<BlockPos> oreNeighbors = new ArrayList<>(faceNeighbors);
-        for (int x = -1; x <= 1; x++) {
-            for (int y = -1; y <= 1; y++) {
-                for (int z = -1; z <= 1; z++) {
-                    if (Math.abs(x) + Math.abs(y) + Math.abs(z) <= 1) {
-                        continue;
-                    }
-
-                    oreNeighbors.add(new BlockPos(x, y, z));
-                }
-            }
-        }
-        ORE_NEIGHBORS = List.copyOf(oreNeighbors);
-    }
+    private static final List<BlockPos> NEIGHBOR_OFFSETS = BlockPos.betweenClosedStream(new BlockPos(-1, -1, -1), new BlockPos(1, 1, 1)).filter(offset -> !offset.equals(BlockPos.ZERO)).map(BlockPos::immutable).toList();
 
     private static Set<BlockPos> collect(Level level, BlockPos origin, BlockState originState, int requestedLimit, BiPredicate<BlockPos, BlockState> canTraverse) {
         if (originState.isAir()) {
@@ -67,10 +42,6 @@ final class ChainMiningTemplate extends BaseTemplate {
             String path = location.getPath();
             return "c".equals(location.getNamespace()) && path.startsWith(ORE_TYPE_PREFIX) && path.length() > oreTypePrefixLength && path.indexOf('/', oreTypePrefixLength) < 0;
         }).toList();
-        List<BlockPos> neighbors = FACE_NEIGHBORS;
-        if (!oreTypes.isEmpty() || originState.is(Blocks.ORES)) {
-            neighbors = ORE_NEIGHBORS;
-        }
         LongOpenHashSet inspectedPositions = new LongOpenHashSet();
         LongArrayList acceptedPositions = new LongArrayList(Math.min(blockLimit, 256));
         LongArrayList currentLayer = new LongArrayList(1);
@@ -131,7 +102,7 @@ final class ChainMiningTemplate extends BaseTemplate {
                 int currentX = BlockPos.getX(currentPosition);
                 int currentY = BlockPos.getY(currentPosition);
                 int currentZ = BlockPos.getZ(currentPosition);
-                for (BlockPos offset : neighbors) {
+                for (BlockPos offset : NEIGHBOR_OFFSETS) {
                     neighborPos.set(currentX + offset.getX(), currentY + offset.getY(), currentZ + offset.getZ());
                     long neighborPosition = neighborPos.asLong();
                     if (!inspectedPositions.add(neighborPosition)) {

@@ -53,7 +53,7 @@ public final class CCBEquipment extends ConfigBase {
 
     public static final class AirtightHandheldDrill extends ConfigBase {
         public final ConfigInt gasPerBlock = i(10, 0, "gas_per_block", "[Unit: GU per block mined]", "Base gas consumption per non-instant block mined with the Airtight Handheld Drill. The selected gas supply affects the cost. Mining upgrades do not increase it. A value of 0 removes this base cost without bypassing other operating requirements.");
-        public final ConfigInt chainMiningMaxBlocks = i(64, 1, 512, "chain_mining_max_blocks", "[Unit: blocks]", "Maximum number of blocks selected by the Chain Mining template. Ores connect across faces, edges and corners and may merge by specific c:ores/<type> tags; other blocks require face connections and the same block type. Insufficient gas reduces the selected range.");
+        public final ConfigInt chainMiningMaxBlocks = i(64, 1, 512, "chain_mining_max_blocks", "[Unit: blocks]", "Maximum number of blocks selected by the Chain Mining template. Blocks connect across faces, edges and corners. Only blocks of the same type connect unless they share a specific c:ores/<type> tag. Insufficient gas reduces the selected range.");
         public final ConfigInt gasPerEntityHit = i(5, 0, "gas_per_entity_hit", "[Unit: GU per entity hit]", "Base gas consumption per entity hit with the Airtight Handheld Drill. Actual consumption also depends on the selected gas supply. A value of 0 removes this base cost without bypassing other operating requirements.");
 
         @Override
