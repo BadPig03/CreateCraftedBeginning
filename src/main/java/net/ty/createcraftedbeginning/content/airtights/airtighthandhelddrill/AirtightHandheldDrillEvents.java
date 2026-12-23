@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,7 +78,12 @@ final class AirtightHandheldDrillEvents {
             return;
         }
 
+        Level level = player.level();
         BlockPos blockPos = event.getPos();
+        if (level.isLoaded(blockPos) && level.isEmptyBlock(blockPos)) {
+            return;
+        }
+
         float drillBreakSpeed = AirtightHandheldDrillMining.calculateFinalBreakSpeed(1, player, drill, blockPos);
         if (drillBreakSpeed >= 0) {
             return;
