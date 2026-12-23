@@ -6,12 +6,8 @@
   "loops": 4,
   "results": [
     {
-      "chance": 80.0,
+      "chance": 100.0,
       "id": "createcraftedbeginning:anchor_flare"
-    },
-    {
-      "chance": 20.0,
-      "id": "createcraftedbeginning:unfilled_weather_flare"
     }
   ],
   "sequence": [

@@ -10,7 +10,7 @@
       "tag": "c:ingots/zinc"
     },
     "B": {
-      "item": "createcraftedbeginning:airtight_sheet_block"
+      "item": "createcraftedbeginning:airtight_sheet"
     },
     "C": {
       "item": "create:andesite_alloy"

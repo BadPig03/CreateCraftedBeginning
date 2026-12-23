@@ -3,7 +3,7 @@
   "category": "misc",
   "ingredients": [
     {
-      "tag": "c:plates/iron"
+      "tag": "c:ingots/iron"
     },
     {
       "item": "create:shaft"

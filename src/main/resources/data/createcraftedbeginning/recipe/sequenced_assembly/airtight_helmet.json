@@ -6,12 +6,7 @@
   "loops": 1,
   "results": [
     {
-      "chance": 90,
       "id": "createcraftedbeginning:airtight_helmet"
-    },
-    {
-      "chance": 10,
-      "id": "createcraftedbeginning:breeze_core"
     }
   ],
   "sequence": [
@@ -31,14 +26,14 @@
         }
       ]
     },
-     {
+    {
       "type": "create:deploying",
       "ingredients": [
         {
           "item": "createcraftedbeginning:incomplete_airtight_helmet"
         },
         {
-          "tag": "c:plates/amethyst_crystal"
+          "item": "createcraftedbeginning:airtight_pressure_reducing_valve"
         }
       ],
       "results": [
@@ -54,23 +49,7 @@
           "item": "createcraftedbeginning:incomplete_airtight_helmet"
         },
         {
-          "item": "createcraftedbeginning:gas_canister"
-        }
-      ],
-      "results": [
-        {
-          "id": "createcraftedbeginning:incomplete_airtight_helmet"
-        }
-      ]
-    },
-    {
-      "type": "create:deploying",
-      "ingredients": [
-        {
-          "item": "createcraftedbeginning:incomplete_airtight_helmet"
-        },
-        {
-          "item": "createcraftedbeginning:airtight_tank"
+          "item": "createcraftedbeginning:airtight_sheet"
         }
       ],
       "results": [

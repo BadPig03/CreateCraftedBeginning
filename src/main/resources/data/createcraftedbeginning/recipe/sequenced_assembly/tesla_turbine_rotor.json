@@ -3,7 +3,7 @@
   "ingredient": {
     "item": "minecraft:netherite_scrap"
   },
-  "loops": 3,
+  "loops": 2,
   "results": [
     {
       "id": "createcraftedbeginning:tesla_turbine_rotor"

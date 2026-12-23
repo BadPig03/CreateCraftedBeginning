@@ -6,12 +6,7 @@
   "loops": 1,
   "results": [
     {
-      "chance": 90,
       "id": "createcraftedbeginning:airtight_boots"
-    },
-    {
-      "chance": 10,
-      "id": "createcraftedbeginning:breeze_core"
     }
   ],
   "sequence": [
@@ -38,39 +33,23 @@
           "item": "createcraftedbeginning:incomplete_airtight_boots"
         },
         {
+          "item": "createcraftedbeginning:airtight_pressure_reducing_valve"
+        }
+      ],
+      "results": [
+        {
+          "id": "createcraftedbeginning:incomplete_airtight_boots"
+        }
+      ]
+    },
+    {
+      "type": "create:deploying",
+      "ingredients": [
+        {
+          "item": "createcraftedbeginning:incomplete_airtight_boots"
+        },
+        {
           "item": "createcraftedbeginning:airtight_sheet"
-        }
-      ],
-      "results": [
-        {
-          "id": "createcraftedbeginning:incomplete_airtight_boots"
-        }
-      ]
-    },
-    {
-      "type": "create:deploying",
-      "ingredients": [
-        {
-          "item": "createcraftedbeginning:incomplete_airtight_boots"
-        },
-        {
-          "item": "createcraftedbeginning:gas_canister"
-        }
-      ],
-      "results": [
-        {
-          "id": "createcraftedbeginning:incomplete_airtight_boots"
-        }
-      ]
-    },
-    {
-      "type": "create:deploying",
-      "ingredients": [
-        {
-          "item": "createcraftedbeginning:incomplete_airtight_boots"
-        },
-        {
-          "item": "createcraftedbeginning:airtight_tank"
         }
       ],
       "results": [

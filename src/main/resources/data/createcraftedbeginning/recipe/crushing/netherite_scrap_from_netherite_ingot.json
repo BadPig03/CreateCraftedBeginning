@@ -1,0 +1,19 @@
+{
+  "type": "create:crushing",
+  "ingredients": [
+    {
+      "item": "minecraft:netherite_ingot"
+    }
+  ],
+  "processing_time": 500,
+  "results": [
+    {
+      "count": 4,
+      "id": "minecraft:netherite_scrap"
+    },
+    {
+      "count": 2,
+      "id": "create:crushed_raw_gold"
+    }
+  ]
+}

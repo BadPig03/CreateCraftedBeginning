@@ -7,10 +7,10 @@
   ],
   "key": {
     "B": {
-      "item": "createcraftedbeginning:airtight_sheet"
+      "tag": "c:ingots/iron"
     },
     "C": {
-      "tag": "c:leathers"
+      "item": "createcraftedbeginning:airtight_sheet"
     },
     "D": {
       "tag": "c:dusts/redstone"

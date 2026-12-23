@@ -3,7 +3,7 @@
   "ingredient": {
     "item": "createcraftedbeginning:airtight_sheet_block"
   },
-  "loops": 3,
+  "loops": 2,
   "results": [
     {
       "id": "createcraftedbeginning:gas_canister_pack"

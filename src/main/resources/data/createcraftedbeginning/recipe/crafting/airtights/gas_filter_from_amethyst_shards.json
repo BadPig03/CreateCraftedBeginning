@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "A": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "S": {
+      "item": "createcraftedbeginning:airtight_sheet"
+    }
+  },
+  "pattern": [
+    "ASA"
+  ],
+  "result": {
+    "count": 1,
+    "id": "createcraftedbeginning:gas_filter"
+  }
+}

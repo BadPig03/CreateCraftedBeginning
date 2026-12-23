@@ -6,13 +6,8 @@
   "loops": 4,
   "results": [
     {
-      "chance": 75.0,
+      "chance": 100.0,
       "id": "minecraft:heavy_core"
-    },
-    {
-      "chance": 25.0,
-      "count": 4,
-      "id": "minecraft:netherite_ingot"
     }
   ],
   "sequence": [
@@ -23,7 +18,7 @@
           "item": "createcraftedbeginning:incomplete_heavy_core"
         },
         {
-          "item": "minecraft:netherite_ingot"
+          "item": "minecraft:netherite_scrap"
         }
       ],
       "results": [
