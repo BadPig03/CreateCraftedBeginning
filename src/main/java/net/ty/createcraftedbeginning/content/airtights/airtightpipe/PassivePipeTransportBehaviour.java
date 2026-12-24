@@ -26,6 +26,7 @@ import java.util.EnumMap;
 public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviour {
     private static final String COMPOUND_KEY_ATMOSPHERIC_OUTLETS = "AtmosphericOutlets";
     private @Nullable EnumMap<Direction, GasReleaseState> outletEffects;
+    private @Nullable AirtightPipeInspection inspection;
 
     protected PassivePipeTransportBehaviour(SmartBlockEntity blockEntity) {
         super(blockEntity);
@@ -101,5 +102,13 @@ public abstract class PassivePipeTransportBehaviour extends GasTransportBehaviou
         EnumMap<Direction, GasReleaseState> transformed = new EnumMap<>(Direction.class);
         outletEffects.forEach((face, effects) -> transformed.put(transform.rotateFacing(transform.mirrorFacing(face)), effects));
         outletEffects = transformed;
+    }
+
+    AirtightPipeInspection inspection() {
+        if (inspection == null) {
+            inspection = new AirtightPipeInspection();
+        }
+
+        return inspection;
     }
 }

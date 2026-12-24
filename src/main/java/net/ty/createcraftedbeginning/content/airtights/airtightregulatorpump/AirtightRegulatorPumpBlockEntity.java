@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.content.airtights.airtightpump.AbstractAirtightPumpBlockEntity;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.OutletPressureSetting;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedGasTransport;
@@ -55,7 +56,7 @@ public class AirtightRegulatorPumpBlockEntity extends AbstractAirtightPumpBlockE
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return GasPipeTooltips.addReadings(tooltip, lines -> {
+        return AirtightPipeTooltip.addReadings(this, tooltip, isPlayerSneaking, lines -> {
             display.appendReadings(lines);
             GasPipeTooltips.addStressImpact(lines, calculateStressApplied(), getTheoreticalSpeed());
         });

@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AxisGasTransportBehaviour;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.PipeOutletTransform;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
@@ -117,7 +118,7 @@ public class AirtightValveBlockEntity extends KineticBlockEntity implements GasP
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return GasPipeTooltips.addReadings(tooltip, lines -> {
+        return AirtightPipeTooltip.addReadings(this, tooltip, isPlayerSneaking, lines -> {
             display.appendReadings(lines);
             GasPipeTooltips.addStressImpact(lines, calculateStressApplied(), getTheoreticalSpeed());
         });

@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpressurereducingvalve;
 
-import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.content.contraptions.StructureTransform;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
@@ -14,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AbstractAirtightPipeBlockEntity;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.OutletPressureSetting;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedGasTransport;
 import net.ty.createcraftedbeginning.content.airtights.pressureregulation.RegulatedOutlet;
@@ -29,7 +29,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public final class AirtightPressureReducingValveBlockEntity extends AbstractAirtightPipeBlockEntity implements RegulatedOutlet, IHaveGoggleInformation, GasPipeReadoutSource {
+public final class AirtightPressureReducingValveBlockEntity extends AbstractAirtightPipeBlockEntity implements RegulatedOutlet, GasPipeReadoutSource {
     private static final long MAX_RELIEF_GU_PER_TICK = 1000;
     private OutletPressureSetting setting;
     private RegulatedGasTransport transport;
@@ -94,7 +94,13 @@ public final class AirtightPressureReducingValveBlockEntity extends AbstractAirt
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean sneaking) {
-        return GoggleTooltip.isVisible(tooltip, Section.PIPE_TELEMETRY) && GasPipeTooltips.addReadings(tooltip, lines -> GasPipeTooltips.addOutletSetPressure(lines, getOutletSetPressurePa()));
+        return AirtightPipeTooltip.addReadings(this, tooltip, sneaking, lines -> {
+            if (!GoggleTooltip.isVisible(lines, Section.PIPE_TELEMETRY)) {
+                return;
+            }
+
+            GasPipeTooltips.addOutletSetPressure(lines, getOutletSetPressurePa());
+        });
     }
 
     public long getOutletSetPressurePa() {

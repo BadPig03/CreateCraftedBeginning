@@ -11,12 +11,12 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipePressures;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Pressure;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
-import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 import net.ty.createcraftedbeginning.gas.visual.GasPressureDisplayScale;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -92,7 +92,7 @@ public class AirtightManometerBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
+        return AirtightPipeTooltip.addReadings(this, tooltip, isPlayerSneaking, display::appendReadings);
     }
 
     @Override

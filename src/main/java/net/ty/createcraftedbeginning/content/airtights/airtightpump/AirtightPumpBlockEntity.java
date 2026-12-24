@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.PumpConfiguration;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
@@ -46,7 +47,7 @@ public class AirtightPumpBlockEntity extends AbstractAirtightPumpBlockEntity imp
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return GasPipeTooltips.addReadings(tooltip, lines -> {
+        return AirtightPipeTooltip.addReadings(this, tooltip, isPlayerSneaking, lines -> {
             display.appendReadings(lines);
             if (!StressImpact.isEnabled()) {
                 return;

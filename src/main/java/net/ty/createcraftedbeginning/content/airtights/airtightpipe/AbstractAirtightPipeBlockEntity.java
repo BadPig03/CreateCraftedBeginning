@@ -1,9 +1,11 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightpipe;
 
+import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
 import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
@@ -18,7 +20,7 @@ import java.util.List;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity implements PipeOutletTransform {
+public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity implements IHaveGoggleInformation, PipeOutletTransform {
     private CCBAdvancementBehaviour advancementBehaviour;
 
     protected AbstractAirtightPipeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
@@ -32,6 +34,11 @@ public abstract class AbstractAirtightPipeBlockEntity extends SmartBlockEntity i
         advancementBehaviour = new CCBAdvancementBehaviour(this, CCBAdvancements.GASEOUS_VARIATIONS);
         behaviours.add(advancementBehaviour);
         behaviours.add(createTransportBehaviour());
+    }
+
+    @Override
+    public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return AirtightPipeTooltip.addContents(this, tooltip, isPlayerSneaking, false);
     }
 
     public CCBAdvancementBehaviour getAdvancementBehaviour() {

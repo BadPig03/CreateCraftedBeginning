@@ -11,12 +11,12 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime.PipeOutflow;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadout.Flow;
 import net.ty.createcraftedbeginning.gas.visual.GasPipeReadoutSource;
-import net.ty.createcraftedbeginning.gas.visual.GasPipeTooltips;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
 
@@ -96,7 +96,7 @@ public class AirtightFlowmeterBlockEntity extends AbstractAirtightMeterBlockEnti
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return GasPipeTooltips.addReadings(tooltip, display::appendReadings);
+        return AirtightPipeTooltip.addReadings(this, tooltip, isPlayerSneaking, display::appendReadings);
     }
 
     @Override

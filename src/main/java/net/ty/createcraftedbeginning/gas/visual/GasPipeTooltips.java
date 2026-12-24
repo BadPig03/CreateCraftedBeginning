@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip;
 import net.ty.createcraftedbeginning.platform.client.GoggleTooltip.Section;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.List;
@@ -39,19 +40,41 @@ public final class GasPipeTooltips {
         return false;
     }
 
-    public static void addContents(List<Component> tooltip, Component name, long amountGu, boolean belowOneGu) {
+    public static void startContents(List<Component> tooltip, boolean hasReadings) {
+        if (hasReadings) {
+            tooltip.add(CommonComponents.EMPTY);
+            return;
+        }
+
         addHeading(tooltip);
+    }
+
+    public static void addContents(List<Component> tooltip, Component name, long amountGu, boolean belowOneGu) {
         CCBLang.builder().add(name.copy()).style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
+        LangBuilder amount = amount(amountGu, belowOneGu);
+        if (amount == null) {
+            return;
+        }
+
         tooltip.add(CommonComponents.EMPTY);
+        addAmountLabel(tooltip);
+        amount.forGoggles(tooltip, 2);
+    }
+
+    public static void addAmountLabel(List<Component> tooltip) {
         CCBLang.translate("gui.gas_container.amount").style(ChatFormatting.GRAY).forGoggles(tooltip, 1);
-        LangBuilder amount;
+    }
+
+    public static @Nullable LangBuilder amount(long amountGu, boolean belowOneGu) {
         if (belowOneGu) {
-            amount = CCBLang.text("<1").add(CCBLang.translate("gui.unit.gas_units"));
+            return CCBLang.text("<1").add(CCBLang.translate("gui.unit.gas_units")).style(ChatFormatting.GOLD);
         }
-        else {
-            amount = GasUnitFormat.amount(amountGu);
+
+        if (amountGu == 0) {
+            return null;
         }
-        amount.style(ChatFormatting.GOLD).forGoggles(tooltip, 2);
+
+        return GasUnitFormat.amount(amountGu).style(ChatFormatting.GOLD);
     }
 
     public static void addStressImpact(List<Component> tooltip, float stressAtBase, float theoreticalSpeed) {
