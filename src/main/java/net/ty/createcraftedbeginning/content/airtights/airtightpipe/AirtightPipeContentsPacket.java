@@ -49,10 +49,10 @@ public record AirtightPipeContentsPacket(ResourceLocation dimension, BlockPos po
         return CCBPackets.AIRTIGHT_PIPE_CONTENTS;
     }
 
-    record Readout(Component gasName, long amountGu, boolean belowOneGu) {
-        private static final StreamCodec<RegistryFriendlyByteBuf, Readout> STREAM_CODEC = StreamCodec.composite(ComponentSerialization.STREAM_CODEC, Readout::gasName, ByteBufCodecs.VAR_LONG, Readout::amountGu, ByteBufCodecs.BOOL, Readout::belowOneGu, Readout::new);
+    public record Readout(Component gasName, long amountGu, boolean belowOneGu, int tint) {
+        private static final StreamCodec<RegistryFriendlyByteBuf, Readout> STREAM_CODEC = StreamCodec.composite(ComponentSerialization.STREAM_CODEC, Readout::gasName, ByteBufCodecs.VAR_LONG, Readout::amountGu, ByteBufCodecs.BOOL, Readout::belowOneGu, ByteBufCodecs.INT, Readout::tint, Readout::new);
 
-        boolean isEmpty() {
+        public boolean isEmpty() {
             return amountGu == 0 && !belowOneGu;
         }
     }

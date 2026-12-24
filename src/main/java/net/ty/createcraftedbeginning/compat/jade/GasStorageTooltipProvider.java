@@ -1,5 +1,6 @@
 package net.ty.createcraftedbeginning.compat.jade;
 
+import com.simibubi.create.foundation.blockEntity.SmartBlockEntity;
 import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.compat.jade.gas.GasStorageDataProvider;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeConnections;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip;
 import net.ty.createcraftedbeginning.foundation.NbtValues;
 import net.ty.createcraftedbeginning.gas.storage.GasStorageOwner;
 import net.ty.createcraftedbeginning.gas.visual.CreativeGasContainer;
@@ -79,12 +82,19 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
 
     @Override
     public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        BlockEntity observed = accessor.getBlockEntity();
+        if (observed instanceof SmartBlockEntity pipe && AirtightPipeConnections.isStoragePipe(pipe.getBlockState().getBlock())) {
+            boolean detailed = accessor.showDetails();
+            GasStorageDataProvider.appendPipe(tooltip, AirtightPipeTooltip.contents(pipe, detailed), config, detailed);
+            return;
+        }
+
         CompoundTag serverData = accessor.getServerData();
         if (!serverData.contains(GasStorageDataProvider.COMPOUND_KEY_STORAGE) || !serverData.contains(GasStorageDataProvider.COMPOUND_KEY_STORAGE_UID) || !JadePlugin.GAS_STORAGE_BLOCK_TOOLTIP.toString().equals(serverData.getString(GasStorageDataProvider.COMPOUND_KEY_STORAGE_UID))) {
             return;
         }
 
-        BlockEntity storageOwner = GasStorageOwner.find(accessor.getBlockEntity());
+        BlockEntity storageOwner = GasStorageOwner.find(observed);
         if (storageOwner == null) {
             return;
         }
@@ -100,7 +110,7 @@ public enum GasStorageTooltipProvider implements IServerDataProvider<BlockAccess
         Level level = blockAccessor.getLevel();
         BlockPos pos = blockAccessor.getPosition();
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity == null) {
+        if (blockEntity == null || AirtightPipeConnections.isStoragePipe(blockEntity.getBlockState().getBlock())) {
             return;
         }
 

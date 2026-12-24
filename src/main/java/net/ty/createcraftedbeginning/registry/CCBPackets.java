@@ -130,7 +130,7 @@ public enum CCBPackets implements PacketTypeProvider {
     END_WARP_GATE_CLOSING(EndWarpGateClosingPacket.class, EndWarpGateClosingPacket.STREAM_CODEC),
     MOUNTED_GAS_STORAGE_SYNC(MountedGasStorageSyncPacket.class, MountedGasStorageSyncPacket.STREAM_CODEC);
 
-    private static final int PROTOCOL_VERSION = 113;
+    private static final int PROTOCOL_VERSION = 114;
 
     private final PacketType<?> type;
 

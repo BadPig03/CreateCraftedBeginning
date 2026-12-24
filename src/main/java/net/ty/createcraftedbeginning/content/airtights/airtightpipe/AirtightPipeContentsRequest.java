@@ -55,11 +55,11 @@ public record AirtightPipeContentsRequest(ResourceLocation dimension, BlockPos p
     private static Readout readout(PipeContents contents, long volumeLiters) {
         GasStack gas = contents.gas();
         if (gas.isEmpty()) {
-            return new Readout(CCBLang.translateDirect("gui.gas_container.empty"), 0, false);
+            return new Readout(CCBLang.translateDirect("gui.gas_container.empty"), 0, false, 0);
         }
 
         long amountGu = BoundedMath.saturatedMultiplyDivideNonNegative(gas.getAmount(), volumeLiters, contents.volumeLiters());
-        return new Readout(gas.getHoverName(), amountGu, amountGu == 0);
+        return new Readout(gas.getHoverName(), amountGu, amountGu == 0, gas.getHint());
     }
 
     @Override

@@ -9,18 +9,23 @@ import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
+import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment.PressureModel;
 import net.ty.createcraftedbeginning.compat.jade.JadePlugin;
 import net.ty.createcraftedbeginning.compat.jade.JadePlugin.GasStorageBarMode;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeContentsPacket.Readout;
+import net.ty.createcraftedbeginning.content.airtights.airtightpipe.AirtightPipeTooltip.ContentsRow;
 import net.ty.createcraftedbeginning.foundation.BoundedMath;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasStorageReadout;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 import snownee.jade.api.theme.IThemeHelper;
 import snownee.jade.api.ui.BoxStyle;
+import snownee.jade.api.ui.IElement;
 import snownee.jade.api.ui.IElementHelper;
 import snownee.jade.api.ui.ProgressStyle;
 import snownee.jade.api.view.ClientViewGroup;
@@ -113,6 +118,30 @@ public final class GasStorageDataProvider {
         });
     }
 
+    public static void appendPipe(ITooltip tooltip, List<ContentsRow> rows, IPluginConfig config, boolean showDetails) {
+        if (rows.isEmpty()) {
+            return;
+        }
+
+        IElementHelper elements = IElementHelper.get();
+        GasStorageBarMode barMode = config.getEnum(JadePlugin.GAS_STORAGE_BAR_MODE);
+        long capacity = GasPressure.amount(GasUnits.LITERS_PER_PIPE / rows.size(), GasPressureLimits.SAFE_PRESSURE_PA);
+        for (ContentsRow row : rows) {
+            Readout gas = row.readout();
+            boolean empty = gas.isEmpty();
+            float ratio = empty ? 0 : GasStorageView.ratio(gas.amountGu(), capacity, barMode);
+            Component text = gas.gasName().copy();
+            if (!empty) {
+                text = amountText(IThemeHelper.get().info(text), gas.amountGu(), capacity, showDetails, gas.belowOneGu());
+            }
+            Component label = row.label();
+            if (label != null) {
+                text = label.copy().withStyle(ChatFormatting.WHITE).append(text);
+            }
+            appendBar(tooltip, elements, new GasStorageElement(gas.tint()), ratio, text);
+        }
+    }
+
     public static void appendCargo(ITooltip tooltip, List<GasStack> cargo, boolean showDetails) {
         IElementHelper elements = IElementHelper.get();
         for (GasStack gas : cargo) {
@@ -163,11 +192,14 @@ public final class GasStorageDataProvider {
         return group;
     }
 
+    private static void appendBar(ITooltip tooltip, IElementHelper elements, IElement overlay, float ratio, Component text) {
+        tooltip.add(elements.sprite(ICON, 16, 16));
+        ProgressStyle style = elements.progressStyle().overlay(overlay);
+        tooltip.append(elements.progress(ratio, text, style, BoxStyle.getNestedBox(), true));
+    }
+
     private static void appendView(ITooltip tooltip, GasStorageView view, boolean showDetails, IElementHelper elementHelper) {
-        Component progressText = getText(view, showDetails);
-        tooltip.add(elementHelper.sprite(ICON, 16, 16));
-        ProgressStyle progressStyle = elementHelper.progressStyle().overlay(view.overlay);
-        tooltip.append(elementHelper.progress(view.ratio, progressText, progressStyle, BoxStyle.getNestedBox(), true));
+        appendBar(tooltip, elementHelper, view.overlay, view.ratio, getText(view, showDetails));
         if (showDetails) {
             for (Component line : view.gasTooltip) {
                 tooltip.add(line);
@@ -194,10 +226,15 @@ public final class GasStorageDataProvider {
             return Component.translatable("jade.gas.creative", gasName).withStyle(ChatFormatting.WHITE);
         }
 
-        ChatFormatting amountColor = GasStorageReadout.exceedsRatedCapacity(view.amount, view.capacity) ? ChatFormatting.RED : ChatFormatting.WHITE;
-        Component currentAmount = Component.literal(GasUnitFormat.formatPrecise(view.amount)).withStyle(amountColor);
-        if (showDetails && view.capacity > 0) {
-            Component capacity = Component.literal(GasUnitFormat.formatPrecise(view.capacity)).withStyle(ChatFormatting.GRAY);
+        return amountText(gasName, view.amount, view.capacity, showDetails, false);
+    }
+
+    private static Component amountText(Component gasName, long amount, long ratedCapacity, boolean showDetails, boolean belowOneGu) {
+        ChatFormatting amountColor = GasStorageReadout.exceedsRatedCapacity(amount, ratedCapacity) ? ChatFormatting.RED : ChatFormatting.WHITE;
+        String value = belowOneGu ? "<1 " + CCBLang.translateDirect("gui.unit.gas_units").getString() : GasUnitFormat.formatPrecise(amount);
+        Component currentAmount = Component.literal(value).withStyle(amountColor);
+        if (showDetails && ratedCapacity > 0) {
+            Component capacity = Component.literal(GasUnitFormat.formatPrecise(ratedCapacity)).withStyle(ChatFormatting.GRAY);
             return Component.translatable("jade.gas.detailed", gasName, currentAmount, capacity);
         }
 

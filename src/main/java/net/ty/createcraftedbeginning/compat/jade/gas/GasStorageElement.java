@@ -7,7 +7,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.world.phys.Vec2;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.compat.jade.internal.JadeClientInternalBridge;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -17,11 +16,11 @@ import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasStorageElement extends Element {
-    private final GasStack gas;
+final class GasStorageElement extends Element {
+    private final int tint;
 
-    public GasStorageElement(GasStack gas) {
-        this.gas = gas.copy();
+    GasStorageElement(int tint) {
+        this.tint = tint;
     }
 
     private static void fill(GuiGraphics graphics, float minX, float minY, float maxX, float maxY, int color) {
@@ -46,13 +45,6 @@ public class GasStorageElement extends Element {
         graphics.flush();
     }
 
-    private static void drawGas(GuiGraphics graphics, float x, float y, GasStack gas, float width, float height) {
-        float gasHeight = Math.max(1, height);
-        int color = JadeClientInternalBridge.applyOverlayAlpha(gas.getHint());
-        float maxY = y + height;
-        fill(graphics, x, maxY - gasHeight, x + width, maxY, color);
-    }
-
     @Override
     public Vec2 getSize() {
         return new Vec2(16, 16);
@@ -61,11 +53,14 @@ public class GasStorageElement extends Element {
     @Override
     @OnlyIn(Dist.CLIENT)
     public void render(GuiGraphics guiGraphics, float x, float y, float maxX, float maxY) {
-        if (gas.isEmpty()) {
+        if (tint == 0) {
             return;
         }
 
-        drawGas(guiGraphics, x, y, gas, size.x, size.y);
+        float gasHeight = Math.max(1, size.y);
+        int color = JadeClientInternalBridge.applyOverlayAlpha(tint);
+        float bottom = y + size.y;
+        fill(guiGraphics, x, bottom - gasHeight, x + size.x, bottom, color);
     }
 
     @Override

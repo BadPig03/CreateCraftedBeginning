@@ -42,7 +42,7 @@ final class GasStorageView {
     final boolean creative;
 
     private GasStorageView(GasStack stack, long capacity, float ratio, long pressurePa, @Nullable Component overrideText, boolean creative) {
-        overlay = new GasStorageElement(stack);
+        overlay = new GasStorageElement(stack.isEmpty() ? 0 : stack.getHint());
         amount = stack.getAmount();
         this.capacity = capacity;
         this.ratio = ratio;
@@ -51,6 +51,14 @@ final class GasStorageView {
         gasTooltip = stack.getGasType().getTooltip(stack);
         this.overrideText = overrideText;
         this.creative = creative;
+    }
+
+    static float ratio(long amount, long capacity, GasStorageBarMode barMode) {
+        if (barMode == GasStorageBarMode.PROPORTIONAL && capacity > 0) {
+            return Math.clamp((float) amount / capacity, 0, 1);
+        }
+
+        return 1;
     }
 
     static GasStorageView cargo(GasStack stack) {
@@ -89,11 +97,7 @@ final class GasStorageView {
         long pressurePa = includePressure ? Math.max(NO_PRESSURE_READING, NbtValues.getLongOrDefault(compoundTag, COMPOUND_KEY_STORAGE_PRESSURE, NO_PRESSURE_READING)) : NO_PRESSURE_READING;
         GasStack stack = new GasStack(gas.gasType(), gas.amount(), gas.components());
         if (!empty) {
-            float ratio = 1;
-            if (barMode == GasStorageBarMode.PROPORTIONAL && hasCapacity) {
-                ratio = Math.clamp((float) gas.amount() / maxAmount, 0, 1);
-            }
-            return new GasStorageView(stack, maxAmount, ratio, pressurePa, null, creative);
+            return new GasStorageView(stack, maxAmount, ratio(gas.amount(), maxAmount, barMode), pressurePa, null, creative);
         }
 
         Component overrideText;
