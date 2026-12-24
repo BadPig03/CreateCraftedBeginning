@@ -9,7 +9,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandler;
 import net.ty.createcraftedbeginning.api.armorhandlers.AirtightArmorsHandlers;
@@ -88,7 +87,7 @@ public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.MILK_BUCKET;
+        return CCBItems.MILK_ICE_CREAM.asItem();
     }
 
     @Override

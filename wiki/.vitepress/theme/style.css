@@ -67,4 +67,38 @@
   .VPHomeFeatures {
     margin-top: 32px;
   }
+
+  .upgrade-materials .vp-doc h3 + table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .upgrade-materials .vp-doc h3 + table tbody {
+    display: block;
+    border-bottom: 1px solid var(--vp-c-divider);
+  }
+
+  .upgrade-materials .vp-doc h3 + table tr {
+    display: block;
+    padding: 12px 8px;
+  }
+
+  .upgrade-materials .vp-doc h3 + table td {
+    display: block;
+    border: 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .upgrade-materials .vp-doc h3 + table td:first-child {
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .upgrade-materials .vp-doc h3 + table code {
+    display: inline-block;
+    max-width: 100%;
+    text-wrap: balance;
+    word-break: break-all;
+  }
 }

@@ -62,7 +62,7 @@ public enum JumpEnhancementUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return AllBlocks.PISTON_EXTENSION_POLE.asItem();
+        return AllBlocks.WEIGHTED_EJECTOR.asItem();
     }
 
     @Override

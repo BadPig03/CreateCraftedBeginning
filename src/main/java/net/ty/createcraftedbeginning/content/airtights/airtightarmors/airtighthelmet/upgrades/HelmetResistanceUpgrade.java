@@ -8,7 +8,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgrade;
@@ -78,7 +77,7 @@ public enum HelmetResistanceUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.NETHERITE_HELMET;
+        return CCBItems.END_ALLOY.asItem();
     }
 
     @Override

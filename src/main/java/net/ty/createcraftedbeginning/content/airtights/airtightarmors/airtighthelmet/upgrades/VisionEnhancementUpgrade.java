@@ -16,6 +16,7 @@ import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.Airtight
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.AirtightUpgradePowerMode;
 import net.ty.createcraftedbeginning.content.airtights.airtightupgrades.TickingAirtightUpgrade;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -89,7 +90,7 @@ public enum VisionEnhancementUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return CCBItems.AMETHYST_CRYSTAL_SHEET.asItem();
+        return CCBBlocks.AMETHYST_COLLECTOR_PANEL_BLOCK.asItem();
     }
 
     @Override

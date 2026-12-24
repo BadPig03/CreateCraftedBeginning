@@ -62,7 +62,7 @@ public enum BlastProtectionUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return Items.RESPAWN_ANCHOR;
+        return Items.CRYING_OBSIDIAN;
     }
 
     @Override

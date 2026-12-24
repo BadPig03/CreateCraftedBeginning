@@ -88,7 +88,7 @@ public enum CreativeFlightUpgrade implements TickingAirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return CCBItems.GAS_CANISTER_PACK.asItem();
+        return CCBItems.BREEZE_CORE.asItem();
     }
 
     @Override

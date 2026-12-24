@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.airtights.airtightarmors.airtighthelmet.upgrades;
 
-import com.simibubi.create.AllItems;
 import net.createmod.catnip.data.Couple;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -11,6 +10,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.neoforge.fluids.FluidType;
 import net.ty.createcraftedbeginning.api.CCBAPI;
@@ -95,7 +95,7 @@ public enum WaterBreathingUpgrade implements AirtightUpgrade {
 
     @Override
     public Item getDefaultUpgradeItem() {
-        return AllItems.COPPER_DIVING_HELMET.asItem();
+        return Items.NAUTILUS_SHELL;
     }
 
     @Override
