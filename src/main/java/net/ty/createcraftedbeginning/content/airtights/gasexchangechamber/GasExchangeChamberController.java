@@ -8,14 +8,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockProcessor.BlockPlan;
-import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType;
-import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberWait.PressureWarning;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.BASIN_RECIPE;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.NONE;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
@@ -26,6 +24,7 @@ final class GasExchangeChamberController {
     private final GasExchangeChamberBasinProcessor basinProcessor;
     private final GasExchangeChamberBlockProcessor blockProcessor;
     private final GasExchangeChamberVisualState visual;
+    private final GasExchangeChamberWait worldWait = new GasExchangeChamberWait();
 
     GasExchangeChamberController(GasExchangeChamberBlockEntity chamber, GasExchangeChamberOperationState operation, GasExchangeChamberBeltProcessor beltProcessor, GasExchangeChamberBasinProcessor basinProcessor, GasExchangeChamberBlockProcessor blockProcessor, GasExchangeChamberVisualState visual) {
         this.chamber = chamber;
@@ -37,45 +36,45 @@ final class GasExchangeChamberController {
     }
 
     void tick() {
-        operation.capturePreviousProcessingTicks();
         Level level = chamber.getLevel();
         if (level == null) {
             return;
         }
 
-        if (!level.isClientSide && !operation.isRunning() && operation.type == NONE && chamber.consumeTargetCheckScheduled()) {
-            tryStartWorldOperation(level);
-        }
-        if (!operation.isRunning()) {
+        if (level.isClientSide || chamber.isVirtual()) {
+            operation.tickNozzle();
             return;
+        }
+
+        if (operation.isReturning()) {
+            operation.tickNozzle();
+            if (!operation.isReturning()) {
+                chamber.onNozzleReturned();
+            }
+            return;
+        }
+
+        if (!operation.isRunning() && !chamber.hasInstalledFilter() && chamber.consumeTargetCheckScheduled()) {
+            tryStartWorldOperation(level);
         }
 
         BlockPlan blockPlan = operation.getBlockPlan();
-        if (!level.isClientSide && !operation.hasAttemptedExecution() && (!operation.isRecipeCurrent(level.getRecipeManager()) || blockPlan != null && !blockPlan.matchesTarget(level, chamber.getBlockPos()))) {
-            OperationType cancelledOperationType = operation.type;
-            chamber.clearOperationState();
-            if (cancelledOperationType.usesWorldTarget()) {
-                chamber.scheduleTargetCheck();
-            }
-            chamber.notifyUpdate();
+        if (operation.isRunning() && (!operation.isRecipeCurrent(level.getRecipeManager()) || blockPlan != null && !blockPlan.matchesTarget(level, chamber.getBlockPos()))) {
+            chamber.cancelBatch();
             return;
         }
 
-        operation.advanceProcessingTicks();
-        if (!level.isClientSide && operation.type.usesWorldTarget() && !operation.hasAttemptedExecution() && operation.getProcessingTicks() <= GasExchangeChamberOperationState.RETURN_TICKS) {
-            operation.markExecutionAttempted();
-            executeWorldOperation(level);
-        }
-        if (operation.isRunning()) {
+        if (operation.isRunning() && operation.isReady()) {
+            chamber.cancelBatch();
             return;
         }
 
-        OperationType completedOperationType = operation.type;
-        chamber.clearOperationState();
-        if (!level.isClientSide && completedOperationType.usesWorldTarget()) {
-            chamber.scheduleTargetCheck();
+        operation.tickNozzle();
+        if (!operation.isReady() || !operation.type.usesWorldTarget()) {
+            return;
         }
-        chamber.setChanged();
+
+        chamber.settleBatch(() -> executeWorldOperation(level));
     }
 
     ProcessingResult onItemEntered(TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
@@ -86,7 +85,22 @@ final class GasExchangeChamberController {
         return beltProcessor.onItemHeld(transported, handler);
     }
 
+    PressureWarning pollPressureWarning() {
+        PressureWarning beltWarning = beltProcessor.consumePressureWarning();
+        if (operation.isRunning() || operation.isReturning() || chamber.hasInstalledFilter()) {
+            worldWait.clear();
+            return PressureWarning.NONE;
+        }
+
+        if (beltWarning != PressureWarning.NONE) {
+            return beltWarning;
+        }
+
+        return worldWait.getWarning();
+    }
+
     private void tryStartWorldOperation(Level level) {
+        worldWait.clear();
         BlockPos target = chamber.getBlockPos().below(GasExchangeChamberBlockEntity.WORK_DISTANCE);
         if (!level.isLoaded(target)) {
             return;
@@ -94,7 +108,7 @@ final class GasExchangeChamberController {
 
         BlockState input = level.getBlockState(target);
         if (input.hasBlockEntity()) {
-            basinProcessor.tryStartOperation();
+            basinProcessor.tryStartOperation(worldWait);
             return;
         }
 
@@ -102,23 +116,13 @@ final class GasExchangeChamberController {
             return;
         }
 
-        blockProcessor.tryStartOperation(level, target, input);
+        blockProcessor.tryStartOperation(level, target, input, worldWait);
     }
 
     private void executeWorldOperation(Level level) {
         int cloudColor = chamber.getGasInTank().getHint();
-        boolean succeeded;
-        SmartGasTankBehaviour tankBehaviour = chamber.getGasTankBehaviour();
-        tankBehaviour.beginMutation();
-        try {
-            succeeded = operation.type == BASIN_RECIPE ? basinProcessor.executeCurrentState() : blockProcessor.executeCurrentState(level);
-        }
-        finally {
-            tankBehaviour.endMutation();
-        }
-
+        boolean succeeded = operation.type == BASIN_RECIPE ? basinProcessor.executeCurrentState() : blockProcessor.executeCurrentState(level);
         if (!succeeded) {
-            tankBehaviour.sendDataImmediately();
             return;
         }
 
@@ -127,7 +131,6 @@ final class GasExchangeChamberController {
             cloudColor = chamber.getGasInTank().getHint();
         }
         visual.queueCloud(cloudColor, extracting);
-        tankBehaviour.sendDataImmediately();
         CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75f, 0.9f + 0.2f * level.random.nextFloat());
     }
 }

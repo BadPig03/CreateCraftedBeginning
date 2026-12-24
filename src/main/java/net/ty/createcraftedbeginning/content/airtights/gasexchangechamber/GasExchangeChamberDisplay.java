@@ -1,16 +1,19 @@
 package net.ty.createcraftedbeginning.content.airtights.gasexchangechamber;
 
 import net.createmod.catnip.math.VecHelper;
+import net.minecraft.ChatFormatting;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberWait.PressureWarning;
+import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshTooltip;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType.ColoredBreezeCloudParticleOptions;
+import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitFormat;
 import net.ty.createcraftedbeginning.gas.visual.GasUnitsTooltips;
 import net.ty.createcraftedbeginning.gas.visual.OverpressureTooltips;
@@ -22,14 +25,13 @@ import java.util.List;
 @MethodsReturnNonnullByDefault
 final class GasExchangeChamberDisplay {
     private final GasExchangeChamberBlockEntity chamber;
-    private final GasExchangeChamberOperationState operation;
+    private PressureWarning pressureWarning = PressureWarning.NONE;
 
-    GasExchangeChamberDisplay(GasExchangeChamberBlockEntity chamber, GasExchangeChamberOperationState operation) {
+    GasExchangeChamberDisplay(GasExchangeChamberBlockEntity chamber) {
         this.chamber = chamber;
-        this.operation = operation;
     }
 
-    boolean addToGoggleTooltip(List<Component> tooltip, boolean injectionMode) {
+    boolean addToGoggleTooltip(List<Component> tooltip) {
         if (chamber.getLevel() == null) {
             return false;
         }
@@ -37,8 +39,42 @@ final class GasExchangeChamberDisplay {
         GasStorageHandler gasHandler = chamber.getGasTankBehaviour().getPrimaryHandler();
         GasUnitsTooltips.addContainer(tooltip, gasHandler, false, chamber.getGasStorageReadout());
         OverpressureTooltips.addContainerStatus(tooltip, chamber.getOverpressureBehaviour(), gasHandler);
-        FilterMeshTooltip.addToGoggles(tooltip, chamber.getInstalledFilter(), injectionMode);
+        FilterMeshTooltip.addToGoggles(tooltip, chamber.getInstalledFilter(), true);
         return true;
+    }
+
+    boolean addToTooltip(List<Component> tooltip) {
+        if (chamber.getLevel() == null) {
+            return false;
+        }
+
+        String warning;
+        if (chamber.hasInstalledFilter()) {
+            if (FilterMeshItem.getFanProcessingTypeId(chamber.getInstalledFilter()).flatMap(FilterMeshItem::findFanProcessingType).isEmpty() || chamber.getFanProcessingTicks() > 0) {
+                return false;
+            }
+
+            warning = "gui.gas_exchange_chamber.low_pressure";
+        }
+        else {
+            if (pressureWarning == PressureWarning.NONE || chamber.isExtracting() != (pressureWarning == PressureWarning.EXTRACTION_HIGH)) {
+                return false;
+            }
+
+            warning = pressureWarning == PressureWarning.INJECTION_LOW ? "gui.gas_exchange_chamber.injection_low_pressure" : "gui.gas_exchange_chamber.high_pressure";
+        }
+
+        CCBLang.translate("gui.warning").style(ChatFormatting.GOLD).forGoggles(tooltip);
+        CCBLang.addToGoggles(tooltip, warning);
+        return true;
+    }
+
+    PressureWarning getPressureWarning() {
+        return pressureWarning;
+    }
+
+    void setPressureWarning(PressureWarning warning) {
+        pressureWarning = warning;
     }
 
     int getMaxValue() {
@@ -51,20 +87,6 @@ final class GasExchangeChamberDisplay {
 
     MutableComponent format(int value) {
         return GasUnitFormat.amount(value).component();
-    }
-
-    float getRenderedProcessingTicks(float partialTicks) {
-        int processingTicks = operation.getProcessingTicks();
-        if (processingTicks < 0) {
-            return -1;
-        }
-
-        int previousProcessingTicks = operation.getPreviousProcessingTicks();
-        if (previousProcessingTicks < 0) {
-            return processingTicks;
-        }
-
-        return Mth.lerp(partialTicks, previousProcessingTicks, processingTicks);
     }
 
     void spawnCloud(int color, boolean inward) {

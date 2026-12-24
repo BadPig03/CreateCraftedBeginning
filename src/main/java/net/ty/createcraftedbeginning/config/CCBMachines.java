@@ -155,7 +155,6 @@ public final class CCBMachines extends ConfigBase {
     }
 
     public static final class GasExchangeChamber extends ConfigBase {
-        public final ConfigInt fanProcessingGasPerItem = i(500, 0, 10000, "fan_processing_gas_per_item", "[Unit: GU per item]", "Base gas consumption per item processed by the Gas Exchange Chamber fan. Set to 0 to disable this consumption.");
         public final ConfigInt gasVolume = i(10, 1, "gas_volume", "[Unit: kL]", "Physical gas volume of the Gas Exchange Chamber tank. Gas amount at a given pressure scales with this volume.");
 
         @Override

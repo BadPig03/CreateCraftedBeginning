@@ -12,6 +12,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -43,27 +44,40 @@ public final class BlockGasInjectionHandlers {
 
     @Internal
     public static @Nullable Rule resolve(BlockState state, GasStack gas, long pressurePa) {
+        return resolve(state, gas, pressurePa, null);
+    }
+
+    @Internal
+    public static @Nullable Rule resolve(BlockState state, GasStack gas, long pressurePa, @Nullable Consumer<Rule> onBlocked) {
         ScriptRules current = scripts;
-        Rule specific = find(current.specific(), state, gas, pressurePa);
+        Rule specific = find(current.specific(), state, gas, pressurePa, onBlocked);
         if (specific != null) {
             return specific;
         }
 
-        Rule registered = find(REGISTERED, state, gas, pressurePa);
+        Rule registered = find(REGISTERED, state, gas, pressurePa, onBlocked);
         if (registered != null) {
             return registered;
         }
 
-        return find(current.tags(), state, gas, pressurePa);
+        return find(current.tags(), state, gas, pressurePa, onBlocked);
     }
 
-    private static @Nullable Rule find(List<Rule> rules, BlockState state, GasStack gas, long pressurePa) {
+    private static @Nullable Rule find(List<Rule> rules, BlockState state, GasStack gas, long pressurePa, @Nullable Consumer<Rule> onBlocked) {
         for (Rule rule : rules) {
-            if (!rule.target().test(state) || !rule.gas().test(gas, pressurePa)) {
+            if (!rule.target().test(state)) {
                 continue;
             }
 
-            return rule;
+            if (rule.gas().test(gas, pressurePa)) {
+                return rule;
+            }
+
+            if (onBlocked == null || !rule.gas().ingredient().test(gas)) {
+                continue;
+            }
+
+            onBlocked.accept(rule);
         }
 
         return null;

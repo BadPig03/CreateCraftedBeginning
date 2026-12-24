@@ -71,6 +71,10 @@ public final class GasExchangeChamberBeltOutputs {
                     return Optional.empty();
                 }
 
+                if (FilterMeshItem.isFilter(plan.input())) {
+                    return Optional.of(List.of(FilterMeshItem.create(plan.input(), processingType.get())));
+                }
+
                 List<ItemStack> processedStacks = processingType.get().process(plan.input().copy(), level);
                 if (processedStacks == null) {
                     return Optional.empty();

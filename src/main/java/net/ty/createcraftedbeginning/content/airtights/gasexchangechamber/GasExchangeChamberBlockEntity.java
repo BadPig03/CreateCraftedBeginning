@@ -1,6 +1,7 @@
 package net.ty.createcraftedbeginning.content.airtights.gasexchangechamber;
 
 import com.simibubi.create.api.equipment.goggles.IHaveGoggleInformation;
+import com.simibubi.create.api.equipment.goggles.IHaveHoveringInformation;
 import com.simibubi.create.api.packager.InventoryIdentifier;
 import com.simibubi.create.api.packager.InventoryIdentifier.MultiFace;
 import com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour;
@@ -35,9 +36,11 @@ import net.ty.createcraftedbeginning.api.gas.handler.GasHandler;
 import net.ty.createcraftedbeginning.api.gas.logistics.GasInventoryIdentifierProvider;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberWait.PressureWarning;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
+import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.overpressure.PressureRuptureService;
@@ -57,11 +60,10 @@ import java.util.Set;
 import static java.lang.Math.clamp;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberMode.EXTRACTION;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberMode.INJECTION;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.FAN_PROCESSING;
 
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
-public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
+public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements FilterMeshMount, IHaveGoggleInformation, IHaveHoveringInformation, ThresholdSwitchObservable, GasInventoryIdentifierProvider, GasStorageReadoutSource, OverpressureReadoutSource {
     static final int WORK_DISTANCE = 2;
 
     private final GasExchangeChamberOperationState operation;
@@ -82,7 +84,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         GasExchangeChamberVisualState visualState = new GasExchangeChamberVisualState();
         operation = new GasExchangeChamberOperationState();
         filter = new FilterMeshSlot();
-        display = new GasExchangeChamberDisplay(this, operation);
+        display = new GasExchangeChamberDisplay(this);
         GasExchangeChamberOperationPlanner operationPlanner = new GasExchangeChamberOperationPlanner(this, filter);
         GasExchangeChamberBeltProcessor beltProcessor = new GasExchangeChamberBeltProcessor(this, operation, filter, visualState, operationPlanner);
         GasExchangeChamberBasinProcessor basinProcessor = new GasExchangeChamberBasinProcessor(this, operation);
@@ -125,11 +127,28 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         overpressureBehaviour = new OverpressureBehaviour(this, this::getCurrentGasPressurePa);
         behaviours.add(overpressureBehaviour);
 
-        mode = new ScrollOptionBehaviour<>(GasExchangeChamberMode.class, CCBLang.translateDirect("gui.gas_exchange_chamber.mode"), this, new GasExchangeChamberModeSlot());
-        mode.withCallback(value -> {
-            if (!operation.isRunning()) {
-                updateGasPort(value == EXTRACTION.ordinal());
+        mode = new ScrollOptionBehaviour<>(GasExchangeChamberMode.class, CCBLang.translateDirect("gui.gas_exchange_chamber.mode"), this, new GasExchangeChamberModeSlot()) {
+            @Override
+            public void setValue(int value) {
+                if (!isActive()) {
+                    return;
+                }
+
+                super.setValue(value);
             }
+        };
+        mode.onlyActiveWhen(() -> !hasInstalledFilter());
+        mode.withCallback(value -> {
+            if (operation.isRunning() || operation.isReturning()) {
+                return;
+            }
+
+            if (operation.getExtension() > 0) {
+                operation.retract();
+                return;
+            }
+
+            updateGasPort();
             scheduleTargetCheck();
         });
         behaviours.add(mode);
@@ -146,6 +165,17 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         }
 
         controller.tick();
+        if (level == null || level.isClientSide || isVirtual()) {
+            return;
+        }
+
+        PressureWarning warning = controller.pollPressureWarning();
+        if (display.getPressureWarning() == warning) {
+            return;
+        }
+
+        display.setPressureWarning(warning);
+        sendData();
     }
 
     @Override
@@ -165,9 +195,11 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         super.read(compoundTag, provider, clientPacket);
         mode.value = clamp(mode.getValue(), INJECTION.ordinal(), EXTRACTION.ordinal());
         serialization.read(compoundTag, provider, clientPacket);
-        if (!operation.isRunning()) {
-            updateGasPort(mode.get() == EXTRACTION);
+        if (operation.isRunning()) {
+            return;
         }
+
+        updateGasPort();
     }
 
     @Override
@@ -188,7 +220,12 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     @Override
     public boolean addToGoggleTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
-        return display.addToGoggleTooltip(tooltip, mode.get() == INJECTION);
+        return display.addToGoggleTooltip(tooltip);
+    }
+
+    @Override
+    public boolean addToTooltip(List<Component> tooltip, boolean isPlayerSneaking) {
+        return display.addToTooltip(tooltip);
     }
 
     @Override
@@ -233,7 +270,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     @Override
     public boolean isFilterLocked() {
         if (level == null || !level.isClientSide) {
-            return operation.type == FAN_PROCESSING;
+            return operation.isRunning();
         }
 
         return clientFilterLocked;
@@ -241,11 +278,12 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
 
     @Override
     public boolean installFilter(ItemStack stack) {
-        if (!filter.install(stack)) {
+        if (isFilterLocked() || !filter.install(stack)) {
             return false;
         }
 
-        setChanged();
+        updateGasPort();
+        scheduleTargetCheck();
         notifyUpdate();
         return true;
     }
@@ -261,7 +299,8 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
             return ItemStack.EMPTY;
         }
 
-        setChanged();
+        updateGasPort();
+        scheduleTargetCheck();
         notifyUpdate();
         return previous;
     }
@@ -271,8 +310,8 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         return tankBehaviour;
     }
 
-    float getRenderedProcessingTicks(float partialTicks) {
-        return display.getRenderedProcessingTicks(partialTicks);
+    float getRenderedExtension(float partialTicks) {
+        return operation.renderedExtension(partialTicks);
     }
 
     ItemStack getInstalledFilter() {
@@ -280,6 +319,10 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
     }
 
     boolean isModeButtonHit(BlockHitResult hit) {
+        if (!mode.isActive()) {
+            return false;
+        }
+
         if (mode.getSlotPositioning() instanceof Sided slot) {
             slot.fromSide(hit.getDirection());
         }
@@ -308,6 +351,14 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         return tankBehaviour.getPrimaryHandler();
     }
 
+    int getFanProcessingTicks() {
+        if (level == null) {
+            return 0;
+        }
+
+        return GasExchangeChamberOperationState.fanProcessingTicks(getGasTank(), AtmosphereStateResolver.resolvePressurePa(level, worldPosition));
+    }
+
     GasStack getGasInTank() {
         return getGasTank().getGasStack();
     }
@@ -325,13 +376,41 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
             return operation.isExtracting();
         }
 
-        return mode.get() == EXTRACTION;
+        return !hasInstalledFilter() && mode.get() == EXTRACTION;
     }
 
-    void clearOperationState() {
-        operation.clearTransientOperation();
-        clientFilterLocked = false;
-        updateGasPort(mode.get() == EXTRACTION);
+    void settleBatch(Runnable settlement) {
+        tankBehaviour.beginMutation();
+        try {
+            settlement.run();
+        }
+        finally {
+            boolean tankChanged = tankBehaviour.endMutation();
+            boolean reverse = operation.isExtracting() != (!hasInstalledFilter() && mode.get() == EXTRACTION);
+            operation.finishBatch();
+            if (reverse) {
+                operation.retract();
+            }
+            if (tankChanged) {
+                tankBehaviour.sendDataImmediately();
+            }
+            else {
+                scheduleTargetCheck();
+                notifyUpdate();
+            }
+        }
+    }
+
+    void cancelBatch() {
+        operation.finishBatch();
+        operation.retract();
+        scheduleTargetCheck();
+        notifyUpdate();
+    }
+
+    void onNozzleReturned() {
+        updateGasPort();
+        scheduleTargetCheck();
     }
 
     private boolean ruptureIfOverstressed() {
@@ -359,8 +438,8 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
         return controller.onItemHeld(transported, handler);
     }
 
-    private void updateGasPort(boolean extracting) {
-        if (extracting) {
+    private void updateGasPort() {
+        if (isExtracting()) {
             tankBehaviour.forbidInsertion();
             return;
         }

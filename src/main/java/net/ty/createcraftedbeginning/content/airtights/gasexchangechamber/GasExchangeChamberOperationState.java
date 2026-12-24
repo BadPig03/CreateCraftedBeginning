@@ -1,15 +1,17 @@
 package net.ty.createcraftedbeginning.content.airtights.gasexchangechamber;
 
 import net.minecraft.MethodsReturnNonnullByDefault;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.RecipeManager;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockProcessor.BlockPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads;
 import net.ty.createcraftedbeginning.recipe.CCBRecipeReloads.Generation;
 import net.ty.createcraftedbeginning.recipe.GasExchangeRecipe;
 import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
-import net.ty.createcraftedbeginning.recipe.GasInjectionRecipe;
 import net.ty.createcraftedbeginning.recipe.GasInjectionRecipeLookup.RecipeMatch;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Nullable;
@@ -22,37 +24,58 @@ import javax.annotation.ParametersAreNonnullByDefault;
 public final class GasExchangeChamberOperationState {
     @Internal
     public static final String COMPOUND_KEY_PROCESSING_TICKS = "ProcessingTicks";
-    @Internal
-    public static final int CYCLE_TICKS = 18;
+    static final String COMPOUND_KEY_PROCESSING_CYCLE = "ProcessingCycle";
     static final int IDLE_TICKS = 1;
     static final int NOZZLE_TICKS = 4;
     static final int TIP_TICKS = 2;
-    static final int RETURN_TICKS = IDLE_TICKS + NOZZLE_TICKS + TIP_TICKS;
     @Internal
-    public static final int EXECUTION_TICK = CYCLE_TICKS - RETURN_TICKS;
-    static final String COMPOUND_KEY_PROCESSING_CYCLE = "ProcessingCycle";
+    public static final int TRAVEL_TICKS = IDLE_TICKS + NOZZLE_TICKS + TIP_TICKS;
+    static final int EXCHANGE_TICKS = 4;
+    static final int HOLD_TICKS = 20;
+    @Internal
+    public static final int SETTLEMENT_TICKS = HOLD_TICKS + TRAVEL_TICKS;
+    @Internal
+    public static final int EXECUTION_TICK = TRAVEL_TICKS + EXCHANGE_TICKS;
+    @Internal
+    public static final int CYCLE_TICKS = EXECUTION_TICK + SETTLEMENT_TICKS;
+
+    @Internal
+    public static final long FAST_FAN_PRESSURE_PA = GasPressure.pascals(10);
+    @Internal
+    public static final int FAST_FAN_TICKS = 5;
+    private static final int NORMAL_FAN_TICKS = 18;
 
     OperationType type = OperationType.NONE;
-    private int processingTicks = -1;
-    private int previousProcessingTicks = -1;
+    private int processingTicks;
+    private int previousExtension;
+    private int extension;
     private int processingCycle;
-    private boolean executionAttempted;
     private @Nullable GasExchangeRecipe recipe;
     private @Nullable Generation recipeGeneration;
     private @Nullable BlockPlan blockPlan;
-    private ItemStack assemblyInput = ItemStack.EMPTY;
+    private ItemStack beltInput = ItemStack.EMPTY;
+    private @Nullable RecipeMatch beltRecipeMatch;
+
+    static int fanProcessingTicks(GasPressureCompartment tank, long atmospherePa) {
+        if (tank.getStoredAmount() == 0) {
+            return 0;
+        }
+
+        long pressurePa = tank.getPressurePa();
+        if (pressurePa >= FAST_FAN_PRESSURE_PA) {
+            return FAST_FAN_TICKS;
+        }
+
+        if (pressurePa < atmospherePa) {
+            return 0;
+        }
+
+        return NORMAL_FAN_TICKS;
+    }
 
     @Internal
     public void startProcessing(OperationType type, @Nullable GasExchangeRecipe recipe, RecipeManager recipeManager) {
-        processingCycle++;
-        this.type = type;
-        this.recipe = recipe;
-        assemblyInput = ItemStack.EMPTY;
-        blockPlan = null;
-        recipeGeneration = recipe == null ? null : CCBRecipeReloads.getGeneration(recipeManager);
-        processingTicks = CYCLE_TICKS;
-        previousProcessingTicks = processingTicks;
-        executionAttempted = false;
+        beginBatch(type, recipe, recipeManager, EXCHANGE_TICKS);
     }
 
     void startBlockProcessing(BlockPlan plan, RecipeManager recipeManager) {
@@ -66,30 +89,34 @@ public final class GasExchangeChamberOperationState {
     }
 
     void startBeltProcessing(BeltPlan plan, RecipeManager recipeManager) {
-        RecipeMatch match = plan.recipeMatch();
+        boolean firstTickAfterSettlement = processingTicks == SETTLEMENT_TICKS - 1;
         GasExchangeChamberRecipePlan gasPlan = plan.recipeGasPlan();
-        startProcessing(plan.type(), gasPlan == null ? null : gasPlan.recipe(), recipeManager);
-        if (match == null || !match.sequencedAssembly()) {
-            return;
+        beginBatch(plan.type(), gasPlan == null ? null : gasPlan.recipe(), recipeManager, plan.workTicks());
+        if (firstTickAfterSettlement) {
+            tickNozzle();
         }
-
-        assemblyInput = plan.input().copyWithCount(1);
+        beltInput = plan.input();
+        beltRecipeMatch = plan.recipeMatch();
     }
 
-    @Nullable RecipeMatch getBeltRecipeMatch(ItemStack currentInput) {
-        if (!(recipe instanceof GasInjectionRecipe injection) || !assemblyInput.isEmpty() && !ItemStack.isSameItemSameComponents(assemblyInput, currentInput)) {
-            return null;
+    boolean matchesBeltInput(ItemStack currentInput) {
+        if (type == OperationType.FAN_PROCESSING) {
+            return ItemStack.matches(beltInput, currentInput);
         }
 
-        return new RecipeMatch(injection, !assemblyInput.isEmpty());
+        return ItemStack.isSameItemSameComponents(beltInput, currentInput);
+    }
+
+    @Nullable RecipeMatch getBeltRecipeMatch() {
+        return beltRecipeMatch;
     }
 
     int getProcessingTicks() {
         return processingTicks;
     }
 
-    int getPreviousProcessingTicks() {
-        return previousProcessingTicks;
+    float renderedExtension(float partialTicks) {
+        return Mth.lerp(partialTicks, previousExtension, extension);
     }
 
     int getProcessingCycle() {
@@ -108,46 +135,72 @@ public final class GasExchangeChamberOperationState {
         return recipeGeneration == null || recipeGeneration == CCBRecipeReloads.getGeneration(recipeManager);
     }
 
-    void loadProcessingState(int syncedTicks, int syncedCycle, boolean clientPacket) {
-        boolean sameRunningCycle = processingTicks > 0 && syncedTicks > 0 && processingCycle == syncedCycle;
-        if (clientPacket && sameRunningCycle) {
+    int getExtension() {
+        return extension;
+    }
+
+    void loadProcessingState(int syncedTicks, int syncedCycle, int syncedExtension, boolean clientPacket) {
+        if (clientPacket && processingTicks > 0 && processingCycle == syncedCycle && syncedTicks > 0) {
             return;
         }
 
+        if (!clientPacket || processingTicks == 0 && extension == 0) {
+            extension = syncedExtension;
+            previousExtension = extension;
+        }
         processingCycle = syncedCycle;
         processingTicks = syncedTicks;
-        previousProcessingTicks = syncedTicks;
     }
 
-    void capturePreviousProcessingTicks() {
-        previousProcessingTicks = processingTicks;
-    }
-
-    void advanceProcessingTicks() {
-        processingTicks--;
+    void tickNozzle() {
+        previousExtension = extension;
+        if (processingTicks > 0) {
+            processingTicks--;
+        }
+        int target = Math.min(processingTicks, TRAVEL_TICKS);
+        extension = Mth.clamp(target, extension - 1, extension + 1);
     }
 
     boolean isRunning() {
-        return processingTicks > 0;
+        return type != OperationType.NONE;
     }
 
-    boolean hasAttemptedExecution() {
-        return executionAttempted;
+    boolean isReturning() {
+        return processingTicks > 0 && processingTicks <= TRAVEL_TICKS;
     }
 
-    void markExecutionAttempted() {
-        executionAttempted = true;
+    boolean isReady() {
+        return processingTicks == SETTLEMENT_TICKS;
     }
 
-    void clearTransientOperation() {
+    void retract() {
+        processingCycle++;
+        processingTicks = extension;
+    }
+
+    void finishBatch() {
         type = OperationType.NONE;
-        processingTicks = -1;
-        previousProcessingTicks = -1;
-        executionAttempted = false;
         recipe = null;
         recipeGeneration = null;
         blockPlan = null;
-        assemblyInput = ItemStack.EMPTY;
+        beltInput = ItemStack.EMPTY;
+        beltRecipeMatch = null;
+    }
+
+    void clearTransientOperation() {
+        finishBatch();
+        previousExtension = 0;
+        extension = 0;
+        processingTicks = 0;
+    }
+
+    private void beginBatch(OperationType type, @Nullable GasExchangeRecipe recipe, RecipeManager recipeManager, int workTicks) {
+        processingCycle++;
+        this.type = type;
+        this.recipe = recipe;
+        blockPlan = null;
+        recipeGeneration = recipe == null ? null : CCBRecipeReloads.getGeneration(recipeManager);
+        processingTicks = TRAVEL_TICKS - extension + workTicks + SETTLEMENT_TICKS;
     }
 
     @Internal

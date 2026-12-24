@@ -80,9 +80,9 @@ public class GasExchangeChamberVisual extends AbstractBlockEntityVisual<GasExcha
     }
 
     private void animate(float partialTick) {
-        float processingTicks = blockEntity.getRenderedProcessingTicks(partialTick);
-        float nozzleOffset = GasExchangeChamberRenderer.getNozzleSqueeze(processingTicks);
-        float partOffset = GasExchangeChamberRenderer.getNozzleSqueezePart(processingTicks);
+        float extension = blockEntity.getRenderedExtension(partialTick);
+        float nozzleOffset = GasExchangeChamberRenderer.getNozzleSqueeze(extension);
+        float partOffset = GasExchangeChamberRenderer.getNozzleSqueezePart(extension);
         float attachedOffset = nozzleOffset + partOffset;
         filter.update(blockEntity.getInstalledFilter(), attachedOffset);
         if (lastNozzleOffset == nozzleOffset && lastPartOffset == partOffset) {

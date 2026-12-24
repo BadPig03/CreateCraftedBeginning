@@ -14,6 +14,7 @@ import net.neoforged.neoforge.items.IItemHandler;
 import net.ty.createcraftedbeginning.api.CCBAPI;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
+import net.ty.createcraftedbeginning.recipe.gas.GasRecipeRequirement;
 import net.ty.createcraftedbeginning.recipe.trie.AbstractVariant;
 import net.ty.createcraftedbeginning.recipe.trie.AbstractVariant.AbstractFluid;
 import net.ty.createcraftedbeginning.recipe.trie.AbstractVariant.AbstractGas;
@@ -21,6 +22,7 @@ import net.ty.createcraftedbeginning.recipe.trie.AbstractVariant.AbstractItem;
 import net.ty.createcraftedbeginning.recipe.trie.AirtightRecipeTrie;
 import net.ty.createcraftedbeginning.recipe.trie.AirtightRecipeTrieFinder;
 import org.jetbrains.annotations.Contract;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.HashSet;
@@ -28,6 +30,7 @@ import java.util.Iterator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
@@ -37,10 +40,16 @@ public final class GasInjectionRecipeLookup {
     private static final Object RECIPE_CACHE_KEY = new Object();
     private final Level level;
     private final GasPressureCompartment gasSource;
+    private final @Nullable Consumer<GasInjectionRecipe> onBlocked;
 
     public GasInjectionRecipeLookup(Level level, GasPressureCompartment gasSource) {
+        this(level, gasSource, null);
+    }
+
+    public GasInjectionRecipeLookup(Level level, GasPressureCompartment gasSource, @Nullable Consumer<GasInjectionRecipe> onBlocked) {
         this.level = level;
         this.gasSource = gasSource;
+        this.onBlocked = onBlocked;
     }
 
     public static void invalidateRecipeCaches() {
@@ -100,7 +109,7 @@ public final class GasInjectionRecipeLookup {
 
         Iterator<? extends Recipe<?>> candidates = getBasinCandidates(items, fluids);
         while (candidates.hasNext()) {
-            if (!(candidates.next() instanceof GasInjectionRecipe recipe) || !recipe.matchesBasinInput(items, fluids) || !recipe.matchesGas(gasSource)) {
+            if (!(candidates.next() instanceof GasInjectionRecipe recipe) || !recipe.matchesBasinInput(items, fluids) || !matchesGas(recipe)) {
                 continue;
             }
 
@@ -123,7 +132,7 @@ public final class GasInjectionRecipeLookup {
         lookupVariants.add(new AbstractItem(itemStack.getItem()));
         lookupVariants.add(new AbstractGas(gasStack.getGasType()));
         for (Recipe<?> candidateRecipe : recipeTrie.lookup(lookupVariants)) {
-            if (!(candidateRecipe instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.canProcessOnBelt() || !injectionRecipe.matches(input, level) || !injectionRecipe.matchesGas(gasSource)) {
+            if (!(candidateRecipe instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.canProcessOnBelt() || !injectionRecipe.matches(input, level) || !matchesGas(injectionRecipe)) {
                 continue;
             }
 
@@ -164,7 +173,7 @@ public final class GasInjectionRecipeLookup {
 
         lookupVariants.add(new AbstractGas(gasStack.getGasType()));
         for (Recipe<?> candidateRecipe : recipeTrie.lookup(lookupVariants)) {
-            if (!(candidateRecipe instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.matchesFluid(fluids) || !injectionRecipe.matchesGas(gasSource)) {
+            if (!(candidateRecipe instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.matchesFluid(fluids) || !matchesGas(injectionRecipe)) {
                 continue;
             }
 
@@ -180,7 +189,7 @@ public final class GasInjectionRecipeLookup {
 
     private Optional<RecipeMatch> findItemLinear(SingleRecipeInput input) {
         for (RecipeHolder<? extends Recipe<?>> recipeHolder : RecipeCandidateCache.get(RECIPE_CACHE_KEY, level.getRecipeManager(), holder -> holder.value() instanceof GasInjectionRecipe)) {
-            if (!(recipeHolder.value() instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.canProcessOnBelt() || !injectionRecipe.matches(input, level) || !injectionRecipe.matchesGas(gasSource)) {
+            if (!(recipeHolder.value() instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.canProcessOnBelt() || !injectionRecipe.matches(input, level) || !matchesGas(injectionRecipe)) {
                 continue;
             }
 
@@ -192,7 +201,7 @@ public final class GasInjectionRecipeLookup {
 
     private Optional<RecipeMatch> findFluidLinear(IFluidHandler fluids) {
         for (RecipeHolder<? extends Recipe<?>> recipeHolder : RecipeCandidateCache.get(RECIPE_CACHE_KEY, level.getRecipeManager(), holder -> holder.value() instanceof GasInjectionRecipe)) {
-            if (!(recipeHolder.value() instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.matchesFluid(fluids) || !injectionRecipe.matchesGas(gasSource)) {
+            if (!(recipeHolder.value() instanceof GasInjectionRecipe injectionRecipe) || !injectionRecipe.matchesFluid(fluids) || !matchesGas(injectionRecipe)) {
                 continue;
             }
 
@@ -200,6 +209,23 @@ public final class GasInjectionRecipeLookup {
         }
 
         return Optional.empty();
+    }
+
+    private boolean matchesGas(GasInjectionRecipe recipe) {
+        if (recipe.matchesGas(gasSource)) {
+            return true;
+        }
+
+        if (onBlocked == null) {
+            return false;
+        }
+
+        GasRecipeRequirement requirement = recipe.getGasRequirement();
+        GasStack gas = gasSource.getGasStack();
+        if (requirement.ingredient().test(gas) && (gas.getAmount() < requirement.amount() || !requirement.pressure().allowsPressure(gasSource.getPressurePa()))) {
+            onBlocked.accept(recipe);
+        }
+        return false;
     }
 
     private void disableRecipeTrie(Exception exception) {
@@ -214,7 +240,7 @@ public final class GasInjectionRecipeLookup {
     private Predicate<RecipeHolder<GasInjectionRecipe>> matchItemAndGas(SingleRecipeInput input) {
         return recipeHolder -> {
             GasInjectionRecipe recipe = recipeHolder.value();
-            return recipe.canProcessOnBelt() && recipe.matches(input, level) && recipe.matchesGas(gasSource);
+            return recipe.canProcessOnBelt() && recipe.matches(input, level) && matchesGas(recipe);
         };
     }
 }

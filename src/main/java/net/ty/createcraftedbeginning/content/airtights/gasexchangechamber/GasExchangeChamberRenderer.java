@@ -17,7 +17,6 @@ import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshRende
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.CYCLE_TICKS;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.IDLE_TICKS;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.NOZZLE_TICKS;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.TIP_TICKS;
@@ -30,12 +29,12 @@ public class GasExchangeChamberRenderer extends SmartBlockEntityRenderer<GasExch
     }
 
     static float getNozzleSqueeze(float ticks) {
-        float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS;
+        float travel = ticks - IDLE_TICKS;
         return 0.75f * -Mth.clamp(travel / NOZZLE_TICKS, 0, 1);
     }
 
     static float getNozzleSqueezePart(float ticks) {
-        float travel = Math.min(ticks, CYCLE_TICKS - ticks) - IDLE_TICKS - NOZZLE_TICKS;
+        float travel = ticks - IDLE_TICKS - NOZZLE_TICKS;
         return 0.2f * -Mth.clamp(travel / TIP_TICKS, 0, 1);
     }
 
@@ -53,11 +52,11 @@ public class GasExchangeChamberRenderer extends SmartBlockEntityRenderer<GasExch
         poseStack.pushPose();
 
         BlockState blockState = blockEntity.getBlockState();
-        float processingTicks = blockEntity.getRenderedProcessingTicks(partialTicks);
+        float extension = blockEntity.getRenderedExtension(partialTicks);
 
-        poseStack.translate(0, getNozzleSqueeze(processingTicks), 0);
+        poseStack.translate(0, getNozzleSqueeze(extension), 0);
         renderPart(CCBPartialModels.GAS_EXCHANGE_CHAMBER_NOZZLE, blockState, poseStack, buffer, light);
-        poseStack.translate(0, getNozzleSqueezePart(processingTicks), 0);
+        poseStack.translate(0, getNozzleSqueezePart(extension), 0);
         renderPart(CCBPartialModels.GAS_EXCHANGE_CHAMBER_NOZZLE_TOP, blockState, poseStack, buffer, light);
         renderPart(CCBPartialModels.GAS_EXCHANGE_CHAMBER_NOZZLE_BOTTOM, blockState, poseStack, buffer, light);
 

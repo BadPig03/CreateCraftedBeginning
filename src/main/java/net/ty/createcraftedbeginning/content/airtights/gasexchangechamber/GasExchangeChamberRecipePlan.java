@@ -3,6 +3,7 @@ package net.ty.createcraftedbeginning.content.airtights.gasexchangechamber;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
 import net.ty.createcraftedbeginning.api.gas.GasPressure;
+import net.ty.createcraftedbeginning.api.gas.GasPressureLimits;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
@@ -43,7 +44,7 @@ record GasExchangeChamberRecipePlan(GasExchangeRecipe recipe, int batchSize, Gas
     static int extractionCount(GasExtractionRecipe recipe, GasPressureCompartment tank, int desiredCount, long atmospherePa) {
         GasStack result = recipe.getPrimaryGasResult();
         GasStack stored = tank.getGasStack();
-        if (desiredCount <= 0 || result.isEmpty() || !stored.isEmpty() && !GasStack.isSameGasSameComponents(stored, result)) {
+        if (desiredCount <= 0 || !isExtractionGasCompatible(stored, result)) {
             return 0;
         }
 
@@ -54,14 +55,20 @@ record GasExchangeChamberRecipePlan(GasExchangeRecipe recipe, int batchSize, Gas
         if (maximumPressurePa < atmospherePa) {
             lastStart = Math.min(lastStart, GasPressure.amount(volume, maximumPressurePa));
         }
-        if (amount > lastStart) {
+
+        long safeCapacity = Math.min(tank.getMaxAmount(), GasPressure.amount(volume, GasPressureLimits.SAFE_PRESSURE_PA));
+        if (amount > lastStart || amount >= safeCapacity) {
             return 0;
         }
 
         long perCraft = result.getAmount();
         long byPressure = 1 + (lastStart - amount) / perCraft;
-        long byCapacity = (tank.getMaxAmount() - amount) / perCraft;
+        long byCapacity = (safeCapacity - amount) / perCraft;
         return (int) Math.min(desiredCount, Math.min(byPressure, byCapacity));
+    }
+
+    static boolean isExtractionGasCompatible(GasStack stored, GasStack result) {
+        return !result.isEmpty() && (stored.isEmpty() || GasStack.isSameGasSameComponents(stored, result));
     }
 
     boolean canExecute() {

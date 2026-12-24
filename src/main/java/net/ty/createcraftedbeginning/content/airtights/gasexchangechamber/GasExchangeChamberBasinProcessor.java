@@ -103,7 +103,7 @@ public final class GasExchangeChamberBasinProcessor {
         return true;
     }
 
-    void tryStartOperation() {
+    void tryStartOperation(GasExchangeChamberWait wait) {
         Level level = chamber.getLevel();
         if (level == null) {
             return;
@@ -114,7 +114,7 @@ public final class GasExchangeChamberBasinProcessor {
             return;
         }
 
-        Optional<BasinPlan> planOptional = planner.createPlan(basinOptional.get());
+        Optional<BasinPlan> planOptional = planner.findPlan(basinOptional.get(), wait);
         if (planOptional.isEmpty()) {
             return;
         }

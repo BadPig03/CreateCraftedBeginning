@@ -16,11 +16,11 @@ import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationPlanner.BeltPlan;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType;
+import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberWait.PressureWarning;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.gas.atmosphere.AtmosphereStateResolver;
-import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.recipe.GasExtractionRecipe;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots;
 import net.ty.createcraftedbeginning.recipe.transaction.MachineResourceSnapshots.GasTankSnapshot;
@@ -35,7 +35,6 @@ import java.util.Optional;
 import static com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour.ProcessingResult.HOLD;
 import static com.simibubi.create.content.kinetics.belt.behaviour.BeltProcessingBehaviour.ProcessingResult.PASS;
 import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.FAN_PROCESSING;
-import static net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState.OperationType.NONE;
 
 @Internal
 @ParametersAreNonnullByDefault
@@ -46,6 +45,7 @@ public final class GasExchangeChamberBeltProcessor {
     private final FilterMeshSlot filter;
     private final GasExchangeChamberVisualState visual;
     private final GasExchangeChamberOperationPlanner planner;
+    private final GasExchangeChamberWait beltWait = new GasExchangeChamberWait();
 
     GasExchangeChamberBeltProcessor(GasExchangeChamberBlockEntity chamber, GasExchangeChamberOperationState operation, FilterMeshSlot filter, GasExchangeChamberVisualState visual, GasExchangeChamberOperationPlanner planner) {
         this.chamber = chamber;
@@ -72,12 +72,10 @@ public final class GasExchangeChamberBeltProcessor {
         if (recipeGasPlan != null) {
             transaction.add(recipeGasPlan.gasParticipant(chamber));
         }
-        else {
-            GasStack gasRequest = plan.gasRequest();
-            if (!gasRequest.isEmpty()) {
-                transaction.add(plan.type() == FAN_PROCESSING ? GasExchangeChamberTransactions.gasParticipant(chamber, gasRequest, plan.sourcePressurePa()) : GasExchangeChamberTransactions.gasParticipant(chamber, gasRequest));
-            }
+        else if (plan.type() != FAN_PROCESSING || chamber.getFanProcessingTicks() == 0) {
+            return false;
         }
+
         transaction.add(ResourceTransaction.participant(() -> matchesPlanInput(plan, transported.stack), () -> transported.stack.copy(), () -> replaceTransportedStack(plan, resultStacks, transported, handler), snapshot -> transported.stack = snapshot.copy()));
         return transaction.commit();
     }
@@ -113,6 +111,12 @@ public final class GasExchangeChamberBeltProcessor {
         return ItemStack.isSameItemSameComponents(plan.input(), stack) && stack.getCount() >= plan.batchSize();
     }
 
+    PressureWarning consumePressureWarning() {
+        PressureWarning warning = beltWait.getWarning();
+        beltWait.clear();
+        return warning;
+    }
+
     ProcessingResult onItemEntered(TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         if (handler.blockEntity.isVirtual()) {
             return PASS;
@@ -126,7 +130,7 @@ public final class GasExchangeChamberBeltProcessor {
             return PASS;
         }
 
-        if (planner.createPlan(transported.stack).isEmpty()) {
+        if (findBeltPlan(transported.stack).isEmpty() && !beltWait.isWaiting()) {
             return PASS;
         }
 
@@ -140,22 +144,11 @@ public final class GasExchangeChamberBeltProcessor {
         }
 
         if (operation.isRunning()) {
-            if (operation.type.usesWorldTarget()) {
+            if (operation.type.usesWorldTarget() || !operation.isReady()) {
                 return HOLD;
             }
 
-            if (!operation.hasAttemptedExecution() && !operation.isRecipeCurrent(level.getRecipeManager())) {
-                chamber.clearOperationState();
-                chamber.notifyUpdate();
-                return HOLD;
-            }
-
-            if (operation.type == NONE || operation.hasAttemptedExecution() || operation.getProcessingTicks() > GasExchangeChamberOperationState.RETURN_TICKS) {
-                return HOLD;
-            }
-
-            operation.markExecutionAttempted();
-            executeCurrentState(transported, handler);
+            chamber.settleBatch(() -> executeCurrentState(transported, handler));
             return HOLD;
         }
 
@@ -163,13 +156,17 @@ public final class GasExchangeChamberBeltProcessor {
             return PASS;
         }
 
-        Optional<BeltPlan> planOptional = planner.createPlan(transported.stack);
+        Optional<BeltPlan> planOptional = findBeltPlan(transported.stack);
         if (planOptional.isEmpty()) {
+            if (beltWait.isWaiting()) {
+                return HOLD;
+            }
+
             return PASS;
         }
 
         BeltPlan plan = planOptional.get();
-        if (!plan.hasRequiredGas()) {
+        if (operation.isReturning() || !plan.canStart()) {
             return HOLD;
         }
 
@@ -179,9 +176,18 @@ public final class GasExchangeChamberBeltProcessor {
         return HOLD;
     }
 
+    private Optional<BeltPlan> findBeltPlan(ItemStack input) {
+        beltWait.clear();
+        Optional<BeltPlan> plan = planner.createPlan(input, beltWait);
+        if (beltWait.isWaiting() && plan.isPresent() && plan.get().batchSize() > 0) {
+            beltWait.clear();
+        }
+        return plan;
+    }
+
     private void executeCurrentState(TransportedItemStack transported, TransportedItemStackHandlerBehaviour handler) {
         Level level = chamber.getLevel();
-        if (level == null || !operation.isRecipeCurrent(level.getRecipeManager())) {
+        if (level == null || !operation.matchesBeltInput(transported.stack) || !operation.isRecipeCurrent(level.getRecipeManager())) {
             return;
         }
 
@@ -191,7 +197,7 @@ public final class GasExchangeChamberBeltProcessor {
             planOptional = planner.createExtractionRecipePlan(transported.stack, extraction, atmospherePa);
         }
         else if (operation.type == OperationType.ITEM_RECIPE) {
-            planOptional = planner.createRecipePlan(transported.stack, operation.getBeltRecipeMatch(transported.stack));
+            planOptional = planner.createRecipePlan(transported.stack, operation.getBeltRecipeMatch());
         }
         else {
             planOptional = planner.createPlan(transported.stack);
@@ -202,28 +208,16 @@ public final class GasExchangeChamberBeltProcessor {
         }
 
         BeltPlan plan = planOptional.get();
-        if (plan.type() != operation.type || !plan.hasRequiredGas()) {
+        if (plan.type() != operation.type || !plan.canStart()) {
             return;
         }
 
         int cloudColor = plan.type() == FAN_PROCESSING ? FilterMeshItem.getColor(filter.getInstalledFilter()) : plan.gas().getHint();
-        boolean executionSucceeded;
-        SmartGasTankBehaviour tankBehaviour = chamber.getGasTankBehaviour();
-        tankBehaviour.beginMutation();
-        try {
-            executionSucceeded = executePlan(plan, transported, handler);
-        }
-        finally {
-            tankBehaviour.endMutation();
-        }
-
-        if (!executionSucceeded) {
-            tankBehaviour.sendDataImmediately();
+        if (!executePlan(plan, transported, handler)) {
             return;
         }
 
         visual.queueCloud(cloudColor, operation.isExtracting());
-        tankBehaviour.sendDataImmediately();
         CCBSoundEvents.INJECTING.playOnServer(level, chamber.getBlockPos(), 0.75f, 0.9f + 0.2f * level.random.nextFloat());
     }
 
@@ -240,7 +234,7 @@ public final class GasExchangeChamberBeltProcessor {
             return false;
         }
 
-        GasStack gasRequest = plan.gasRequest();
+        GasStack gasRequest = plan.gas();
         if (gasRequest.isEmpty()) {
             return false;
         }

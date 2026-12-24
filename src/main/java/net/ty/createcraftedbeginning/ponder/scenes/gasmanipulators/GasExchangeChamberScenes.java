@@ -27,10 +27,10 @@ import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
 import net.ty.createcraftedbeginning.api.gas.GasAction;
+import net.ty.createcraftedbeginning.api.gas.GasPressure;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberBlockEntity;
-import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberFanCost;
 import net.ty.createcraftedbeginning.content.airtights.gasexchangechamber.GasExchangeChamberOperationState;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.content.particles.ColoredBreezeCloudParticleType.ColoredBreezeCloudParticleOptions;
@@ -305,38 +305,36 @@ public class GasExchangeChamberScenes {
         scene.idle(20);
         scene.world().removeItemsFromBelt(targetPos);
 
-        scene.overlay().showText(60).text("Right-click any face with the Filter Mesh to install it. Avoid the mode button").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("Right-click the Gas Exchange Chamber with a Filter Mesh to install it").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(filterControlVec, Pointing.RIGHT, 60).rightClick().withItem(configuredFilter.copy());
 
         scene.idle(7);
         scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, compoundTag -> compoundTag.put(FilterMeshSlot.COMPOUND_KEY_INSTALLED_FILTER, configuredFilter.copy().saveOptional(scene.world().getHolderLookupProvider())));
 
         scene.idle(73);
-        scene.overlay().showText(60).text("The chamber can then reproduce that Bulk Processing effect on compatible items below").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
+        scene.overlay().showText(60).text("With a Filter Mesh installed, the chamber only performs Bulk Processing and consumes no gas").colored(PonderPalette.GREEN).pointAt(targetVec).placeNearTarget().attachKeyFrame();
 
         scene.idle(20);
         scene.world().createItemOnBeltLike(targetPos, Direction.NORTH, rawIron.copyWithCount(FILTERING_BATCH_SIZE));
 
         scene.idle(60);
-        scene.overlay().showText(60).text("Reproduced Bulk Processing consumes gas for each item processed").colored(PonderPalette.RED).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
-        startExchange(scene, chamberSelection);
+        scene.overlay().showText(60).text("Processing can begin when the pressure inside the chamber reaches local atmospheric pressure").colored(PonderPalette.GREEN).pointAt(chamberVec).placeNearTarget().attachKeyFrame();
         scene.world().modifyBlockEntity(chamberPos, GasExchangeChamberBlockEntity.class, chamber -> {
             GasPressureCompartment tank = getGasTank(chamber);
-            GasStack gas = tank.getGasStack();
-            long gasCost = GasExchangeChamberFanCost.getFanProcessingGasCost(gas, tank.getPressurePa(), FILTERING_BATCH_SIZE);
-            if (gasCost <= 0) {
-                return;
-            }
-
-            tank.drain(gas.copyWithAmount(gasCost), GasAction.EXECUTE);
+            tank.drain(tank.getGasStack(), GasAction.EXECUTE);
+            tank.fill(new GasStack(CCBGases.NATURAL_AIR.get(), GasPressure.amount(tank.getVolume(), GasExchangeChamberOperationState.FAST_FAN_PRESSURE_PA)), GasAction.EXECUTE);
         });
+        int firstBatch = GasExchangeChamberOperationState.TRAVEL_TICKS + GasExchangeChamberOperationState.FAST_FAN_TICKS;
+        scene.world().modifyBlockEntityNBT(chamberSelection, GasExchangeChamberBlockEntity.class, tag -> tag.putInt(GasExchangeChamberOperationState.COMPOUND_KEY_PROCESSING_TICKS, firstBatch + GasExchangeChamberOperationState.SETTLEMENT_TICKS));
+
+        scene.idle(firstBatch);
         scene.world().removeItemsFromBelt(targetPos);
         scene.world().createItemOnBeltLike(targetPos, Direction.UP, ironIngot.copyWithCount(FILTERING_BATCH_SIZE));
         emitCloud(scene, nozzleVec, random);
         scene.effects().indicateSuccess(targetPos);
 
-        scene.idle(80 - GasExchangeChamberOperationState.EXECUTION_TICK);
-        scene.overlay().showText(60).text("When the mesh is idle, right-click the casing with an empty hand to retrieve it").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
+        scene.idle(80 - firstBatch);
+        scene.overlay().showText(60).text("When the chamber is idle, right-click with an empty hand to remove the mesh and restore the previous mode").colored(PonderPalette.BLUE).pointAt(casingVec).placeNearTarget().attachKeyFrame();
         scene.overlay().showControls(filterControlVec, Pointing.RIGHT, 60).rightClick();
 
         scene.idle(7);

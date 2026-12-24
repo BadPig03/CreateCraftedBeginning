@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlan;
 import net.ty.createcraftedbeginning.recipe.gas.consumption.GasConsumptionPlanner;
+import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Optional;
@@ -31,24 +32,35 @@ final class GasExchangeChamberBlockProcessor {
         return level.getBlockState(gap).getCollisionShape(level, gap).isEmpty();
     }
 
-    void tryStartOperation(Level level, BlockPos pos, BlockState input) {
+    private static boolean isValidOutput(Level level, BlockPos pos, BlockState input, @Nullable BlockState output) {
+        return output != null && output != input && !output.isAir() && !output.hasBlockEntity() && output.canSurvive(level, pos);
+    }
+
+    void tryStartOperation(Level level, BlockPos pos, BlockState input, GasExchangeChamberWait wait) {
         if (input.isAir()) {
             return;
         }
 
         GasPressureCompartment tank = chamber.getGasTank();
         GasStack gas = tank.getGasStack();
-        if (gas.isEmpty()) {
+        if (gas.isEmpty() || !hasClearance(level, pos)) {
             return;
         }
 
-        Rule rule = BlockGasInjectionHandlers.resolve(input, gas, tank.getPressurePa());
-        if (rule == null || !hasClearance(level, pos)) {
+        long pressurePa = tank.getPressurePa();
+        Rule rule = BlockGasInjectionHandlers.resolve(input, gas, pressurePa, candidate -> {
+            if (!isValidOutput(level, pos, input, candidate.handler().apply(input))) {
+                return;
+            }
+
+            wait.blockInjection(candidate.gas(), pressurePa);
+        });
+        if (rule == null) {
             return;
         }
 
         BlockState output = rule.handler().apply(input);
-        if (output == null || output == input || output.isAir() || output.hasBlockEntity() || !output.canSurvive(level, pos)) {
+        if (!isValidOutput(level, pos, input, output)) {
             return;
         }
 
