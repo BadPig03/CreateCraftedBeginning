@@ -296,6 +296,10 @@ public class GasTank implements GasStorageHandler, GasPressureCompartment {
         return gas.getGasType();
     }
 
+    public boolean hasSameGas(GasTank other) {
+        return GasStack.isSameGasSameComponents(gas, other.gas);
+    }
+
     public long getRemainingAmount() {
         return Math.max(0, BoundedMath.saturatedSubtract(getMaxAmount(), gas.getAmount()));
     }

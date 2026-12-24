@@ -251,6 +251,10 @@ public final class PipeTopologyForest {
         boolean allowsPassiveSharing();
 
         void updatePassiveReliefs(boolean added);
+
+        boolean containsPump();
+
+        void updatePumps(boolean added);
     }
 
     @FunctionalInterface

@@ -21,6 +21,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.StraightPipeInflow.Pipe
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath;
 import net.ty.createcraftedbeginning.gas.network.segment.routing.GasDevicePath.InventoryConnection;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
+import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferEndpoint;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService;
 import net.ty.createcraftedbeginning.gas.transfer.GasPressureTransferService.PassiveAdmission;
@@ -395,7 +396,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
             return;
         }
 
-        membership.setRotationBlocked(true);
+        membership.markPump();
     }
 
     @Nullable PipePumpStage pumpStage() {
@@ -567,6 +568,19 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
 
     boolean directStorage() {
         return supportsJointLine() && gate == null && !sharedRightPort;
+    }
+
+    @Nullable GasTank mergeSource() {
+        if (!left.ordinaryTank || !directStorage() || pumpStage != null || !Objects.requireNonNull(right.owner).storage.junction()) {
+            return null;
+        }
+
+        if (!(left.contents() instanceof GasTank source) || !(right.contents() instanceof GasTank junction)
+                || source.isEmpty() || !junction.isEmpty() && !source.hasSameGas(junction) || left.pressure() <= right.pressure()) {
+            return null;
+        }
+
+        return source;
     }
 
     boolean chamberPump() {

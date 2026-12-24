@@ -11,6 +11,7 @@ import net.ty.createcraftedbeginning.gas.network.segment.PipeTransferPath.Link;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.EdgeRegistration;
 import net.ty.createcraftedbeginning.gas.network.segment.scheduling.PipeTopologyForest.TopologyNode;
+import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -21,6 +22,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.IntSupplier;
 
 @ParametersAreNonnullByDefault
@@ -75,6 +77,10 @@ final class ActiveGasNetworks {
         }
 
         membership.connected = connected;
+        if (membership.pump) {
+            membership.from.node.updatePumps(connected);
+        }
+
         if (membership.rotationBlocked) {
             membership.from.node.updateRotationBlockers(connected);
             if (membership.passiveRelief) {
@@ -226,13 +232,18 @@ final class ActiveGasNetworks {
                     network.setValue(batch);
                 }
 
-                TopologyNode anchor = batch.anchor;
                 Vertex group = batch.group;
-                batch.group = null;
-                if (group != null && topology.revision() == revision && component.allowsRotation()) {
-                    turns.rotate(batch, group, now, fence);
+                if (group != null && topology.revision() == revision) {
+                    if (component.allowsRotation()) {
+                        turns.rotate(batch, group, now, fence);
+                    }
+                    else if (component.containsPump()) {
+                        turns.rotateSources(batch, group, now, fence);
+                    }
                 }
 
+                batch.group = null;
+                TopologyNode anchor = batch.anchor;
                 long verifiedRevision = revision;
                 for (ScheduledEdge edge = batch.first; edge != null; edge = batch.first) {
                     long currentRevision = topology.revision();
@@ -438,6 +449,13 @@ final class ActiveGasNetworks {
                 batch.group = group;
             }
         }
+        else if (component.containsPump() && batch.first instanceof GasTransferEdge edge && batch.isSingle()) {
+            EdgeMembership member = edge.membership;
+            if (member != null && member.from.tank && member.from.node == batch.anchor && member.isSoleConnection()
+                    && member.to != null && member.to.junctionEdges != null) {
+                batch.group = member.to;
+            }
+        }
 
         ReadyBatch first = networks.putIfAbsent(component, batch);
         if (first == null) {
@@ -462,6 +480,7 @@ final class ActiveGasNetworks {
         private boolean connected;
         private boolean rotationBlocked;
         private boolean passiveRelief;
+        private boolean pump;
 
         private EdgeMembership(Vertex from, @Nullable Vertex to, long order, boolean blocked) {
             this.from = from;
@@ -485,6 +504,20 @@ final class ActiveGasNetworks {
             }
 
             from.node.updateRotationBlockers(blocked);
+        }
+
+        void markPump() {
+            if (pump) {
+                return;
+            }
+
+            pump = true;
+            setRotationBlocked(true);
+            if (!connected) {
+                return;
+            }
+
+            from.node.updatePumps(true);
         }
 
         void markPassiveRelief() {
@@ -657,6 +690,51 @@ final class ActiveGasNetworks {
         private final long[] orders = new long[LocalGasExchange.JUNCTION_PORTS];
         private boolean changed;
 
+        private void rotateSources(ReadyBatch head, Vertex group, long now, long fence) {
+            int count = group.claimSourceCount();
+            if (count < MIN_SHARED_PORTS) {
+                return;
+            }
+
+            GasTank previous = null;
+            int size = 0;
+            try {
+                for (ReadyBatch batch = head; size < count; batch = batch.nextInNetwork) {
+                    if (batch == null || !(batch.first instanceof GasTransferEdge edge) || !batch.isSingle() || !batch.hasDue(edge, now, fence)) {
+                        return;
+                    }
+
+                    EdgeMembership member = edge.membership;
+                    if (member == null || member.to != group || member.source != member.from || !member.isSoleConnection()) {
+                        return;
+                    }
+
+                    GasTank source = edge.mergeSource();
+                    if (source == null || previous != null && !previous.hasSameGas(source)) {
+                        return;
+                    }
+
+                    previous = source;
+                    insert(edge, member.order, size++);
+                }
+
+                int next = indexAfter(group.lastIn, count);
+                group.lastIn = orders[next];
+                ReadyBatch slot = head;
+                for (int i = 0; i < count; i++) {
+                    ScheduledEdge edge = sorted[next];
+                    slot.first = edge;
+                    slot.anchor = Objects.requireNonNull(edge.membership).from.node;
+                    edge.readyBatch = slot;
+                    slot = slot.nextInNetwork;
+                    next = (next + 1) % count;
+                }
+            }
+            finally {
+                Arrays.fill(sorted, 0, size, null);
+            }
+        }
+
         private void rotate(ReadyBatch batch, Vertex group, long now, long fence) {
             LinkedHashSet<ScheduledEdge> tail = batch.tail;
             if (batch.first == null || tail == null || tail.isEmpty() || tail.size() >= slots.length || !group.canRotate()) {
@@ -700,30 +778,14 @@ final class ActiveGasNetworks {
                 }
 
                 positions[count] = i;
-                int index = count++;
-                while (index > 0 && orders[index - 1] > membership.order) {
-                    sorted[index] = sorted[index - 1];
-                    orders[index] = orders[index - 1];
-                    index--;
-                }
-
-                sorted[index] = edge;
-                orders[index] = membership.order;
+                insert(edge, membership.order, count++);
             }
 
             if (count < 2) {
                 return after;
             }
 
-            int next = 0;
-            while (next < count && orders[next] <= after) {
-                next++;
-            }
-
-            if (next == count) {
-                next = 0;
-            }
-
+            int next = indexAfter(after, count);
             long first = orders[next];
             for (int i = 0; i < count; i++) {
                 int slot = positions[i];
@@ -733,6 +795,27 @@ final class ActiveGasNetworks {
             }
 
             return first;
+        }
+
+        private void insert(ScheduledEdge edge, long order, int index) {
+            while (index > 0 && orders[index - 1] > order) {
+                sorted[index] = sorted[index - 1];
+                orders[index] = orders[index - 1];
+                index--;
+            }
+
+            sorted[index] = edge;
+            orders[index] = order;
+        }
+
+        private int indexAfter(long after, int count) {
+            for (int i = 0; i < count; i++) {
+                if (orders[i] > after) {
+                    return i;
+                }
+            }
+
+            return 0;
         }
     }
 
@@ -751,6 +834,38 @@ final class ActiveGasNetworks {
 
         private boolean isShared() {
             return tank && uses >= MIN_SHARED_PORTS || junctionEdges != null && uses >= MIN_BRANCH_PORTS;
+        }
+
+        private int claimSourceCount() {
+            List<ScheduledEdge> contacts = junctionEdges;
+            if (contacts == null || contacts.size() > LocalGasExchange.JUNCTION_PORTS || uses < MIN_BRANCH_PORTS) {
+                return 0;
+            }
+
+            int count = 0;
+            boolean complete = true;
+            for (int i = 0; i < contacts.size(); i++) {
+                ScheduledEdge edge = contacts.get(i);
+                EdgeMembership member = edge.membership;
+                if (member == null || !member.connected || member.to != this || !member.from.tank) {
+                    continue;
+                }
+
+                ReadyBatch batch = edge.readyBatch;
+                if (batch == null || batch.group != this) {
+                    complete = false;
+                    continue;
+                }
+
+                batch.group = null;
+                count++;
+            }
+
+            if (!complete) {
+                return 0;
+            }
+
+            return count;
         }
 
         private boolean canRotate() {

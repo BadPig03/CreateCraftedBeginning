@@ -20,6 +20,7 @@ final class PipeTour implements TopologyNode {
     private int unresolvedLinks;
     private int rotationBlockers;
     private int passiveReliefs;
+    private int pumps;
 
     PipeTour(boolean vertex) {
         this.vertex = vertex;
@@ -40,6 +41,7 @@ final class PipeTour implements TopologyNode {
         unresolvedLinks = left.unresolvedLinks + right.unresolvedLinks;
         rotationBlockers = left.rotationBlockers + right.rotationBlockers;
         passiveReliefs = left.passiveReliefs + right.passiveReliefs;
+        pumps = left.pumps + right.pumps;
         refresh();
     }
 
@@ -154,6 +156,19 @@ final class PipeTour implements TopologyNode {
         int delta = added ? 1 : -1;
         for (PipeTour node = this; node != null; node = node.parent) {
             node.passiveReliefs += delta;
+        }
+    }
+
+    @Override
+    public boolean containsPump() {
+        return pumps > 0;
+    }
+
+    @Override
+    public void updatePumps(boolean added) {
+        int delta = added ? 1 : -1;
+        for (PipeTour node = this; node != null; node = node.parent) {
+            node.pumps += delta;
         }
     }
 
