@@ -4,16 +4,16 @@ import com.simibubi.create.AllItems;
 import com.simibubi.create.api.schematic.requirement.SpecialBlockItemRequirement;
 import com.simibubi.create.content.kinetics.base.IRotate;
 import com.simibubi.create.content.kinetics.base.RotatedPillarKineticBlock;
+import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.ItemUseType;
 import com.simibubi.create.content.schematics.requirement.ItemRequirement.StackRequirement;
-import com.simibubi.create.content.schematics.requirement.ItemRequirement;
 import com.simibubi.create.foundation.block.IBE;
 import com.simibubi.create.foundation.block.ProperWaterloggedBlock;
 import net.createmod.catnip.data.Iterate;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.Containers;
@@ -49,7 +49,6 @@ import net.ty.createcraftedbeginning.content.airtights.schematic.AirtightSchemat
 import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicMachine;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineStructuralBlock.TeslaTurbineStructuralPosition;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
@@ -149,11 +148,6 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
     }
 
     @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
-    }
-
-    @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
         if (level.getBlockTicks().hasScheduledTick(pos, this)) {
@@ -188,13 +182,6 @@ public class TeslaTurbineBlock extends RotatedPillarKineticBlock implements IBE<
         int looseRotors = level.getBlockEntity(pos) instanceof TeslaTurbineBlockEntity turbine ? turbine.getLooseRotors(installed) : installed;
         super.onRemove(state, level, pos, newState, false);
         if (!(level instanceof ServerLevel server) || level.restoringBlockSnapshots) {
-            return;
-        }
-
-        WrenchRemoval removal = WrenchRemoval.capturingAt(level, pos);
-        if (removal != null) {
-            BlockPos target = pos.immutable();
-            removal.blockChanged(newState, () -> settleRemoval(state, server, target, looseRotors));
             return;
         }
 

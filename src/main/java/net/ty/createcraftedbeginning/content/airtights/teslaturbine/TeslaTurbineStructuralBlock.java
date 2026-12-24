@@ -8,8 +8,8 @@ import net.createmod.catnip.placement.PlacementHelpers;
 import net.createmod.catnip.placement.PlacementOffset;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction.Axis;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.StringRepresentable;
@@ -47,7 +47,6 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.airtights.teslaturbine.TeslaTurbineGeometry.NozzlePort;
 import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlocks;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 import org.jetbrains.annotations.Contract;
@@ -113,10 +112,12 @@ public class TeslaTurbineStructuralBlock extends RotatedPillarBlock implements I
             return InteractionResult.FAIL;
         }
         if (!stillValid(level, clickedPos, state)) {
-            return WrenchRemoval.pickUp(context, state);
+            return IWrenchable.super.onSneakWrenched(state, context);
         }
 
-        return WrenchRemoval.pickUp(context, level.getBlockState(masterPos), masterPos);
+        BlockHitResult hit = new BlockHitResult(context.getClickLocation(), context.getClickedFace(), masterPos, context.isInside());
+        UseOnContext masterContext = new UseOnContext(level, context.getPlayer(), context.getHand(), context.getItemInHand(), hit);
+        return IWrenchable.super.onSneakWrenched(level.getBlockState(masterPos), masterContext);
     }
 
     @Override

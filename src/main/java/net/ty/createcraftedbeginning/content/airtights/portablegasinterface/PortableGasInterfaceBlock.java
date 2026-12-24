@@ -21,7 +21,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
@@ -87,11 +86,6 @@ public class PortableGasInterfaceBlock extends WrenchableDirectionalBlock implem
             withBlockEntityDo(level, pos, PortableGasInterfaceBlockEntity::onFacingChanged);
         }
         return wrenchResult;
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

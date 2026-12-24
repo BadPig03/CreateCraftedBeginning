@@ -69,7 +69,7 @@ public final class LoadingNetworkContraptions {
                 continue;
             }
 
-            data.removeFixedLoaderExcept(loaderPos, null);
+            data.removeFixedLoader(loaderPos);
             if (!matches(blocks, local, loader, node)) {
                 continue;
             }

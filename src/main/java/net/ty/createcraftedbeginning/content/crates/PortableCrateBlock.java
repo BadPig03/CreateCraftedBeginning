@@ -1,6 +1,5 @@
 package net.ty.createcraftedbeginning.content.crates;
 
-import com.simibubi.create.content.logistics.filter.FilterItem;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -19,7 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.loot.LootParams.Builder;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.HitResult;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.foundation.block.CreativeWrenchPickup;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -51,18 +50,11 @@ public abstract class PortableCrateBlock<T extends FilteredCrateBlockEntity> ext
 
     @Override
     protected void onCrateRemoved(Level level, BlockPos pos, T crate) {
-        boolean replacedDuringBreak = WrenchRemoval.capturingAt(level, pos) != null && !level.getBlockState(pos).isAir();
-        if (!replacedDuringBreak && crate.getStoredItem().canFitInsideContainerItems()) {
+        if (crate.getStoredItem().canFitInsideContainerItems()) {
             return;
         }
 
         super.onCrateRemoved(level, pos, crate);
-        ItemStack filter = crate.getFilterItem();
-        if (!replacedDuringBreak || !(filter.getItem() instanceof FilterItem)) {
-            return;
-        }
-
-        WrenchRemoval.afterBlockRemoval(level, pos, () -> Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), filter));
     }
 
     @Override
@@ -89,7 +81,13 @@ public abstract class PortableCrateBlock<T extends FilteredCrateBlockEntity> ext
 
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state, entity -> entity instanceof FilteredCrateBlockEntity crate && crate.hasStoredData());
+        Player player = context.getPlayer();
+        if (player == null || !player.isCreative()) {
+            return super.onSneakWrenched(state, context);
+        }
+
+        CreativeWrenchPickup.pickUp(state, context, player, entity -> entity instanceof FilteredCrateBlockEntity crate && crate.hasStoredData());
+        return InteractionResult.SUCCESS;
     }
 
     @Override

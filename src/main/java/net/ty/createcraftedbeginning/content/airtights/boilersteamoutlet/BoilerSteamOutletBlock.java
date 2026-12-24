@@ -12,9 +12,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -34,7 +32,6 @@ import net.minecraft.world.level.pathfinder.PathComputationType;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 
@@ -207,7 +204,7 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
     @Override
     public void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean isMoving) {
         super.onPlace(state, level, pos, oldState, isMoving);
-        if (!(level instanceof ServerLevel server) || level.restoringBlockSnapshots && WrenchRemoval.capturingAt(level, pos) != null) {
+        if (!(level instanceof ServerLevel server)) {
             return;
         }
 
@@ -246,14 +243,9 @@ public class BoilerSteamOutletBlock extends FaceAttachedHorizontalDirectionalBlo
     public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
         if (level instanceof ServerLevel server && !state.is(newState.getBlock())) {
             BlockPos tankPos = getAttachedTankPos(state, pos);
-            WrenchRemoval.afterBlockRemoval(level, pos, () -> BoilerSteamOutletUpdates.request(server, tankPos, null));
+            BoilerSteamOutletUpdates.request(server, tankPos, null);
         }
         super.onRemove(state, level, pos, newState, isMoving);
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

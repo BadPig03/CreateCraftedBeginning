@@ -39,7 +39,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBSoundEvents;
 import org.jetbrains.annotations.Nullable;
@@ -219,7 +218,7 @@ public class AirVentBlock extends Block implements IBE<AirVentBlockEntity>, Simp
             return onWrenched(state, context);
         }
 
-        return WrenchRemoval.pickUp(context, state);
+        return IWrenchable.super.onSneakWrenched(state, context);
     }
 
     @Override

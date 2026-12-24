@@ -260,17 +260,10 @@ public final class LoadingNetworkSavedData extends SavedData {
     }
 
     public void removeLoader(GlobalPos loader) {
-        removeLoaderExcept(loader, null);
-    }
-
-    public void removeLoaderExcept(GlobalPos loader, @Nullable UUID retained) {
-        if (physical.values().removeIf(member -> {
-            Node node = member.node();
-            return node.loader().equals(loader) && !node.loaderId().equals(retained);
-        })) {
+        if (physical.values().removeIf(member -> member.node().loader().equals(loader))) {
             setDirty();
         }
-        removeFixedLoaderExcept(loader, retained);
+        removeFixedLoader(loader);
     }
 
     public LoadingNetworkRuntime runtime() {
@@ -511,21 +504,13 @@ public final class LoadingNetworkSavedData extends SavedData {
         return true;
     }
 
-    void removeFixedLoaderExcept(GlobalPos loader, @Nullable UUID retained) {
-        Node node = nodes.get(loader);
-        UUID pending = detached.get(loader);
-        boolean removeNode = node != null && !node.loaderId().equals(retained);
-        boolean removePending = pending != null && !pending.equals(retained);
-        if (!removeNode && !removePending) {
+    void removeFixedLoader(GlobalPos loader) {
+        Node node = nodes.remove(loader);
+        UUID pending = detached.remove(loader);
+        if (node == null && pending == null) {
             return;
         }
 
-        if (removeNode) {
-            nodes.remove(loader);
-        }
-        if (removePending) {
-            detached.remove(loader);
-        }
         changed.add(loader);
         setDirty();
     }

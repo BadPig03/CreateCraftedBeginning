@@ -17,11 +17,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBItems;
 
 import javax.annotation.ParametersAreNonnullByDefault;
-
 import java.util.ArrayList;
 import java.util.List;
 
@@ -65,27 +63,19 @@ public final class GasGaugeRemoval {
             return InteractionResult.SUCCESS;
         }
 
-        Runnable returnPanel = () -> {
-            if (!player.isCreative()) {
-                player.getInventory().placeItemBackInInventory(CCBItems.GAS_FACTORY_GAUGE.asStack());
-            }
-            IWrenchable.playRemoveSound(level, pos);
-        };
         if (blockEntity.activePanels() == 1) {
-            if (!WrenchRemoval.remove(context, server, returnPanel)) {
+            if (!server.destroyBlock(pos, false)) {
                 return InteractionResult.FAIL;
             }
-
+        }
+        else if (!blockEntity.removePanel(targetedSlot)) {
             return InteractionResult.SUCCESS;
         }
 
-        WrenchRemoval.afterUse(context, () -> {
-            if (level.getBlockEntity(pos) != blockEntity || blockEntity.panels.get(targetedSlot) != panelBehaviour || blockEntity.activePanels() < 2 || !blockEntity.removePanel(targetedSlot)) {
-                return;
-            }
-
-            returnPanel.run();
-        });
+        if (!player.isCreative()) {
+            player.getInventory().placeItemBackInInventory(CCBItems.GAS_FACTORY_GAUGE.asStack());
+        }
+        IWrenchable.playRemoveSound(level, pos);
         return InteractionResult.SUCCESS;
     }
 

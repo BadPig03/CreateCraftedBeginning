@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -31,7 +30,6 @@ public final class FilterInstallation {
             return;
         }
 
-        ItemStack refund = filter.copyWithCount(1);
-        WrenchRemoval.afterBlockRemoval(level, pos, () -> Block.popResource(level, pos, refund));
+        Block.popResource(level, pos, filter.copyWithCount(1));
     }
 }

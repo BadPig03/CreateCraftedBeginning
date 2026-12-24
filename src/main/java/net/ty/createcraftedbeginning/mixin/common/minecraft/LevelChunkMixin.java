@@ -10,7 +10,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.ty.createcraftedbeginning.content.airtights.schematic.SchematicBlockWrite;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.network.segment.SegmentGasNetworkRuntime;
 import org.jetbrains.annotations.Nullable;
 import org.spongepowered.asm.mixin.Mixin;
@@ -50,13 +49,6 @@ abstract class LevelChunkMixin {
         }
 
         StraightLaserRuntime.bodyBlockChanged(level, pos);
-        WrenchRemoval removal = WrenchRemoval.capturingAt(level, pos);
-        if (removal != null) {
-            BlockPos removedPos = pos.immutable();
-            removal.blockChanged(state, () -> SegmentGasNetworkRuntime.blockChanged(level, removedPos, previous, state));
-            return;
-        }
-
         SegmentGasNetworkRuntime.blockChanged(level, pos, previous, state);
     }
 }

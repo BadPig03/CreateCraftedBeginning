@@ -18,7 +18,6 @@ import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshItem;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshTooltip;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -90,7 +89,7 @@ public final class BellowsBlockEntity extends KineticBlockEntity implements Filt
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(world, worldPosition, () -> Block.popResource(world, worldPosition, filter.remove()));
+        Block.popResource(world, worldPosition, filter.remove());
     }
 
     @Override

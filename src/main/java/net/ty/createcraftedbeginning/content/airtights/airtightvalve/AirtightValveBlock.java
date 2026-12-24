@@ -42,7 +42,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
@@ -209,11 +208,6 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
     }
 
     @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
-    }
-
-    @Override
     protected BlockState rotate(BlockState state, Rotation rotation) {
         Direction pipe = rotation.rotate(Direction.fromAxisAndDirection(state.getValue(AXIS), AxisDirection.POSITIVE));
         Direction panel = rotation.rotate(GasPipeOrientation.panel(state, state.getValue(AXIS)));
@@ -246,7 +240,7 @@ public class AirtightValveBlock extends KineticBlock implements IBE<AirtightValv
         if (!state.is(newState.getBlock()) && !isMoving && !level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
-                WrenchRemoval.afterBlockRemoval(level, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
+                transport.finalizePendingTransfersBeforeBlockRemoval();
             }
         }
         super.onRemove(state, level, pos, newState, isMoving);

@@ -8,7 +8,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -23,7 +22,7 @@ final class AirtightPipeRemoval {
         if (!level.isClientSide) {
             GasTransportBehaviour transport = BlockEntityBehaviour.get(level, pos, GasTransportBehaviour.TYPE);
             if (transport != null) {
-                WrenchRemoval.afterBlockRemoval(level, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
+                transport.finalizePendingTransfersBeforeBlockRemoval();
             }
         }
 
@@ -32,14 +31,11 @@ final class AirtightPipeRemoval {
             return;
         }
 
-        BlockPos removedPos = pos.immutable();
-        WrenchRemoval.afterBlockRemoval(level, removedPos, () -> {
-            BlockState removed = bracket.removeBracket(true);
-            if (removed == null) {
-                return;
-            }
+        BlockState removed = bracket.removeBracket(true);
+        if (removed == null) {
+            return;
+        }
 
-            Block.popResource(level, removedPos, new ItemStack(removed.getBlock()));
-        });
+        Block.popResource(level, pos, new ItemStack(removed.getBlock()));
     }
 }

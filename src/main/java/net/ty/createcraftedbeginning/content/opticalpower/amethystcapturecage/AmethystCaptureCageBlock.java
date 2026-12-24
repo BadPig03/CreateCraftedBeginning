@@ -27,7 +27,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.BlockHitResult;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
+import net.ty.createcraftedbeginning.foundation.block.CreativeWrenchPickup;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import org.jetbrains.annotations.Nullable;
 
@@ -131,7 +131,13 @@ public final class AmethystCaptureCageBlock extends TransparentBlock implements 
 
     @Override
     public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state, entity -> AmethystCaptureCageItem.isFilled(entity.components()));
+        Player player = context.getPlayer();
+        if (player == null || !player.isCreative()) {
+            return IWrenchable.super.onSneakWrenched(state, context);
+        }
+
+        CreativeWrenchPickup.pickUp(state, context, player, entity -> AmethystCaptureCageItem.isFilled(entity.components()));
+        return InteractionResult.SUCCESS;
     }
 
     @Override

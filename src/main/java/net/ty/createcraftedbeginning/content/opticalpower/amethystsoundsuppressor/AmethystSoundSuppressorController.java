@@ -8,7 +8,6 @@ import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppresso
 import net.ty.createcraftedbeginning.content.opticalpower.energy.OpticalEnergyStorage;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.CrystalLight;
 import net.ty.createcraftedbeginning.content.opticalpower.laserbeam.StraightLaserRuntime;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.platform.SubLevelBridge;
 import org.jetbrains.annotations.ApiStatus.Internal;
 
@@ -152,6 +151,6 @@ public final class AmethystSoundSuppressorController {
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(serverLevel, identity.blockPos(), () -> AmethystSoundSuppressorManager.remove(serverLevel, identity, suppressor));
+        AmethystSoundSuppressorManager.remove(serverLevel, identity, suppressor);
     }
 }

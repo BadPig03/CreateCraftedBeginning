@@ -2,7 +2,6 @@ package net.ty.createcraftedbeginning.content.airtights.airtightbasin;
 
 import com.simibubi.create.content.processing.basin.BasinBlock;
 import com.simibubi.create.content.processing.basin.BasinBlockEntity;
-import com.simibubi.create.content.processing.basin.BasinOperatingBlockEntity;
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
@@ -10,7 +9,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,8 +26,8 @@ import net.ty.createcraftedbeginning.api.gas.GasUnits;
 import net.ty.createcraftedbeginning.api.gas.handler.GasStorageHandler;
 import net.ty.createcraftedbeginning.api.gasreleasehandlers.GasReleaseCause;
 import net.ty.createcraftedbeginning.content.breezes.breezechamber.BreezeChamberBlockEntity;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.foundation.transaction.ResourceTransaction;
+import net.ty.createcraftedbeginning.foundation.transaction.SettlementFailures;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseRequest;
 import net.ty.createcraftedbeginning.gas.release.GasReleaseService;
@@ -126,28 +124,6 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
         outlet.queueStoredFluid(outputTank.getCapability(), spoutputFluidBuffer);
     }
 
-    @Override
-    public void onEmptied() {
-        Level world = getLevel();
-        if (!isRemoved() || world == null || WrenchRemoval.capturingAt(world, worldPosition) == null) {
-            super.onEmptied();
-            return;
-        }
-
-        BlockPos headPos = worldPosition.above(2);
-        if (!world.isLoaded(headPos) || !(world.getBlockEntity(headPos) instanceof BasinOperatingBlockEntity operator)) {
-            return;
-        }
-
-        WrenchRemoval.afterBlockRemoval(world, worldPosition, () -> {
-            if (operator.isRemoved()) {
-                return;
-            }
-
-            operator.basinRemoved = true;
-        });
-    }
-
     public boolean finishPrecipitation(GasStack cost, List<ItemStack> items, List<FluidStack> fluids) {
         if (!canContinueProcessing()) {
             return false;
@@ -227,11 +203,15 @@ public final class AirtightBasinBlockEntity extends BasinBlockEntity implements 
 
     void settleRemoval(ServerLevel level, boolean moving) {
         if (moving) {
-            WrenchRemoval.afterBlockRemoval(level, worldPosition, this::destroy);
+            destroy();
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(level, worldPosition, List.of(() -> releaseTank(level, inputGas.getPrimaryHandler()), () -> releaseTank(level, outputGas.getPrimaryHandler()), this::destroy));
+        SettlementFailures failures = new SettlementFailures();
+        failures.run(() -> releaseTank(level, inputGas.getPrimaryHandler()));
+        failures.run(() -> releaseTank(level, outputGas.getPrimaryHandler()));
+        failures.run(this::destroy);
+        failures.throwIfPresent();
     }
 
     private boolean hasPrecipitationChamber() {

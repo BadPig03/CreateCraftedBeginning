@@ -35,6 +35,6 @@ public class CardboardCrateBlock extends CrateBlock<CardboardCrateBlockEntity> {
 
     @Override
     protected void onCrateRemoved(Level level, BlockPos pos, CardboardCrateBlockEntity crate) {
-        crate.awardStoredPackageDisposal(level, pos);
+        crate.awardStoredPackageDisposal();
     }
 }

@@ -49,6 +49,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.Tags.Items;
 import net.neoforged.neoforge.event.level.BlockEvent.BreakEvent;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.api.canister.AirtightHatchCanisters;
 import net.ty.createcraftedbeginning.api.gas.GasCapabilities;
@@ -120,7 +121,16 @@ public class AirtightHatchBlock extends HorizontalDirectionalBlock implements IB
             drops = getDrops(current, level, pos, original, player, context.getItemInHand());
         }
 
-        return level.getBlockEntity(pos) == original && level.getBlockState(pos) == current && AirtightHatchWrenchRemoval.remove(context, level, player, current, drops);
+        if (level.getBlockEntity(pos) != original || level.getBlockState(pos) != current || !level.destroyBlock(pos, false)) {
+            return false;
+        }
+
+        for (ItemStack drop : drops) {
+            ItemHandlerHelper.giveItemToPlayer(player, drop);
+        }
+        current.spawnAfterBreak(level, pos, ItemStack.EMPTY, true);
+        IWrenchable.playRemoveSound(level, pos);
+        return true;
     }
 
     @Override

@@ -9,11 +9,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Direction.Axis;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -31,7 +29,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.gas.behaviour.GasTransportBehaviour;
 import net.ty.createcraftedbeginning.gas.network.AxisGasPipe;
 import net.ty.createcraftedbeginning.gas.network.GasConnectable;
@@ -72,7 +69,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(server, pos, () -> SegmentGasNetworkRuntime.pumpFaceRemoved(server, pump, former));
+        SegmentGasNetworkRuntime.pumpFaceRemoved(server, pump, former);
         if (!replaced || moving) {
             return;
         }
@@ -82,7 +79,7 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(server, pos, transport::finalizePendingTransfersBeforeBlockRemoval);
+        transport.finalizePendingTransfersBeforeBlockRemoval();
     }
 
     @Override
@@ -98,11 +95,6 @@ public class AirtightPumpBlock extends DirectionalKineticBlock implements IBE<Ai
     @Override
     public Axis getRotationAxis(BlockState state) {
         return state.getValue(FACING).getAxis();
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

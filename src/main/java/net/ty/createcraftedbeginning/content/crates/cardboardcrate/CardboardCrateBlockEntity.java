@@ -5,13 +5,11 @@ import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.ty.createcraftedbeginning.advancement.CCBAdvancementBehaviour;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.crates.CratesBlockEntity;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBAdvancements;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -50,11 +48,11 @@ public class CardboardCrateBlockEntity extends CratesBlockEntity {
         advancementBehaviour.awardPlayer(CCBAdvancements.CUT_FROM_THE_SAME_CARDBOARD);
     }
 
-    void awardStoredPackageDisposal(Level level, BlockPos pos) {
+    void awardStoredPackageDisposal() {
         if (getStoredCount() <= 0 || !isPackage(getStoredItem())) {
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(level, pos, this::awardPackageDisposal);
+        awardPackageDisposal();
     }
 }

@@ -37,7 +37,6 @@ import net.ty.createcraftedbeginning.api.gas.pressure.GasPressureCompartment;
 import net.ty.createcraftedbeginning.config.CCBConfig;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshMount;
 import net.ty.createcraftedbeginning.content.andesite.filtermesh.FilterMeshSlot;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.foundation.lang.CCBLang;
 import net.ty.createcraftedbeginning.gas.behaviour.OverpressureBehaviour;
 import net.ty.createcraftedbeginning.gas.behaviour.SmartGasTankBehaviour;
@@ -184,7 +183,7 @@ public class GasExchangeChamberBlockEntity extends SmartBlockEntity implements F
             return;
         }
 
-        WrenchRemoval.afterBlockRemoval(level, worldPosition, () -> Block.popResource(level, worldPosition, filter.remove()));
+        Block.popResource(level, worldPosition, filter.remove());
     }
 
     @Override

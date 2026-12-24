@@ -10,9 +10,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.context.BlockPlaceContext;
-import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
@@ -29,7 +27,6 @@ import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerCo
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerNetworkManager;
 import net.ty.createcraftedbeginning.content.opticalpower.network.OpticalPowerSource;
 import net.ty.createcraftedbeginning.foundation.block.BoundaryConnectedBlock;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -100,8 +97,7 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
     }
 
     private static void invalidateNetworkAround(Level level, BlockPos pos) {
-        BlockPos fiberPos = pos.immutable();
-        WrenchRemoval.afterBlockRemoval(level, fiberPos, () -> OpticalPowerNetworkManager.invalidateAround(level, fiberPos));
+        OpticalPowerNetworkManager.invalidateAround(level, pos);
     }
 
     @Override
@@ -119,11 +115,6 @@ public class OpticalFiberBlock extends PipeBlock implements IWrenchable, Boundar
             state = state.setValue(PROPERTY_BY_DIRECTION.get(direction), canConnectTo(level, neighborPos, neighborState, direction.getOpposite()));
         }
         return state;
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override

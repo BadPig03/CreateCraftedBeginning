@@ -33,7 +33,6 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.loadingnetwork.LoadingNetworkBinding;
 import net.ty.createcraftedbeginning.foundation.block.CCBShapes;
-import net.ty.createcraftedbeginning.foundation.block.WrenchRemoval;
 import net.ty.createcraftedbeginning.registry.CCBBlockEntities;
 import net.ty.createcraftedbeginning.registry.CCBDataComponents;
 import org.jetbrains.annotations.Nullable;
@@ -144,7 +143,7 @@ public final class AmethystAntennaBlock extends DirectionalBlock implements IBE<
         if (!state.is(replacement.getBlock()) && level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof AmethystAntennaBlockEntity antenna) {
             BlockPos antennaPos = antenna.getBlockPos();
             UUID identity = antenna.identity();
-            WrenchRemoval.afterBlockRemoval(serverLevel, antennaPos, () -> AmethystAntennaConnection.remove(serverLevel, antennaPos, state, identity));
+            AmethystAntennaConnection.remove(serverLevel, antennaPos, state, identity);
         }
         IBE.onRemove(state, level, pos, replacement);
     }
@@ -152,11 +151,6 @@ public final class AmethystAntennaBlock extends DirectionalBlock implements IBE<
     @Override
     public InteractionResult onWrenched(BlockState state, UseOnContext context) {
         return InteractionResult.SUCCESS;
-    }
-
-    @Override
-    public InteractionResult onSneakWrenched(BlockState state, UseOnContext context) {
-        return WrenchRemoval.pickUp(context, state);
     }
 
     @Override
