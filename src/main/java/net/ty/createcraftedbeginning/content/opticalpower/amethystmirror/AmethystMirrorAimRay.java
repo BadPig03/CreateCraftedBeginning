@@ -8,11 +8,9 @@ import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.EntityCollisionContext;
-import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.ty.createcraftedbeginning.content.opticalpower.amethystsoundsuppressor.AmethystSoundSuppressorBlock;
 import net.ty.createcraftedbeginning.content.opticalpower.photothermalchamber.PhotothermalChamberBlock;
@@ -25,18 +23,8 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 public final class AmethystMirrorAimRay extends EntityCollisionContext {
-    private static final VoxelShape CHAMBER = chamberShape();
-
     AmethystMirrorAimRay(Player player) {
         super(player.isDescending(), player.getY(), player.getMainHandItem(), player::canStandOnFluid, player);
-    }
-
-    private static VoxelShape chamberShape() {
-        VoxelShape result = Shapes.empty();
-        for (AABB box : PhotothermalChamberPort.getLaserShape().toAabbs()) {
-            result = Shapes.or(result, Shapes.box(Math.floor(box.minX * 16) / 16, Math.floor(box.minY * 16) / 16, Math.floor(box.minZ * 16) / 16, Math.ceil(box.maxX * 16) / 16, Math.ceil(box.maxY * 16) / 16, Math.ceil(box.maxZ * 16) / 16));
-        }
-        return result;
     }
 
     public BlockHitResult pick(Level level, ClipContext ray, BlockHitResult initial) {
@@ -69,7 +57,7 @@ public final class AmethystMirrorAimRay extends EntityCollisionContext {
 
     VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
         if (state.getBlock() instanceof PhotothermalChamberBlock) {
-            return CHAMBER;
+            return PhotothermalChamberPort.getLaserShape();
         }
 
         return state.getShape(level, pos, this);

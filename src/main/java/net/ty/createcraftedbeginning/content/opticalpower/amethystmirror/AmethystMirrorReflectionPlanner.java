@@ -135,13 +135,14 @@ final class AmethystMirrorReflectionPlanner {
                     segment++;
                 }
                 if (target.subtract(segmentStart).dot(direction) > 0 && end.reason() == targetStop && targetPos.equals(end.obstacle())) {
+                    Vec3 beyond = turn.add(direction.scale(distance + POINT_TOLERANCE));
+                    Vec3 normal = frame.transformNormal(Vec3.atLowerCornerOf(aim.getDirection().getNormal())).normalize();
                     if (level.getBlockEntity(targetPos) instanceof AmethystMirrorBlockEntity nextMirror) {
                         if (nextMirror.opticalGeometry().isReflectivePoint(target.subtract(Vec3.atCenterOf(targetPos))) && end.reflection() == null) {
                             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.MIRROR_FRAME);
                         }
                     }
                     else if (end.transmission() == null || !(targetState.getBlock() instanceof AmethystLensBlock)) {
-                        Vec3 normal = frame.transformNormal(Vec3.atLowerCornerOf(aim.getDirection().getNormal())).normalize();
                         Vec3 across = reflected.transverse();
                         double reach = profile.widthAt(end.distance()) * (Math.abs(normal.dot(across)) + Math.abs(normal.dot(direction.cross(across)))) / 2;
                         if (Math.abs(normal.dot(target.subtract(end.center()))) > reach + POINT_TOLERANCE) {
@@ -149,13 +150,21 @@ final class AmethystMirrorReflectionPlanner {
                         }
                     }
 
-                    if (targetState.getBlock() instanceof PhotothermalChamberBlock) {
-                        if (requested != null && requested.illuminatedArea(targetPos, localTarget, POINT_TOLERANCE) > 0 && end.port() != requested) {
+                    if (targetState.getBlock() instanceof PhotothermalChamberBlock && requested != null && requested.illuminatedArea(targetPos, localTarget, POINT_TOLERANCE) > 0) {
+                        double incidence = direction.dot(normal);
+                        if (end.port() != requested || incidence >= 0) {
                             return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
                         }
+
+                        double depth = target.subtract(segmentStart).dot(normal) / incidence;
+                        Vec3 contact = segmentStart.add(direction.scale(depth));
+                        if (depth <= 0 || contact.distanceToSqr(target) > POINT_TOLERANCE * POINT_TOLERANCE) {
+                            return AmethystMirrorAimResult.failure(AmethystMirrorAimStatus.BLOCKED);
+                        }
+
+                        beyond = target.add(direction.scale(POINT_TOLERANCE));
                     }
 
-                    Vec3 beyond = turn.add(direction.scale(distance + POINT_TOLERANCE));
                     VoxelShape shape = new AmethystMirrorAimRay(player).getBlockShape(targetState, level, targetPos);
                     BlockHitResult center = shape.clip(frame.inverseTransformPosition(segmentStart), frame.inverseTransformPosition(beyond), targetPos);
                     boolean crystalEdge = !end.crystal().isEmpty() && direction.dot(Vec3.atLowerCornerOf(aim.getDirection().getNormal())) < 0;

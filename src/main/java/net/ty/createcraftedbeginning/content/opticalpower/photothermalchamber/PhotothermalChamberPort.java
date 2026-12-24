@@ -35,7 +35,8 @@ public enum PhotothermalChamberPort {
     private final AABB opening;
     private final Axis horizontal;
     private final Axis vertical;
-    private final double front;
+    private final double receivingPlane;
+    private final double axialFront;
 
     PhotothermalChamberPort(Direction direction, double minX, double minY, double minZ, double maxX, double maxY, double maxZ) {
         this.direction = direction;
@@ -44,7 +45,9 @@ public enum PhotothermalChamberPort {
         Axis axis = direction.getAxis();
         horizontal = axis == Axis.X ? Axis.Z : Axis.X;
         vertical = axis == Axis.Y ? Axis.Z : Axis.Y;
-        front = direction.getAxisDirection() == AxisDirection.NEGATIVE ? Math.floor(opening.min(axis) * 16) / 16 : Math.ceil(opening.max(axis) * 16) / 16;
+        boolean negative = direction.getAxisDirection() == AxisDirection.NEGATIVE;
+        receivingPlane = negative ? opening.min(axis) : opening.max(axis);
+        axialFront = (negative ? Math.floor(receivingPlane * 16) : Math.ceil(receivingPlane * 16)) / 16;
     }
 
     public static @Nullable PhotothermalChamberPort facing(Direction direction) {
@@ -81,7 +84,7 @@ public enum PhotothermalChamberPort {
 
     public double illuminatedArea(BlockPos owner, Vec3 center, double width) {
         Axis axis = direction.getAxis();
-        if (center.get(axis) - owner.get(axis) != front) {
+        if (center.get(axis) - owner.get(axis) != receivingPlane) {
             return 0;
         }
 
@@ -95,7 +98,7 @@ public enum PhotothermalChamberPort {
     }
 
     public Vec3 frontCenter(BlockPos owner) {
-        return opening.getCenter().with(direction.getAxis(), front).add(Vec3.atLowerCornerOf(owner));
+        return opening.getCenter().with(direction.getAxis(), axialFront).add(Vec3.atLowerCornerOf(owner));
     }
 
     public Direction getDirection() {
