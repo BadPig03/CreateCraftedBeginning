@@ -4,6 +4,7 @@ import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Port;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
+import net.ty.createcraftedbeginning.gas.storage.GasTank;
 import org.jetbrains.annotations.Nullable;
 
 import javax.annotation.ParametersAreNonnullByDefault;
@@ -21,20 +22,20 @@ import java.util.TreeSet;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class PipeOutletFairness {
-    private static final long BASE_GRACE_TICKS = 16;
-    private static final long GRACE_TICKS_PER_COMPARTMENT = 4;
+    private static final long BASE_GRACE = 16;
+    private static final long GRACE_PER_COMPARTMENT = 4;
 
-    final boolean passive;
+    final OutletMode mode;
     private final Region region;
     private final LinkedHashMap<GasStack, Service> services = new LinkedHashMap<>(4, 0.75f, true);
-    private final long graceTicks;
+    private final long grace;
     private @Nullable GasStack recentGas;
     private @Nullable Service recentService;
 
-    PipeOutletFairness(Region region, boolean passive) {
+    PipeOutletFairness(Region region, OutletMode mode) {
         this.region = region;
-        this.passive = passive;
-        graceTicks = BASE_GRACE_TICKS + GRACE_TICKS_PER_COMPARTMENT * region.compartments();
+        this.mode = mode;
+        grace = BASE_GRACE + GRACE_PER_COMPARTMENT * region.compartments();
     }
 
     Service service(GasStack gas, Seeds seeds, long now) {
@@ -77,7 +78,7 @@ final class PipeOutletFairness {
     }
 
     boolean hasLead(Object identity, GasStack gas) {
-        if (passive) {
+        if (mode != OutletMode.CUMULATIVE) {
             return false;
         }
 
@@ -94,8 +95,18 @@ final class PipeOutletFairness {
         return services.get(gas.copyWithAmount(1));
     }
 
+    enum OutletMode {
+        CUMULATIVE,
+        PASSIVE,
+        PUMPED
+    }
+
     static final class Seeds {
         private final ArrayDeque<Enrollment> pending = new ArrayDeque<>();
+
+        boolean hasPending() {
+            return !pending.isEmpty();
+        }
 
         int tick(int limit, long now) {
             int checked = 0;
@@ -115,6 +126,7 @@ final class PipeOutletFairness {
 
     final class Service {
         private static final int WAIT_TICKS = 8;
+        private static final int WAIT_OPPORTUNITIES = 2;
         private static final int RECENT_RECEIPT_TICKS = 2;
         private static final int MAX_YIELD_TICKS = 12;
         private static final int EXPIRY_GRACE_MULTIPLIER = 2;
@@ -124,9 +136,15 @@ final class PipeOutletFairness {
         private long nextOrder;
         private long emptyWatermark;
         private long lastUse;
+        private long opportunities;
+        private long lastOfferTick = Long.MIN_VALUE;
+        private long lastDeliveryTick = Long.MIN_VALUE;
+        private boolean continuousOffers;
+        private @Nullable Receiver settlingReceiver;
+        private long settlingStock;
 
         private Service() {
-            Comparator<Receiver> priority = passive ? Comparator.comparingLong(receiver -> receiver.lastReceipt) : Comparator.comparingLong(receiver -> receiver.confirmed);
+            Comparator<Receiver> priority = mode == OutletMode.CUMULATIVE ? Comparator.comparingLong(receiver -> receiver.confirmed) : Comparator.comparingLong(receiver -> receiver.lastReceipt);
             active = new TreeSet<>(priority.thenComparingLong(receiver -> receiver.order));
         }
 
@@ -135,8 +153,8 @@ final class PipeOutletFairness {
                 return;
             }
 
-            long initial = passive ? 0 : watermark();
-            Receiver receiver = new Receiver(identity, nextOrder++, initial, now);
+            long initial = mode == OutletMode.CUMULATIVE ? watermark() : 0;
+            Receiver receiver = new Receiver(identity, nextOrder++, initial, mode == OutletMode.PUMPED ? opportunities : now);
             byIdentity.put(identity, receiver);
             active.add(receiver);
         }
@@ -147,7 +165,11 @@ final class PipeOutletFairness {
                 return;
             }
 
-            if (!passive) {
+            if (receiver == settlingReceiver) {
+                settlingReceiver = null;
+            }
+
+            if (mode == OutletMode.CUMULATIVE) {
                 emptyWatermark = watermark();
             }
 
@@ -155,8 +177,18 @@ final class PipeOutletFairness {
         }
 
         long allowance(Object identity, long now, long possible) {
+            return allowance(identity, now, possible, false);
+        }
+
+        long allowance(Object identity, long now, long possible, boolean recheck) {
             if (possible <= 0) {
                 return 0;
+            }
+
+            if (mode == OutletMode.PUMPED && !recheck && lastOfferTick != now) {
+                continuousOffers = lastOfferTick == now - 1;
+                lastOfferTick = now;
+                opportunities++;
             }
 
             enroll(identity, now);
@@ -166,15 +198,31 @@ final class PipeOutletFairness {
                 return possible;
             }
 
+            if (mode == OutletMode.PUMPED) {
+                long missed = opportunities - waiting.lastReceipt;
+                if (missed > grace) {
+                    active.remove(waiting);
+                    waiting.lastReceipt = opportunities;
+                    active.add(waiting);
+                    return possible;
+                }
+
+                if (missed >= WAIT_OPPORTUNITIES && receiver.lastReceipt > waiting.lastReceipt) {
+                    return 0;
+                }
+
+                return possible;
+            }
+
             long idle = now - waiting.lastReceipt;
-            if (idle > graceTicks) {
+            if (idle > grace) {
                 withdraw(waiting.identity);
-                if (passive) {
+                if (mode == OutletMode.PASSIVE) {
                     return possible;
                 }
             }
 
-            if (!passive) {
+            if (mode == OutletMode.CUMULATIVE) {
                 long lead = receiver.confirmed - watermark();
                 return Math.max(0, possible - lead);
             }
@@ -194,22 +242,41 @@ final class PipeOutletFairness {
             return Math.max(0, possible - idle);
         }
 
+        boolean waitsForChange(long now) {
+            return mode == OutletMode.PUMPED && (!continuousOffers || lastDeliveryTick < now - 1);
+        }
+
+        boolean canContinueSettling(Object identity) {
+            return settlingReceiver != null && settlingReceiver.identity == identity && settlingStock > 0
+                    && identity instanceof GasTank receiver && receiver.getStoredAmount() == settlingStock
+                    && active.getFirst().identity instanceof GasTank waiting && receiver.getPressurePa() < waiting.getPressurePa();
+        }
+
         void confirm(Object identity, long now, long amount, boolean receiverSatisfied) {
+            confirm(identity, now, amount, receiverSatisfied, false);
+        }
+
+        void confirm(Object identity, long now, long amount, boolean receiverSatisfied, boolean settling) {
             Receiver receiver = byIdentity.get(identity);
             if (receiver == null || amount <= 0) {
                 return;
             }
 
             active.remove(receiver);
-            if (passive) {
-                receiver.received = true;
-                receiver.yieldUntil = 0;
-            }
-            else {
-                receiver.confirmed = Math.addExact(receiver.confirmed, amount);
+            switch (mode) {
+                case PASSIVE -> {
+                    receiver.received = true;
+                    receiver.yieldUntil = 0;
+                }
+                case PUMPED -> {
+                    lastDeliveryTick = now;
+                    settlingReceiver = settling ? receiver : null;
+                    settlingStock = settling && identity instanceof GasTank tank ? tank.getStoredAmount() : 0;
+                }
+                case CUMULATIVE -> receiver.confirmed = Math.addExact(receiver.confirmed, amount);
             }
 
-            receiver.lastReceipt = now;
+            receiver.lastReceipt = mode == OutletMode.PUMPED ? opportunities : now;
             active.add(receiver);
             if (!receiverSatisfied) {
                 return;
@@ -219,7 +286,7 @@ final class PipeOutletFairness {
         }
 
         private boolean isExpired(long now) {
-            return now - lastUse > graceTicks * EXPIRY_GRACE_MULTIPLIER;
+            return now - lastUse > grace * EXPIRY_GRACE_MULTIPLIER;
         }
 
         private boolean hasLead(Object identity) {

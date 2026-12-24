@@ -1,11 +1,13 @@
 package net.ty.createcraftedbeginning.gas.network.segment;
 
+import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import net.minecraft.MethodsReturnNonnullByDefault;
 import net.ty.createcraftedbeginning.api.atmosphere.AtmosphereState;
 import net.ty.createcraftedbeginning.api.gas.GasStack;
 import net.ty.createcraftedbeginning.gas.network.segment.LocalGasExchange.ScheduledEdge;
 import net.ty.createcraftedbeginning.gas.network.segment.PassivePipePath.Cache;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeFairnessFrontier.Region;
+import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.OutletMode;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Seeds;
 import net.ty.createcraftedbeginning.gas.network.segment.PipeOutletFairness.Service;
 import org.jetbrains.annotations.Nullable;
@@ -17,10 +19,13 @@ import java.util.LinkedHashSet;
 @MethodsReturnNonnullByDefault
 final class DimensionGasWorkQueue {
     private static final int FRONTIER_CHECKS = 8;
-    private static final int ENROLLMENT_CHECKS = 8;
+    private static final int OUTLET_CHECKS = 8;
+    private static final int SHARED_RECHECKS = OUTLET_CHECKS / 2;
+    private static final int OUTLET_GRACE_TICKS = 256;
     private final PipeFairnessFrontier frontier = new PipeFairnessFrontier();
     private final Cache paths = new Cache();
     private final Seeds seeds = new Seeds();
+    private final ReferenceLinkedOpenHashSet<GasTransferEdge> outletRechecks = new ReferenceLinkedOpenHashSet<>();
     private final ActiveGasNetworks networks = new ActiveGasNetworks();
     private final PipeAtmosphericDemand atmosphere = new PipeAtmosphericDemand(ScheduledEdge::wake);
     final PipeBoundarySettlement settlement = new PipeBoundarySettlement();
@@ -35,7 +40,8 @@ final class DimensionGasWorkQueue {
 
         lastTick = now;
         int charged = settlement.resume(now);
-        ServiceUsage usage = networks.advance(now, () -> frontier.tick(FRONTIER_CHECKS) + seeds.tick(ENROLLMENT_CHECKS, now));
+        int rechecks = outletRechecks.isEmpty() ? 0 : resumeOutlets(now);
+        ServiceUsage usage = networks.advance(now, () -> frontier.tick(FRONTIER_CHECKS) + rechecks + seeds.tick(OUTLET_CHECKS - rechecks, now));
         int strokesDue = strokes.size();
         for (int i = 0; i < strokesDue; i++) {
             strokes.removeFirst().assist(now);
@@ -54,7 +60,7 @@ final class DimensionGasWorkQueue {
     }
 
     boolean allowsPassiveSharing(LocalGasNode pipe) {
-        return networks.allowsPassiveSharing(pipe);
+        return networks.outletMode(pipe) == OutletMode.PASSIVE;
     }
 
     @Nullable Service service(LocalGasNode pipe, @Nullable LocalGasNode peer, GasStack gas, long now) {
@@ -67,10 +73,10 @@ final class DimensionGasWorkQueue {
             return null;
         }
 
-        boolean passive = allowsPassiveSharing(pipe);
+        OutletMode mode = networks.outletMode(pipe);
         PipeOutletFairness fairness = region.fairness;
-        if (fairness == null || fairness.passive != passive) {
-            fairness = new PipeOutletFairness(region, passive);
+        if (fairness == null || fairness.mode != mode) {
+            fairness = new PipeOutletFairness(region, mode);
             region.fairness = fairness;
         }
 
@@ -84,7 +90,7 @@ final class DimensionGasWorkQueue {
         }
 
         PipeOutletFairness fairness = region.fairness;
-        if (fairness == null || !fairness.passive || !allowsPassiveSharing(pipe)) {
+        if (fairness == null || fairness.mode != OutletMode.PASSIVE || !allowsPassiveSharing(pipe)) {
             return null;
         }
 
@@ -98,6 +104,15 @@ final class DimensionGasWorkQueue {
         }
 
         region.fairness.withdraw(identity, gas);
+    }
+
+    void postponeOutlet(GasTransferEdge edge, long now) {
+        edge.outletCheckAt = now + OUTLET_GRACE_TICKS;
+        outletRechecks.addAndMoveToLast(edge);
+    }
+
+    void cancelOutlet(GasTransferEdge edge) {
+        outletRechecks.remove(edge);
     }
 
     void attachReducer() {
@@ -187,7 +202,18 @@ final class DimensionGasWorkQueue {
     }
 
     boolean hasWork() {
-        return networks.hasWork() || atmosphere.hasWork() || settlement.hasWork();
+        return networks.hasWork() || atmosphere.hasWork() || settlement.hasWork() || !outletRechecks.isEmpty();
+    }
+
+    private int resumeOutlets(long now) {
+        int limit = seeds.hasPending() ? SHARED_RECHECKS : OUTLET_CHECKS;
+        int checked = 0;
+        while (checked < limit && !outletRechecks.isEmpty() && outletRechecks.first().outletCheckAt <= now) {
+            outletRechecks.removeFirst().resumeOutlet();
+            checked++;
+        }
+
+        return checked;
     }
 
     record ServiceUsage(int attempts, int checks) {

@@ -40,6 +40,7 @@ import java.util.function.Predicate;
 @ParametersAreNonnullByDefault
 @MethodsReturnNonnullByDefault
 final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
+    private static final long RECHECK_DUE = Long.MIN_VALUE;
     private final LocalGasNode left;
     private final LocalGasNode right;
     private final BooleanSupplier available;
@@ -62,6 +63,9 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     private @Nullable AtmosphericOutletDemand atmosphericDriveDemand;
     private @Nullable GasBoundaryEdge directTankIntake;
     private @Nullable OutletWatch outletWatch;
+    private @Nullable Service waitingOutlet;
+    private long outletVersion;
+    long outletCheckAt;
 
     GasTransferEdge(LocalGasExchange owner, LocalGasNode left, LocalGasNode right, BooleanSupplier available, Runnable receipt, @Nullable Drive drive, @Nullable BiPredicate<LocalGasNode, GasStack> gate, @Nullable Recovery recovery, boolean sharedRightPort, @Nullable BooleanSupplier routeLive, @Nullable StraightPipeSpans seamSpans) {
         super(owner, routeLive);
@@ -86,6 +90,11 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     void fairnessTopologyChanged() {
         cancelOutletWatch();
         DimensionGasWorkQueue queue = workQueue();
+        if (waitingOutlet != null) {
+            queue.cancelOutlet(this);
+            waitingOutlet = null;
+        }
+
         queue.topologyChanged(left);
         queue.topologyChanged(right);
     }
@@ -206,6 +215,15 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
     void exchange(long now) {
         cancelOutletWatch();
         DimensionGasWorkQueue queue = workQueue();
+        Service recheck = waitingOutlet;
+        if (recheck != null) {
+            waitingOutlet = null;
+            if (outletCheckAt != RECHECK_DUE) {
+                queue.cancelOutlet(this);
+                recheck = null;
+            }
+        }
+
         StraightPipeSpans spans = seamSpans;
         if (spans != null) {
             long seamVersion = version();
@@ -312,7 +330,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         ExchangeAttempt attempt = new ExchangeAttempt();
         Throwable exchangeFailure = null;
         try {
-            OutletAdmission admission = outletAdmission(source, target, now, line);
+            OutletAdmission admission = outletAdmission(source, target, now, line, recheck);
             ObjLongConsumer<GasStack> confirmDelivery = (gas, amount) -> {
                 if (admission != null) {
                     admission.confirm(amount);
@@ -570,6 +588,20 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return supportsJointLine() && gate == null && !sharedRightPort;
     }
 
+    boolean isDirectReceiver() {
+        return left.ordinaryTank && directStorage() && pumpStage == null && right.pressure() > left.pressure();
+    }
+
+    void resumeOutlet() {
+        if (readyBatch != null || !current(outletVersion)) {
+            waitingOutlet = null;
+            return;
+        }
+
+        outletCheckAt = RECHECK_DUE;
+        wake();
+    }
+
     @Nullable GasTank mergeSource() {
         if (!left.ordinaryTank || !directStorage() || pumpStage != null || !Objects.requireNonNull(right.owner).storage.junction()) {
             return null;
@@ -784,7 +816,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return (gate == null || gate.test(source, gas)) && target.access().simulateFillAmount(gas, 1, pressurePa) > 0;
     }
 
-    private @Nullable OutletAdmission outletAdmission(LocalGasNode source, LocalGasNode target, long now, @Nullable GatedPipeLine line) {
+    private @Nullable OutletAdmission outletAdmission(LocalGasNode source, LocalGasNode target, long now, @Nullable GatedPipeLine line, @Nullable Service recheck) {
         if (source.owner == null || hasDrive() || transparent && target.owner != null) {
             return null;
         }
@@ -796,7 +828,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
 
         GatedPipeLine outlet = source == right && target.ordinaryTank ? line : null;
-        return new OutletAdmission(service, source, target, gas, now, outlet);
+        return new OutletAdmission(service, source, target, gas, now, outlet, service == recheck && outletVersion == version());
     }
 
     private void join(StraightPipeSpans spans) {
@@ -830,14 +862,17 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         private final @Nullable GatedPipeLine outlet;
         private long receiverCapacity;
         private long admitted;
+        private boolean rechecking;
+        private boolean settling;
 
-        private OutletAdmission(Service service, LocalGasNode source, LocalGasNode target, GasStack gas, long now, @Nullable GatedPipeLine outlet) {
+        private OutletAdmission(Service service, LocalGasNode source, LocalGasNode target, GasStack gas, long now, @Nullable GatedPipeLine outlet, boolean rechecking) {
             this.service = service;
             this.source = source;
             this.target = target;
             this.gas = gas;
             this.now = now;
             this.outlet = outlet;
+            this.rechecking = rechecking;
             receiver = target.inventory.getCompartmentIdentity();
         }
 
@@ -855,7 +890,21 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 receiverCapacity = possible;
             }
 
-            admitted = service.allowance(receiver, now, possible);
+            admitted = service.allowance(receiver, now, possible, rechecking);
+            settling = service.canContinueSettling(receiver);
+            if (admitted == 0 && (rechecking || service.waitsForChange(now))) {
+                if (!rechecking && !settling) {
+                    waitingOutlet = service;
+                    outletVersion = version();
+                    workQueue().postponeOutlet(GasTransferEdge.this, now);
+                    return 0;
+                }
+
+                rechecking = false;
+                settling = true;
+                admitted = possible;
+            }
+
             if (admitted > 0 && outlet != null) {
                 admitted = outlet.inletAllowance(now, gas, admitted);
             }
@@ -873,7 +922,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         }
 
         private void confirm(long amount) {
-            service.confirm(receiver, now, amount, receiverCapacity > 0 && amount >= receiverCapacity);
+            service.confirm(receiver, now, amount, receiverCapacity > 0 && amount >= receiverCapacity, settling);
         }
     }
 
