@@ -49,6 +49,7 @@ final class PipeTransferPath {
     private boolean relay;
     private boolean waitingForBudget;
     private boolean limitedByShare;
+    private boolean transferred;
 
     private PipeTransferPath(List<Link> links, long now, BooleanSupplier connected, boolean pumping) {
         this.links = links;
@@ -138,6 +139,15 @@ final class PipeTransferPath {
 
     boolean canRelay() {
         return relay;
+    }
+
+    @Nullable LocalGasNode depletedTank() {
+        LocalGasNode source = links.getFirst().from;
+        if (!transferred || source == null || !source.ordinaryTank || source.contents().getStoredAmount() != 0) {
+            return null;
+        }
+
+        return source;
     }
 
     boolean limitedByShare() {
@@ -315,13 +325,16 @@ final class PipeTransferPath {
             (drained, staged) -> current(drained, staged ? quote.reserve() + 1 : -1),
             custody -> custody.settleAndRetain(filled -> publish(quote, filled), this::retain),
             (sent, filled) -> publish(quote, filled));
-        if (confirmed <= 0) {
-            for (Share share : shares) {
-                share.service.withdraw(share.receiver);
-            }
+        if (confirmed > 0) {
+            transferred = true;
+            return true;
         }
 
-        return confirmed > 0;
+        for (Share share : shares) {
+            share.service.withdraw(share.receiver);
+        }
+
+        return false;
     }
 
     private long requestedAmount(Quote quote, boolean straightDelivery, boolean straightRelief) {

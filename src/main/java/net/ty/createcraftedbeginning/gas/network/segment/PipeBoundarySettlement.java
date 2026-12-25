@@ -29,6 +29,7 @@ import java.util.Set;
 @MethodsReturnNonnullByDefault
 final class PipeBoundarySettlement {
     private static final int WORK_PER_TICK = 32;
+    private static final int INTAKE_TURN_STEPS = WORK_PER_TICK / 2;
     private final Map<ScheduledEdge, Search> outlets = new IdentityHashMap<>();
     private final Map<ScheduledEdge, Search> sources = new IdentityHashMap<>();
     private final PipeSearchObservers<Search> observers = new PipeSearchObservers<>();
@@ -109,11 +110,19 @@ final class PipeBoundarySettlement {
     private void advance(Search search, long now) {
         try {
             if (!search.step(now)) {
+                search.intakeSteps = 0;
                 return;
             }
 
             if (waiting.contains(search)) {
+                search.intakeSteps = 0;
                 waiting.addLast(search);
+                return;
+            }
+
+            if (search.intakeSteps > 0) {
+                search.intakeSteps--;
+                pending.addAndMoveToFirst(search);
                 return;
             }
 
@@ -152,6 +161,7 @@ final class PipeBoundarySettlement {
 
     private void notifyObservers(LocalGasNode node, boolean topology) {
         GasStack held = null;
+        Search firstIntake = null;
         for (Search search : observers.at(node)) {
             if (search.reset) {
                 continue;
@@ -185,6 +195,19 @@ final class PipeBoundarySettlement {
                 }
             }
 
+            if (!topology && search.intakeTank == node) {
+                if (search.emptiedTank && node.contents().getStoredAmount() > 0) {
+                    search.emptiedTank = false;
+                    if (firstIntake != null && firstIntake.intakeSteps == 0) {
+                        firstIntake.intakeSteps = INTAKE_TURN_STEPS - 1;
+                    }
+                }
+
+                if (firstIntake == null) {
+                    firstIntake = search;
+                }
+            }
+
             if (waiting.contains(search) || retry.contains(search) || rechecks.contains(search)) {
                 continue;
             }
@@ -207,6 +230,9 @@ final class PipeBoundarySettlement {
         private boolean reset = true;
         private boolean retired;
         private boolean rescan;
+        private @Nullable LocalGasNode intakeTank;
+        private boolean emptiedTank;
+        private int intakeSteps;
         private boolean turnUsed;
         private boolean wrapAround;
         private boolean noSupply;
@@ -228,8 +254,15 @@ final class PipeBoundarySettlement {
 
         private void invalidate() {
             reset = true;
+            bindIntake(null);
             waiting.remove(this);
             rechecks.remove(this);
+        }
+
+        private void bindIntake(@Nullable LocalGasNode tank) {
+            intakeTank = tank;
+            emptiedTank = false;
+            intakeSteps = 0;
         }
 
         private boolean step(long now) {
@@ -487,6 +520,14 @@ final class PipeBoundarySettlement {
                         }
 
                         if (path.settle()) {
+                            if (!reset && root.pumps()) {
+                                LocalGasNode source = path.depletedTank();
+                                if (source != null) {
+                                    observers.moveLast(source, Search.this);
+                                    emptiedTank = intakeTank == source;
+                                }
+                            }
+
                             if (!reset && !resumed && path.needsTurn()) {
                                 credit = 0;
                                 if (turnUsed) {
@@ -621,6 +662,10 @@ final class PipeBoundarySettlement {
 
             private Walk branch(ScheduledEdge edge, LocalGasNode contact, @Nullable LocalGasNode peer, boolean passive) {
                 watch(peer);
+                if (reverse && peer != null && peer.ordinaryTank && peer != intakeTank && root.pumps()) {
+                    bindIntake(peer);
+                }
+
                 Link next = new Link(edge, reverse ? peer : contact, reverse ? contact : peer, edge.version());
                 Route branch = new Route(next, route, reverse, route.length + 1, route.work + next.cost(), passive);
                 if (peer != null && peer.owner == null && !multiple && (reverse && backpressure >= 0 || !reverse && passive)) {
