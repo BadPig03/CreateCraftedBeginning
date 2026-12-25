@@ -14,7 +14,7 @@ public final class CCBAirtightArmorsHandlers {
     }
 
     public static void register() {
-        AirtightArmorsHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(0.2f));
+        AirtightArmorsHandlers.register(CCBGases.STEAM.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new SimpleArmorsHandler(1));
         AirtightArmorsHandlers.register(CCBGases.CREATIVE_AIR.get().getResourceLocation(), GameplayPressureProfiles.NORMAL, new CreativeAirArmorsHandler());
     }
 }

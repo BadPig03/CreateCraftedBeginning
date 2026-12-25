@@ -35,7 +35,7 @@ editLink: false
 
 ```js
 CCBEvents.airtightArmorsHandler(event => {
-    // 把蒸汽改为飞行时间2，其余不变。
+    // 把蒸汽的火箭飞行时间改为2，其余不变。
     event.modify('createcraftedbeginning:steam', {
         elytraRocketDuration: 2
     })

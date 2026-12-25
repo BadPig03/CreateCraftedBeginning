@@ -26,7 +26,7 @@ import java.util.List;
 public enum BootsResistanceUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final float BASE_GAS_MULTIPLIER = 5;
+    private static final float BASE_GAS_MULTIPLIER = 1;
 
     private static final ResourceLocation ID = CCBAPI.asResource("boots_resistance");
     private static final Couple<Integer> OFFSET = Couple.create(132, 79);

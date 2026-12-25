@@ -31,7 +31,7 @@ import java.util.Optional;
 public enum NegativeEffectProtectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final float BASE_GAS_MULTIPLIER = 0.5f;
+    private static final float BASE_GAS_MULTIPLIER = 0.1f;
     private static final long MAX_CONSECUTIVE_FLOAT_INTEGER = 16777216;
 
     private static final ResourceLocation ID = CCBAPI.asResource("negative_effect_protection");

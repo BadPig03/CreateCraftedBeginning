@@ -35,7 +35,7 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 
 ```js
 CCBEvents.airtightArmorsHandler(event => {
-    // Set steam's flight duration to 2 and leave its other settings unchanged.
+    // Change only Steam's rocket flight duration to 2.
     event.modify('createcraftedbeginning:steam', {
         elytraRocketDuration: 2
     })

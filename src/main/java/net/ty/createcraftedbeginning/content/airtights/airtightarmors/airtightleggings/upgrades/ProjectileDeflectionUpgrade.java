@@ -32,7 +32,7 @@ import java.util.Optional;
 public enum ProjectileDeflectionUpgrade implements AirtightUpgrade {
     INSTANCE;
 
-    private static final float BASE_GAS_MULTIPLIER = 25;
+    private static final float BASE_GAS_MULTIPLIER = 5;
 
     private static final ResourceLocation ID = CCBAPI.asResource("projectile_deflection");
     private static final Couple<Integer> OFFSET = Couple.create(36, 31);

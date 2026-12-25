@@ -33,10 +33,9 @@ editLink: false
 
 ## 示例 {#recipe}
 
-将蒸汽的方块交互距离加成从8格降至4格，实体交互距离加成仍为8格。
-
 ```js
 CCBEvents.airtightArmHandler(event => {
+    // 将蒸汽的方块交互距离加成从8格降至4格，实体交互距离加成仍为8格。
     event.modify('createcraftedbeginning:steam', {
         blockRangeBonus: 4
     })

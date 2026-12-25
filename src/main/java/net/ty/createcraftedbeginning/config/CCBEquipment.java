@@ -43,7 +43,7 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightExtendArm extends ConfigBase {
-        public final ConfigInt gasPerPoweredAction = i(10, 0, "gas_per_powered_action", "[Unit: GU per powered action]", "Base gas consumption per powered action with the Airtight Extend Arm. Actual consumption also depends on the selected gas supply and applicable upgrades. A value of 0 removes this base cost without bypassing other operating requirements.");
+        public final ConfigInt gasPerPoweredAction = i(2, 0, "gas_per_powered_action", "[Unit: GU per powered action]", "Base gas consumption per powered action with the Airtight Extend Arm. Actual consumption also depends on the selected gas supply and applicable upgrades. A value of 0 removes this base cost without bypassing other operating requirements.");
 
         @Override
         public String getName() {
@@ -52,9 +52,9 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightHandheldDrill extends ConfigBase {
-        public final ConfigInt gasPerBlock = i(10, 0, "gas_per_block", "[Unit: GU per block mined]", "Base gas consumption per non-instant block mined with the Airtight Handheld Drill. The selected gas supply affects the cost. Mining upgrades do not increase it. A value of 0 removes this base cost without bypassing other operating requirements.");
+        public final ConfigInt gasPerBlock = i(2, 0, "gas_per_block", "[Unit: GU per block mined]", "Base gas consumption per non-instant block mined with the Airtight Handheld Drill. The selected gas supply affects the cost. Mining upgrades do not increase it. A value of 0 removes this base cost without bypassing other operating requirements.");
         public final ConfigInt chainMiningMaxBlocks = i(64, 1, 512, "chain_mining_max_blocks", "[Unit: blocks]", "Maximum number of blocks selected by the Chain Mining template. Blocks connect across faces, edges and corners. Only blocks of the same type connect unless they share a specific c:ores/<type> tag. Insufficient gas reduces the selected range.");
-        public final ConfigInt gasPerEntityHit = i(5, 0, "gas_per_entity_hit", "[Unit: GU per entity hit]", "Base gas consumption per entity hit with the Airtight Handheld Drill. Actual consumption also depends on the selected gas supply. A value of 0 removes this base cost without bypassing other operating requirements.");
+        public final ConfigInt gasPerEntityHit = i(1, 0, "gas_per_entity_hit", "[Unit: GU per entity hit]", "Base gas consumption per entity hit with the Airtight Handheld Drill. Actual consumption also depends on the selected gas supply. A value of 0 removes this base cost without bypassing other operating requirements.");
 
         @Override
         public String getName() {
@@ -63,11 +63,11 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightHelmet extends ConfigBase {
-        public final ConfigFloat negativeEffectProtectionGasMultiplier = f(1, 0, "negative_effect_protection_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard Negative Effect Protection Upgrade cost of 0.5 GU per effect level per duration tick. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt waterBreathingGasPerSecond = i(20, 0, "water_breathing_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Water Breathing is active and the wearer is underwater. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt visionEnhancementGasPerSecond = i(10, 0, "vision_enhancement_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while the Vision Enhancement Upgrade is active. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt gasPerFeeding = i(50, 0, "gas_per_feeding", "[Unit: GU per feeding]", "Base gas consumption each time the Auto-Feeding Upgrade grants Saturation. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 5 GU per incoming damage point for the Airtight Helmet Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat negativeEffectProtectionGasMultiplier = f(1, 0, "negative_effect_protection_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard Negative Effect Protection Upgrade cost of 0.1 GU per effect level per duration tick. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt waterBreathingGasPerSecond = i(4, 0, "water_breathing_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Water Breathing is active and the wearer is underwater. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt visionEnhancementGasPerSecond = i(2, 0, "vision_enhancement_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while the Vision Enhancement Upgrade is active. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt gasPerFeeding = i(10, 0, "gas_per_feeding", "[Unit: GU per feeding]", "Base gas consumption each time the Auto-Feeding Upgrade grants Saturation. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 1 GU per incoming damage point for the Airtight Helmet Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
 
         @Override
         public String getName() {
@@ -76,11 +76,11 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightChestplate extends ConfigBase {
-        public final ConfigInt gasPerElytraBoost = i(25, 0, "gas_per_elytra_boost", "[Unit: GU per Elytra boost]", "Base gas consumption per Elytra boost with the Airtight Chestplate. Actual consumption also depends on the selected gas supply and applicable upgrades. A value of 0 removes this base cost without bypassing other operating requirements.");
-        public final ConfigInt creativeFlightGasPerSecond = i(50, 0, "creative_flight_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Creative Flight is active and the wearer is flying. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt regenerationGasPerSecond = i(30, 0, "regeneration_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Regeneration is active and the wearer is recovering health. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt invisibilityGasPerSecond = i(10, 0, "invisibility_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while the Invisibility Upgrade is active. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 5 GU per incoming damage point for the Airtight Chestplate Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt gasPerElytraBoost = i(5, 0, "gas_per_elytra_boost", "[Unit: GU per Elytra boost]", "Base gas consumption per Elytra boost with the Airtight Chestplate. Actual consumption also depends on the selected gas supply and applicable upgrades. A value of 0 removes this base cost without bypassing other operating requirements.");
+        public final ConfigInt creativeFlightGasPerSecond = i(10, 0, "creative_flight_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Creative Flight is active and the wearer is flying. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt regenerationGasPerSecond = i(6, 0, "regeneration_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Regeneration is active and the wearer is recovering health. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt invisibilityGasPerSecond = i(2, 0, "invisibility_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while the Invisibility Upgrade is active. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 1 GU per incoming damage point for the Airtight Chestplate Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
 
         @Override
         public String getName() {
@@ -89,9 +89,9 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightLeggings extends ConfigBase {
-        public final ConfigFloat projectileDeflectionGasMultiplier = f(1, 0, "projectile_deflection_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard deflection cost of 25 GU per unit of projectile speed. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigInt quickSwimmingGasPerSecond = i(10, 0, "quick_swimming_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Quick Swimming is active and the wearer is underwater. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
-        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 5 GU per incoming damage point for the Airtight Leggings Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat projectileDeflectionGasMultiplier = f(1, 0, "projectile_deflection_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard deflection cost of 5 GU per unit of projectile speed. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigInt quickSwimmingGasPerSecond = i(2, 0, "quick_swimming_gas_per_second", "[Unit: GU/s]", "Base gas consumption per second while Quick Swimming is active and the wearer is underwater. Actual consumption also depends on the selected gas supply. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 1 GU per incoming damage point for the Airtight Leggings Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
 
         @Override
         public String getName() {
@@ -100,7 +100,7 @@ public final class CCBEquipment extends ConfigBase {
     }
 
     public static final class AirtightBoots extends ConfigBase {
-        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 5 GU per incoming damage point for the Airtight Boots Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
+        public final ConfigFloat resistanceGasMultiplier = f(1, 0, "resistance_gas_multiplier", "[Unit: multiplier relative to standard behavior; 1 = standard]", "Scales the standard cost of 1 GU per incoming damage point for the Airtight Boots Resistance Upgrade. Does not apply to damage that bypasses Resistance. A value of 0 removes the cost but still requires a suitable gas supply.");
 
         @Override
         public String getName() {

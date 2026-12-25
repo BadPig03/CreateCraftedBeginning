@@ -37,10 +37,9 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 
 ## Examples {#recipe}
 
-Raise Steam’s consumption from 20% to 60% of the base cost. The damage bonus stays at 3.
-
 ```js
 CCBEvents.airtightDrillHandler(event => {
+    // Reduce Steam's gas cost multiplier from 1 to 0.6.
     event.modify('createcraftedbeginning:steam', {
         consumptionMultiplier: 0.6
     })
