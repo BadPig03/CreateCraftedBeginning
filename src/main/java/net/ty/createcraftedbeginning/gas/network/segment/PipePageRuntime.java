@@ -288,6 +288,15 @@ final class PipePageRuntime {
         return smartGate;
     }
 
+    @Nullable PipePumpStage scheduledPump() {
+        GasTransferEdge seam = valveSeam;
+        if (seam == null || !seam.isSchedulable() || seam.queuedRetry || !seam.isRouteLive()) {
+            return null;
+        }
+
+        return seam.pumpStage();
+    }
+
     void closeValve() {
         GasTransferEdge seam = valveSeam;
         if (seam == null) {

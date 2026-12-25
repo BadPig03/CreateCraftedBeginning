@@ -86,6 +86,7 @@ final class ActiveGasNetworks {
         }
 
         membership.connected = connected;
+        membership.from.pumpTurns = null;
         if (membership.pump) {
             membership.from.node.updatePumps(connected);
         }
@@ -242,6 +243,10 @@ final class ActiveGasNetworks {
                 }
 
                 Vertex group = batch.group;
+                if (batch.tail != null && !batch.tail.isEmpty() && component.containsPump() && topology.revision() == revision) {
+                    batch.preferDirectPump(now, fence);
+                }
+
                 if (group != null && topology.revision() == revision) {
                     if (component.allowsRotation()) {
                         turns.rotate(batch, group, now, fence);
@@ -546,8 +551,32 @@ final class ActiveGasNetworks {
             source = forward ? from : to;
         }
 
+        void confirmPumpTurn(long now, boolean forward) {
+            PumpTurns turns = from.pumpTurns;
+            if (turns == null || turns.tick != now || turns.intake != forward || turns.pending == 0) {
+                return;
+            }
+
+            if (forward) {
+                turns.lastOut = turns.pending;
+            }
+            else {
+                turns.lastIn = turns.pending;
+            }
+
+            turns.pending = 0;
+        }
+
         boolean isSoleConnection() {
             return connected && from.uses == 1;
+        }
+
+        private boolean precedes(EdgeMembership other, long after) {
+            if (order > after != other.order > after) {
+                return order > after;
+            }
+
+            return order < other.order;
         }
     }
 
@@ -571,6 +600,59 @@ final class ActiveGasNetworks {
 
         private boolean hasDue(ScheduledEdge edge, long now, long fence) {
             return edge.readyBatch == this && edge.queueSequence <= fence && !edge.queuedRetry && edge.reducingTick != now && edge.isSchedulable();
+        }
+
+        private void preferDirectPump(long now, long fence) {
+            if (!(first instanceof GasTransferEdge contact) || tail == null || !hasDue(contact, now, fence)) {
+                return;
+            }
+
+            EdgeMembership selected = contact.membership;
+            if (selected == null || !selected.from.tank || selected.from.uses > LocalGasExchange.JUNCTION_PORTS) {
+                return;
+            }
+
+            PipePumpStage preferred = contact.directPump();
+            if (preferred == null) {
+                return;
+            }
+
+            Vertex tank = selected.from;
+            boolean intake = preferred.drawsFrom(contact);
+            PumpTurns turns = tank.pumpTurns;
+            long after = 0;
+            if (turns != null) {
+                after = intake ? turns.lastOut : turns.lastIn;
+            }
+
+            for (ScheduledEdge item : tail) {
+                EdgeMembership member = item.membership;
+                if (member == null || member.from != tank || !(item instanceof GasTransferEdge edge) || !hasDue(edge, now, fence)) {
+                    return;
+                }
+
+                PipePumpStage pump = edge.directPump();
+                if (pump == null || pump.drawsFrom(edge) != intake) {
+                    return;
+                }
+
+                if (!member.precedes(selected, after)) {
+                    continue;
+                }
+
+                selected = member;
+                preferred = pump;
+            }
+
+            if (turns == null) {
+                turns = new PumpTurns();
+                tank.pumpTurns = turns;
+            }
+
+            turns.tick = now;
+            turns.intake = intake;
+            turns.pending = selected.order;
+            contact.workQueue().schedulePump(preferred, true);
         }
 
         private @Nullable Vertex sharedVertex() {
@@ -851,10 +933,19 @@ final class ActiveGasNetworks {
         }
     }
 
+    private static final class PumpTurns {
+        private long lastIn;
+        private long lastOut;
+        private long tick;
+        private long pending;
+        private boolean intake;
+    }
+
     private static final class Vertex {
         private final Object identity;
         private final TopologyNode node = PipeTopologyForest.createNode();
         private @Nullable List<ScheduledEdge> junctionEdges;
+        private @Nullable PumpTurns pumpTurns;
         private boolean tank;
         private int uses;
         private long lastIn;

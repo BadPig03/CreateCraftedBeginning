@@ -55,7 +55,12 @@ final class DimensionGasWorkQueue {
         return new ServiceUsage(usage.attempts(), usage.checks() + settlementChecks);
     }
 
-    void schedulePump(PipePumpStage stage) {
+    void schedulePump(PipePumpStage stage, boolean preferred) {
+        if (preferred) {
+            strokes.addFirst(stage);
+            return;
+        }
+
         strokes.add(stage);
     }
 

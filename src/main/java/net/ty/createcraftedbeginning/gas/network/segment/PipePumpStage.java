@@ -211,6 +211,10 @@ final class PipePumpStage {
         return (source != null || target != null) && PipeTransferPath.pump(links, now);
     }
 
+    boolean drawsFrom(GasTransferEdge contact) {
+        return contact.other(inlet) != null;
+    }
+
     boolean regulated() {
         return pump instanceof AirtightRegulatorPumpBlockEntity;
     }

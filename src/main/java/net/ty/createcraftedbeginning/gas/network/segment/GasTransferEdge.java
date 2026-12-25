@@ -258,7 +258,7 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
                 return;
             }
 
-            queue.schedulePump(stage);
+            queue.schedulePump(stage, false);
             if (stage.regulated()) {
                 return;
             }
@@ -588,6 +588,19 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         return supportsJointLine() && gate == null && !sharedRightPort;
     }
 
+    @Nullable PipePumpStage directPump() {
+        if (!left.ordinaryTank || !directStorage() || !isRouteLive()) {
+            return null;
+        }
+
+        PipePumpStage pump = Objects.requireNonNull(right.owner).scheduledPump();
+        if (pump == null || pump.drawsFrom(this) && left.contents().getStoredAmount() == 0) {
+            return null;
+        }
+
+        return pump;
+    }
+
     boolean isDirectReceiver() {
         return left.ordinaryTank && directStorage() && pumpStage == null && right.pressure() > left.pressure();
     }
@@ -702,6 +715,10 @@ final class GasTransferEdge extends ScheduledEdge implements EdgeRegistration {
         deliveredTo = target;
         boolean intoLeft = target == left;
         boolean intoRight = target == right;
+        if (left.ordinaryTank && membership != null) {
+            membership.confirmPumpTurn(now, intoRight);
+        }
+
         left.recordFlow(leftPipeEnd, now, intoLeft, gas, filled);
         right.recordFlow(rightPipeEnd, now, intoRight, gas, filled);
 
