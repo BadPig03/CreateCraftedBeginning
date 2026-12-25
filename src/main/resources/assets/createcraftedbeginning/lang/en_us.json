@@ -557,7 +557,6 @@
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_damage": "+%1$s Damage",
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_mode": "Attack Mode",
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_mode.description": "When enabled, lets you hold the right mouse button to keep attacking nearby creatures in front of you.",
-  "createcraftedbeginning.gui.airtight_handheld_drill.burning_time": "+%1$s Burning Time (in Seconds)",
   "createcraftedbeginning.gui.airtight_handheld_drill.container_protection": "Container Breaking",
   "createcraftedbeginning.gui.airtight_handheld_drill.container_protection.description": "When enabled, lets you mine containers such as chests.",
   "createcraftedbeginning.gui.airtight_handheld_drill.direction": "Mining Direction",

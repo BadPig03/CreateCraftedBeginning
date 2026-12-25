@@ -33,7 +33,7 @@ editLink: false
 
 ## 示例 {#recipe}
 
-将方块交互距离加成改为 4 格，实体交互距离不变。
+将蒸汽的方块交互距离加成从8格降至4格，实体交互距离加成仍为8格。
 
 ```js
 CCBEvents.airtightArmHandler(event => {

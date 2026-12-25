@@ -37,7 +37,7 @@ To look up or change the items required to install upgrades, see [Upgrade Materi
 
 ## Examples {#recipe}
 
-Set steam consumption to 60% of the base cost without changing drill damage.
+Raise Steam’s consumption from 20% to 60% of the base cost. The damage bonus stays at 3.
 
 ```js
 CCBEvents.airtightDrillHandler(event => {

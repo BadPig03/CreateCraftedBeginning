@@ -459,7 +459,6 @@
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_damage": "+%1$s 攻击伤害",
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_mode": "攻击模式",
   "createcraftedbeginning.gui.airtight_handheld_drill.attack_mode.description": "启用后，按住右键可持续攻击前方一定范围内的生物。",
-  "createcraftedbeginning.gui.airtight_handheld_drill.burning_time": "+%1$s 着火时间（秒）",
   "createcraftedbeginning.gui.airtight_handheld_drill.container_protection": "容器破坏",
   "createcraftedbeginning.gui.airtight_handheld_drill.container_protection.description": "启用后，允许挖掘箱子等容器类方块。",
   "createcraftedbeginning.gui.airtight_handheld_drill.direction": "挖掘朝向",

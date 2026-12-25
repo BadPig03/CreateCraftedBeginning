@@ -33,7 +33,7 @@ A gas-powered Airtight Extend Arm lets its holder interact with blocks and entit
 
 ## Examples {#recipe}
 
-Set the powered block reach bonus to 4 blocks without changing entity reach.
+Reduce Steam’s block reach bonus from 8 to 4 blocks. The entity reach bonus stays at 8 blocks.
 
 ```js
 CCBEvents.airtightArmHandler(event => {

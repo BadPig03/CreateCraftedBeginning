@@ -37,7 +37,7 @@ editLink: false
 
 ## 示例 {#recipe}
 
-将耗气改为基础值的 60%，伤害加成不变。
+将蒸汽耗气量从基础值的20%提高到60%，攻击伤害加成仍为3点。
 
 ```js
 CCBEvents.airtightDrillHandler(event => {
